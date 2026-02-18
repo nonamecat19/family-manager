@@ -105,7 +105,6 @@ func TestAuthProceduresAreRegistered(t *testing.T) {
 		authv1connect.AuthServiceRefreshProcedure,
 		authv1connect.AuthServiceLogoutProcedure,
 		authv1connect.AuthServiceCreateLinkTokenProcedure,
-		authv1connect.AuthServiceRedeemLinkTokenProcedure,
 		authv1connect.AuthServiceListIdentitiesProcedure,
 		authv1connect.AuthServiceUnlinkProcedure,
 		authv1connect.AuthServiceStartDeviceLoginProcedure,

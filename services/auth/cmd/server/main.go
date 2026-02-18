@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
@@ -131,21 +132,18 @@ func run() error {
 
 	go sweepExpiredTokens(ctx, db.New(pool), log, sweepInterval)
 
-	srv := &http.Server{
-		Addr:              fmt.Sprintf(":%s", cfg.HTTPPort),
-		Handler:           newMux(h, signer, pool, log),
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
+	publicSrv := newServer(cfg.HTTPPort, newMux(h, signer, pool, log))
+	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
 
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("listening", slog.String("addr", srv.Addr))
+	errc := make(chan error, 2)
+	serve := func(srv *http.Server, name string) {
+		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- err
+			errc <- fmt.Errorf("%s listener: %w", name, err)
 		}
-	}()
+	}
+	go serve(publicSrv, "public")
+	go serve(internalSrv, "internal")
 
 	select {
 	case err := <-errc:
@@ -154,8 +152,15 @@ func run() error {
 		log.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return srv.Shutdown(shutdownCtx)
+		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
+			return err
+		}
+		return internalSrv.Shutdown(shutdownCtx)
 	}
+}
+
+var privateProcedures = []string{
+	authv1connect.AuthServiceRedeemLinkTokenProcedure,
 }
 
 type jwksProvider interface {
@@ -172,7 +177,6 @@ var publicProcedures = []string{
 	authv1connect.AuthServiceRegisterProcedure,
 	authv1connect.AuthServiceRefreshProcedure,
 	authv1connect.AuthServiceLogoutProcedure,
-	authv1connect.AuthServiceRedeemLinkTokenProcedure,
 	authv1connect.AuthServiceStartDeviceLoginProcedure,
 	authv1connect.AuthServicePollDeviceLoginProcedure,
 }
@@ -188,7 +192,7 @@ func newMux(h authv1connect.AuthServiceHandler, keys sessionVerifier, pool datab
 			fmauth.Interceptor(keys, publicProcedures...),
 		),
 	)
-	mux.Handle(path, svc)
+	mux.Handle(path, withoutProcedures(svc, privateProcedures...))
 
 	mux.HandleFunc("GET /.well-known/jwks.json", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/jwk-set+json")
@@ -199,9 +203,45 @@ func newMux(h authv1connect.AuthServiceHandler, keys sessionVerifier, pool datab
 	})
 
 	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+
+	return mux
+}
+
+func internalMux(h authv1connect.AuthServiceHandler, pool database.Pinger, log *slog.Logger) *http.ServeMux {
+	mux := http.NewServeMux()
+
+	_, svc := authv1connect.NewAuthServiceHandler(h,
+		connect.WithReadMaxBytes(maxRequestBytes),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
+	)
+	for _, procedure := range privateProcedures {
+		mux.Handle(procedure, svc)
+	}
+
+	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 
 	return mux
+}
+
+func withoutProcedures(next http.Handler, blocked ...string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if slices.Contains(blocked, r.URL.Path) {
+			http.NotFound(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func newServer(port string, mux *http.ServeMux) *http.Server {
+	return &http.Server{
+		Addr:              fmt.Sprintf(":%s", port),
+		Handler:           mux,
+		Protocols:         h1AndUnencryptedH2(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 }
 
 type sweeper interface {

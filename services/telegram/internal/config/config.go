@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -36,7 +38,9 @@ type Config struct {
 
 	TokenKey string
 
-	AuthAddr    string
+	AuthAddr         string
+	AuthInternalAddr string
+
 	FamilyAddr  string
 	FinanceAddr string
 	NotesAddr   string
@@ -77,16 +81,19 @@ func Load() (*Config, error) {
 		APIBase:       strings.TrimSuffix(v.GetString("API_BASE"), "/"),
 		TokenKey:      v.GetString("TOKEN_KEY"),
 		AuthAddr:      v.GetString("AUTH_ADDR"),
-		FamilyAddr:    v.GetString("FAMILY_ADDR"),
-		FinanceAddr:   v.GetString("FINANCE_ADDR"),
-		NotesAddr:     v.GetString("NOTES_ADDR"),
-		RecipesAddr:   v.GetString("RECIPES_ADDR"),
-		TasksAddr:     v.GetString("TASKS_ADDR"),
-		TasksTick:     v.GetDuration("TASKS_TICK"),
-		PollTimeout:   v.GetDuration("POLL_TIMEOUT"),
-		CallTimeout:   v.GetDuration("CALL_TIMEOUT"),
-		LogLevel:      v.GetString("LOG_LEVEL"),
-		LogJSON:       v.GetBool("LOG_JSON"),
+
+		AuthInternalAddr: strings.TrimSuffix(v.GetString("AUTH_INTERNAL_ADDR"), "/"),
+
+		FamilyAddr:  v.GetString("FAMILY_ADDR"),
+		FinanceAddr: v.GetString("FINANCE_ADDR"),
+		NotesAddr:   v.GetString("NOTES_ADDR"),
+		RecipesAddr: v.GetString("RECIPES_ADDR"),
+		TasksAddr:   v.GetString("TASKS_ADDR"),
+		TasksTick:   v.GetDuration("TASKS_TICK"),
+		PollTimeout: v.GetDuration("POLL_TIMEOUT"),
+		CallTimeout: v.GetDuration("CALL_TIMEOUT"),
+		LogLevel:    v.GetString("LOG_LEVEL"),
+		LogJSON:     v.GetBool("LOG_JSON"),
 	}
 
 	if path := v.GetString("TOKEN_KEY_FILE"); path != "" {
@@ -133,6 +140,13 @@ func (c *Config) validate() error {
 	if c.AuthAddr == "" {
 		return fmt.Errorf("config: TELEGRAM_AUTH_ADDR is required")
 	}
+	if c.AuthInternalAddr == "" {
+		addr, err := internalAddr(c.AuthAddr)
+		if err != nil {
+			return fmt.Errorf("config: set TELEGRAM_AUTH_INTERNAL_ADDR: %w", err)
+		}
+		c.AuthInternalAddr = addr
+	}
 	if c.FamilyAddr == "" {
 		return fmt.Errorf("config: TELEGRAM_FAMILY_ADDR is required; " +
 			"every bot reads shared user settings from the family service")
@@ -160,6 +174,16 @@ func (c *Config) validate() error {
 			ModePolling, ModeWebhook, c.Mode)
 	}
 	return nil
+}
+
+const authInternalPort = "9090"
+
+func internalAddr(public string) (string, error) {
+	u, err := url.Parse(public)
+	if err != nil || u.Scheme == "" || u.Hostname() == "" {
+		return "", fmt.Errorf("cannot derive it from %q", public)
+	}
+	return (&url.URL{Scheme: u.Scheme, Host: net.JoinHostPort(u.Hostname(), authInternalPort)}).String(), nil
 }
 
 func tokenVars() []string {

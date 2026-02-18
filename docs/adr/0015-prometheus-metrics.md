@@ -63,3 +63,9 @@ tool for them and traces are still unbuilt.
 - auth's metrics are reachable on `auth:8080/metrics` inside the compose network; only the Caddy
   rule keeps them off the internet. Giving auth an internal listener would remove that reliance.
 - Production compose has no Prometheus yet; the VPS memory budget decides that separately.
+
+## Amendment, 2026-12-07
+
+auth now has a private listener on `:9090`, like family. `/metrics` and `RedeemLinkToken` are
+served only there; the public listener answers 404 for both. Scrape `auth:9090`. `:9090` is never
+published and Caddy does not proxy it.

@@ -103,6 +103,8 @@ func run() error {
 		Queries: queries,
 		Box:     box,
 		Auth:    authv1connect.NewAuthServiceClient(calls, cfg.AuthAddr, connect.WithInterceptors(rpc.ObserveClient())),
+		Redeemer: authv1connect.NewAuthServiceClient(
+			calls, cfg.AuthInternalAddr, connect.WithInterceptors(rpc.ObserveClient())),
 	})
 
 	prefs := preferences.New(calls, cfg.FamilyAddr)
