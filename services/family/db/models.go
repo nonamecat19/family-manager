@@ -28,6 +28,7 @@ type FamilyEventOutbox struct {
 	Attempts     int64
 	LastError    *string
 	PublishedAt  pgtype.Timestamptz
+	TraceParent  *string
 }
 
 type FamilyInvitation struct {

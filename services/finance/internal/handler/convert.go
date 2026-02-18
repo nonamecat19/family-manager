@@ -54,9 +54,10 @@ func enqueueFinanceEvent(ctx context.Context, q db.Querier, familyID pgtype.UUID
 		return err
 	}
 	_, err = q.EnqueueFinanceEvent(ctx, db.EnqueueFinanceEventParams{
-		FamilyID: familyID,
-		Subject:  string(subject),
-		Payload:  payload,
+		FamilyID:    familyID,
+		Subject:     string(subject),
+		Payload:     payload,
+		TraceParent: events.TraceParent(ctx),
 	})
 	return err
 }

@@ -68,6 +68,7 @@ type RecipeEventOutbox struct {
 	Attempts    int32
 	LastError   string
 	PublishedAt pgtype.Timestamptz
+	TraceParent *string
 }
 
 type RecipeFavorite struct {

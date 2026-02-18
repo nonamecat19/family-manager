@@ -94,6 +94,7 @@ type FinanceEventOutbox struct {
 	Attempts    int64
 	LastError   string
 	PublishedAt pgtype.Timestamptz
+	TraceParent *string
 }
 
 type FinanceEventOutboxSequence struct {

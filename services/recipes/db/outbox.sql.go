@@ -12,7 +12,7 @@ import (
 )
 
 const claimRecipeEvent = `-- name: ClaimRecipeEvent :one
-SELECT id, family_id, subject, payload, attempts
+SELECT id, family_id, subject, payload, attempts, trace_parent
 FROM recipe_event_outbox current
 WHERE published_at IS NULL
   AND available_at <= NOW()
@@ -28,11 +28,12 @@ LIMIT 1
 `
 
 type ClaimRecipeEventRow struct {
-	ID       pgtype.UUID
-	FamilyID pgtype.UUID
-	Subject  string
-	Payload  []byte
-	Attempts int32
+	ID          pgtype.UUID
+	FamilyID    pgtype.UUID
+	Subject     string
+	Payload     []byte
+	Attempts    int32
+	TraceParent *string
 }
 
 func (q *Queries) ClaimRecipeEvent(ctx context.Context) (ClaimRecipeEventRow, error) {
@@ -44,6 +45,7 @@ func (q *Queries) ClaimRecipeEvent(ctx context.Context) (ClaimRecipeEventRow, er
 		&i.Subject,
 		&i.Payload,
 		&i.Attempts,
+		&i.TraceParent,
 	)
 	return i, err
 }
@@ -67,19 +69,25 @@ func (q *Queries) DeadLetterRecipeEvent(ctx context.Context, arg DeadLetterRecip
 }
 
 const enqueueRecipeEvent = `-- name: EnqueueRecipeEvent :one
-INSERT INTO recipe_event_outbox (family_id, subject, payload)
-VALUES ($1, $2, $3)
+INSERT INTO recipe_event_outbox (family_id, subject, payload, trace_parent)
+VALUES ($1, $2, $3, $4)
 RETURNING id
 `
 
 type EnqueueRecipeEventParams struct {
-	FamilyID pgtype.UUID
-	Subject  string
-	Payload  []byte
+	FamilyID    pgtype.UUID
+	Subject     string
+	Payload     []byte
+	TraceParent *string
 }
 
 func (q *Queries) EnqueueRecipeEvent(ctx context.Context, arg EnqueueRecipeEventParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, enqueueRecipeEvent, arg.FamilyID, arg.Subject, arg.Payload)
+	row := q.db.QueryRow(ctx, enqueueRecipeEvent,
+		arg.FamilyID,
+		arg.Subject,
+		arg.Payload,
+		arg.TraceParent,
+	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err

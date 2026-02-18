@@ -128,7 +128,7 @@ func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) bool {
 		err = fmt.Errorf("finance outbox: event bus unavailable")
 	}
 	if err == nil {
-		publishCtx, cancel := context.WithTimeout(ctx, w.timeout)
+		publishCtx, cancel := context.WithTimeout(events.WithTraceParent(ctx, row.TraceParent), w.timeout)
 		err = w.publisher.PublishWithID(publishCtx, subject, pgconv.UUIDString(row.ID), msg)
 		cancel()
 	}
