@@ -83,6 +83,7 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	health := database.NewHealth(pool)
 
 	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
 	if err != nil {
@@ -132,8 +133,8 @@ func run() error {
 
 	go sweepExpiredTokens(ctx, db.New(pool), log, sweepInterval)
 
-	publicSrv := newServer(cfg.HTTPPort, newMux(h, signer, pool, log))
-	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
+	publicSrv := newServer(cfg.HTTPPort, newMux(h, signer, health, log))
+	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
 	errc := make(chan error, 2)
 	serve := func(srv *http.Server, name string) {
@@ -150,6 +151,7 @@ func run() error {
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
+		health.Drain()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
@@ -202,7 +204,7 @@ func newMux(h authv1connect.AuthServiceHandler, keys sessionVerifier, pool datab
 		}
 	})
 
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, pool)
 
 	return mux
 }
@@ -218,7 +220,7 @@ func internalMux(h authv1connect.AuthServiceHandler, pool database.Pinger, log *
 		mux.Handle(procedure, svc)
 	}
 
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, pool)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 
 	return mux

@@ -75,6 +75,7 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	health := database.NewHealth(pool)
 
 	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
 	if err != nil {
@@ -144,8 +145,8 @@ func run() error {
 
 	go rpc.SampleBacklog(ctx, rpc.WorkerFinanceOutbox, 0, st.Queries().OldestUnpublishedFinanceOutboxAge)
 
-	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
-	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
+	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
+	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
 	errc := make(chan error, 2)
 	serve := func(srv *http.Server, name string) {
@@ -162,6 +163,7 @@ func run() error {
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
+		health.Drain()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
@@ -179,7 +181,7 @@ func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Ping
 		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier)),
 	)
 	mux.Handle(path, svc)
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, pool)
 	return mux
 }
 
@@ -191,7 +193,7 @@ func internalMux(h *handler.Handler, pool database.Pinger, log *slog.Logger) *ht
 	)
 	mux.Handle(path, svc)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, pool)
 	return mux
 }
 
