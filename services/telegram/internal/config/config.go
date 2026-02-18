@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/spf13/viper"
+
+	"github.com/nnc/family-manager/libs/go/database"
 )
 
 type Mode string
@@ -23,6 +25,7 @@ type Bot struct {
 
 type Config struct {
 	DatabaseURL string
+	DBMaxConns  int32
 	HTTPPort    string
 
 	Mode          Mode
@@ -109,6 +112,12 @@ func Load() (*Config, error) {
 		}
 		cfg.Bots = append(cfg.Bots, Bot{Name: name, Token: token})
 	}
+
+	maxConns, err := database.ParseMaxConns(v.GetString("DB_MAX_CONNS"))
+	if err != nil {
+		return nil, fmt.Errorf("config: TELEGRAM_DB_MAX_CONNS: %w", err)
+	}
+	cfg.DBMaxConns = maxConns
 
 	return cfg, cfg.validate()
 }
