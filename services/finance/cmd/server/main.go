@@ -70,7 +70,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL})
+	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: cfg.DBMaxConns})
 	if err != nil {
 		return err
 	}

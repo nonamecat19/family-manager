@@ -5,10 +5,13 @@ import (
 	"time"
 
 	"github.com/spf13/viper"
+
+	"github.com/nnc/family-manager/libs/go/database"
 )
 
 type Config struct {
 	DatabaseURL string
+	DBMaxConns  int32
 	HTTPPort    string
 	GRPCPort    string
 	NATSURL     string
@@ -49,6 +52,12 @@ func Load() (*Config, error) {
 		LogJSON:       v.GetBool("LOG_JSON"),
 		InvitationTTL: v.GetDuration("INVITATION_TTL"),
 	}
+
+	maxConns, err := database.ParseMaxConns(v.GetString("DB_MAX_CONNS"))
+	if err != nil {
+		return nil, fmt.Errorf("config: FAMILY_DB_MAX_CONNS: %w", err)
+	}
+	cfg.DBMaxConns = maxConns
 
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("config: FAMILY_DATABASE_URL is required")

@@ -1779,4 +1779,6 @@ func (s *fakeStore) DeleteExpiredCommandResults(_ context.Context, now pgtype.Ti
 
 var _ db.Querier = (*fakeStore)(nil)
 
-func (s *fakeStore) OldestUnpublishedFinanceOutboxAge(context.Context) (float64, error) { return 0, nil }
+func (s *fakeStore) OldestUnpublishedFinanceOutboxAge(context.Context) (float64, error) {
+	return 0, nil
+}

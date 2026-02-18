@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,11 +16,18 @@ type Config struct {
 	ConnectTimeout  time.Duration
 }
 
-func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
-	if cfg.URL == "" {
-		return nil, fmt.Errorf("database: empty URL")
+func ParseMaxConns(value string) (int32, error) {
+	if value == "" {
+		return 0, nil
 	}
+	n, err := strconv.ParseInt(value, 10, 32)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("database: pool size %q is not a positive integer", value)
+	}
+	return int32(n), nil
+}
 
+func poolConfig(cfg Config) (*pgxpool.Config, error) {
 	poolCfg, err := pgxpool.ParseConfig(cfg.URL)
 	if err != nil {
 		return nil, fmt.Errorf("database: parse url: %w", err)
@@ -32,6 +40,18 @@ func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		poolCfg.MaxConnLifetime = time.Hour
 	}
 	poolCfg.ConnConfig.Tracer = queryTracer{}
+	return poolCfg, nil
+}
+
+func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
+	if cfg.URL == "" {
+		return nil, fmt.Errorf("database: empty URL")
+	}
+
+	poolCfg, err := poolConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
