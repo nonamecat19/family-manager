@@ -7,10 +7,29 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 )
 
 const tracerName = "github.com/nnc/family-manager/libs/go/events"
+
+const traceParentHeader = "traceparent"
+
+func TraceParent(ctx context.Context) *string {
+	carrier := propagation.MapCarrier{}
+	propagation.TraceContext{}.Inject(ctx, carrier)
+	if value := carrier.Get(traceParentHeader); value != "" {
+		return &value
+	}
+	return nil
+}
+
+func WithTraceParent(ctx context.Context, traceParent *string) context.Context {
+	if traceParent == nil {
+		return ctx
+	}
+	return propagation.TraceContext{}.Extract(ctx, propagation.MapCarrier{traceParentHeader: *traceParent})
+}
 
 type headerCarrier nats.Header
 

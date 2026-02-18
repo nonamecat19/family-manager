@@ -33,7 +33,7 @@ UPDATE finance_event_outbox AS outbox
 SET lease_until = NOW() + $2::interval
 FROM next_events
 WHERE outbox.id = next_events.id
-RETURNING outbox.sequence_id, outbox.id, outbox.family_id, outbox.subject, outbox.payload, outbox.created_at, outbox.available_at, outbox.lease_until, outbox.attempts, outbox.last_error, outbox.published_at
+RETURNING outbox.sequence_id, outbox.id, outbox.family_id, outbox.subject, outbox.payload, outbox.created_at, outbox.available_at, outbox.lease_until, outbox.attempts, outbox.last_error, outbox.published_at, outbox.trace_parent
 `
 
 type ClaimFinanceOutboxEventsParams struct {
@@ -62,6 +62,7 @@ func (q *Queries) ClaimFinanceOutboxEvents(ctx context.Context, arg ClaimFinance
 			&i.Attempts,
 			&i.LastError,
 			&i.PublishedAt,
+			&i.TraceParent,
 		); err != nil {
 			return nil, err
 		}
@@ -103,20 +104,26 @@ WITH next_sequence AS (
     SET sequence_id = finance_event_outbox_sequences.sequence_id + 1
     RETURNING sequence_id
 )
-INSERT INTO finance_event_outbox (family_id, sequence_id, subject, payload)
-SELECT $1, next_sequence.sequence_id, $2, $3
+INSERT INTO finance_event_outbox (family_id, sequence_id, subject, payload, trace_parent)
+SELECT $1, next_sequence.sequence_id, $2, $3, $4
 FROM next_sequence
 RETURNING id
 `
 
 type EnqueueFinanceEventParams struct {
-	FamilyID pgtype.UUID
-	Subject  string
-	Payload  []byte
+	FamilyID    pgtype.UUID
+	Subject     string
+	Payload     []byte
+	TraceParent *string
 }
 
 func (q *Queries) EnqueueFinanceEvent(ctx context.Context, arg EnqueueFinanceEventParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, enqueueFinanceEvent, arg.FamilyID, arg.Subject, arg.Payload)
+	row := q.db.QueryRow(ctx, enqueueFinanceEvent,
+		arg.FamilyID,
+		arg.Subject,
+		arg.Payload,
+		arg.TraceParent,
+	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err

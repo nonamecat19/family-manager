@@ -13,8 +13,8 @@ SELECT COALESCE((
 ), 0)::BIGINT AS revision;
 
 -- name: InsertFamilyOutboxEvent :exec
-INSERT INTO family_event_outbox (id, subject, payload, member_user_id, revision)
-VALUES ($1, $2, $3, sqlc.narg(member_user_id), sqlc.narg(revision));
+INSERT INTO family_event_outbox (id, subject, payload, member_user_id, revision, trace_parent)
+VALUES ($1, $2, $3, sqlc.narg(member_user_id), sqlc.narg(revision), sqlc.narg(trace_parent));
 
 -- name: ClaimFamilyOutboxEvents :many
 WITH next_events AS (

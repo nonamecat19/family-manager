@@ -2,12 +2,12 @@
 SELECT pg_advisory_xact_lock(hashtextextended(@family_id::text, 0));
 
 -- name: EnqueueRecipeEvent :one
-INSERT INTO recipe_event_outbox (family_id, subject, payload)
-VALUES ($1, $2, $3)
+INSERT INTO recipe_event_outbox (family_id, subject, payload, trace_parent)
+VALUES ($1, $2, $3, sqlc.narg(trace_parent))
 RETURNING id;
 
 -- name: ClaimRecipeEvent :one
-SELECT id, family_id, subject, payload, attempts
+SELECT id, family_id, subject, payload, attempts, trace_parent
 FROM recipe_event_outbox current
 WHERE published_at IS NULL
   AND available_at <= NOW()

@@ -99,7 +99,7 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 			return nil
 		}
 		if err == nil {
-			publishCtx, cancel := context.WithTimeout(ctx, publishTimeout)
+			publishCtx, cancel := context.WithTimeout(events.WithTraceParent(ctx, row.TraceParent), publishTimeout)
 			err = r.bus.PublishWithID(publishCtx, events.Subject(row.Subject), pgconv.UUIDString(row.ID), msg)
 			cancel()
 		}

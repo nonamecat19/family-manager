@@ -51,7 +51,7 @@ UPDATE family_event_outbox AS outbox
 SET lease_until = NOW() + $2::interval
 FROM next_events
 WHERE outbox.id = next_events.id
-RETURNING outbox.id, outbox.subject, outbox.payload, outbox.member_user_id, outbox.revision, outbox.created_at, outbox.available_at, outbox.lease_until, outbox.attempts, outbox.last_error, outbox.published_at
+RETURNING outbox.id, outbox.subject, outbox.payload, outbox.member_user_id, outbox.revision, outbox.created_at, outbox.available_at, outbox.lease_until, outbox.attempts, outbox.last_error, outbox.published_at, outbox.trace_parent
 `
 
 type ClaimFamilyOutboxEventsParams struct {
@@ -80,6 +80,7 @@ func (q *Queries) ClaimFamilyOutboxEvents(ctx context.Context, arg ClaimFamilyOu
 			&i.Attempts,
 			&i.LastError,
 			&i.PublishedAt,
+			&i.TraceParent,
 		); err != nil {
 			return nil, err
 		}
@@ -129,8 +130,8 @@ func (q *Queries) GetMemberEventRevision(ctx context.Context, userID pgtype.UUID
 }
 
 const insertFamilyOutboxEvent = `-- name: InsertFamilyOutboxEvent :exec
-INSERT INTO family_event_outbox (id, subject, payload, member_user_id, revision)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO family_event_outbox (id, subject, payload, member_user_id, revision, trace_parent)
+VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertFamilyOutboxEventParams struct {
@@ -139,6 +140,7 @@ type InsertFamilyOutboxEventParams struct {
 	Payload      []byte
 	MemberUserID pgtype.UUID
 	Revision     *int64
+	TraceParent  *string
 }
 
 func (q *Queries) InsertFamilyOutboxEvent(ctx context.Context, arg InsertFamilyOutboxEventParams) error {
@@ -148,6 +150,7 @@ func (q *Queries) InsertFamilyOutboxEvent(ctx context.Context, arg InsertFamilyO
 		arg.Payload,
 		arg.MemberUserID,
 		arg.Revision,
+		arg.TraceParent,
 	)
 	return err
 }

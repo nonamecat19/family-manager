@@ -35,9 +35,10 @@ func enqueueEvent(ctx context.Context, q db.Querier, familyID string, subject ev
 		return err
 	}
 	_, err = q.EnqueueRecipeEvent(ctx, db.EnqueueRecipeEventParams{
-		FamilyID: familyUUID,
-		Subject:  string(subject),
-		Payload:  payload,
+		FamilyID:    familyUUID,
+		Subject:     string(subject),
+		Payload:     payload,
+		TraceParent: events.TraceParent(ctx),
 	})
 	return err
 }

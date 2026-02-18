@@ -6,8 +6,8 @@ WITH next_sequence AS (
     SET sequence_id = finance_event_outbox_sequences.sequence_id + 1
     RETURNING sequence_id
 )
-INSERT INTO finance_event_outbox (family_id, sequence_id, subject, payload)
-SELECT $1, next_sequence.sequence_id, $2, $3
+INSERT INTO finance_event_outbox (family_id, sequence_id, subject, payload, trace_parent)
+SELECT $1, next_sequence.sequence_id, $2, $3, sqlc.narg(trace_parent)
 FROM next_sequence
 RETURNING id;
 

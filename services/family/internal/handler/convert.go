@@ -57,7 +57,7 @@ func (h *Handler) insertOutbox(
 	}
 	if err := q.InsertFamilyOutboxEvent(ctx, db.InsertFamilyOutboxEventParams{
 		ID: pgconv.MustUUID(uuid.NewString()), Subject: string(subject), Payload: payload,
-		MemberUserID: userID, Revision: revision,
+		MemberUserID: userID, Revision: revision, TraceParent: events.TraceParent(ctx),
 	}); err != nil {
 		return fmt.Errorf("insert %s outbox event: %w", subject, err)
 	}
