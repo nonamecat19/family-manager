@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -149,19 +150,24 @@ func run() error {
 		Now:          time.Now,
 	})
 
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
 	if bus != nil {
-		stopMembers, err := members.NewWithStore(st.Queries(), st, log).Subscribe(ctx, bus)
-		if err != nil {
-			log.Warn("member removed subscriber disabled", slog.String("error", err.Error()))
-		} else {
-			defer stopMembers()
-		}
+		consumer := members.NewWithStore(st.Queries(), st, log)
+		stopMembers := events.SubscribeEventually(ctx, log, func(ctx context.Context) (func(), error) {
+			return consumer.Subscribe(ctx, bus)
+		})
+		defer stopMembers()
 	}
 
-	go runReminders(ctx, st.Queries(), bus, cfg.ReminderTick, log)
+	background.Go(func() { runReminders(workCtx, st.Queries(), bus, cfg.ReminderTick, log) })
 
 	if pusher != nil {
-		go calsync.NewPuller(calsync.PullerOptions{
+		puller := calsync.NewPuller(calsync.PullerOptions{
 			Queries:      st.Queries(),
 			Bus:          busOrNil(bus),
 			Google:       googleClient,
@@ -169,7 +175,8 @@ func run() error {
 			Tick:         cfg.SyncTick,
 			RetryPending: pusher.RetryPending,
 			Log:          log,
-		}).Run(ctx)
+		})
+		background.Go(func() { puller.Run(workCtx) })
 	}
 
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))

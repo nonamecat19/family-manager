@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -144,11 +145,18 @@ func run() error {
 		}()
 	}
 
-	go scheduler.NewInstallments(h, cfg.InstallmentTick, log).Run(ctx)
-	go scheduler.NewSubscriptions(h, cfg.SubscriptionTick, log).Run(ctx)
-	go scheduler.PurgeCommands(ctx, h, log)
-
-	go rpc.SampleBacklog(ctx, rpc.WorkerFinanceOutbox, 0, st.Queries().OldestUnpublishedFinanceOutboxAge)
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
+	background.Go(func() {
+		rpc.SampleBacklog(workCtx, rpc.WorkerFinanceOutbox, 0, st.Queries().OldestUnpublishedFinanceOutboxAge)
+	})
+	background.Go(func() { scheduler.NewInstallments(h, cfg.InstallmentTick, log).Run(workCtx) })
+	background.Go(func() { scheduler.NewSubscriptions(h, cfg.SubscriptionTick, log).Run(workCtx) })
+	background.Go(func() { scheduler.PurgeCommands(workCtx, h, log) })
 
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))

@@ -112,9 +112,23 @@ func Connect(cfg Config) (*Bus, error) {
 	return &Bus{conn: conn, js: js}, nil
 }
 
+const drainWait = 5 * time.Second
+
 func (b *Bus) Close() {
-	if b.conn != nil {
-		_ = b.conn.Drain()
+	if b.conn == nil {
+		return
+	}
+	if err := b.conn.Drain(); err != nil {
+		b.conn.Close()
+		return
+	}
+	deadline := time.Now().Add(drainWait)
+	for !b.conn.IsClosed() {
+		if time.Now().After(deadline) {
+			b.conn.Close()
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
@@ -348,14 +362,23 @@ func (b *Bus) SubscribeWith(
 		return nil, fmt.Errorf("events: consumer %s: %w", durable, err)
 	}
 
+	handlerCtx, cancelHandlers := handlerContext(ctx)
 	cc, err := cons.Consume(
-		func(m jetstream.Msg) { dispatchWith(ctx, observed(subject, m, h), m, opts) },
+		func(m jetstream.Msg) { dispatchWith(handlerCtx, observed(subject, m, h), m, opts) },
 		jetstream.PullMaxMessages(bufferFor(opts)),
 	)
 	if err != nil {
+		cancelHandlers()
 		return nil, fmt.Errorf("events: consume %s: %w", durable, err)
 	}
-	return func() { stopConsumer(cc, consumerStopWait) }, nil
+	return func() {
+		stopConsumer(cc, consumerStopWait)
+		cancelHandlers()
+	}, nil
+}
+
+func handlerContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithCancel(context.WithoutCancel(ctx))
 }
 
 type stoppable interface {
