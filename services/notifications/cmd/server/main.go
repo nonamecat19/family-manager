@@ -79,6 +79,7 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	health := database.NewHealth(pool)
 
 	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
 	if err != nil {
@@ -124,7 +125,7 @@ func run() error {
 	go notifier.RunReceipts(ctx, cfg.ReceiptInterval)
 
 	h := handler.New(handler.Options{Queries: st.Queries(), Tx: st, Log: log})
-	srv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
+	srv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
 
 	errc := make(chan error, 1)
 	go func() {
@@ -139,6 +140,7 @@ func run() error {
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
+		health.Drain()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
@@ -153,7 +155,7 @@ func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Ping
 		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier)),
 	)
 	mux.Handle(path, svc)
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, pool)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 	return mux
 }

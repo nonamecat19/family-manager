@@ -82,6 +82,7 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	health := database.NewHealth(pool)
 
 	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
 	if err != nil {
@@ -128,7 +129,7 @@ func run() error {
 	go sweepExpiredStates(ctx, queries, log)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
+	database.RegisterProbes(mux, health)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 
 	var hooks *runtime.Webhook
@@ -166,6 +167,7 @@ func run() error {
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
+		health.Drain()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		err := srv.Shutdown(shutdownCtx)
