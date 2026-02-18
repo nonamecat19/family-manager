@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -133,7 +134,15 @@ func run() error {
 		stopWorker()
 		<-workerDone
 	}()
-	go rpc.SampleBacklog(ctx, rpc.WorkerFamilyOutbox, 0, st.Queries().OldestUnpublishedFamilyOutboxAge)
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
+	background.Go(func() {
+		rpc.SampleBacklog(workCtx, rpc.WorkerFamilyOutbox, 0, st.Queries().OldestUnpublishedFamilyOutboxAge)
+	})
 
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))

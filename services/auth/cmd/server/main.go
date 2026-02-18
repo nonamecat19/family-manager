@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"sync"
 	"syscall"
 	"time"
 
@@ -136,7 +137,13 @@ func run() error {
 		TrustsPeer: handler.TrustPeers(cfg.TrustPeerXFF, cfg.TrustedProxies),
 	})
 
-	go sweepExpiredTokens(ctx, db.New(pool), log, sweepInterval)
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
+	background.Go(func() { sweepExpiredTokens(workCtx, db.New(pool), log, sweepInterval) })
 
 	publicSrv := newServer(cfg.HTTPPort, newMux(h, signer, health, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))

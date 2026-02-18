@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -119,6 +120,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
 	if tasksBot, ok := bots["tasks"]; ok {
 		tasksScheduler := scheduler.NewTasks(scheduler.TaskOptions{
 			Links:    queries,
@@ -128,10 +135,10 @@ func run() error {
 			Tick:     cfg.TasksTick,
 			Log:      log,
 		})
-		go tasksScheduler.Run(ctx)
+		background.Go(func() { tasksScheduler.Run(workCtx) })
 	}
 
-	go sweepExpiredStates(ctx, queries, log)
+	background.Go(func() { sweepExpiredStates(workCtx, queries, log) })
 
 	mux := http.NewServeMux()
 	database.RegisterProbes(mux, health)
@@ -147,7 +154,7 @@ func run() error {
 		}
 	case config.ModePolling:
 		for _, b := range bots {
-			go poll(ctx, b, queries, cfg.PollTimeout, log)
+			background.Go(func() { poll(workCtx, b, queries, cfg.PollTimeout, log) })
 		}
 	}
 

@@ -97,27 +97,18 @@ func run() error {
 		return fmt.Errorf("capture: create seal box: %w", err)
 	}
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "capture"})
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "capture", RetryOnFailedConnect: true})
 	if err != nil {
 		return fmt.Errorf("capture: connect event bus: %w", err)
 	}
 	defer bus.Close()
-	if err := bus.EnsureStream(ctx, "family"); err != nil {
-		return fmt.Errorf("capture: ensure family event stream: %w", err)
-	}
 
 	st := store.New(pool)
 	memberJoined := members.NewMemberJoined(st, log)
 	memberRemoved := members.NewMemberRemoved(st, log)
-	stopJoins, err := bus.Subscribe(ctx, events.SubjectFamilyMemberJoined, "capture-member-joined", memberJoined.Handle)
-	if err != nil {
-		return fmt.Errorf("capture: subscribe to member joins: %w", err)
-	}
-	defer stopJoins()
-	stopMembers, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, "capture-member-removed", memberRemoved.Handle)
-	if err != nil {
-		return fmt.Errorf("capture: subscribe to member removal: %w", err)
-	}
+	stopMembers := events.SubscribeEventually(ctx, log, func(ctx context.Context) (func(), error) {
+		return subscribeMembers(ctx, bus, memberJoined.Handle, memberRemoved.Handle)
+	})
 	defer stopMembers()
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
@@ -173,6 +164,25 @@ func run() error {
 		}
 		return internalSrv.Shutdown(shutdownCtx)
 	}
+}
+
+func subscribeMembers(ctx context.Context, bus *events.Bus, joined, removed events.Handler) (func(), error) {
+	if err := bus.EnsureStream(ctx, "family"); err != nil {
+		return nil, fmt.Errorf("capture: ensure family event stream: %w", err)
+	}
+	stopJoins, err := bus.Subscribe(ctx, events.SubjectFamilyMemberJoined, "capture-member-joined", joined)
+	if err != nil {
+		return nil, fmt.Errorf("capture: subscribe to member joins: %w", err)
+	}
+	stopRemovals, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, "capture-member-removed", removed)
+	if err != nil {
+		stopJoins()
+		return nil, fmt.Errorf("capture: subscribe to member removal: %w", err)
+	}
+	return func() {
+		stopRemovals()
+		stopJoins()
+	}, nil
 }
 
 type retentionRunner interface {

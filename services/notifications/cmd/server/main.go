@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -112,22 +113,27 @@ func run() error {
 		ReceiptDelay: cfg.ReceiptDelay,
 	})
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "notifications"})
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "notifications", RetryOnFailedConnect: true})
 	if err != nil {
 		return err
 	}
 	defer bus.Close()
-	for _, domain := range consumedDomains {
-		if err := bus.EnsureStream(ctx, domain); err != nil {
-			return err
+	workCtx, stopWork := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	defer func() {
+		stopWork()
+		background.Wait()
+	}()
+	stopConsumers := events.SubscribeEventually(ctx, log, func(ctx context.Context) (func(), error) {
+		for _, domain := range consumedDomains {
+			if err := bus.EnsureStream(ctx, domain); err != nil {
+				return nil, err
+			}
 		}
-	}
-	stopConsumers, err := notifier.Subscribe(ctx, bus)
-	if err != nil {
-		return err
-	}
+		return notifier.Subscribe(ctx, bus)
+	})
 	defer stopConsumers()
-	go notifier.RunReceipts(ctx, cfg.ReceiptInterval)
+	background.Go(func() { notifier.RunReceipts(workCtx, cfg.ReceiptInterval) })
 
 	h := handler.New(handler.Options{Queries: st.Queries(), Tx: st, Log: log})
 	srv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
