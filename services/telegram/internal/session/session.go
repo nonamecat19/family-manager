@@ -46,20 +46,31 @@ type Store struct {
 	q       db.Querier
 	box     *secret.Box
 	auth    authv1connect.AuthServiceClient
+	redeem  LinkRedeemer
 	now     func() time.Time
 	locksMu sync.Mutex
 	locks   map[int64]*sync.Mutex
 }
 
+type LinkRedeemer interface {
+	RedeemLinkToken(
+		context.Context, *connect.Request[authv1.RedeemLinkTokenRequest],
+	) (*connect.Response[authv1.RedeemLinkTokenResponse], error)
+}
+
 type Options struct {
-	Queries db.Querier
-	Box     *secret.Box
-	Auth    authv1connect.AuthServiceClient
-	Now     func() time.Time
+	Queries  db.Querier
+	Box      *secret.Box
+	Auth     authv1connect.AuthServiceClient
+	Redeemer LinkRedeemer
+	Now      func() time.Time
 }
 
 func NewStore(opts Options) *Store {
-	s := &Store{q: opts.Queries, box: opts.Box, auth: opts.Auth, now: opts.Now}
+	s := &Store{q: opts.Queries, box: opts.Box, auth: opts.Auth, redeem: opts.Redeemer, now: opts.Now}
+	if s.redeem == nil {
+		s.redeem = opts.Auth
+	}
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -69,7 +80,7 @@ func NewStore(opts Options) *Store {
 func (s *Store) Redeem(
 	ctx context.Context, linkToken string, from telegram.User, chatID int64,
 ) (*Session, error) {
-	res, err := s.auth.RedeemLinkToken(ctx, connect.NewRequest(&authv1.RedeemLinkTokenRequest{
+	res, err := s.redeem.RedeemLinkToken(ctx, connect.NewRequest(&authv1.RedeemLinkTokenRequest{
 		Token:      linkToken,
 		Provider:   provider,
 		ExternalId: fmt.Sprint(from.ID),
