@@ -44,7 +44,7 @@ func SetupTracing(ctx context.Context, service string, log *slog.Logger) (flush 
 	otel.SetTracerProvider(provider)
 
 	return func() {
-		flushCtx, cancel := context.WithTimeout(context.Background(), flushTimeout)
+		flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushTimeout)
 		defer cancel()
 		if err := provider.Shutdown(flushCtx); err != nil {
 			log.Warn("trace flush incomplete", slog.String("error", err.Error()))
