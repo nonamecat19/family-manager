@@ -18,6 +18,7 @@ const sealKeyBytes = 32
 type Config struct {
 	DatabaseURL string
 	DBMaxConns  int32
+	MigrateMode database.MigrationMode
 	HTTPPort    string
 	GRPCPort    string
 	NATSURL     string
@@ -90,6 +91,11 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("config: CAPTURE_DB_MAX_CONNS: %w", err)
 	}
 	cfg.DBMaxConns = maxConns
+	migrateMode, err := database.ParseMigrationMode(v.GetString("MIGRATE_MODE"))
+	if err != nil {
+		return nil, fmt.Errorf("config: CAPTURE_MIGRATE_MODE: %w", err)
+	}
+	cfg.MigrateMode = migrateMode
 
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("config: CAPTURE_DATABASE_URL is required")

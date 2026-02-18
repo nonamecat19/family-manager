@@ -11,8 +11,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,6 +27,12 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 
 const migrationsChecksum = `ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT`
 
+type querier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 type Migration struct {
 	Version  int64
 	Name     string
@@ -33,19 +41,35 @@ type Migration struct {
 }
 
 func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir string) ([]int64, error) {
+	return migrate(ctx, pool, fsys, dir, MigrationLockTimeout)
+}
+
+func migrate(
+	ctx context.Context, db *pgxpool.Pool, fsys fs.FS, dir string, lockTimeout time.Duration,
+) ([]int64, error) {
 	migrations, err := LoadMigrations(fsys, dir)
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := pool.Exec(ctx, migrationsTable); err != nil {
+	conn, err := db.Acquire(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("database: acquire migration connection: %w", err)
+	}
+	defer conn.Release()
+	if err := lockMigrations(ctx, conn.Conn(), lockTimeout); err != nil {
+		return nil, err
+	}
+	defer unlockMigrations(ctx, conn.Conn())
+
+	if _, err := conn.Exec(ctx, migrationsTable); err != nil {
 		return nil, fmt.Errorf("database: create schema_migrations: %w", err)
 	}
-	if _, err := pool.Exec(ctx, migrationsChecksum); err != nil {
+	if _, err := conn.Exec(ctx, migrationsChecksum); err != nil {
 		return nil, fmt.Errorf("database: add schema_migrations.checksum: %w", err)
 	}
 
-	applied, err := appliedVersions(ctx, pool)
+	applied, err := appliedVersions(ctx, conn)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +81,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir string) ([
 		slog.Default().WarnContext(ctx, "database has migrations newer than this build; booting on the assumption of a rollback",
 			slog.Any("versions", ahead))
 	}
-	if err := recordChecksums(ctx, pool, unrecorded); err != nil {
+	if err := recordChecksums(ctx, conn, unrecorded); err != nil {
 		return nil, err
 	}
 
@@ -66,7 +90,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir string) ([
 		if _, ok := applied[m.Version]; ok {
 			continue
 		}
-		if err := applyOne(ctx, pool, m); err != nil {
+		if err := applyOne(ctx, conn, m); err != nil {
 			return ran, err
 		}
 		ran = append(ran, m.Version)
@@ -178,7 +202,7 @@ func parseVersion(filename string) (int64, error) {
 	return v, nil
 }
 
-func appliedVersions(ctx context.Context, pool *pgxpool.Pool) (map[int64]string, error) {
+func appliedVersions(ctx context.Context, pool querier) (map[int64]string, error) {
 	rows, err := pool.Query(ctx, `SELECT version, dirty, COALESCE(checksum, '') FROM schema_migrations ORDER BY version`)
 	if err != nil {
 		return nil, fmt.Errorf("database: read schema_migrations: %w", err)
@@ -201,7 +225,7 @@ func appliedVersions(ctx context.Context, pool *pgxpool.Pool) (map[int64]string,
 	return applied, rows.Err()
 }
 
-func recordChecksums(ctx context.Context, pool *pgxpool.Pool, migrations []Migration) error {
+func recordChecksums(ctx context.Context, pool querier, migrations []Migration) error {
 	for _, m := range migrations {
 		if _, err := pool.Exec(ctx,
 			`UPDATE schema_migrations SET checksum = $2 WHERE version = $1 AND checksum IS NULL`,
@@ -213,7 +237,7 @@ func recordChecksums(ctx context.Context, pool *pgxpool.Pool, migrations []Migra
 	return nil
 }
 
-func applyOne(ctx context.Context, pool *pgxpool.Pool, m Migration) error {
+func applyOne(ctx context.Context, pool querier, m Migration) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("database: begin %s: %w", m.Name, err)

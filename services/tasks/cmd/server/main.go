@@ -36,6 +36,8 @@ import (
 var healthcheck = flag.Bool("healthcheck", false,
 	"probe this container's own /healthz over loopback and exit")
 
+var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
+
 func main() {
 	flag.Parse()
 
@@ -81,12 +83,15 @@ func run() error {
 	defer pool.Close()
 	health := database.NewHealth(pool)
 
-	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
+	applied, err := database.RunMigrations(ctx, pool, cfg.MigrateMode, *migrateOnly, dbfs.Migrations, dbfs.MigrationsDir)
 	if err != nil {
 		return err
 	}
 	if len(applied) > 0 {
 		log.Info("migrations applied", slog.Any("versions", applied))
+	}
+	if *migrateOnly {
+		return nil
 	}
 
 	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "tasks", RetryOnFailedConnect: true})
