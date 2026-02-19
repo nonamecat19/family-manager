@@ -65,8 +65,6 @@ export const uk = {
   "tasks.due.tomorrow": "Завтра",
   "tasks.due.overdue": "Прострочено",
   "tasks.due.noDeadline": "Без терміну",
-  "tasks.status.open": "Відкрите",
-  "tasks.status.done": "Виконано",
   "tasks.markDone": "Позначити виконаним",
   "tasks.markOpen": "Відкрити знову",
   "tasks.reopenTask": "Відкрити завдання знову",

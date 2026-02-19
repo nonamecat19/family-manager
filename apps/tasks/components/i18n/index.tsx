@@ -1,9 +1,8 @@
 import { setErrorTranslator, useUpdateUserSettings, useUserSettings } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { createAppI18n, type SharedKey, type StaticKey, type WithShared } from "@fm/i18n";
-import { defaultUiTranslate, UiLabelsProvider } from "@fm/ui";
+import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui";
 
-import { organic } from "../kit/tokens.ts";
 import { en } from "./translations/en.ts";
 import { uk } from "./translations/uk.ts";
 
