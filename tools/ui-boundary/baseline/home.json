@@ -11,8 +11,5 @@
     "component": 2,
     "style": 3,
     "visual-import": 3
-  },
-  "lib/colors.ts": {
-    "colour-literal": 6
   }
 }

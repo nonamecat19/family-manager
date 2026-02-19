@@ -38,6 +38,21 @@ test("className, style and colour literals fail", () => {
   assert.deepEqual(rules('const c = ["issue #1234 is open", "#", "tag#abc"];'), []);
 });
 
+test("device data on the allowlist may hold colour literals, and nothing else is exempt", () => {
+  const code = 'export const PRESETS = ["#FFFFFF", "#FF0000"];';
+  assert.deepEqual(checkApp("/repo/apps/home/lib/colors.ts", code, "lib/colors.ts", "home"), []);
+  assert.deepEqual(
+    checkApp("/repo/apps/home/lib/other.ts", code, "lib/other.ts", "home").map((v) => v.rule),
+    ["colour-literal", "colour-literal"],
+  );
+  assert.deepEqual(
+    checkApp("/repo/apps/finance/lib/colors.ts", code, "lib/colors.ts", "finance").map((v) => v.rule),
+    ["colour-literal", "colour-literal"],
+  );
+  const view = 'import { View } from "react-native"; export const P = ["#FFFFFF"];';
+  assert.deepEqual(checkApp("/repo/apps/home/lib/colors.ts", view, "lib/colors.ts", "home").map((v) => v.rule), ["visual-import"]);
+});
+
 test("only a route default export may return JSX", () => {
   const code = "export default function Screen() { return <Page />; }\nfunction Row() { return <Item />; }";
   assert.deepEqual(rules(code, "app/index.tsx"), ["component:Row"]);

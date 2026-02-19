@@ -31,6 +31,10 @@ export const NATIVE_ALLOWLIST = new Set([
   "useWindowDimensions",
 ]);
 
+export const DEVICE_DATA = new Map([
+  ["home/lib/colors.ts", "LED colour presets are values sent to the light controller, not theme colours (0011/d34)"],
+]);
+
 const VISUAL_MODULES = [
   /^react-native-svg($|\/)/,
   /^@react-native-community\/datetimepicker($|\/)/,
@@ -315,7 +319,8 @@ function drawsNothing(jsx, library) {
   return ok;
 }
 
-export function checkApp(file, text, relative) {
+export function checkApp(file, text, relative, app) {
+  const deviceData = app !== undefined && DEVICE_DATA.has(`${app}/${relative}`);
   const source = parse(file, text);
   const violations = [];
   const report = (rule, node, detail) => {
@@ -335,7 +340,7 @@ export function checkApp(file, text, relative) {
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) || ts.isJsxText(node)) {
       const value = node.text.trim();
-      if (HEX.test(value) || EMBEDDED_COLOUR.test(value)) report("colour-literal", node, value.slice(0, 40));
+      if (!deviceData && (HEX.test(value) || EMBEDDED_COLOUR.test(value))) report("colour-literal", node, value.slice(0, 40));
     }
     ts.forEachChild(node, visit);
   };
@@ -409,7 +414,7 @@ export function scan(root, target, only) {
     const text = fs.readFileSync(file, "utf8");
     const inTarget = path.relative(base, file).split(path.sep).join("/");
     const shown = path.relative(root, file).split(path.sep).join("/");
-    const found = target === LIBRARY ? checkLibrary(file, text) : checkApp(file, text, inTarget);
+    const found = target === LIBRARY ? checkLibrary(file, text) : checkApp(file, text, inTarget, target);
     violations.push(...found.map((v) => ({ ...v, file: shown, key: inTarget })));
   }
   return { files: files.length, violations };
