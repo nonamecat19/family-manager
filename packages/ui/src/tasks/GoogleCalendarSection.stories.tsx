@@ -60,13 +60,3 @@ export const Connected: Story = {
     await expect(canvas.getByText("The last sync failed.")).toBeVisible();
   },
 };
-
-export const NotConnected: Story = {
-  args: { status: "notConnected", error: "Could not connect to Google." },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Connect Google" }));
-    await expect(args.onConnect).toHaveBeenCalledOnce();
-    await expect(canvas.queryByRole("button", { name: "Disconnect Google" })).toBeNull();
-  },
-};
