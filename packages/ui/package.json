@@ -16,7 +16,9 @@
     "./pickers": "./src/pickers/index.ts",
     "./pickers/color": "./src/pickers/color.ts",
     "./recipes": "./src/recipes/index.ts",
-    "./tasks": "./src/tasks/index.ts"
+    "./tasks": "./src/tasks/index.ts",
+    "./tasks": "./src/tasks/index.ts",
+    "./home": "./src/home/index.tsx"
   },
   "scripts": {
     "lint": "eslint src .storybook vitest.config.ts",
