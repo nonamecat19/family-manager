@@ -2,10 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(auth)/login.tsx": {
-    "class-name": 2,
-    "visual-import": 1
-  },
   "app/_layout.tsx": {
     "component": 1,
     "style": 1

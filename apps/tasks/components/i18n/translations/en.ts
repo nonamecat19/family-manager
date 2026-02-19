@@ -64,8 +64,6 @@ export const en = {
   "tasks.due.tomorrow": "Tomorrow",
   "tasks.due.overdue": "Overdue",
   "tasks.due.noDeadline": "No deadline",
-  "tasks.status.open": "Open",
-  "tasks.status.done": "Done",
   "tasks.markDone": "Mark done",
   "tasks.markOpen": "Reopen",
   "tasks.reopenTask": "Reopen task",
