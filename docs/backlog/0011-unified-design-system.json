@@ -641,9 +641,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1b41d759",
       "blocked_reason": null,
       "id": "d32",
       "title": "Add tasks blocks",
@@ -662,9 +662,9 @@
         "d37"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f78ffca8",
       "blocked_reason": null,
       "id": "d33",
       "title": "Migrate tasks and delete its UI components",
@@ -684,9 +684,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e4c36258",
       "blocked_reason": null,
       "id": "d34",
       "title": "Migrate home and delete its UI components",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T08:52:13.813Z"
+  "updated_at": "2026-12-10T14:15:27.702Z"
 }
