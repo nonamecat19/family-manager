@@ -1,4 +1,3 @@
-import { ControllerCard } from "../components/ControllerCard.tsx";
 import { useI18n } from "../components/i18n/index.ts";
 import {
   connectController,
@@ -6,6 +5,8 @@ import {
   describeError,
   disconnectController,
   HomeError,
+  PICKER_WHITE,
+  PRESET_COLORS,
   loadControllers,
   onControllerDisconnected,
   saveControllers,
@@ -17,9 +18,9 @@ import {
   type LedConnection,
   type Slot,
 } from "../lib/index.ts";
-import { Body, Display, LanguageChips, Loading, Screen, ScrollBody } from "@fm/ui/core";
+import { Body, Loading, Screen } from "@fm/ui/core";
+import { ControllerCard, HomeLayout } from "@fm/ui/home";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, View } from "react-native";
 
 const SLOTS = [0, 1] as const;
 
@@ -137,32 +138,28 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView className="flex-1" behavior="height">
-        <ScrollBody>
-          <View className="gap-2">
-            <Display>{t("app.title")}</Display>
-            <Body>{t("screen.intro")}</Body>
-            <LanguageChips value={locale} onChange={setLocale} />
-          </View>
-          {SLOTS.map((slot) => (
-            <ControllerCard
-              key={slot}
-              settings={{ ...controllers[slot], name: nameOf(slot) }}
-              connection={connections[slot]}
-              error={errors[slot] === undefined ? undefined : reason(errors[slot])}
-              busy={busySlot !== null || savingSlot !== null}
-              working={busySlot === slot}
-              saving={savingSlot === slot}
-              onSaveSettings={(change) => updateController(slot, change)}
-              onConnect={() => void connect(slot)}
-              onDisconnect={() => void disconnect(slot)}
-              onCommand={(value) => void command(slot, value)}
-            />
-          ))}
-          {loadError === null ? null : <Body>{t("screen.loadFailed")}</Body>}
-          {savedSlot === null ? null : <Body>{t("screen.saved", { name: nameOf(savedSlot) })}</Body>}
-        </ScrollBody>
-      </KeyboardAvoidingView>
+      <HomeLayout title={t("app.title")} intro={t("screen.intro")} language={locale} onLanguage={setLocale}>
+        {SLOTS.map((slot) => (
+          <ControllerCard
+            key={slot}
+            settings={{ ...controllers[slot], name: nameOf(slot) }}
+            text={t}
+            profile={connections[slot]?.profile}
+            presets={PRESET_COLORS}
+            initialColor={PICKER_WHITE}
+            error={errors[slot] === undefined ? undefined : reason(errors[slot])}
+            busy={busySlot !== null || savingSlot !== null}
+            working={busySlot === slot}
+            saving={savingSlot === slot}
+            onSaveSettings={(change) => updateController(slot, change)}
+            onConnect={() => void connect(slot)}
+            onDisconnect={() => void disconnect(slot)}
+            onCommand={(value) => void command(slot, value)}
+          />
+        ))}
+        {loadError === null ? null : <Body>{t("screen.loadFailed")}</Body>}
+        {savedSlot === null ? null : <Body>{t("screen.saved", { name: nameOf(savedSlot) })}</Body>}
+      </HomeLayout>
     </Screen>
   );
 }

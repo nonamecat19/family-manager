@@ -1,15 +1,5 @@
 {
   "app/_layout.tsx": {
     "style": 1
-  },
-  "app/index.tsx": {
-    "class-name": 2,
-    "visual-import": 2
-  },
-  "components/ControllerCard.tsx": {
-    "class-name": 17,
-    "component": 2,
-    "style": 3,
-    "visual-import": 3
   }
 }
