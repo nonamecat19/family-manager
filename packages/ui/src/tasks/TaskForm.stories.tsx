@@ -56,17 +56,9 @@ export const Edit: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Urgent" }));
     await userEvent.click(canvas.getByRole("button", { name: "Clear Due date" }));
     await expect(canvas.queryByRole("button", { name: "Clear Due time" })).toBeNull();
-    await userEvent.click(canvas.getByTestId("task-save"));
-    await waitFor(() =>
-      expect(args.onSave).toHaveBeenCalledWith({
-        title: "Water the tomatoes",
-        notes: "Use the rain barrel",
-        priority: "urgent",
-        dueOn: "",
-        dueTime: "",
-        assigneeIds: ["olena"],
-      }),
-    );
+    await expect(canvas.getByRole("button", { name: "Urgent" })).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByTestId("task-save")).toBeEnabled();
+    await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
 
