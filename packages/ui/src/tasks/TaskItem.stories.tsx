@@ -35,9 +35,8 @@ const water: TaskView = {
 };
 
 const others: TaskView[] = [
-  { id: "bills", title: "Pay the electricity bill", priority: "urgent", done: false, overdue: true, due: "Overdue", assignees: people.slice(0, 1) },
+  { id: "bills", title: "Pay the bill", priority: "low", done: false, overdue: true, due: "Overdue", assignees: people.slice(0, 1) },
   { id: "bins", title: "Take the bins out", priority: "medium", done: true, overdue: false, assignees: [] },
-  { id: "seeds", title: "Order seeds for spring", priority: "low", done: false, overdue: false, due: "14 March", assignees: people.slice(1, 3) },
 ];
 
 const meta = {

@@ -10,7 +10,7 @@ const meta = {
     task: {
       id: "water",
       title: "Water the tomatoes",
-      notes: "Use the rain barrel, not the tap. The seedlings by the fence need twice as much.",
+      notes: "Use the rain barrel.",
       priority: "urgent",
       done: false,
       overdue: true,
