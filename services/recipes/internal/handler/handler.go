@@ -19,6 +19,8 @@ import (
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/service/caller"
+	"github.com/nnc/family-manager/libs/go/service/membership"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/services/recipes/db"
 	"github.com/nnc/family-manager/services/recipes/internal/imagemeta"
@@ -83,31 +85,34 @@ func (noopImages) Put(context.Context, string, string, io.Reader, int64, string)
 }
 
 func (h *Handler) familyOf(ctx context.Context) (string, error) {
-	claims, err := fmauth.Require(ctx)
+	c, err := caller.FromClaims(ctx, h.refusals())
 	if err != nil {
 		return "", err
 	}
-	if claims.FamilyID == "" {
-		return "", rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
-			errors.New("caller belongs to no family"), nil)
+	return c.FamilyID, nil
+}
+
+func (h *Handler) refusals() caller.Refusals {
+	return caller.Refusals{
+		NoFamily:   &caller.Refusal{Code: connect.CodeFailedPrecondition, Reason: rpc.ReasonNoFamily, Message: "caller belongs to no family"},
+		BadFamily:  &caller.Refusal{Code: connect.CodeUnauthenticated, Message: "token family_id is not a uuid"},
+		BadSubject: &caller.Refusal{Code: connect.CodeUnauthenticated, Message: "token subject is not a uuid"},
+		Membership: &caller.Membership{
+			Checker: membership.Lookup(h.memberRevision),
+			Stale:   caller.Refusal{Code: connect.CodeFailedPrecondition, Reason: rpc.ReasonMembershipStale, Message: "this membership has ended; sign in again"},
+			LookupFailed: func(ctx context.Context, err error) error {
+				return h.internal(ctx, err, "get member revision")
+			},
+		},
 	}
-	familyID, err := pgconv.UUID(claims.FamilyID)
+}
+
+func (h *Handler) memberRevision(ctx context.Context, family, user pgtype.UUID) (membership.Revision, error) {
+	row, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: family, UserID: user})
 	if err != nil {
-		return "", connect.NewError(connect.CodeUnauthenticated, errors.New("token family_id is not a uuid"))
+		return membership.Revision{}, err
 	}
-	userID, err := pgconv.UUID(claims.UserID)
-	if err != nil {
-		return "", connect.NewError(connect.CodeUnauthenticated, errors.New("token subject is not a uuid"))
-	}
-	revision, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: familyID, UserID: userID})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", h.internal(ctx, err, "get member revision")
-	}
-	if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
-		return "", rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
-			errors.New("this membership has ended; sign in again"), nil)
-	}
-	return claims.FamilyID, nil
+	return membership.Revision{Revision: row.Revision, Removed: row.Removed}, nil
 }
 
 func (h *Handler) userOf(ctx context.Context) (string, error) {
