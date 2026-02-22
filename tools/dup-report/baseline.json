@@ -7,7 +7,7 @@
   "go-outbox-retry-delay": 2,
   "go-test-database-url": 18,
   "go-want-reason": 6,
-  "go-seal-box": 2,
+  "go-seal-box": 1,
   "ts-login-register": 4,
   "ts-refresh-client": 4,
   "ts-approve-device-error": 3,

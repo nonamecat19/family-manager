@@ -18,6 +18,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/caller"
 	capturev1 "github.com/nnc/family-manager/sdk/go/capture/v1"
 	capturev1connect "github.com/nnc/family-manager/sdk/go/capture/v1/capturev1connect"
 	"github.com/nnc/family-manager/services/capture/db"
@@ -702,22 +703,22 @@ func (h *Handler) ensureMembership(ctx context.Context, q db.Querier, familyID, 
 }
 
 func (h *Handler) membershipOf(ctx context.Context, _ string) (familyID, userIDOut string, err error) {
-	claims, err := auth.Require(ctx)
+	c, err := caller.FromClaims(ctx, callerRefusals)
 	if err != nil {
-		return "", "", connect.NewError(connect.CodeUnauthenticated, errors.New("token has no usable subject"))
+		return "", "", err
 	}
+	return c.FamilyID, c.UserID, nil
+}
 
-	if claims.UserID == "" || claims.FamilyID == "" {
-		return "", "", rpc.NewError(connect.CodePermissionDenied, rpc.ReasonNoFamily, errors.New("caller has no family membership"), nil)
-	}
-	if _, err := pgconv.UUID(claims.UserID); err != nil {
-		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has an invalid user id"))
-	}
-	if _, err := pgconv.UUID(claims.FamilyID); err != nil {
-		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has an invalid family id"))
-	}
+var noFamily = &caller.Refusal{Code: connect.CodePermissionDenied, Reason: rpc.ReasonNoFamily, Message: "caller has no family membership"}
 
-	return claims.FamilyID, claims.UserID, nil
+var callerRefusals = caller.Refusals{
+	NoClaims:     &caller.Refusal{Code: connect.CodeUnauthenticated, Message: "token has no usable subject"},
+	NoSubject:    noFamily,
+	NoFamily:     noFamily,
+	BadSubject:   &caller.Refusal{Code: connect.CodePermissionDenied, Message: "caller has an invalid user id"},
+	BadFamily:    &caller.Refusal{Code: connect.CodePermissionDenied, Message: "caller has an invalid family id"},
+	SubjectFirst: true,
 }
 
 var androidPackageName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$`)
