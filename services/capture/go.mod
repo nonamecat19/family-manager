@@ -43,6 +43,7 @@ require (
 	github.com/nats-io/nats.go v1.56.0 // indirect
 	github.com/nats-io/nkeys v0.4.16 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
+	github.com/nnc/family-manager/libs/go/seal v0.0.0
 	github.com/nnc/family-manager/libs/go/service v0.0.0
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
@@ -77,3 +78,5 @@ require (
 )
 
 replace github.com/nnc/family-manager/libs/go/service => ../../libs/go/service
+
+replace github.com/nnc/family-manager/libs/go/seal => ../../libs/go/seal
