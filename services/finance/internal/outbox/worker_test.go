@@ -9,10 +9,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/service/outbox"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 	"google.golang.org/protobuf/proto"
 )
+
+func deliver(w *Worker, store *memoryStore, row db.FinanceEventOutbox) {
+	store.rows = []db.FinanceEventOutbox{row}
+	_ = w.relay.Drain(context.Background())
+}
+
+func decode(subject events.Subject, payload []byte) (proto.Message, error) {
+	return New(nil, nil, nil).relay.Decode(subject, payload)
+}
 
 type memoryStore struct {
 	row                  db.FinanceEventOutbox
@@ -87,7 +97,7 @@ func TestDeliverPublishesWithStableIDAndAcknowledges(t *testing.T) {
 	store := &memoryStore{row: outboxRow()}
 	bus := &memoryPublisher{}
 	worker := New(store, bus, nil)
-	worker.deliver(context.Background(), store.row)
+	deliver(worker, store, store.row)
 
 	if bus.calls != 1 || bus.messageID != "11111111-1111-4111-8111-111111111111" {
 		t.Fatalf("publish calls=%d message ID=%q", bus.calls, bus.messageID)
@@ -118,7 +128,7 @@ func TestDeliverPublishesWithStableIDAndAcknowledges(t *testing.T) {
 func TestDeliverPublishFailureRecordsRetryState(t *testing.T) {
 	store := &memoryStore{row: outboxRow()}
 	bus := &memoryPublisher{err: errors.New("broker unavailable")}
-	New(store, bus, nil).deliver(context.Background(), store.row)
+	deliver(New(store, bus, nil), store, store.row)
 
 	if bus.calls != 1 {
 		t.Fatalf("publish calls=%d, want 1", bus.calls)
@@ -143,7 +153,7 @@ func TestDeliverPublishFailureRecordsRetryState(t *testing.T) {
 
 func TestDeliverWithoutPublisherRecordsRetryState(t *testing.T) {
 	store := &memoryStore{row: outboxRow()}
-	New(store, nil, nil).deliver(context.Background(), store.row)
+	deliver(New(store, nil, nil), store, store.row)
 
 	if store.failureCount != 1 || store.failure.ID != store.row.ID {
 		t.Fatalf("failure state count=%d ID=%v", store.failureCount, store.failure.ID)
@@ -163,7 +173,7 @@ func TestDrainClaimsOneEventWithLeaseBeyondPublishTimeout(t *testing.T) {
 	store := &memoryStore{rows: []db.FinanceEventOutbox{first, second}}
 	bus := &memoryPublisher{}
 	worker := New(store, bus, nil)
-	worker.drain(context.Background())
+	_ = worker.relay.Drain(context.Background())
 
 	if bus.calls != 2 {
 		t.Fatalf("publish calls=%d, want 2", bus.calls)
@@ -218,7 +228,7 @@ func TestRetryDelayExponentialAndCapped(t *testing.T) {
 		{attempts: 20, want: 5 * time.Minute},
 	}
 	for _, tc := range cases {
-		if got := retryDelay(tc.attempts); got != tc.want {
+		if got := outbox.Backoff(tc.attempts); got != tc.want {
 			t.Errorf("retryDelay(%d) = %s, want %s", tc.attempts, got, tc.want)
 		}
 	}
