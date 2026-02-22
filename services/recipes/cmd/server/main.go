@@ -2,16 +2,13 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
-	"time"
 
 	"connectrpc.com/connect"
 
@@ -20,6 +17,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/serve"
 	"github.com/nnc/family-manager/libs/go/storage"
 	"github.com/nnc/family-manager/sdk/go/recipes/v1/recipesv1connect"
 	"github.com/nnc/family-manager/services/recipes/internal/config"
@@ -30,8 +28,7 @@ import (
 	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
 
-var healthcheck = flag.Bool("healthcheck", false,
-	"probe this container's own /healthz over loopback and exit")
+var healthcheck = serve.HealthcheckFlag(flag.CommandLine)
 
 var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
 
@@ -39,11 +36,7 @@ func main() {
 	flag.Parse()
 
 	if *healthcheck {
-		if err := probe(); err != nil {
-			fmt.Fprintln(os.Stderr, "healthcheck:", err)
-			os.Exit(1)
-		}
-		return
+		os.Exit(serve.Healthcheck(os.Stderr, httpPort))
 	}
 
 	if err := run(); err != nil {
@@ -52,12 +45,12 @@ func main() {
 	}
 }
 
-func probe() error {
+func httpPort() (string, error) {
 	cfg, err := config.Load()
 	if err != nil {
-		return err
+		return "", err
 	}
-	return rpc.Probe(cfg.HTTPPort, 0)
+	return cfg.HTTPPort, nil
 }
 
 func run() error {
@@ -91,15 +84,12 @@ func run() error {
 		return nil
 	}
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "recipes", RetryOnFailedConnect: true})
+	bus, err := serve.ConnectBus(ctx, serve.BusConfig{URL: cfg.NATSURL, Name: "recipes", Stream: "recipes"}, log)
 	if err != nil {
-		log.Warn("events disabled", slog.String("error", err.Error()))
-	} else {
+		return err
+	}
+	if bus != nil {
 		defer bus.Close()
-		if err := bus.EnsureStream(ctx, "recipes"); err != nil {
-			log.Warn("ensure stream failed, retrying in background", slog.String("error", err.Error()))
-			go bus.EnsureStreamEventually(ctx, "recipes", log)
-		}
 	}
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
@@ -153,42 +143,30 @@ func run() error {
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
-	errc := make(chan error, 2)
-	serve := func(srv *http.Server, name string) {
-		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("%s listener: %w", name, err)
-		}
-	}
-	go serve(publicSrv, "public")
-	go serve(internalSrv, "internal")
-
-	select {
-	case err := <-errc:
-		stop()
-		if relayDone != nil {
-			<-relayDone
-		}
-		return err
-	case <-ctx.Done():
-		log.Info("shutting down")
-		health.Drain()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		if err := internalSrv.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		if relayDone != nil {
+	var afterShutdown []func(context.Context)
+	if relayDone != nil {
+		afterShutdown = append(afterShutdown, func(shutdownCtx context.Context) {
 			<-relayDone
 			if err := relay.Drain(shutdownCtx); err != nil {
 				log.Warn("recipes outbox not drained, rows stay queued", slog.String("error", err.Error()))
 			}
-		}
-		return nil
+		})
 	}
+	return serve.Run(ctx, serve.Options{
+		Listeners: []serve.Listener{
+			{Name: "public", Server: publicSrv},
+			{Name: "internal", Server: internalSrv},
+		},
+		Log: log,
+		OnListenerError: func() {
+			stop()
+			if relayDone != nil {
+				<-relayDone
+			}
+		},
+		Drain:         health.Drain,
+		AfterShutdown: afterShutdown,
+	})
 }
 
 func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Pinger, log *slog.Logger) *http.ServeMux {
@@ -217,15 +195,7 @@ func internalMux(h *handler.Handler, pool database.Pinger, log *slog.Logger) *ht
 
 const maxRequestBytes = 16 << 20
 
-func newServer(port string, root http.Handler) *http.Server {
-	return &http.Server{
-		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           root,
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-}
+var newServer = serve.NewServer
 
 func imagesOrNil(ctx context.Context, cfg *config.Config, log *slog.Logger) (handler.ImageStore, error) {
 	if cfg.StorageEndpoint == "" {
@@ -247,11 +217,4 @@ func imagesOrNil(ctx context.Context, cfg *config.Config, log *slog.Logger) (han
 		return nil, err
 	}
 	return client, nil
-}
-
-func h1AndUnencryptedH2() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
 }
