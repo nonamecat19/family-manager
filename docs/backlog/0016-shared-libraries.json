@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T20:54:14.621Z",
+  "updated_at": "2026-12-09T20:57:07.937Z",
   "units": [
     {
       "nodes": [
@@ -554,9 +554,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1f358952",
       "blocked_reason": null,
       "id": "s23",
       "title": "Move recipes onto service/serve, service/config and database.InTx",
@@ -581,9 +581,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a8d70127",
       "blocked_reason": null,
       "id": "s24",
       "title": "Move recipes' caller and member projection onto service/caller and service/membership",
@@ -607,9 +607,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "7f79b971",
       "blocked_reason": null,
       "id": "s25",
       "title": "Move the recipes outbox onto service/outbox",
@@ -670,9 +670,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8e2d1d42",
       "blocked_reason": null,
       "id": "s27",
       "title": "Move capture onto service/serve, service/config and database.InTx",
@@ -701,9 +701,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d5f49c60",
       "blocked_reason": null,
       "id": "s28",
       "title": "Move capture's sealed box and caller parsing onto libs/go/seal and service/caller",
