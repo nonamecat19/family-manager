@@ -3,6 +3,7 @@ package projection
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -312,4 +313,157 @@ func (f *failingQuerier) SetLockTimeout(context.Context, string) error { return 
 
 func (f *failingQuerier) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
 	return 0, errBoom
+}
+
+type recordedLog struct {
+	level slog.Level
+	msg   string
+	attrs map[string]string
+}
+
+type recordingHandler struct{ logs *[]recordedLog }
+
+func (h recordingHandler) Enabled(context.Context, slog.Level) bool { return true }
+
+func (h recordingHandler) Handle(_ context.Context, r slog.Record) error {
+	attrs := map[string]string{}
+	r.Attrs(func(a slog.Attr) bool {
+		attrs[a.Key] = a.Value.String()
+		return true
+	})
+	*h.logs = append(*h.logs, recordedLog{level: r.Level, msg: r.Message, attrs: attrs})
+	return nil
+}
+
+func (h recordingHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+
+func (h recordingHandler) WithGroup(string) slog.Handler { return h }
+
+func TestSkippedEventsAreAckedAndLogged(t *testing.T) {
+	marshal := func(m proto.Message) []byte {
+		b, err := proto.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	cases := []struct {
+		name    string
+		subject events.Subject
+		payload []byte
+		want    recordedLog
+	}{
+		{"joined bad payload", events.SubjectFamilyMemberJoined, []byte{0xff, 0xff, 0xff},
+			recordedLog{slog.LevelError, "member joined: bad payload", map[string]string{"error": "*"}}},
+		{"removed bad payload", events.SubjectFamilyMemberRemoved, []byte{0xff, 0xff, 0xff},
+			recordedLog{slog.LevelError, "member removed: bad payload", map[string]string{"error": "*"}}},
+		{"joined bad family", events.SubjectFamilyMemberJoined,
+			marshal(&familyv1.MemberJoinedEvent{FamilyId: "nope", UserId: testUser, Revision: 1}),
+			recordedLog{slog.LevelError, "member joined: ids are not uuids", map[string]string{"family_id": "nope", "user_id": testUser}}},
+		{"joined bad user", events.SubjectFamilyMemberJoined,
+			marshal(&familyv1.MemberJoinedEvent{FamilyId: testFamily, UserId: "nope", Revision: 1}),
+			recordedLog{slog.LevelError, "member joined: ids are not uuids", map[string]string{"family_id": testFamily, "user_id": "nope"}}},
+		{"removed bad user", events.SubjectFamilyMemberRemoved,
+			marshal(&familyv1.MemberRemovedEvent{FamilyId: testFamily, UserId: "nope", Revision: 1}),
+			recordedLog{slog.LevelError, "member removed: ids are not uuids", map[string]string{"family_id": testFamily, "user_id": "nope"}}},
+		{"joined zero revision", events.SubjectFamilyMemberJoined,
+			marshal(&familyv1.MemberJoinedEvent{FamilyId: testFamily, UserId: testUser}),
+			recordedLog{slog.LevelError, "member joined: revision is not positive", map[string]string{"revision": "0"}}},
+		{"removed negative revision", events.SubjectFamilyMemberRemoved,
+			marshal(&familyv1.MemberRemovedEvent{FamilyId: testFamily, UserId: testUser, Revision: -2}),
+			recordedLog{slog.LevelError, "member removed: revision is not positive", map[string]string{"revision": "-2"}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var logs []recordedLog
+			q := newFake()
+			m := NewMembers(direct{q}, slog.New(recordingHandler{&logs}))
+			if err := m.Handle(context.Background(), c.subject, c.payload); err != nil {
+				t.Fatalf("err = %v, want nil so the message is acked", err)
+			}
+			if len(q.calls) != 0 || len(q.rows) != 0 {
+				t.Fatalf("a skipped event touched the store: %v", q.calls)
+			}
+			if len(logs) != 1 {
+				t.Fatalf("logs = %+v, want one line", logs)
+			}
+			got := logs[0]
+			if got.level != c.want.level || got.msg != c.want.msg || len(got.attrs) != len(c.want.attrs) {
+				t.Fatalf("log = %+v, want %+v", got, c.want)
+			}
+			for k, v := range c.want.attrs {
+				if a, ok := got.attrs[k]; !ok || (v != "*" && a != v) {
+					t.Fatalf("log attr %s = %q, want %q (%+v)", k, a, v, got)
+				}
+			}
+		})
+	}
+}
+
+func TestEmptyUserIDReachesTheStoreAsNull(t *testing.T) {
+	q := newFake()
+	m := NewMembers(direct{q}, nil)
+	removed, err := proto.Marshal(&familyv1.MemberRemovedEvent{FamilyId: testFamily, Revision: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Handle(context.Background(), events.SubjectFamilyMemberRemoved, removed); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"lock " + testFamily + "/", "remove " + testFamily + "/"}
+	if len(q.calls) != 2 || q.calls[0] != want[0] || q.calls[1] != want[1] {
+		t.Fatalf("calls = %v, want %v", q.calls, want)
+	}
+}
+
+func TestProjectedLogLines(t *testing.T) {
+	var logs []recordedLog
+	q := newFake()
+	m := NewMembers(direct{q}, slog.New(recordingHandler{&logs}))
+	if err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
+		joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1)); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := proto.Marshal(&familyv1.MemberRemovedEvent{FamilyId: testFamily, UserId: testUser, Revision: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Handle(context.Background(), events.SubjectFamilyMemberRemoved, removed); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Handle(context.Background(), events.Subject("family.member.updated"), removed); err != nil {
+		t.Fatal(err)
+	}
+	if len(logs) != 1 || logs[0].level != slog.LevelInfo || logs[0].msg != "member projected" ||
+		len(logs[0].attrs) != 1 || logs[0].attrs["user_id"] != testUser {
+		t.Fatalf("logs = %+v, want one info line for the join only", logs)
+	}
+}
+
+type recordingBus struct{ durables map[events.Subject]string }
+
+func (b *recordingBus) Subscribe(_ context.Context, subject events.Subject, durable string, _ events.Handler) (func(), error) {
+	b.durables[subject] = durable
+	return func() {}, nil
+}
+
+func TestSubscribeDurables(t *testing.T) {
+	bus := &recordingBus{durables: map[events.Subject]string{}}
+	stop, err := NewMembers(direct{newFake()}, nil).Subscribe(context.Background(), bus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop()
+	want := map[events.Subject]string{
+		events.SubjectFamilyMemberJoined:  "finance-members-joined",
+		events.SubjectFamilyMemberRemoved: "finance-members-removed",
+	}
+	if len(bus.durables) != len(want) {
+		t.Fatalf("durables = %v, want %v", bus.durables, want)
+	}
+	for s, d := range want {
+		if bus.durables[s] != d {
+			t.Fatalf("durables = %v, want %v", bus.durables, want)
+		}
+	}
 }

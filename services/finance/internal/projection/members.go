@@ -6,28 +6,23 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/proto"
-
-	"github.com/nnc/family-manager/libs/go/database/pgconv"
-
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/service/membership"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 	"github.com/nnc/family-manager/services/finance/internal/store"
 )
 
-type Bus interface {
-	Subscribe(ctx context.Context, subject events.Subject, durable string, h events.Handler) (func(), error)
-}
+type Bus = membership.Bus
 
 type Tx interface {
 	InTx(ctx context.Context, fn func(q db.Querier) error) error
 }
 
 type Members struct {
-	tx  Tx
-	log *slog.Logger
+	tx         Tx
+	log        *slog.Logger
+	projection *membership.Projection
 
 	retryWait time.Duration
 }
@@ -36,23 +31,19 @@ func NewMembers(tx Tx, log *slog.Logger) *Members {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Members{tx: tx, log: log, retryWait: time.Second}
+	m := &Members{tx: tx, log: log, retryWait: time.Second}
+	m.projection = membership.New(membership.Options{
+		DurableJoined:  "finance-members-joined",
+		DurableRemoved: "finance-members-removed",
+		Apply:          m.apply,
+		OnSkip:         m.skip,
+		Log:            log,
+	})
+	return m
 }
 
 func (m *Members) Subscribe(ctx context.Context, bus Bus) (func(), error) {
-	joined, err := bus.Subscribe(ctx, events.SubjectFamilyMemberJoined, "finance-members-joined", m.Handle)
-	if err != nil {
-		return nil, err
-	}
-	removed, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, "finance-members-removed", m.Handle)
-	if err != nil {
-		joined()
-		return nil, err
-	}
-	return func() {
-		joined()
-		removed()
-	}, nil
+	return m.projection.Subscribe(ctx, bus)
 }
 
 const maxSubscribeWait = 30 * time.Second
@@ -80,45 +71,42 @@ func (m *Members) Run(ctx context.Context, bus Bus) {
 }
 
 func (m *Members) Handle(ctx context.Context, subject events.Subject, payload []byte) error {
-	switch subject {
-	case events.SubjectFamilyMemberJoined:
-		var ev familyv1.MemberJoinedEvent
-		if err := proto.Unmarshal(payload, &ev); err != nil {
-			m.log.ErrorContext(ctx, "member joined: bad payload", slog.String("error", err.Error()))
-			return nil
-		}
-		return m.joined(ctx, &ev)
-	case events.SubjectFamilyMemberRemoved:
-		var ev familyv1.MemberRemovedEvent
-		if err := proto.Unmarshal(payload, &ev); err != nil {
-			m.log.ErrorContext(ctx, "member removed: bad payload", slog.String("error", err.Error()))
-			return nil
-		}
-		return m.removed(ctx, &ev)
+	return m.projection.Handle(ctx, subject, payload)
+}
+
+func (m *Members) skip(ctx context.Context, s *membership.Skip) {
+	event := "member joined"
+	if s.Subject == events.SubjectFamilyMemberRemoved {
+		event = "member removed"
+	}
+	switch s.Reason {
+	case membership.SkipBadPayload:
+		m.log.ErrorContext(ctx, event+": bad payload", slog.String("error", s.Err.Error()))
+	case membership.SkipBadFamilyID, membership.SkipBadUserID:
+		m.log.ErrorContext(ctx, event+": ids are not uuids",
+			slog.String("family_id", s.FamilyID), slog.String("user_id", s.UserID))
 	default:
-		return nil
+		m.log.ErrorContext(ctx, event+": revision is not positive", slog.Int64("revision", s.Revision))
 	}
 }
 
-func (m *Members) joined(ctx context.Context, ev *familyv1.MemberJoinedEvent) error {
-	familyID, userID, ok := ids(ev.GetFamilyId(), ev.GetUserId())
-	if !ok {
-		m.log.ErrorContext(ctx, "member joined: ids are not uuids",
-			slog.String("family_id", ev.GetFamilyId()), slog.String("user_id", ev.GetUserId()))
-		return nil
+func (m *Members) apply(ctx context.Context, c membership.Change) error {
+	if c.Removed {
+		return m.removed(ctx, c)
 	}
-	if ev.GetRevision() <= 0 {
-		m.log.ErrorContext(ctx, "member joined: revision is not positive", slog.Int64("revision", ev.GetRevision()))
-		return nil
-	}
+	return m.joined(ctx, c)
+}
+
+func (m *Members) joined(ctx context.Context, c membership.Change) error {
+	ev, _ := c.Event.(*familyv1.MemberJoinedEvent)
 	err := m.tx.InTx(ctx, func(q db.Querier) error {
-		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: c.Family, UserID: c.User}); err != nil {
 			return fmt.Errorf("lock member: %w", err)
 		}
 		if _, err := q.ApplyMemberJoined(ctx, db.ApplyMemberJoinedParams{
-			FamilyID: familyID,
-			UserID:   userID,
-			Revision: ev.GetRevision(),
+			FamilyID: c.Family,
+			UserID:   c.User,
+			Revision: c.Revision,
 			Role:     roleFromProto(ev.GetRole()),
 		}); err != nil {
 			return fmt.Errorf("apply member join: %w", err)
@@ -128,29 +116,19 @@ func (m *Members) joined(ctx context.Context, ev *familyv1.MemberJoinedEvent) er
 	if err != nil {
 		return err
 	}
-	m.log.InfoContext(ctx, "member projected", slog.String("user_id", ev.GetUserId()))
+	m.log.InfoContext(ctx, "member projected", slog.String("user_id", c.UserID))
 	return nil
 }
 
-func (m *Members) removed(ctx context.Context, ev *familyv1.MemberRemovedEvent) error {
-	familyID, userID, ok := ids(ev.GetFamilyId(), ev.GetUserId())
-	if !ok {
-		m.log.ErrorContext(ctx, "member removed: ids are not uuids",
-			slog.String("family_id", ev.GetFamilyId()), slog.String("user_id", ev.GetUserId()))
-		return nil
-	}
-	if ev.GetRevision() <= 0 {
-		m.log.ErrorContext(ctx, "member removed: revision is not positive", slog.Int64("revision", ev.GetRevision()))
-		return nil
-	}
+func (m *Members) removed(ctx context.Context, c membership.Change) error {
 	return m.tx.InTx(ctx, func(q db.Querier) error {
-		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: c.Family, UserID: c.User}); err != nil {
 			return fmt.Errorf("lock member: %w", err)
 		}
 		if _, err := q.ApplyMemberRemoved(ctx, db.ApplyMemberRemovedParams{
-			FamilyID: familyID,
-			UserID:   userID,
-			Revision: ev.GetRevision(),
+			FamilyID: c.Family,
+			UserID:   c.User,
+			Revision: c.Revision,
 		}); err != nil {
 			return fmt.Errorf("apply member removal: %w", err)
 		}
@@ -163,16 +141,4 @@ func roleFromProto(role familyv1.Role) string {
 		return "owner"
 	}
 	return "member"
-}
-
-func ids(familyID, userID string) (pgtype.UUID, pgtype.UUID, bool) {
-	f, err := pgconv.UUID(familyID)
-	if err != nil {
-		return pgtype.UUID{}, pgtype.UUID{}, false
-	}
-	u, err := pgconv.UUID(userID)
-	if err != nil {
-		return pgtype.UUID{}, pgtype.UUID{}, false
-	}
-	return f, u, true
 }
