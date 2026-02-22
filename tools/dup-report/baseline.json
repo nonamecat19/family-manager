@@ -1,9 +1,9 @@
 {
-  "go-new-server": 6,
-  "go-h1-and-unencrypted-h2": 6,
-  "go-healthcheck-probe": 7,
+  "go-new-server": 4,
+  "go-h1-and-unencrypted-h2": 4,
+  "go-healthcheck-probe": 5,
   "go-pool-in-tx": 7,
-  "go-membership-stale-check": 2,
+  "go-membership-stale-check": 1,
   "go-outbox-retry-delay": 2,
   "go-test-database-url": 18,
   "go-want-reason": 6,
