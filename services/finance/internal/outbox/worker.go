@@ -2,24 +2,21 @@ package outbox
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/outbox"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 )
 
-const MaxPoisonAttempts = 5
-
-var errCorruptPayload = errors.New("corrupt payload")
+const MaxPoisonAttempts = outbox.DefaultMaxPoisonAttempts
 
 type Store interface {
 	DeadLetterFinanceOutbox(context.Context, db.DeadLetterFinanceOutboxParams) (int64, error)
@@ -28,187 +25,106 @@ type Store interface {
 	RecordFinanceOutboxFailure(context.Context, db.RecordFinanceOutboxFailureParams) (int64, error)
 }
 
-type Publisher interface {
-	PublishWithID(context.Context, events.Subject, string, proto.Message) error
+type Publisher = outbox.Publisher
+
+var registry = outbox.Registry{
+	events.SubjectFinanceTransactionCreated:        func() proto.Message { return &financev1.TransactionCreatedEvent{} },
+	events.SubjectFinanceTransactionUpdated:        func() proto.Message { return &financev1.TransactionUpdatedEvent{} },
+	events.SubjectFinanceTransactionDeleted:        func() proto.Message { return &financev1.TransactionDeletedEvent{} },
+	events.SubjectFinanceTransferCreated:           func() proto.Message { return &financev1.TransferCreatedEvent{} },
+	events.SubjectFinanceAccountCreated:            func() proto.Message { return &financev1.AccountCreatedEvent{} },
+	events.SubjectFinanceAccountUpdated:            func() proto.Message { return &financev1.AccountUpdatedEvent{} },
+	events.SubjectFinanceBudgetCreated:             func() proto.Message { return &financev1.BudgetCreatedEvent{} },
+	events.SubjectFinanceBudgetUpdated:             func() proto.Message { return &financev1.BudgetUpdatedEvent{} },
+	events.SubjectFinanceBudgetExceeded:            func() proto.Message { return &financev1.BudgetExceededEvent{} },
+	events.SubjectFinanceBudgetRecovered:           func() proto.Message { return &financev1.BudgetRecoveredEvent{} },
+	events.SubjectFinanceTemplateUsed:              func() proto.Message { return &financev1.TemplateUsedEvent{} },
+	events.SubjectFinanceRecurringPosted:           func() proto.Message { return &financev1.RecurringPostedEvent{} },
+	events.Subject("finance.installment.paid_off"): func() proto.Message { return &financev1.InstallmentPaidOffEvent{} },
+	events.Subject("finance.subscription.posted"):  func() proto.Message { return &financev1.SubscriptionPostedEvent{} },
+	events.Subject("finance.subscription.skipped"): func() proto.Message { return &financev1.SubscriptionSkippedEvent{} },
 }
 
 type Worker struct {
-	store     Store
-	publisher Publisher
-	log       *slog.Logger
-	interval  time.Duration
-	lease     time.Duration
-	timeout   time.Duration
+	relay   *outbox.Relay
+	lease   time.Duration
+	timeout time.Duration
 }
 
 func New(store Store, publisher Publisher, log *slog.Logger) *Worker {
-	if log == nil {
-		log = slog.Default()
-	}
-	return &Worker{store: store, publisher: publisher, log: log, interval: time.Second, lease: time.Minute, timeout: 10 * time.Second}
+	w := &Worker{lease: time.Minute, timeout: 10 * time.Second}
+	w.relay = outbox.New(outbox.Options{
+		Service:        "finance",
+		Store:          rows{store},
+		Publisher:      publisher,
+		Registry:       registry,
+		Codec:          outbox.JSON,
+		Worker:         rpc.WorkerFinanceOutbox,
+		Log:            log,
+		Batch:          1,
+		Lease:          w.lease,
+		PublishTimeout: w.timeout,
+		PersistTimeout: w.timeout,
+	})
+	return w
 }
 
-func (w *Worker) Run(ctx context.Context) {
-	ticker := time.NewTicker(w.interval)
-	defer ticker.Stop()
-	for {
-		if ctx.Err() != nil {
-			return
-		}
-		w.drain(ctx)
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
+func (w *Worker) Run(ctx context.Context) { w.relay.Run(ctx) }
+
+type rows struct{ q Store }
+
+func interval(d time.Duration) pgtype.Interval {
+	return pgtype.Interval{Microseconds: d.Microseconds(), Valid: true}
 }
 
-func (w *Worker) drain(ctx context.Context) {
-	for ctx.Err() == nil {
-		started := time.Now()
-		rows, err := w.store.ClaimFinanceOutboxEvents(ctx, db.ClaimFinanceOutboxEventsParams{
-			Limit: 1, LeaseFor: pgtype.Interval{Microseconds: w.lease.Microseconds(), Valid: true},
-		})
-		if err != nil {
-			if ctx.Err() == nil {
-				w.log.WarnContext(ctx, "finance outbox claim failed", slog.String("error", err.Error()))
-				rpc.ObserveBatch(rpc.WorkerFinanceOutbox, started, 0, 0, err)
-			}
-			return
-		}
-		if len(rows) == 0 {
-			rpc.ObserveOldestPending(rpc.WorkerFinanceOutbox, 0)
-			return
-		}
-		rpc.ObserveOldestPending(rpc.WorkerFinanceOutbox, oldestAge(rows))
-		succeeded, failed := 0, 0
-		for _, row := range rows {
-			if ctx.Err() != nil {
-				break
-			}
-			if w.deliver(ctx, row) {
-				succeeded++
-			} else {
-				failed++
-			}
-		}
-		rpc.ObserveBatch(rpc.WorkerFinanceOutbox, started, succeeded, failed, nil)
+func (s rows) Claim(ctx context.Context, limit int, lease time.Duration) ([]outbox.Row, error) {
+	claimed, err := s.q.ClaimFinanceOutboxEvents(ctx, db.ClaimFinanceOutboxEventsParams{
+		Limit: int32(limit), LeaseFor: interval(lease),
+	})
+	if err != nil {
+		return nil, err
 	}
-}
-
-func oldestAge(rows []db.FinanceEventOutbox) time.Duration {
-	var oldest time.Duration
-	for _, row := range rows {
+	out := make([]outbox.Row, len(claimed))
+	for i, row := range claimed {
+		out[i] = outbox.Row{
+			ID:          pgconv.UUIDString(row.ID),
+			Subject:     row.Subject,
+			Payload:     row.Payload,
+			Attempts:    row.Attempts,
+			TraceParent: row.TraceParent,
+		}
 		if row.CreatedAt.Valid {
-			oldest = max(oldest, time.Since(row.CreatedAt.Time))
+			out[i].CreatedAt = row.CreatedAt.Time
 		}
 	}
-	return oldest
+	return out, nil
 }
 
-func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) bool {
-	subject := events.Subject(row.Subject)
-	msg, err := decode(subject, row.Payload)
-	if errors.Is(err, errCorruptPayload) && row.Attempts+1 >= MaxPoisonAttempts {
-		persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
-		_, saveErr := w.store.DeadLetterFinanceOutbox(persistCtx, db.DeadLetterFinanceOutboxParams{
-			ID: row.ID, LastError: "dead-lettered: " + err.Error(),
-		})
-		cancel()
-		if saveErr != nil {
-			w.log.ErrorContext(ctx, "finance outbox dead-letter failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", saveErr.Error()))
-			return false
-		}
-		w.log.ErrorContext(ctx, "finance outbox row dead-lettered", slog.String("id", pgconv.UUIDString(row.ID)),
-			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return false
-	}
-	if err == nil && w.publisher == nil {
-		err = fmt.Errorf("finance outbox: event bus unavailable")
-	}
-	if err == nil {
-		publishCtx, cancel := context.WithTimeout(events.WithTraceParent(ctx, row.TraceParent), w.timeout)
-		err = w.publisher.PublishWithID(publishCtx, subject, pgconv.UUIDString(row.ID), msg)
-		cancel()
-	}
+func (s rows) MarkPublished(ctx context.Context, id string) error {
+	uid, err := pgconv.UUID(id)
 	if err != nil {
-		delay := retryDelay(row.Attempts)
-		persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
-		_, saveErr := w.store.RecordFinanceOutboxFailure(persistCtx, db.RecordFinanceOutboxFailureParams{
-			ID: row.ID, LastError: err.Error(), RetryAfter: pgtype.Interval{Microseconds: delay.Microseconds(), Valid: true},
-		})
-		cancel()
-		if saveErr != nil {
-			w.log.ErrorContext(ctx, "finance outbox retry state failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", saveErr.Error()))
-		}
-		w.log.WarnContext(ctx, "finance outbox publish failed", slog.String("id", pgconv.UUIDString(row.ID)),
-			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return false
+		return err
 	}
-	persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
-	_, err = w.store.MarkFinanceOutboxPublished(persistCtx, row.ID)
-	cancel()
+	_, err = s.q.MarkFinanceOutboxPublished(ctx, uid)
+	return err
+}
+
+func (s rows) RecordFailure(ctx context.Context, id string, cause error, retryAfter time.Duration) error {
+	uid, err := pgconv.UUID(id)
 	if err != nil {
-		w.log.WarnContext(ctx, "finance outbox ack persistence failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", err.Error()))
-		return false
+		return err
 	}
-	return true
+	_, err = s.q.RecordFinanceOutboxFailure(ctx, db.RecordFinanceOutboxFailureParams{
+		ID: uid, LastError: cause.Error(), RetryAfter: interval(retryAfter),
+	})
+	return err
 }
 
-func retryDelay(attempts int64) time.Duration {
-	d := time.Second
-	for i := int64(0); i < attempts && d < 5*time.Minute; i++ {
-		d *= 2
+func (s rows) DeadLetter(ctx context.Context, id string, lastError string) error {
+	uid, err := pgconv.UUID(id)
+	if err != nil {
+		return err
 	}
-	if d > 5*time.Minute {
-		return 5 * time.Minute
-	}
-	return d
-}
-
-func decode(subject events.Subject, payload []byte) (proto.Message, error) {
-	var msg proto.Message
-	switch subject {
-	case events.SubjectFinanceTransactionCreated:
-		msg = &financev1.TransactionCreatedEvent{}
-	case events.SubjectFinanceTransactionUpdated:
-		msg = &financev1.TransactionUpdatedEvent{}
-	case events.SubjectFinanceTransactionDeleted:
-		msg = &financev1.TransactionDeletedEvent{}
-	case events.SubjectFinanceTransferCreated:
-		msg = &financev1.TransferCreatedEvent{}
-	case events.SubjectFinanceAccountCreated:
-		msg = &financev1.AccountCreatedEvent{}
-	case events.SubjectFinanceAccountUpdated:
-		msg = &financev1.AccountUpdatedEvent{}
-	case events.SubjectFinanceBudgetCreated:
-		msg = &financev1.BudgetCreatedEvent{}
-	case events.SubjectFinanceBudgetUpdated:
-		msg = &financev1.BudgetUpdatedEvent{}
-	case events.SubjectFinanceBudgetExceeded:
-		msg = &financev1.BudgetExceededEvent{}
-	case events.SubjectFinanceBudgetRecovered:
-		msg = &financev1.BudgetRecoveredEvent{}
-	case events.SubjectFinanceTemplateUsed:
-		msg = &financev1.TemplateUsedEvent{}
-	case events.SubjectFinanceRecurringPosted:
-		msg = &financev1.RecurringPostedEvent{}
-	case events.Subject("finance.installment.paid_off"):
-		msg = &financev1.InstallmentPaidOffEvent{}
-	case events.Subject("finance.subscription.posted"):
-		msg = &financev1.SubscriptionPostedEvent{}
-	case events.Subject("finance.subscription.skipped"):
-		msg = &financev1.SubscriptionSkippedEvent{}
-	default:
-		return nil, fmt.Errorf("finance outbox: unsupported subject %q", subject)
-	}
-	if err := protojson.Unmarshal(payload, msg); err != nil {
-		lenient := protojson.UnmarshalOptions{DiscardUnknown: true}
-		if lenient.Unmarshal(payload, msg.ProtoReflect().New().Interface()) != nil {
-			err = fmt.Errorf("%w: %w", errCorruptPayload, err)
-		}
-		return nil, fmt.Errorf("finance outbox: decode %s: %w", subject, err)
-	}
-	return msg, nil
+	_, err = s.q.DeadLetterFinanceOutbox(ctx, db.DeadLetterFinanceOutboxParams{ID: uid, LastError: lastError})
+	return err
 }

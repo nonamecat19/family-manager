@@ -24,7 +24,7 @@ func TestPoisonRowIsDeadLetteredAfterMaxAttempts(t *testing.T) {
 		Payload:  []byte(`{`),
 		Attempts: MaxPoisonAttempts - 1,
 	}
-	New(store, &memoryPublisher{}, nil).deliver(context.Background(), row)
+	deliver(New(store, &memoryPublisher{}, nil), store, row)
 	if len(store.deadLettered) != 1 || store.failureCount != 0 || store.publishedCount != 0 {
 		t.Fatalf("deadLettered=%d failures=%d published=%d", len(store.deadLettered), store.failureCount, store.publishedCount)
 	}
@@ -38,7 +38,7 @@ func TestPoisonRowBelowMaxAttemptsIsRetried(t *testing.T) {
 		Payload:  []byte(`{`),
 		Attempts: 1,
 	}
-	New(store, &memoryPublisher{}, nil).deliver(context.Background(), row)
+	deliver(New(store, &memoryPublisher{}, nil), store, row)
 	if len(store.deadLettered) != 0 || store.failureCount != 1 {
 		t.Fatalf("deadLettered=%d failures=%d", len(store.deadLettered), store.failureCount)
 	}
@@ -52,7 +52,7 @@ func TestRowFromANewerBuildIsNeverDeadLettered(t *testing.T) {
 		store := &deadLetterStore{}
 		row.ID = pgconv.MustUUID("55555555-5555-4555-8555-555555555555")
 		row.Attempts = 500
-		New(store, &memoryPublisher{}, nil).deliver(context.Background(), row)
+		deliver(New(store, &memoryPublisher{}, nil), store, row)
 		if len(store.deadLettered) != 0 || store.failureCount != 1 {
 			t.Fatalf("%s: deadLettered=%d failures=%d", name, len(store.deadLettered), store.failureCount)
 		}
@@ -63,7 +63,7 @@ func TestTransientPublishFailureIsNeverDeadLettered(t *testing.T) {
 	store := &deadLetterStore{}
 	row := outboxRow()
 	row.Attempts = 500
-	New(store, &memoryPublisher{err: errors.New("down")}, nil).deliver(context.Background(), row)
+	deliver(New(store, &memoryPublisher{err: errors.New("down")}, nil), store, row)
 	if len(store.deadLettered) != 0 || store.failureCount != 1 {
 		t.Fatalf("deadLettered=%d failures=%d", len(store.deadLettered), store.failureCount)
 	}
