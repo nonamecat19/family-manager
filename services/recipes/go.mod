@@ -74,6 +74,7 @@ require (
 	github.com/nats-io/nkeys v0.4.16 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nnc/family-manager/libs/go/rpc v0.0.0
+	github.com/nnc/family-manager/libs/go/service v0.0.0
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/rs/xid v1.6.0 // indirect
@@ -92,3 +93,5 @@ require (
 )
 
 replace github.com/nnc/family-manager/libs/go/rpc => ../../libs/go/rpc
+
+replace github.com/nnc/family-manager/libs/go/service => ../../libs/go/service

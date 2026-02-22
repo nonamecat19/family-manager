@@ -1,13 +1,13 @@
 package config
 
 import (
-	"fmt"
-
 	"github.com/spf13/viper"
 
 	"github.com/nnc/family-manager/libs/go/database"
-	"github.com/nnc/family-manager/libs/go/rpc"
+	svcconfig "github.com/nnc/family-manager/libs/go/service/config"
 )
+
+const prefix = "RECIPES"
 
 type Config struct {
 	DatabaseURL string
@@ -37,60 +37,37 @@ type Config struct {
 
 func Load() (*Config, error) {
 	v := viper.New()
-	v.SetEnvPrefix("RECIPES")
-	v.AutomaticEnv()
-
-	v.SetDefault("HTTP_PORT", "8080")
-	v.SetDefault("GRPC_PORT", "9090")
-	v.SetDefault("NATS_URL", "nats://localhost:4222")
-	v.SetDefault("LOG_LEVEL", "info")
-	v.SetDefault("LOG_JSON", false)
-	v.SetDefault("ISSUER", "family-manager")
-	v.SetDefault("AUDIENCE", "family-manager")
-	v.SetDefault("STORAGE_PROVIDER", "minio")
-	v.SetDefault("STORAGE_BUCKET", "recipes")
-	v.SetDefault("STORAGE_USE_SSL", false)
-
-	cfg := &Config{
-		DatabaseURL:      v.GetString("DATABASE_URL"),
-		HTTPPort:         v.GetString("HTTP_PORT"),
-		GRPCPort:         v.GetString("GRPC_PORT"),
-		NATSURL:          v.GetString("NATS_URL"),
-		JWKSURL:          v.GetString("JWKS_URL"),
-		Issuer:           v.GetString("ISSUER"),
-		Audience:         v.GetString("AUDIENCE"),
-		StorageProvider:  v.GetString("STORAGE_PROVIDER"),
-		StorageEndpoint:  v.GetString("STORAGE_ENDPOINT"),
-		StorageAccessKey: v.GetString("STORAGE_ACCESS_KEY"),
-		StorageSecretKey: v.GetString("STORAGE_SECRET_KEY"),
-		StorageUseSSL:    v.GetBool("STORAGE_USE_SSL"),
-		StorageBucket:    v.GetString("STORAGE_BUCKET"),
-		StoragePublicURL: v.GetString("STORAGE_PUBLIC_URL"),
-		LogLevel:         v.GetString("LOG_LEVEL"),
-		LogJSON:          v.GetBool("LOG_JSON"),
-	}
-
-	maxConns, err := database.ParseMaxConns(v.GetString("DB_MAX_CONNS"))
+	common, err := svcconfig.LoadCommon(v, prefix, svcconfig.Defaults{
+		Values: svcconfig.Merge(svcconfig.Standard(), map[string]any{
+			"STORAGE_PROVIDER": "minio",
+			"STORAGE_BUCKET":   "recipes",
+			"STORAGE_USE_SSL":  false,
+		}),
+		Required: svcconfig.StandardRequired(),
+	})
 	if err != nil {
-		return nil, fmt.Errorf("config: RECIPES_DB_MAX_CONNS: %w", err)
+		return nil, err
 	}
-	cfg.DBMaxConns = maxConns
-	migrateMode, err := database.ParseMigrationMode(v.GetString("MIGRATE_MODE"))
-	if err != nil {
-		return nil, fmt.Errorf("config: RECIPES_MIGRATE_MODE: %w", err)
-	}
-	cfg.MigrateMode = migrateMode
-
-	if cfg.DatabaseURL == "" {
-		return nil, fmt.Errorf("config: RECIPES_DATABASE_URL is required")
-	}
-	if cfg.JWKSURL == "" {
-		return nil, fmt.Errorf("config: RECIPES_JWKS_URL is required")
-	}
-	corsOrigins, err := rpc.ParseAllowedOrigins(v.GetString("CORS_ALLOWED_ORIGINS"))
-	if err != nil {
-		return nil, fmt.Errorf("config: RECIPES_CORS_ALLOWED_ORIGINS: %w", err)
-	}
-	cfg.CORSAllowedOrigins = corsOrigins
-	return cfg, nil
+	storage := svcconfig.ReadStorage(v, "STORAGE_BUCKET")
+	return &Config{
+		DatabaseURL:        common.DatabaseURL,
+		DBMaxConns:         common.DBMaxConns,
+		MigrateMode:        common.MigrateMode,
+		HTTPPort:           common.HTTPPort,
+		GRPCPort:           common.GRPCPort,
+		NATSURL:            common.NATSURL,
+		JWKSURL:            common.JWKSURL,
+		Issuer:             common.Issuer,
+		Audience:           common.Audience,
+		StorageProvider:    storage.Provider,
+		StorageEndpoint:    storage.Endpoint,
+		StorageAccessKey:   storage.AccessKey,
+		StorageSecretKey:   storage.SecretKey,
+		StorageUseSSL:      storage.UseSSL,
+		StorageBucket:      storage.Bucket,
+		StoragePublicURL:   storage.PublicURL,
+		LogLevel:           common.LogLevel,
+		LogJSON:            common.LogJSON,
+		CORSAllowedOrigins: common.CORSAllowedOrigins,
+	}, nil
 }
