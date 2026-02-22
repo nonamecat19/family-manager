@@ -1,9 +1,11 @@
 package outbox
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -29,6 +31,10 @@ type fakeQueries struct {
 	failure  *db.RecordRecipeEventFailureParams
 
 	deadLettered *db.DeadLetterRecipeEventParams
+
+	markErr       error
+	failureErr    error
+	deadLetterErr error
 }
 
 func (f *fakeQueries) ClaimRecipeEvent(context.Context) (db.ClaimRecipeEventRow, error) {
@@ -39,11 +45,17 @@ func (f *fakeQueries) ClaimRecipeEvent(context.Context) (db.ClaimRecipeEventRow,
 }
 
 func (f *fakeQueries) MarkRecipeEventPublished(context.Context, pgtype.UUID) error {
+	if f.markErr != nil {
+		return f.markErr
+	}
 	f.marked = true
 	return nil
 }
 
 func (f *fakeQueries) RecordRecipeEventFailure(_ context.Context, arg db.RecordRecipeEventFailureParams) error {
+	if f.failureErr != nil {
+		return f.failureErr
+	}
 	f.failure = &arg
 	return nil
 }
@@ -70,7 +82,7 @@ func TestRelayPublishesAndMarksAfterAck(t *testing.T) {
 		Subject: string(events.SubjectRecipesRecipeCreated), Payload: payload,
 	}}
 	bus := &fakePublisher{}
-	relay := &Relay{tx: fakeTx{q: q}, bus: bus, log: slog.Default()}
+	relay := New(fakeTx{q: q}, bus, slog.Default())
 
 	worked, err := relay.ProcessOne(context.Background())
 	if err != nil || !worked {
@@ -98,7 +110,7 @@ func TestRelayPersistsPublishFailureWithoutMarking(t *testing.T) {
 		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: payload,
 	}}
 	bus := &fakePublisher{err: errors.New("broker unavailable")}
-	relay := &Relay{tx: fakeTx{q: q}, bus: bus, log: slog.Default()}
+	relay := New(fakeTx{q: q}, bus, slog.Default())
 
 	worked, err := relay.ProcessOne(context.Background())
 	if err != nil || !worked {
@@ -113,6 +125,9 @@ func TestRelayPersistsPublishFailureWithoutMarking(t *testing.T) {
 }
 
 func (f *fakeQueries) DeadLetterRecipeEvent(_ context.Context, arg db.DeadLetterRecipeEventParams) error {
+	if f.deadLetterErr != nil {
+		return f.deadLetterErr
+	}
 	f.deadLettered = &arg
 	return nil
 }
@@ -123,7 +138,7 @@ func TestRelayDeadLettersPoisonRowAfterMaxAttempts(t *testing.T) {
 		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: []byte(`{`), Attempts: MaxPoisonAttempts - 1,
 	}}
 	bus := &fakePublisher{}
-	relay := &Relay{tx: fakeTx{q: q}, bus: bus, log: slog.Default()}
+	relay := New(fakeTx{q: q}, bus, slog.Default())
 
 	worked, err := relay.ProcessOne(context.Background())
 	if err != nil || !worked {
@@ -139,7 +154,7 @@ func TestRelayRetriesPoisonRowBelowMaxAttempts(t *testing.T) {
 		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000004"),
 		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: []byte(`{`), Attempts: 1,
 	}}
-	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}, log: slog.Default()}
+	relay := New(fakeTx{q: q}, &fakePublisher{}, slog.Default())
 
 	if _, err := relay.ProcessOne(context.Background()); err != nil {
 		t.Fatal(err)
@@ -157,7 +172,7 @@ func TestRelayNeverDeadLettersRowsFromANewerBuild(t *testing.T) {
 		row.ID = pgconv.MustUUID("00000000-0000-4000-8000-000000000006")
 		row.Attempts = 500
 		q := &fakeQueries{row: row}
-		relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}, log: slog.Default()}
+		relay := New(fakeTx{q: q}, &fakePublisher{}, slog.Default())
 		if _, err := relay.ProcessOne(context.Background()); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +191,7 @@ func TestRelayNeverDeadLettersTransientPublishFailures(t *testing.T) {
 		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000005"),
 		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: payload, Attempts: 500,
 	}}
-	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{err: errors.New("down")}, log: slog.Default()}
+	relay := New(fakeTx{q: q}, &fakePublisher{err: errors.New("down")}, slog.Default())
 
 	if _, err := relay.ProcessOne(context.Background()); err != nil {
 		t.Fatal(err)
@@ -188,10 +203,139 @@ func TestRelayNeverDeadLettersTransientPublishFailures(t *testing.T) {
 
 func TestRelayStopsWhenOutboxIsEmpty(t *testing.T) {
 	q := &fakeQueries{claimErr: pgx.ErrNoRows}
-	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}}
+	relay := New(fakeTx{q: q}, &fakePublisher{}, nil)
 
 	worked, err := relay.ProcessOne(context.Background())
 	if err != nil || worked {
 		t.Fatalf("ProcessOne() = (%t, %v), want (false, nil)", worked, err)
+	}
+}
+
+func textLog(out *bytes.Buffer) *slog.Logger {
+	return slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{
+		ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+			if a.Key == slog.TimeKey {
+				return slog.Attr{}
+			}
+			return a
+		},
+	}))
+}
+
+const textID = "00000000-0000-4000-8000-000000000007"
+
+func textRow(subject events.Subject, payload string, attempts int32) db.ClaimRecipeEventRow {
+	return db.ClaimRecipeEventRow{ID: pgconv.MustUUID(textID), Subject: string(subject), Payload: []byte(payload), Attempts: attempts}
+}
+
+func TestRelayLogLinesAndStoredErrors(t *testing.T) {
+	updated := events.SubjectRecipesRecipeUpdated
+	cases := []struct {
+		name       string
+		row        db.ClaimRecipeEventRow
+		publishErr error
+		wantLog    string
+		wantFailed string
+		wantDead   string
+	}{
+		{
+			name:       "publish failure",
+			row:        textRow(updated, `{"recipeId":"r"}`, 0),
+			publishErr: errors.New("broker unavailable"),
+			wantLog:    `level=WARN msg="recipe event publish failed" event_id=` + textID + ` subject=recipes.recipe.updated error="broker unavailable"` + "\n",
+			wantFailed: "broker unavailable",
+		},
+		{
+			name:       "unknown subject",
+			row:        textRow("recipes.unknown.thing", `{}`, 0),
+			wantLog:    `level=WARN msg="recipe event publish failed" event_id=` + textID + ` subject=recipes.unknown.thing error="unknown recipes event subject \"recipes.unknown.thing\""` + "\n",
+			wantFailed: `unknown recipes event subject "recipes.unknown.thing"`,
+		},
+		{
+			name:       "unknown field",
+			row:        textRow(updated, `{"addedLater":1}`, 0),
+			wantLog:    `level=WARN msg="recipe event publish failed" event_id=` + textID + ` subject=recipes.recipe.updated error="decode recipes event \"recipes.recipe.updated\": proto:`,
+			wantFailed: `decode recipes event "recipes.recipe.updated": proto:`,
+		},
+		{
+			name:       "corrupt below the limit",
+			row:        textRow(updated, `{`, 0),
+			wantLog:    `level=WARN msg="recipe event publish failed" event_id=` + textID + ` subject=recipes.recipe.updated error="decode recipes event \"recipes.recipe.updated\": corrupt payload: proto:`,
+			wantFailed: `decode recipes event "recipes.recipe.updated": corrupt payload: proto:`,
+		},
+		{
+			name:     "corrupt at the limit",
+			row:      textRow(updated, `{`, MaxPoisonAttempts-1),
+			wantLog:  `level=ERROR msg="recipe event dead-lettered" event_id=` + textID + ` subject=recipes.recipe.updated error="decode recipes event \"recipes.recipe.updated\": corrupt payload: proto:`,
+			wantDead: `dead-lettered: decode recipes event "recipes.recipe.updated": corrupt payload: proto:`,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var out bytes.Buffer
+			q := &fakeQueries{row: c.row}
+			relay := New(fakeTx{q: q}, &fakePublisher{err: c.publishErr}, textLog(&out))
+			worked, err := relay.ProcessOne(context.Background())
+			if !worked || err != nil {
+				t.Fatalf("ProcessOne() = (%t, %v), want (true, nil)", worked, err)
+			}
+			if !strings.HasPrefix(out.String(), c.wantLog) || strings.Count(out.String(), "\n") != 1 {
+				t.Fatalf("log = %q, want one line starting %q", out.String(), c.wantLog)
+			}
+			switch {
+			case c.wantFailed != "":
+				if q.failure == nil || !strings.HasPrefix(q.failure.LastError, c.wantFailed) || q.failure.ID != c.row.ID {
+					t.Fatalf("failure = %+v, want last_error starting %q", q.failure, c.wantFailed)
+				}
+			case c.wantDead != "":
+				if q.deadLettered == nil || !strings.HasPrefix(q.deadLettered.LastError, c.wantDead) || q.deadLettered.ID != c.row.ID {
+					t.Fatalf("dead letter = %+v, want last_error starting %q", q.deadLettered, c.wantDead)
+				}
+			}
+		})
+	}
+}
+
+func TestRelayWrapsStoreErrors(t *testing.T) {
+	ok, err := protojson.Marshal(&recipesv1.RecipeUpdatedEvent{RecipeId: "r"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	storeErr := errors.New("write failed")
+	cases := []struct {
+		name       string
+		q          *fakeQueries
+		publishErr error
+		worked     bool
+		want       string
+	}{
+		{"claim", &fakeQueries{claimErr: storeErr}, nil, false, "claim recipe event: write failed"},
+		{"mark", &fakeQueries{row: textRow(events.SubjectRecipesRecipeUpdated, string(ok), 0), markErr: storeErr}, nil, true,
+			"mark recipe event published: write failed"},
+		{"record failure", &fakeQueries{row: textRow(events.SubjectRecipesRecipeUpdated, string(ok), 0), failureErr: storeErr},
+			errors.New("broker unavailable"), true, "record recipe event failure after broker unavailable: write failed"},
+		{"dead letter", &fakeQueries{row: textRow(events.SubjectRecipesRecipeUpdated, `{`, MaxPoisonAttempts-1), deadLetterErr: storeErr}, nil, true,
+			"dead-letter recipe event: write failed"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			relay := New(fakeTx{q: c.q}, &fakePublisher{err: c.publishErr}, slog.New(slog.DiscardHandler))
+			worked, err := relay.ProcessOne(context.Background())
+			if worked != c.worked || err == nil || err.Error() != c.want || !errors.Is(err, storeErr) {
+				t.Fatalf("ProcessOne() = (%t, %v), want (%t, %q)", worked, err, c.worked, c.want)
+			}
+		})
+	}
+}
+
+func TestRelayRunLogsAFailedPass(t *testing.T) {
+	var out bytes.Buffer
+	relay := New(fakeTx{q: &fakeQueries{claimErr: errors.New("boom")}}, &fakePublisher{}, textLog(&out))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	relay.Run(ctx)
+	want := `level=ERROR msg="recipes outbox relay failed" error="claim recipe event: boom"` + "\n"
+	if out.String() != want {
+		t.Fatalf("log = %q, want %q", out.String(), want)
 	}
 }

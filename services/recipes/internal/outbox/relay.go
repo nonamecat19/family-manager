@@ -8,159 +8,123 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/outbox"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/services/recipes/db"
-	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
 
-const (
-	MaxPoisonAttempts = 5
-	publishTimeout    = 10 * time.Second
-)
+const MaxPoisonAttempts = 5
 
-type Publisher interface {
-	PublishWithID(context.Context, events.Subject, string, proto.Message) error
+type Publisher = outbox.Publisher
+
+type Relay = outbox.Relay
+
+type Tx interface {
+	InTx(context.Context, func(db.Querier) error) error
 }
 
-type Relay struct {
-	tx interface {
-		InTx(context.Context, func(db.Querier) error) error
-	}
-	bus      Publisher
-	log      *slog.Logger
-	interval time.Duration
+var registry = outbox.Registry{
+	events.SubjectRecipesRecipeCreated: func() proto.Message { return &recipesv1.RecipeCreatedEvent{} },
+	events.SubjectRecipesRecipeUpdated: func() proto.Message { return &recipesv1.RecipeUpdatedEvent{} },
+	events.SubjectRecipesRecipeDeleted: func() proto.Message { return &recipesv1.RecipeDeletedEvent{} },
+	events.SubjectRecipesMealPlanned:   func() proto.Message { return &recipesv1.MealPlannedEvent{} },
 }
 
-func New(tx *store.Pool, bus Publisher, log *slog.Logger) *Relay {
-	return &Relay{tx: tx, bus: bus, log: log, interval: time.Second}
+func recipesLogs() outbox.Logs {
+	logs := outbox.ServiceLogs("recipes")
+	logs.IDKey = "event_id"
+	logs.RelayFailed = "recipes outbox relay failed"
+	logs.DeadLettered = "recipe event dead-lettered"
+	logs.PublishFailed = "recipe event publish failed"
+	return logs
 }
 
-var errCorruptPayload = errors.New("corrupt payload")
-
-func (r *Relay) Run(ctx context.Context) {
-	ticker := time.NewTicker(r.interval)
-	defer ticker.Stop()
-	for {
-		worked, err := r.ProcessOne(ctx)
-		if err != nil {
-			r.log.ErrorContext(ctx, "recipes outbox relay failed", slog.String("error", err.Error()))
-		}
-		if worked && err == nil && ctx.Err() == nil {
-			continue
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}
-
-func (r *Relay) Drain(ctx context.Context) error {
-	for {
-		worked, err := r.ProcessOne(ctx)
-		if err != nil {
-			return err
-		}
-		if !worked {
-			return nil
-		}
-	}
-}
-
-func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
-	worked, published := false, false
-	started := time.Now()
-	err := r.tx.InTx(ctx, func(q db.Querier) error {
-		row, err := q.ClaimRecipeEvent(ctx)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("claim recipe event: %w", err)
-		}
-		worked = true
-		msg, err := eventMessage(events.Subject(row.Subject), row.Payload)
-		if errors.Is(err, errCorruptPayload) && int64(row.Attempts)+1 >= MaxPoisonAttempts {
-			if updateErr := q.DeadLetterRecipeEvent(ctx, db.DeadLetterRecipeEventParams{
-				ID: row.ID, LastError: "dead-lettered: " + err.Error(),
-			}); updateErr != nil {
-				return fmt.Errorf("dead-letter recipe event: %w", updateErr)
-			}
-			r.log.ErrorContext(ctx, "recipe event dead-lettered",
-				slog.String("event_id", pgconv.UUIDString(row.ID)),
-				slog.String("subject", row.Subject), slog.String("error", err.Error()))
-			return nil
-		}
-		if err == nil {
-			publishCtx, cancel := context.WithTimeout(events.WithTraceParent(ctx, row.TraceParent), publishTimeout)
-			err = r.bus.PublishWithID(publishCtx, events.Subject(row.Subject), pgconv.UUIDString(row.ID), msg)
-			cancel()
-		}
-		if err != nil {
-			if updateErr := q.RecordRecipeEventFailure(ctx, db.RecordRecipeEventFailureParams{
-				ID: row.ID, LastError: err.Error(),
-			}); updateErr != nil {
-				return fmt.Errorf("record recipe event failure after %w: %w", err, updateErr)
-			}
-			r.log.WarnContext(ctx, "recipe event publish failed",
-				slog.String("event_id", pgconv.UUIDString(row.ID)),
-				slog.String("subject", row.Subject), slog.String("error", err.Error()))
-			return nil
-		}
-		if err := q.MarkRecipeEventPublished(ctx, row.ID); err != nil {
-			return fmt.Errorf("mark recipe event published: %w", err)
-		}
-		published = true
-		return nil
+func New(tx Tx, bus Publisher, log *slog.Logger) *Relay {
+	logs := recipesLogs()
+	return outbox.New(outbox.Options{
+		Service:           "recipes",
+		Tx:                txStore{tx: tx},
+		Publisher:         bus,
+		Registry:          registry,
+		Codec:             outbox.JSON,
+		Worker:            rpc.WorkerRecipesOutbox,
+		Log:               log,
+		Logs:              &logs,
+		Batch:             1,
+		Interval:          time.Second,
+		MaxPoisonAttempts: MaxPoisonAttempts,
+		UnsupportedSubject: func(subject events.Subject) error {
+			return fmt.Errorf("unknown recipes event subject %q", subject)
+		},
+		DecodeError: func(subject events.Subject, err error) error {
+			return fmt.Errorf("decode recipes event %q: %w", subject, err)
+		},
 	})
-	observeRelay(ctx, started, worked, published, err)
+}
+
+type txStore struct{ tx Tx }
+
+func (s txStore) InTx(ctx context.Context, fn func(outbox.Store) error) error {
+	return s.tx.InTx(ctx, func(q db.Querier) error { return fn(rowStore{q: q}) })
+}
+
+type rowStore struct{ q db.Querier }
+
+func (s rowStore) Claim(ctx context.Context, _ int, _ time.Duration) ([]outbox.Row, error) {
+	row, err := s.q.ClaimRecipeEvent(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
-		return worked, err
+		return nil, fmt.Errorf("claim recipe event: %w", err)
 	}
-	return worked, nil
+	return []outbox.Row{{
+		ID:          pgconv.UUIDString(row.ID),
+		Subject:     row.Subject,
+		Payload:     row.Payload,
+		Attempts:    int64(row.Attempts),
+		TraceParent: row.TraceParent,
+	}}, nil
 }
 
-func observeRelay(ctx context.Context, started time.Time, worked, published bool, err error) {
-	if ctx.Err() != nil || (!worked && err == nil) {
-		return
+func (s rowStore) MarkPublished(ctx context.Context, id string) error {
+	uid, err := pgconv.UUID(id)
+	if err != nil {
+		return fmt.Errorf("mark recipe event published: %w", err)
 	}
-	succeeded, failed := 0, 0
-	switch {
-	case worked && published && err == nil:
-		succeeded = 1
-	case worked:
-		failed = 1
+	if err := s.q.MarkRecipeEventPublished(ctx, uid); err != nil {
+		return fmt.Errorf("mark recipe event published: %w", err)
 	}
-	rpc.ObserveBatch(rpc.WorkerRecipesOutbox, started, succeeded, failed, err)
+	return nil
 }
 
-func eventMessage(subject events.Subject, payload []byte) (proto.Message, error) {
-	var msg proto.Message
-	switch subject {
-	case events.SubjectRecipesRecipeCreated:
-		msg = &recipesv1.RecipeCreatedEvent{}
-	case events.SubjectRecipesRecipeUpdated:
-		msg = &recipesv1.RecipeUpdatedEvent{}
-	case events.SubjectRecipesRecipeDeleted:
-		msg = &recipesv1.RecipeDeletedEvent{}
-	case events.SubjectRecipesMealPlanned:
-		msg = &recipesv1.MealPlannedEvent{}
-	default:
-		return nil, fmt.Errorf("unknown recipes event subject %q", subject)
+func (s rowStore) RecordFailure(ctx context.Context, id string, cause error, _ time.Duration) error {
+	uid, err := pgconv.UUID(id)
+	if err != nil {
+		return fmt.Errorf("record recipe event failure after %w: %w", cause, err)
 	}
-	if err := protojson.Unmarshal(payload, msg); err != nil {
-		lenient := protojson.UnmarshalOptions{DiscardUnknown: true}
-		if lenient.Unmarshal(payload, msg.ProtoReflect().New().Interface()) != nil {
-			err = fmt.Errorf("%w: %w", errCorruptPayload, err)
-		}
-		return nil, fmt.Errorf("decode recipes event %q: %w", subject, err)
+	if err := s.q.RecordRecipeEventFailure(ctx, db.RecordRecipeEventFailureParams{
+		ID: uid, LastError: cause.Error(),
+	}); err != nil {
+		return fmt.Errorf("record recipe event failure after %w: %w", cause, err)
 	}
-	return msg, nil
+	return nil
+}
+
+func (s rowStore) DeadLetter(ctx context.Context, id string, lastError string) error {
+	uid, err := pgconv.UUID(id)
+	if err != nil {
+		return fmt.Errorf("dead-letter recipe event: %w", err)
+	}
+	if err := s.q.DeadLetterRecipeEvent(ctx, db.DeadLetterRecipeEventParams{
+		ID: uid, LastError: lastError,
+	}); err != nil {
+		return fmt.Errorf("dead-letter recipe event: %w", err)
+	}
+	return nil
 }
