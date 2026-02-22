@@ -1,8 +1,11 @@
 package members
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -141,10 +144,14 @@ func TestWriteFailureNacks(t *testing.T) {
 	}
 }
 
-type recordingBus struct{ subjects []events.Subject }
+type recordingBus struct {
+	subjects []events.Subject
+	durables []string
+}
 
-func (b *recordingBus) Subscribe(_ context.Context, subject events.Subject, _ string, _ events.Handler) (func(), error) {
+func (b *recordingBus) Subscribe(_ context.Context, subject events.Subject, durable string, _ events.Handler) (func(), error) {
 	b.subjects = append(b.subjects, subject)
+	b.durables = append(b.durables, durable)
 	return func() {}, nil
 }
 
@@ -158,5 +165,54 @@ func TestSubscribesToJoinsAndRemovals(t *testing.T) {
 	if len(bus.subjects) != 2 || bus.subjects[0] != events.SubjectFamilyMemberJoined ||
 		bus.subjects[1] != events.SubjectFamilyMemberRemoved {
 		t.Fatalf("subjects = %v", bus.subjects)
+	}
+	if len(bus.durables) != 2 || bus.durables[0] != "recipes-members-joined" || bus.durables[1] != "recipes-members-removed" {
+		t.Fatalf("durables = %v", bus.durables)
+	}
+}
+
+func TestSkippedEventsAreLoggedAndAcked(t *testing.T) {
+	bad := func(ev proto.Message) []byte {
+		b, err := proto.Marshal(ev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	cases := []struct {
+		name    string
+		payload []byte
+		want    string
+	}{
+		{"bad payload", []byte{0xff}, `level=ERROR msg="member event: bad payload" subject=family.member.joined error=`},
+		{"family id", bad(&familyv1.MemberJoinedEvent{FamilyId: "f", UserId: testUser, Revision: 1}),
+			`level=ERROR msg="member event: family id is not a uuid" subject=family.member.joined` + "\n"},
+		{"user id", bad(&familyv1.MemberJoinedEvent{FamilyId: testFamily, UserId: "u", Revision: 1}),
+			`level=ERROR msg="member event: user id is not a uuid" subject=family.member.joined` + "\n"},
+		{"revision", bad(&familyv1.MemberJoinedEvent{FamilyId: testFamily, UserId: testUser}),
+			`level=WARN msg="member event: revision is not positive, skipped" subject=family.member.joined revision=0` + "\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var out bytes.Buffer
+			log := slog.New(slog.NewTextHandler(&out, &slog.HandlerOptions{
+				ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+					if a.Key == slog.TimeKey {
+						return slog.Attr{}
+					}
+					return a
+				},
+			}))
+			q := newFake()
+			if err := New(q, log).Handle(context.Background(), events.SubjectFamilyMemberJoined, c.payload); err != nil {
+				t.Fatalf("err = %v, want the event acked", err)
+			}
+			if !strings.HasPrefix(out.String(), c.want) {
+				t.Fatalf("log = %q, want prefix %q", out.String(), c.want)
+			}
+			if _, ok := q.state(t); ok {
+				t.Fatal("a skipped event was applied")
+			}
+		})
 	}
 }
