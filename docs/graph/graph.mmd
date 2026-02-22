@@ -301,6 +301,8 @@ graph LR
   service_capture -->|DEPENDS_ON| golib_go
   service_capture -->|DEPENDS_ON| golib_logger
   service_capture -->|DEPENDS_ON| golib_rpc
+  service_capture -->|DEPENDS_ON| golib_seal
+  service_capture -->|DEPENDS_ON| golib_service
   service_capture -->|IMPLEMENTS| proto_libs_proto_capture_v1_capture_proto
   service_capture -->|PERSISTS_TO| table_capture_memberships
   service_capture -->|PERSISTS_TO| table_capture_settings
@@ -447,6 +449,7 @@ graph LR
   service_recipes -->|DEPENDS_ON| golib_go
   service_recipes -->|DEPENDS_ON| golib_logger
   service_recipes -->|DEPENDS_ON| golib_rpc
+  service_recipes -->|DEPENDS_ON| golib_service
   service_recipes -->|DEPENDS_ON| golib_storage
   service_recipes -->|IMPLEMENTS| proto_libs_proto_recipes_v1_recipes_proto
   service_recipes -->|PERSISTS_TO| table_meal_plan_entries
