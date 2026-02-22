@@ -13,9 +13,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	svccaller "github.com/nnc/family-manager/libs/go/service/caller"
+	"github.com/nnc/family-manager/libs/go/service/membership"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 	"github.com/nnc/family-manager/services/finance/internal/store"
@@ -92,41 +93,43 @@ type caller struct {
 
 func (c caller) memberID() pgtype.UUID { return c.userID }
 
+var staleMembership = svccaller.Refusal{
+	Code:    connect.CodeFailedPrecondition,
+	Reason:  rpc.ReasonMembershipStale,
+	Message: "this membership has ended; sign in again",
+}
+
+func (h *Handler) callerRefusals() svccaller.Refusals {
+	return svccaller.Refusals{
+		NoSubject:  &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token has no subject"},
+		NoFamily:   &svccaller.Refusal{Code: connect.CodeFailedPrecondition, Reason: rpc.ReasonNoFamily, Message: "caller belongs to no family"},
+		BadFamily:  &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token family_id is not a uuid"},
+		BadSubject: &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token subject is not a uuid"},
+		Membership: &svccaller.Membership{
+			Checker: membership.Lookup(h.memberRevision),
+			Stale:   staleMembership,
+			LookupFailed: func(ctx context.Context, err error) error {
+				return h.internal(ctx, err, "get member revision")
+			},
+		},
+	}
+}
+
+func (h *Handler) memberRevision(ctx context.Context, family, user pgtype.UUID) (membership.Revision, error) {
+	r, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: family, UserID: user})
+	return membership.Revision{Revision: r.Revision, Removed: r.Removed}, err
+}
+
 func (h *Handler) caller(ctx context.Context) (caller, error) {
-	claims, err := fmauth.Require(ctx)
+	c, err := svccaller.FromClaims(ctx, h.callerRefusals())
 	if err != nil {
 		return caller{}, err
 	}
-	if claims.UserID == "" {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token has no subject"))
-	}
-	if claims.FamilyID == "" {
-		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
-			errors.New("caller belongs to no family"), nil)
-	}
-	familyID, err := pgconv.UUID(claims.FamilyID)
-	if err != nil {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token family_id is not a uuid"))
-	}
-	userID, err := pgconv.UUID(claims.UserID)
-	if err != nil {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token subject is not a uuid"))
-	}
-	revision, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: familyID, UserID: userID})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return caller{}, h.internal(ctx, err, "get member revision")
-	}
-	if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
-		return caller{}, membershipEnded()
-	}
 	return caller{
-		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
-		locale:   knownLocale(claims.Locale),
-		familyID: familyID, userID: userID,
-		generation: claims.MembershipGeneration,
+		family: c.FamilyID, user: c.UserID, email: c.Claims.Email,
+		locale:   knownLocale(c.Claims.Locale),
+		familyID: c.Family, userID: c.User,
+		generation: c.Generation,
 	}, nil
 }
 
@@ -182,8 +185,7 @@ func (h *Handler) memberLockError(ctx context.Context, err error, what string) e
 }
 
 func membershipEnded() error {
-	return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
-		errors.New("this membership has ended; sign in again"), nil)
+	return staleMembership.Err()
 }
 
 func (h *Handler) fillSelf(ctx context.Context, c caller, m db.FinanceMember) error {
