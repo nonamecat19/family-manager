@@ -2,14 +2,12 @@ import { toDisplayError } from "@fm/api";
 import { useBirthdays, useCreateBirthday, useUpdateBirthday } from "@fm/api/tasks";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
-
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Field, Kicker, Screen, ScreenHeader, Stepper, useTheme } from "@fm/ui";
+import { Button, ErrorText, Field, Grid, Inline, KeyboardArea, Label, Loading, Screen, ScreenHeader, ScrollArea, Stack, Text } from "@fm/ui";
+import { ReminderPicker } from "@fm/ui/tasks";
 
 export default function BirthdayEditScreen() {
   const { t } = useI18n();
-  const theme = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const birthdayId = params.id;
@@ -37,13 +35,18 @@ export default function BirthdayEditScreen() {
     setRemindDaysBefore(existing.remindDaysBefore);
   }, [birthdayId, birthdaysQuery.data, isEditing]);
 
+  const title = isEditing ? t("common.edit") : t("birthdays.add");
+  const header = (
+    <Stack padding="xl">
+      <ScreenHeader title={title} onBack={() => router.back()} />
+    </Stack>
+  );
+
   if (birthdaysQuery.isPending) {
     return (
       <Screen>
-        <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={theme.accent.DEFAULT} />
-        </View>
+        {header}
+        <Loading />
       </Screen>
     );
   }
@@ -52,14 +55,18 @@ export default function BirthdayEditScreen() {
     const shown = toDisplayError(birthdaysQuery.error, t("common.loadFailed"));
     return (
       <Screen>
-        <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
-        <View className="flex-1 justify-center gap-2.8 px-5.6">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
-          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={() => void birthdaysQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
-          </Pressable>
-        </View>
+        {header}
+        <Stack grow justify="center" gap="md" paddingX="xl">
+          <Text variant="small" tone="muted">
+            {shown.message}
+          </Text>
+          {shown.reference ? (
+            <Text variant="caption" tone="muted">
+              {t("common.errorReference", { ref: shown.reference })}
+            </Text>
+          ) : null}
+          <Button title={t("common.tryAgain")} size="lg" onPress={() => void birthdaysQuery.refetch()} />
+        </Stack>
       </Screen>
     );
   }
@@ -103,55 +110,54 @@ export default function BirthdayEditScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, gap: 16 }}>
-          <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
+      <KeyboardArea>
+        <ScrollArea padding="xl" gap="lg">
+          <ScreenHeader title={title} onBack={() => router.back()} />
 
           {isEditing && !existingBirthday ? (
-            <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
+            <Text variant="small" tone="muted">
+              {t("common.loadFailed")}
+            </Text>
           ) : null}
 
           <Field testID="birthday-name" label={t("birthdays.nameLabel")} value={name} onChangeText={setName} placeholder={t("birthdays.nameLabel")} autoFocus={!isEditing} />
 
-          <View className="gap-2">
-            <Kicker>{t("birthdays.dateLabel")}</Kicker>
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <Field testID="birthday-day" label={t("date.pickDate")} value={day} onChangeText={setDay} maxLength={2} keyboardType="numeric" />
-              </View>
-              <View className="flex-1">
-                <Field testID="birthday-month" label={t("date.pickMonth")} value={month} onChangeText={setMonth} maxLength={2} keyboardType="numeric" />
-              </View>
-              <View className="flex-1">
-                <Field testID="birthday-year" label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
-              </View>
-            </View>
-          </View>
+          <Stack gap="sm">
+            <Label>{t("birthdays.dateLabel")}</Label>
+            <Grid columns={3} gap="md">
+              <Field testID="birthday-day" label={t("date.pickDate")} value={day} onChangeText={setDay} maxLength={2} keyboardType="numeric" />
+              <Field testID="birthday-month" label={t("date.pickMonth")} value={month} onChangeText={setMonth} maxLength={2} keyboardType="numeric" />
+              <Field testID="birthday-year" label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
+            </Grid>
+          </Stack>
 
-          <View className="gap-2">
-            <Kicker>{t("birthdays.remindLabel")}</Kicker>
-            <Stepper
-              value={remindDaysBefore}
-              onChange={setRemindDaysBefore}
-              label={t("birthdays.remindDaysBefore")}
-              min={0}
-              max={30}
-            />
-          </View>
+          <ReminderPicker
+            testID="birthday-remind"
+            label={t("birthdays.remindLabel")}
+            value={remindDaysBefore}
+            valueText={remindDaysBefore === 0 ? t("birthdays.remindSameDay") : t("birthdays.remindValue", { count: remindDaysBefore })}
+            onChange={setRemindDaysBefore}
+            min={0}
+            max={30}
+          />
 
           {error ? (
-            <View className="gap-1">
-              <Text className="text-13.5 leading-[21px] text-error">{error.message}</Text>
-              {error.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: error.reference })}</Text> : null}
-            </View>
+            <Stack gap="xs">
+              <ErrorText>{error.message}</ErrorText>
+              {error.reference ? (
+                <Text variant="caption" tone="muted">
+                  {t("common.errorReference", { ref: error.reference })}
+                </Text>
+              ) : null}
+            </Stack>
           ) : null}
 
-          <View className="mt-4 flex-row gap-3">
+          <Inline gap="md" wrap>
             <Button title={t("common.cancel")} tone="quiet" onPress={() => router.back()} disabled={busy} />
             <Button testID="birthday-save" title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || !validDate || (isEditing && !existingBirthday)} busy={busy} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </Inline>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }

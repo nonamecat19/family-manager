@@ -78,7 +78,8 @@ export const en = {
   "birthdays.nameLabel": "Name",
   "birthdays.dateLabel": "Date",
   "birthdays.remindLabel": "Remind me",
-  "birthdays.remindDaysBefore": "days before",
+  "birthdays.remindSameDay": "On the day",
+  "birthdays.remindValue": { one: "{count} day before", other: "{count} days before" },
   "birthdays.today": "Today is {name}’s birthday!",
   "birthdays.upcoming": { one: "{name}’s birthday in {count} day", other: "{name}’s birthday in {count} days" },
   "birthdays.turning": "turns {age}",
@@ -108,7 +109,6 @@ export const en = {
   "settings.primaryCalendar": "Primary",
 
   "date.pickDate": "Pick a date",
-  "date.pickTime": "Pick a time",
   "date.pickMonth": "Pick a month",
   "common.year": "Year",
   "widgets.todayTitle": "Today and overdue",
