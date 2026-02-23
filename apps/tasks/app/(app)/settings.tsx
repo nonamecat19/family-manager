@@ -8,10 +8,9 @@ import { useFamilySettings } from "@fm/api/tasks";
 import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
-import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.tsx";
-import { GoogleCalendarSection } from "../../components/settings/GoogleCalendarSection.tsx";
+import { useGoogleCalendar } from "../../components/settings/useGoogleCalendar.ts";
 import {
   Avatar,
   DangerLink,
@@ -23,10 +22,14 @@ import {
   Screen,
   ScreenHeader,
   ScrollBody,
-  SettingsGroup,
+  SettingsList,
+  Stack,
+  Inline,
+  Text,
   SettingsLinkRow,
   SettingsSection,
 } from "@fm/ui";
+import { GoogleCalendarSection } from "@fm/ui/tasks";
 
 export default function SettingsScreen() {
   const { t, locale, setLocale } = useI18n();
@@ -35,6 +38,7 @@ export default function SettingsScreen() {
   const familySettings = useFamilySettings();
   const notificationPreferences = useNotificationPreferences();
   const setNotificationPreferences = useSetNotificationPreferences();
+  const googleCalendar = useGoogleCalendar();
   const queries = [family, familySettings];
   const pending = queries.some((query) => query.isPending);
   const failed = queries.find((query) => query.isError);
@@ -73,15 +77,15 @@ export default function SettingsScreen() {
       <ScrollBody>
         <ScreenHeader title={t("settings.title")} />
 
-        <View className="flex-row items-center gap-lg">
+        <Inline gap="lg">
           <Avatar initial={initialOf(familyName)} size={64} />
-          <View className="flex-1">
+          <Stack grow gap="xs">
             <Display size={19}>{familyName}</Display>
-            <Text className="mt-0.5 text-13 font-fig-bold text-neutral-600">
+            <Text variant="note" tone="muted">
               {t("settings.members", { count: memberCount })}
             </Text>
-          </View>
-        </View>
+          </Stack>
+        </Inline>
 
         <LanguageSection hint={t("settings.languageHint")} value={locale} onChange={setLocale} />
 
@@ -94,18 +98,16 @@ export default function SettingsScreen() {
           onChange={(muted) => setNotificationPreferences.mutate(muted)}
         />
 
-        <GoogleCalendarSection />
+        <GoogleCalendarSection {...googleCalendar} />
 
         <SettingsSection title={t("settings.timezone")} hint={t("settings.timezoneHint")}>
-          <SettingsGroup className="py-3.5">
-            <Text className="text-15.5 text-fg font-fig-bold">
-              {timezone || t("settings.timezoneAuto")}
-            </Text>
-          </SettingsGroup>
+          <SettingsList inset="content">
+            <Text variant="title">{timezone || t("settings.timezoneAuto")}</Text>
+          </SettingsList>
         </SettingsSection>
 
         <SettingsSection title={t("settings.about")}>
-          <SettingsGroup className="py-xs">
+          <SettingsList inset="rows">
             <SettingsLinkRow
               icon="lock-simple"
               iconTone="accent"
@@ -118,10 +120,12 @@ export default function SettingsScreen() {
               label={t("settings.termsOfService")}
               onPress={() => void Linking.openURL("https://family-manager.app/terms")}
             />
-          </SettingsGroup>
+          </SettingsList>
         </SettingsSection>
 
-        <Text className="text-center text-10.5 text-neutral-600">{t("settings.version", { version })}</Text>
+        <Text variant="caption" tone="muted" align="center">
+          {t("settings.version", { version })}
+        </Text>
         <DangerLink title={t("settings.signOut")} onPress={() => void signOut()} />
       </ScrollBody>
     </Screen>

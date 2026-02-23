@@ -7,10 +7,6 @@
     "style": 3,
     "visual-import": 5
   },
-  "app/(app)/settings.tsx": {
-    "class-name": 7,
-    "visual-import": 2
-  },
   "app/(auth)/login.tsx": {
     "class-name": 2,
     "visual-import": 1
@@ -18,11 +14,5 @@
   "app/_layout.tsx": {
     "component": 1,
     "style": 1
-  },
-  "components/settings/GoogleCalendarSection.tsx": {
-    "class-name": 22,
-    "component": 1,
-    "style": 2,
-    "visual-import": 5
   }
 }
