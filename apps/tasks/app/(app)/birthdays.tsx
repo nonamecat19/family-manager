@@ -1,28 +1,31 @@
 import { toDisplayError } from "@fm/api";
-import { useBirthdays, useDeleteBirthday, type Birthday } from "@fm/api/tasks";
+import { birthdayAge, shouldDisplayBirthdayAge, useBirthdays, useDeleteBirthday, type Birthday } from "@fm/api/tasks";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
-import { BirthdayItem } from "../../components/birthday/BirthdayItem.tsx";
+import { Button, Dialog, Display, Fab, List, Loading, Screen, ScreenHeader, Spacer, Stack, Text } from "@fm/ui";
+import { BirthdayItem, type BirthdayView } from "@fm/ui/tasks";
+
 import { useI18n } from "../../components/i18n/index.tsx";
-import { Fab, Screen, ScreenHeader, useTheme } from "@fm/ui";
+import { daysUntilBirthday, isBirthdayToday } from "../../components/task/wire.ts";
 
 export default function BirthdaysScreen() {
-  const { t } = useI18n();
-  const theme = useTheme();
+  const { t, format } = useI18n();
   const router = useRouter();
   const birthdaysQuery = useBirthdays();
   const deleteBirthday = useDeleteBirthday();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const header = (
+    <Stack padding="xl">
+      <ScreenHeader title={t("birthdays.title")} />
+    </Stack>
+  );
 
   if (birthdaysQuery.isPending) {
     return (
       <Screen>
-        <ScreenHeader title={t("birthdays.title")} />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={theme.accent.DEFAULT} />
-        </View>
+        {header}
+        <Loading />
       </Screen>
     );
   }
@@ -31,28 +34,39 @@ export default function BirthdaysScreen() {
     const shown = toDisplayError(birthdaysQuery.error, t("common.loadFailed"));
     return (
       <Screen>
-        <ScreenHeader title={t("birthdays.title")} />
-        <View className="flex-1 justify-center gap-2.8 px-5.6">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
-          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={() => void birthdaysQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
-          </Pressable>
-        </View>
+        {header}
+        <Stack grow justify="center" gap="md" paddingX="xl">
+          <Text variant="small" tone="muted">
+            {shown.message}
+          </Text>
+          {shown.reference ? (
+            <Text variant="caption" tone="muted">
+              {t("common.errorReference", { ref: shown.reference })}
+            </Text>
+          ) : null}
+          <Button title={t("common.tryAgain")} size="lg" onPress={() => void birthdaysQuery.refetch()} />
+        </Stack>
       </Screen>
     );
   }
 
   const birthdays = birthdaysQuery.data ?? [];
 
-  const renderItem = ({ item }: { item: Birthday }) => (
-    <BirthdayItem
-      birthday={item}
-      onPress={() => router.push(`/birthdays/new?id=${item.id}`)}
-      onEdit={() => router.push(`/birthdays/new?id=${item.id}`)}
-      onDelete={() => setShowDeleteConfirm(item.id)}
-    />
-  );
+  const viewOf = (birthday: Birthday): BirthdayView => {
+    const age = birthdayAge(birthday);
+    const showsAge = shouldDisplayBirthdayAge(birthday) && age !== undefined;
+    const daysUntil = daysUntilBirthday(birthday.day, birthday.month);
+    const date = format.dayMonth(new Date(2000, birthday.month - 1, birthday.day, 12));
+    return {
+      id: birthday.id,
+      name: birthday.name,
+      date: showsAge ? `${date} ${t("birthdays.turning", { age })}` : date,
+      showsAge,
+      today: isBirthdayToday(birthday.day, birthday.month) ? t("birthdays.today", { name: birthday.name }) : undefined,
+      countdown: daysUntil > 0 ? t("birthdays.upcoming", { name: birthday.name, count: daysUntil }) : undefined,
+      tint: birthday.id.charCodeAt(0) % 6,
+    };
+  };
 
   const handleDelete = async () => {
     if (!showDeleteConfirm || deleteBirthday.isPending) return;
@@ -62,49 +76,48 @@ export default function BirthdaysScreen() {
 
   return (
     <Screen>
-      <FlatList
-        data={birthdays}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 112, paddingTop: 16, flexGrow: 1 }}
-        ListHeaderComponent={
-          <View className="mb-5">
+      <List
+        items={birthdays}
+        keyOf={(birthday) => birthday.id}
+        padding="xl"
+        gap="sm"
+        header={
+          <Stack paddingY="xs">
             <ScreenHeader title={t("birthdays.title")} />
-          </View>
+          </Stack>
         }
-        ListEmptyComponent={
-          <View className="flex-1 items-center justify-center py-10">
-            <Text className="text-27 font-fig-med text-fg">{t("birthdays.empty")}</Text>
-          </View>
+        empty={
+          <Stack grow align="center" justify="center" paddingY="2xl">
+            <Display size={27}>{t("birthdays.empty")}</Display>
+          </Stack>
         }
-        showsVerticalScrollIndicator={false}
-      />
-      {showDeleteConfirm ? null : (
-        <Fab testID="birthdays-add" label={t("birthdays.add")} onPress={() => router.push("/birthdays/new")} />
-      )}
-
-      {showDeleteConfirm ? (
-        <View className="absolute inset-0 items-center justify-center p-4">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("common.cancel")}
-            onPress={() => setShowDeleteConfirm(null)}
-            className="absolute inset-0 bg-scrim"
+        footer={
+          <Stack paddingY="2xl">
+            <Spacer size="2xl" />
+          </Stack>
+        }
+        renderItem={(birthday) => (
+          <BirthdayItem
+            birthday={viewOf(birthday)}
+            editLabel={t("common.edit")}
+            deleteLabel={t("common.delete")}
+            onPress={() => router.push(`/birthdays/new?id=${birthday.id}`)}
+            onEdit={() => router.push(`/birthdays/new?id=${birthday.id}`)}
+            onDelete={() => setShowDeleteConfirm(birthday.id)}
           />
-          <View className="w-full max-w-md rounded-2xl bg-surface p-6 gap-4">
-            <Text className="text-19 font-fig-bold text-fg">{t("birthdays.deleteConfirm")}</Text>
-            <Text className="text-15 text-neutral-600">{t("birthdays.deleteConfirmMessage")}</Text>
-            <View className="flex-row gap-3">
-              <Pressable accessibilityRole="button" onPress={() => setShowDeleteConfirm(null)} disabled={deleteBirthday.isPending} className="flex-1 items-center rounded-full bg-neutral-200 py-3.75">
-                <Text className="text-15.5 text-neutral-700 font-fig-heavy">{t("common.cancel")}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void handleDelete()} disabled={deleteBirthday.isPending} className="flex-1 items-center rounded-full bg-error py-3.75">
-                <Text className="text-15.5 text-white font-fig-heavy">{t("common.delete")}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      ) : null}
+        )}
+      />
+      {showDeleteConfirm ? null : <Fab testID="birthdays-add" label={t("birthdays.add")} onPress={() => router.push("/birthdays/new")} />}
+      <Dialog
+        visible={showDeleteConfirm !== null}
+        title={t("birthdays.deleteConfirm")}
+        message={t("birthdays.deleteConfirmMessage")}
+        confirmLabel={t("common.delete")}
+        tone="danger"
+        busy={deleteBirthday.isPending}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setShowDeleteConfirm(null)}
+      />
     </Screen>
   );
 }
