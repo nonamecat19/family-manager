@@ -32,6 +32,11 @@ export function priorityValue(choice: TaskChoice): Priority {
   return PRIORITY_VALUE[choice];
 }
 
+export function tintsOf(members: readonly { userId: string }[]): (userId: string) => number | undefined {
+  const order = new Map(members.map((member, index) => [member.userId, index]));
+  return (userId) => order.get(userId);
+}
+
 export function memberViews(members: readonly { userId: string; displayName: string; email: string }[]): TaskMemberView[] {
   return members.map((member) => ({ id: member.userId, name: member.displayName, email: member.email }));
 }
@@ -53,7 +58,7 @@ export function useTaskText() {
     return dueTime ? `${label} ${dueTime.slice(0, 5)}` : label;
   };
 
-  const view = (task: Task, initials: (userId: string) => string = memberInitials): TaskView => ({
+  const view = (task: Task, initials: (userId: string) => string = memberInitials, tint?: (userId: string) => number | undefined): TaskView => ({
     id: task.id,
     title: task.title,
     notes: task.notes,
@@ -61,7 +66,7 @@ export function useTaskText() {
     done: task.status === TaskStatus.DONE,
     overdue: task.overdue,
     due: due(task.dueOn, task.dueTime, task.overdue),
-    assignees: task.assigneeUserIds.map((id) => ({ id, initials: initials(id) })),
+    assignees: task.assigneeUserIds.map((id) => ({ id, initials: initials(id), tint: tint?.(id) })),
   });
 
   const item: TaskItemStrings = { markDone: t("tasks.markDone"), reopen: t("tasks.reopenTask"), priority };

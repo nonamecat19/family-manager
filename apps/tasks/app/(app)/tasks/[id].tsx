@@ -9,7 +9,7 @@ import { TaskDetail, TaskForm, type TaskFormValue } from "@fm/ui/tasks";
 
 import { isMissingTask, isTaskId, queryableTaskId } from "../../../components/task/taskLink.ts";
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
-import { memberViews, priorityChoice, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { memberViews, priorityChoice, tintsOf, priorityValue, useTaskText } from "../../../components/task/view.ts";
 import { pickerTime, wireTime } from "../../../components/task/wire.ts";
 
 export default function TaskDetailScreen() {
@@ -91,7 +91,7 @@ export default function TaskDetailScreen() {
 
   const memberList = members.data?.members ?? [];
   const names = new Map(memberList.map((member) => [member.userId, member.displayName]));
-  const shownTask = view(task, (userId) => (names.get(userId) ?? "").slice(0, 2).toUpperCase());
+  const shownTask = view(task, (userId) => (names.get(userId) ?? "").slice(0, 2).toUpperCase(), tintsOf(memberList));
   const taskView = { ...shownTask, assignees: shownTask.assignees.filter((assignee) => names.has(assignee.id)) };
   const isDone = task.status === TaskStatus.DONE;
 

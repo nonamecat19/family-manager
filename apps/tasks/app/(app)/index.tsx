@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button, Display, ErrorText, Fab, List, Loading, Screen, ScreenHeader, Spacer, Stack, Text } from "@fm/ui";
 import { TaskFilters, TaskItem } from "@fm/ui/tasks";
 
-import { useTaskText } from "../../components/task/view.ts";
+import { tintsOf, useTaskText } from "../../components/task/view.ts";
 
 type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
@@ -74,6 +74,7 @@ export default function TaskListScreen() {
   const toggleError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : null;
   const tasks = tasksQuery.data?.pages.flatMap((page) => page.tasks) ?? [];
   const busy = completeTask.isPending || reopenTask.isPending;
+  const tint = tintsOf(members.data?.members ?? []);
 
   return (
     <Screen>
@@ -112,7 +113,7 @@ export default function TaskListScreen() {
         }
         renderItem={(task) => (
           <TaskItem
-            task={view(task)}
+            task={view(task, undefined, tint)}
             strings={item}
             disabled={busy}
             onPress={() => router.push(`/tasks/${task.id}`)}
