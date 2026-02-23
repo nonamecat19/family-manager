@@ -2,12 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(app)/birthdays.tsx": {
-    "class-name": 19,
-    "component": 1,
-    "style": 1,
-    "visual-import": 5
-  },
   "app/(app)/birthdays/new.tsx": {
     "class-name": 18,
     "style": 1,
@@ -29,12 +23,6 @@
   "app/_layout.tsx": {
     "component": 1,
     "style": 1
-  },
-  "components/birthday/BirthdayItem.tsx": {
-    "class-name": 15,
-    "component": 1,
-    "style": 3,
-    "visual-import": 3
   },
   "components/settings/GoogleCalendarSection.tsx": {
     "class-name": 22,
