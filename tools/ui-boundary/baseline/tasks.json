@@ -2,11 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(app)/birthdays/new.tsx": {
-    "class-name": 18,
-    "style": 1,
-    "visual-import": 6
-  },
   "app/(app)/onboarding.tsx": {
     "class-name": 24,
     "style": 3,

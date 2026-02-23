@@ -79,7 +79,13 @@ export const uk = {
   "birthdays.nameLabel": "Ім’я",
   "birthdays.dateLabel": "Дата",
   "birthdays.remindLabel": "Нагадати",
-  "birthdays.remindDaysBefore": "кількість днів до нагадування",
+  "birthdays.remindSameDay": "У день народження",
+  "birthdays.remindValue": {
+    one: "За {count} день",
+    few: "За {count} дні",
+    many: "За {count} днів",
+    other: "За {count} дня",
+  },
   "birthdays.today": "Сьогодні день народження у {name}!",
   "birthdays.upcoming": {
     one: "День народження у {name} через {count} день",
@@ -119,7 +125,6 @@ export const uk = {
   "settings.primaryCalendar": "Основний",
 
   "date.pickDate": "Обрати дату",
-  "date.pickTime": "Обрати час",
   "date.pickMonth": "Обрати місяць",
   "common.year": "Рік",
   "widgets.todayTitle": "Сьогодні та прострочені",
