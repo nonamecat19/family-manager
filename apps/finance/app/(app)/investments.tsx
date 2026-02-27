@@ -1,57 +1,24 @@
-import { fromWire, parseAmount, toErrorText } from "@fm/api";
-import {
-  InvestmentKind,
-  useCreateInvestment,
-  useDeleteInvestment,
-  useFinanceSettings,
-  useInvestments,
-  useSetInvestmentValue,
-  useUpdateInvestment,
-  type Investment,
-} from "@fm/api/finance";
+import { fromWire } from "@fm/api";
+import { useFinanceSettings, useInvestments } from "@fm/api/finance";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { Figures, InvestmentForm, PlanDetail, PlanRow, PlanSection, type FigureTone } from "@fm/ui/finance";
+import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text } from "@fm/ui";
 
-import { useI18n, type TranslationKey } from "@/components/i18n";
-import {
-  Card,
-  Fab,
-  formatMoney,
-  formatPercent,
-  IconCircle,
-  ListSection,
-  MoneyText,
-  Row,
-  ScrollSheet,
-  shortDate,
-  Stat,
-  type Translate,
-  amountInput,
-} from "@/components/kit";
-import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
+import { useI18n } from "@/components/i18n";
+import { shortDate } from "@/components/kit/format.ts";
+import { formatMoney, formatPercent } from "@/components/kit/money.ts";
+import { kindChoices, kindLabel, kindMeta, useInvestmentDetail, useNewInvestment } from "@/hooks/investments.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
 
-const KINDS: readonly { kind: InvestmentKind; icon: string; key: TranslationKey }[] = [
-  { kind: InvestmentKind.DEPOSIT, icon: "piggy-bank", key: "investments.kindDeposit" },
-  { kind: InvestmentKind.STOCKS, icon: "trend-up", key: "investments.kindStocks" },
-  { kind: InvestmentKind.BONDS, icon: "chart-bar", key: "investments.kindBonds" },
-  { kind: InvestmentKind.CRYPTO, icon: "currency-btc", key: "investments.kindCrypto" },
-  { kind: InvestmentKind.REAL_ESTATE, icon: "house-line", key: "investments.kindRealEstate" },
-  { kind: InvestmentKind.OTHER, icon: "chart-donut", key: "investments.kindOther" },
-];
-
-function kindMeta(kind: InvestmentKind) {
-  return KINDS.find((each) => each.kind === kind) ?? KINDS[KINDS.length - 1]!;
-}
-
-function kindLabel(t: Translate, kind: InvestmentKind): string {
-  return t(kindMeta(kind).key);
+function toneOf(minor: number): FigureTone {
+  return minor < 0 ? "negative" : minor > 0 ? "positive" : "default";
 }
 
 export default function InvestmentsScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
 
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -70,22 +37,19 @@ export default function InvestmentsScreen() {
   const profitTotal = valueTotal - investedTotal;
   const money = (minor: number) => ({ amountMinor: minor, currencyCode: currency });
 
+  const draft = useNewInvestment(creating, () => setCreating(false));
+  const detail = useInvestmentDetail(selected, currency, () => setSelectedId(null));
+  const kinds = kindChoices(t);
+
   return (
     <Screen>
       <ScrollBody>
         <ScreenHeader title={t("investments.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         {investments.isPending ? (
-          <View className="items-center py-7">
-            <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-          </View>
+          <Loading label={t("common.loadingEllipsis")} />
         ) : investments.isError ? (
-          <View className="gap-3 py-4.5">
-            <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toErrorText(investments.error, t("common.loadFailed"))}
-            </Text>
-            <Button title={t("common.tryAgain")} onPress={() => void investments.refetch()} />
-          </View>
+          <GateMessage {...loadError(investments.error, () => void investments.refetch())} />
         ) : list.length === 0 ? (
           <EmptyState
             title={t("investments.emptyTitle")}
@@ -94,42 +58,37 @@ export default function InvestmentsScreen() {
           />
         ) : (
           <>
-            <Card>
-              <View className="flex-row gap-3">
-                <Stat label={t("investments.invested")} value={formatMoney(money(investedTotal))} />
-                <Stat label={t("investments.value")} value={formatMoney(money(valueTotal))} />
-                <Stat
-                  label={t("investments.profit")}
-                  value={
+            <Figures
+              framed
+              items={[
+                { label: t("investments.invested"), value: formatMoney(money(investedTotal)) },
+                { label: t("investments.value"), value: formatMoney(money(valueTotal)) },
+                {
+                  label: t("investments.profit"),
+                  value:
                     investedTotal > 0
                       ? `${formatMoney(money(profitTotal))} · ${formatPercent(profitTotal / investedTotal)}`
-                      : formatMoney(money(profitTotal))
-                  }
-                  tone={profitTotal < 0 ? "overspend" : profitTotal > 0 ? "positive" : "default"}
-                />
-              </View>
-            </Card>
-
-            <ListSection title={t("investments.portfolio")}>
+                      : formatMoney(money(profitTotal)),
+                  tone: toneOf(profitTotal),
+                },
+              ]}
+            />
+            <PlanSection title={t("investments.portfolio")}>
               {list.map((investment, index) => {
                 const profit = Number(investment.profit?.amountMinor ?? 0);
                 return (
-                  <Row
+                  <PlanRow
                     key={investment.id}
                     title={investment.name}
                     subtitle={
                       investment.valueUpdatedOn
-                        ? t("investments.rowMeta", {
-                            kind: kindLabel(t, investment.kind),
-                            date: shortDate(investment.valueUpdatedOn),
-                          })
+                        ? t("investments.rowMeta", { kind: kindLabel(t, investment.kind), date: shortDate(investment.valueUpdatedOn) })
                         : kindLabel(t, investment.kind)
                     }
-                    leading={<IconCircle icon={kindMeta(investment.kind).icon} index={index} />}
-                    trailing={
-                      <MoneyText value={fromWire(investment.currentValue, currency)} size={14} weight="medium" />
-                    }
-                    trailingSubtitle={
+                    icon={kindMeta(investment.kind).icon}
+                    colorStep={index}
+                    amount={formatMoney(fromWire(investment.currentValue, currency))}
+                    note={
                       Number(investment.invested?.amountMinor ?? 0) > 0
                         ? `${profit >= 0 ? "+" : ""}${formatPercent(investment.profitBps / 10000)}`
                         : t("investments.noContributions")
@@ -139,210 +98,73 @@ export default function InvestmentsScreen() {
                   />
                 );
               })}
-            </ListSection>
-
-            <View className="overflow-hidden rounded-2xl bg-neutral-100">
-              <SettingsToggleRow
-                label={t("investments.showArchived")}
-                value={showArchived}
-                onValueChange={setShowArchived}
-                divider={false}
-              />
-            </View>
-            <Text className="text-11 text-neutral-600">{t("investments.hint")}</Text>
+            </PlanSection>
+            <SettingsList>
+              <SettingsToggleRow label={t("investments.showArchived")} value={showArchived} onValueChange={setShowArchived} />
+            </SettingsList>
+            <Text variant="caption" tone="muted">
+              {t("investments.hint")}
+            </Text>
           </>
         )}
       </ScrollBody>
 
       <Fab label={t("investments.new")} onPress={() => setCreating(true)} />
 
-      <NewInvestmentSheet visible={creating} onClose={() => setCreating(false)} />
-      <InvestmentSheet
-        investment={selected}
-        currency={currency}
-        onClose={() => setSelectedId(null)}
-        onContribute={(investment) => {
-          setSelectedId(null);
-          router.push({ pathname: "/(app)/add", params: { categoryId: investment.categoryId } });
-        }}
-      />
-    </Screen>
-  );
-}
-
-function KindChips({ value, onChange }: { value: InvestmentKind; onChange: (next: InvestmentKind) => void }) {
-  const { t } = useI18n();
-  return (
-    <View className="flex-row flex-wrap gap-sm">
-      {KINDS.map((each) => (
-        <Chip
-          key={each.kind}
-          label={kindLabel(t, each.kind)}
-          active={value === each.kind}
-          onPress={() => onChange(each.kind)}
+      <Sheet visible={creating} onClose={() => setCreating(false)} title={t("investments.new")} scroll>
+        <InvestmentForm
+          strings={{ name: t("investments.name"), kind: t("investments.kind"), hint: t("investments.createHint"), save: t("common.save") }}
+          name={draft.name}
+          onChangeName={draft.setName}
+          kinds={kinds}
+          kind={draft.kind}
+          onKind={draft.setKind}
+          error={draft.error}
+          busy={draft.busy}
+          onSave={draft.save}
         />
-      ))}
-    </View>
-  );
-}
+      </Sheet>
 
-function NewInvestmentSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { t } = useI18n();
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<InvestmentKind>(InvestmentKind.STOCKS);
-  const [error, setError] = useState<string | null>(null);
-  const create = useCreateInvestment();
-
-  useEffect(() => {
-    if (!visible) return;
-    setName("");
-    setKind(InvestmentKind.STOCKS);
-    setError(null);
-  }, [visible]);
-
-  const save = async () => {
-    setError(null);
-    if (name.trim() === "") {
-      setError(t("investments.nameRequired"));
-      return;
-    }
-    try {
-      await create.mutateAsync({ name: name.trim(), kind });
-      onClose();
-    } catch (e) {
-      setError(toErrorText(e, t("investments.saveError")));
-    }
-  };
-
-  return (
-    <ScrollSheet visible={visible} onClose={onClose} title={t("investments.new")}>
-      <View className="gap-3.5 pt-1.4">
-        <Field label={t("investments.name")} value={name} onChangeText={setName} autoCapitalize="sentences" />
-        <View className="gap-sm">
-          <Kicker>{t("investments.kind")}</Kicker>
-          <KindChips value={kind} onChange={setKind} />
-        </View>
-        <Text className="text-11.5 text-neutral-600">{t("investments.createHint")}</Text>
-        {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-        <Button title={t("common.save")} onPress={() => void save()} disabled={create.isPending} />
-      </View>
-    </ScrollSheet>
-  );
-}
-
-function InvestmentSheet({
-  investment,
-  currency,
-  onClose,
-  onContribute,
-}: {
-  investment: Investment | null;
-  currency: string;
-  onClose: () => void;
-  onContribute: (investment: Investment) => void;
-}) {
-  const { t } = useI18n();
-  const [valueText, setValueText] = useState("");
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<InvestmentKind>(InvestmentKind.OTHER);
-  const [error, setError] = useState<string | null>(null);
-
-  const setValue = useSetInvestmentValue();
-  const update = useUpdateInvestment();
-  const remove = useDeleteInvestment();
-
-  const code = investment?.currentValue?.currencyCode || currency;
-
-  useEffect(() => {
-    if (!investment) return;
-    setValueText(amountInput(fromWire(investment.currentValue, code)));
-    setName(investment.name);
-    setKind(investment.kind);
-    setError(null);
-  }, [investment, code]);
-
-  if (!investment) {
-    return <ScrollSheet visible={false} onClose={onClose} title="">{null}</ScrollSheet>;
-  }
-
-  const busy = setValue.isPending || update.isPending || remove.isPending;
-  const fail = (e: unknown) => setError(toErrorText(e, t("investments.saveError")));
-
-  const save = async () => {
-    setError(null);
-    const value = parseAmount(valueText, code);
-    if (!value) {
-      setError(t("add.amountRequired"));
-      return;
-    }
-    if (name.trim() === "") {
-      setError(t("investments.nameRequired"));
-      return;
-    }
-    try {
-      if (name.trim() !== investment.name || kind !== investment.kind) {
-        await update.mutateAsync({ investmentId: investment.id, name: name.trim(), kind });
-      }
-      if (value.amountMinor !== Number(investment.currentValue?.amountMinor ?? 0) || !investment.valueUpdatedOn) {
-        await setValue.mutateAsync({ investmentId: investment.id, value });
-      }
-      onClose();
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const confirmDelete = () => {
-    showAlert(t("investments.deleteTitle"), t("investments.deleteBody", { name: investment.name }), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () => remove.mutate(investment.id, { onSuccess: onClose, onError: fail }),
-      },
-    ]);
-  };
-
-  return (
-    <ScrollSheet visible onClose={onClose} title={investment.name}>
-      <View className="gap-3.5 pt-1.4">
-        <View className="flex-row gap-3">
-          <Stat label={t("investments.invested")} value={formatMoney(fromWire(investment.invested, code))} />
-          <Stat
-            label={t("investments.profit")}
-            value={formatMoney(fromWire(investment.profit, code))}
-            tone={Number(investment.profit?.amountMinor ?? 0) < 0 ? "overspend" : "positive"}
-          />
-        </View>
-
-        <Button title={t("investments.contribute")} onPress={() => onContribute(investment)} />
-
-        <View className="gap-1.5">
-          <Kicker>{t("investments.currentValue")}</Kicker>
-          <AmountRow label={t("investments.currentValue")} value={valueText} onChangeValue={setValueText} currencyCode={code} />
-        </View>
-
-        <Field label={t("investments.name")} value={name} onChangeText={setName} />
-        <KindChips value={kind} onChange={setKind} />
-
-        {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-        <Button title={t("common.save")} onPress={() => void save()} disabled={busy} />
-
-        <View className="mt-sm gap-sm border-t border-divider pt-3">
-          <Button
-            title={investment.archived ? t("investments.unarchive") : t("investments.archive")}
-            tone="quiet"
-            disabled={busy}
-            onPress={() =>
-              update.mutate(
-                { investmentId: investment.id, archived: !investment.archived },
-                { onSuccess: onClose, onError: fail },
-              )
-            }
-          />
-          <Button title={t("common.delete")} tone="danger" onPress={confirmDelete} disabled={busy} />
-        </View>
-      </View>
-    </ScrollSheet>
+      <Sheet visible={selected !== null} onClose={() => setSelectedId(null)} title={selected?.name ?? ""} scroll>
+        {selected ? (
+          <PlanDetail
+            figures={[
+              { label: t("investments.invested"), value: formatMoney(fromWire(selected.invested, detail.code)) },
+              {
+                label: t("investments.profit"),
+                value: formatMoney(fromWire(selected.profit, detail.code)),
+                tone: Number(selected.profit?.amountMinor ?? 0) < 0 ? "negative" : "positive",
+              },
+            ]}
+            action={{
+              label: t("investments.contribute"),
+              tone: "primary",
+              onPress: () => {
+                setSelectedId(null);
+                router.push({ pathname: "/(app)/add", params: { categoryId: selected.categoryId } });
+              },
+            }}
+            footer={[
+              { label: selected.archived ? t("investments.unarchive") : t("investments.archive"), onPress: detail.toggleArchived },
+              { label: t("common.delete"), onPress: detail.confirmDelete, tone: "danger" },
+            ]}
+            busy={detail.busy}
+          >
+            <InvestmentForm
+              strings={{ name: t("investments.name"), kind: t("investments.kind"), currentValue: t("investments.currentValue"), save: t("common.save") }}
+              name={detail.name}
+              onChangeName={detail.setName}
+              kinds={kinds}
+              kind={detail.kind}
+              onKind={detail.setKind}
+              value={{ text: detail.valueText, onChange: detail.setValueText, currency: detail.code }}
+              error={detail.error}
+              busy={detail.busy}
+              onSave={detail.save}
+            />
+          </PlanDetail>
+        ) : null}
+      </Sheet>
+    </Screen>
   );
 }

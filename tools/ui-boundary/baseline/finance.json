@@ -27,11 +27,6 @@
     "style": 1,
     "visual-import": 4
   },
-  "app/(app)/investments.tsx": {
-    "class-name": 17,
-    "component": 3,
-    "visual-import": 2
-  },
   "app/(app)/members/spending.tsx": {
     "class-name": 22,
     "component": 3,
