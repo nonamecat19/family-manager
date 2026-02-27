@@ -2,11 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(app)/capture/settings.tsx": {
-    "class-name": 27,
-    "style": 2,
-    "visual-import": 4
-  },
   "app/(app)/connected-accounts.tsx": {
     "class-name": 17,
     "visual-import": 4
