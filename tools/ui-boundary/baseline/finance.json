@@ -21,11 +21,6 @@
     "class-name": 9,
     "visual-import": 2
   },
-  "app/(app)/widgets.tsx": {
-    "class-name": 8,
-    "component": 1,
-    "visual-import": 2
-  },
   "app/(auth)/login.tsx": {
     "class-name": 5,
     "component": 1,
@@ -80,18 +75,6 @@
   "components/screens/settings/sheets.tsx": {
     "class-name": 8,
     "component": 4,
-    "visual-import": 2
-  },
-  "components/screens/widgets/gallery.tsx": {
-    "class-name": 4,
-    "component": 3,
-    "style": 2,
-    "visual-import": 2
-  },
-  "components/screens/widgets/previews.tsx": {
-    "class-name": 27,
-    "component": 9,
-    "style": 3,
     "visual-import": 2
   },
   "index.js": {
