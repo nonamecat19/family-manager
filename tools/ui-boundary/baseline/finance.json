@@ -39,11 +39,6 @@
     "style": 3,
     "visual-import": 5
   },
-  "app/(app)/reminders.tsx": {
-    "class-name": 8,
-    "component": 1,
-    "visual-import": 2
-  },
   "app/(app)/settings.tsx": {
     "class-name": 9,
     "visual-import": 2
