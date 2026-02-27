@@ -1,5 +1,6 @@
 import { useAccounts, useCategoryTree, useTransactions } from "@fm/api/finance";
 import {
+  Direction,
   SuggestionStatus,
   useConfirmSuggestion,
   useDismissSuggestion,
@@ -8,16 +9,17 @@ import {
   type Suggestion,
 } from "@fm/api/capture";
 import { useMemo, useState } from "react";
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { ConfirmForm, OptionList, SuggestionRow } from "@fm/ui/finance";
+import { Box, Button, EmptyState, Inline, List, Loading, Screen, ScreenHeader, Sheet, Stack, Text, showAlert } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { ConfirmSheet } from "@/components/capture/ConfirmSheet";
-import { SuggestionRow } from "@/components/capture/SuggestionRow";
-import { Button, EmptyState, Screen, ScreenHeader, showAlert } from "@fm/ui";
-import { suggestionConfirmationStore } from "../../components/capture/confirmationStore.ts";
+import { suggestionConfirmationStore } from "@/components/capture/confirmationStore.ts";
+import { formatMoney } from "@/components/kit/money.ts";
+import { useConfirmForm, type ConfirmInput } from "@/hooks/capture.ts";
+import { accountSections, categorySections } from "@/hooks/pickers.ts";
 
 export default function CaptureInboxScreen() {
-  const { t, locale } = useI18n();
+  const { t, locale, format } = useI18n();
   const [selectedSuggestion, setSelectedSuggestion] = useState<Suggestion | null>(null);
   const suggestions = useSuggestions(SuggestionStatus.PENDING);
   const pendingCount = usePendingSuggestionsCount();
@@ -39,21 +41,19 @@ export default function CaptureInboxScreen() {
   const isDuplicate = (suggestion: Suggestion) => {
     if (!suggestion.amount || !suggestion.occurredAt) return false;
     const occurredAt = new Date(Number(suggestion.occurredAt.seconds) * 1000);
-    const suggestionDay = Date.UTC(
-      occurredAt.getFullYear(),
-      occurredAt.getMonth(),
-      occurredAt.getDate(),
-    );
+    const suggestionDay = Date.UTC(occurredAt.getFullYear(), occurredAt.getMonth(), occurredAt.getDate());
     const merchant = suggestion.merchant.trim().toLocaleLowerCase(locale);
     return transactionRows.some((transaction) => {
       const [year, month, day] = transaction.occurredOn.split("-").map(Number);
       const transactionDay = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
       const transactionMerchant = (transaction.merchant || "").trim().toLocaleLowerCase(locale);
-      return transaction.amount?.amountMinor === suggestion.amount?.amountMinor
-        && Math.abs(transactionDay - suggestionDay) <= 86_400_000
-        && merchant !== ""
-        && transactionMerchant !== ""
-        && (transactionMerchant.includes(merchant) || merchant.includes(transactionMerchant));
+      return (
+        transaction.amount?.amountMinor === suggestion.amount?.amountMinor &&
+        Math.abs(transactionDay - suggestionDay) <= 86_400_000 &&
+        merchant !== "" &&
+        transactionMerchant !== "" &&
+        (transactionMerchant.includes(merchant) || merchant.includes(transactionMerchant))
+      );
     });
   };
 
@@ -63,18 +63,12 @@ export default function CaptureInboxScreen() {
       {
         text: t("capture.dismiss"),
         style: "destructive",
-        onPress: () => void dismiss.mutateAsync(suggestion.id).catch(() =>
-          showAlert(t("common.loadFailed")),
-        ),
+        onPress: () => void dismiss.mutateAsync(suggestion.id).catch(() => showAlert(t("common.loadFailed"))),
       },
     ]);
   };
 
-  const submit = async (input: {
-    suggestion: Suggestion;
-    accountId: string;
-    categoryId: string;
-  }) => {
+  const submit = async (input: ConfirmInput) => {
     try {
       await confirm.mutateAsync(input);
       setSelectedSuggestion(null);
@@ -83,12 +77,14 @@ export default function CaptureInboxScreen() {
     }
   };
 
+  const form = useConfirmForm(selectedSuggestion, sharedAccounts, privateAccounts, groups, confirm.isPending, (input) => void submit(input));
+
   if (suggestions.isPending && rows.length === 0) {
     return (
       <Screen>
-        <View className="flex-1 items-center justify-center" testID="capture-inbox-loading">
-          <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        </View>
+        <Stack grow justify="center" testID="capture-inbox-loading">
+          <Loading label={t("common.loadingEllipsis")} />
+        </Stack>
       </Screen>
     );
   }
@@ -96,80 +92,117 @@ export default function CaptureInboxScreen() {
   if (suggestions.isError && rows.length === 0) {
     return (
       <Screen>
-        <View className="flex-1 justify-center gap-2.8 px-5.6" testID="capture-inbox-error">
-          <Text className="text-13.5 text-neutral-600">{t("common.loadFailed")}</Text>
+        <Stack grow justify="center" gap="md" paddingX="xl" testID="capture-inbox-error">
+          <Text variant="small" tone="muted">
+            {t("common.loadFailed")}
+          </Text>
           <Button title={t("common.tryAgain")} onPress={() => void refresh()} />
-        </View>
+        </Stack>
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <View className="gap-lg px-5.5 pt-sm">
-        <ScreenHeader
-          title={t("capture.title")}
-          kicker={t("capture.subtitle", { count: pendingCount.data ?? rows.length })}
-        />
-      </View>
-      <View className="mx-5.5 mb-1.4 rounded-xl bg-neutral-100 px-3.5 py-2.1">
-        <Text className="text-12.5 text-neutral-600">{t("capture.iosAndroidNote")}</Text>
-      </View>
-      {suggestions.isRefetchError ? (
-        <View className="flex-row items-center justify-between gap-2.1 px-5.5 py-2.1">
-          <Text className="flex-1 text-12.5 text-neutral-600">{t("common.loadFailed")}</Text>
-          <Button title={t("common.tryAgain")} onPress={() => void refresh()} />
-        </View>
-      ) : null}
-      <FlatList
-        className="flex-1"
-        contentContainerStyle={{ padding: 11.2, paddingBottom: 96, gap: 8.4, flexGrow: 1 }}
-        data={rows}
-        keyExtractor={(item) => item.id}
-        refreshControl={
-          <RefreshControl refreshing={suggestions.isRefetching} onRefresh={() => void refresh()} />
-        }
-        renderItem={({ item }) => (
-          <SuggestionRow
-            suggestion={item}
-            duplicate={isDuplicate(item)}
-            busy={confirm.isPending || dismiss.isPending}
-            onEdit={setSelectedSuggestion}
-            onDismiss={handleDismiss}
-            t={t}
-          />
-        )}
-        ListEmptyComponent={
-          <View className="flex-1 justify-center" testID="capture-inbox-empty">
-            <EmptyState title={t("capture.emptyTitle")} body={t("capture.emptyBody")} />
-          </View>
-        }
+      <Stack gap="md" paddingX="xl" paddingY="sm">
+        <ScreenHeader title={t("capture.title")} kicker={t("capture.subtitle", { count: pendingCount.data ?? rows.length })} />
+        <Box background="sunken" radius="md" paddingX="md" paddingY="sm">
+          <Text variant="note" tone="muted">
+            {t("capture.iosAndroidNote")}
+          </Text>
+        </Box>
+        {suggestions.isRefetchError ? (
+          <Inline justify="between" gap="sm">
+            <Text variant="note" tone="muted">
+              {t("common.loadFailed")}
+            </Text>
+            <Button title={t("common.tryAgain")} onPress={() => void refresh()} />
+          </Inline>
+        ) : null}
+      </Stack>
+      <List
+        items={rows}
+        keyOf={(item) => item.id}
+        padding="md"
+        gap="sm"
+        refreshing={suggestions.isRefetching}
+        onRefresh={() => void refresh()}
         onEndReached={() => {
-          if (suggestions.hasNextPage && !suggestions.isFetchingNextPage) {
-            void suggestions.fetchNextPage();
-          }
+          if (suggestions.hasNextPage && !suggestions.isFetchingNextPage) void suggestions.fetchNextPage();
         }}
-        onEndReachedThreshold={0.5}
-        ListFooterComponent={suggestions.isFetchNextPageError ? (
-          <Button
-            title={t("common.tryAgain")}
-            onPress={() => void suggestions.fetchNextPage()}
-            disabled={suggestions.isFetchingNextPage}
+        loadingMore={suggestions.isFetchingNextPage}
+        footer={
+          suggestions.isFetchNextPageError ? (
+            <Button title={t("common.tryAgain")} onPress={() => void suggestions.fetchNextPage()} disabled={suggestions.isFetchingNextPage} />
+          ) : undefined
+        }
+        empty={
+          <Stack grow justify="center" testID="capture-inbox-empty">
+            <EmptyState title={t("capture.emptyTitle")} body={t("capture.emptyBody")} />
+          </Stack>
+        }
+        renderItem={(item) => {
+          const money = item.amount ? { amountMinor: Number(item.amount.amountMinor), currencyCode: item.amount.currencyCode || "UAH" } : null;
+          const direction = item.direction === Direction.CREDIT ? t("capture.direction.credit") : t("capture.direction.debit");
+          return (
+            <SuggestionRow
+              testID={`capture-suggestion-${item.id}`}
+              merchant={item.merchant || t("capture.unknownMerchant")}
+              detail={item.cardHint ? `${direction} · ${item.cardHint}` : direction}
+              amount={money ? `${item.direction === Direction.DEBIT ? "−" : "+"}${formatMoney(money)}` : t("common.none")}
+              date={item.occurredAt ? format.date(Number(item.occurredAt.seconds) * 1000) : undefined}
+              duplicate={isDuplicate(item) ? { label: t("capture.possibleDuplicate"), body: t("capture.possibleDuplicateDesc") } : undefined}
+              busy={confirm.isPending || dismiss.isPending}
+              confirmLabel={t("capture.confirm")}
+              dismissLabel={t("capture.dismiss")}
+              onConfirm={() => setSelectedSuggestion(item)}
+              onDismiss={() => handleDismiss(item)}
+            />
+          );
+        }}
+      />
+
+      <Sheet visible={selectedSuggestion !== null && form.picker === null} onClose={() => setSelectedSuggestion(null)} title={t("common.edit")} scroll>
+        {selectedSuggestion ? (
+          <ConfirmForm
+            strings={{
+              debit: t("capture.direction.debit"),
+              credit: t("capture.direction.credit"),
+              merchant: t("capture.merchant"),
+              merchantPlaceholder: t("capture.unknownMerchant"),
+              date: t("capture.dateFormat"),
+              account: t("add.account"),
+              category: t("add.category"),
+              none: t("capture.noAccountOrCategory"),
+              confirm: t("capture.confirm"),
+              confirming: t("capture.confirming"),
+            }}
+            direction={form.direction}
+            onDirection={form.setDirection}
+            currency={form.currency}
+            amount={form.amount}
+            onChangeAmount={form.setAmount}
+            merchant={form.merchant}
+            onChangeMerchant={form.setMerchant}
+            date={form.occurredOn}
+            onChangeDate={form.setOccurredOn}
+            account={form.account?.name}
+            onPickAccount={() => form.setPicker("account")}
+            category={form.category?.name}
+            onPickCategory={() => form.setPicker("category")}
+            cardHint={selectedSuggestion.cardHint || undefined}
+            busy={confirm.isPending}
+            canConfirm={form.canConfirm}
+            onConfirm={form.confirm}
           />
-        ) : suggestions.isFetchingNextPage ? (
-          <Text className="py-3.5 text-center text-12.5 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        ) : undefined}
-      />
-      <ConfirmSheet
-        suggestion={selectedSuggestion}
-        sharedAccounts={sharedAccounts}
-        privateAccounts={privateAccounts}
-        groups={groups}
-        busy={confirm.isPending}
-        onClose={() => setSelectedSuggestion(null)}
-        onConfirm={(input) => void submit(input)}
-        t={t}
-      />
+        ) : null}
+      </Sheet>
+      <Sheet visible={selectedSuggestion !== null && form.picker === "account"} onClose={() => form.setPicker(null)} title={t("add.account")} scroll>
+        <OptionList sections={accountSections(t, sharedAccounts, privateAccounts)} selectedId={form.account?.id ?? ""} onSelect={form.pickAccount} />
+      </Sheet>
+      <Sheet visible={selectedSuggestion !== null && form.picker === "category"} onClose={() => form.setPicker(null)} title={t("add.category")} scroll>
+        <OptionList sections={categorySections(form.categoryGroups)} selectedId={form.visibleCategoryId} onSelect={form.pickCategory} />
+      </Sheet>
     </Screen>
   );
 }
