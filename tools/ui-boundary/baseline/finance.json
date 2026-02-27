@@ -7,11 +7,6 @@
     "style": 2,
     "visual-import": 4
   },
-  "app/(app)/captured.tsx": {
-    "class-name": 12,
-    "style": 1,
-    "visual-import": 4
-  },
   "app/(app)/connected-accounts.tsx": {
     "class-name": 17,
     "visual-import": 4
@@ -52,11 +47,6 @@
   "app/_layout.tsx": {
     "component": 1,
     "style": 1
-  },
-  "components/capture/CapturedRow.tsx": {
-    "class-name": 11,
-    "component": 1,
-    "visual-import": 2
   },
   "components/kit/LoadError.tsx": {
     "component": 1
