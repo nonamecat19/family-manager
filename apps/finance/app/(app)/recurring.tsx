@@ -1,11 +1,5 @@
-import { fromWire, isISODate, parseAmount, toErrorText, toISODate, type Money } from "@fm/api";
+import { fromWire } from "@fm/api";
 import {
-  RecurrenceUnit,
-  TransactionKind,
-  TransactionType,
-  useAccounts,
-  useCategoryTree,
-  useCreateRecurringPayment,
   useDeleteRecurringPayment,
   useFinanceSettings,
   usePostRecurringOccurrence,
@@ -16,18 +10,21 @@ import {
   type RecurringPaymentStatus,
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { OptionList, PlanRow, PlanSection, RecurringForm } from "@fm/ui/finance";
+import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text, showAlert } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { Fab, IconCircle, ListSection, MoneyText, Row, ScrollSheet, SegmentedTabs, shortDate, type Translate } from "@/components/kit";
-import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { AccountSheet, CategorySheet } from "@/components/screens/add-transaction/pickers";
-import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
+import { shortDate } from "@/components/kit/format.ts";
+import { formatMoney } from "@/components/kit/money.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
+import { accountSections, categorySections } from "@/hooks/pickers.ts";
+import { cadenceLabel, useNewRecurring } from "@/hooks/recurring.ts";
 
 export default function RecurringScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
 
   const [creating, setCreating] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -44,6 +41,7 @@ export default function RecurringScreen() {
   const list = (payments.data ?? []).filter((status) => status.payment != null);
   const due = list.filter((status) => status.overdue);
   const upcoming = list.filter((status) => !status.overdue);
+  const draft = useNewRecurring(currency, () => setCreating(false));
 
   const confirmRemove = (payment: RecurringPayment) => {
     showAlert(t("recurring.deleteTitle"), t("recurring.deleteBody", { name: payment.name }), [
@@ -52,47 +50,29 @@ export default function RecurringScreen() {
     ]);
   };
 
-  const row = (status: RecurringPaymentStatus, isDue: boolean, last: boolean) => {
+  const rowProps = (status: RecurringPaymentStatus, isDue: boolean, last: boolean) => {
     const payment = status.payment as RecurringPayment;
-    return (
-    <Row
-      key={payment.id}
-      title={payment.name}
-      subtitle={cadenceLabel(t, payment, currency)}
-      leading={<IconCircle icon="arrows-clockwise" />}
-      trailing={<MoneyText value={fromWire(payment.amount, currency)} size={14} weight="medium" />}
-      trailingSubtitle={
-        isDue ? t("recurring.dueNow") : t("recurring.dueOn", { date: shortDate(status.nextDueOn) })
-      }
-      onLongPress={() => confirmRemove(payment)}
-      onPress={() =>
-        update.mutate({ recurringId: payment.id, active: !payment.active })
-      }
-      divider={!last}
-    />
-    );
+    return {
+      title: payment.name,
+      subtitle: cadenceLabel(t, payment),
+      icon: "arrows-clockwise",
+      amount: formatMoney(fromWire(payment.amount, currency)),
+      note: isDue ? t("recurring.dueNow") : t("recurring.dueOn", { date: shortDate(status.nextDueOn) }),
+      onLongPress: () => confirmRemove(payment),
+      onPress: () => update.mutate({ recurringId: payment.id, active: !payment.active }),
+      divider: !last,
+    };
   };
 
   return (
     <Screen>
       <ScrollBody>
-        <ScreenHeader
-          title={t("recurring.title")}
-          onBack={() => router.back()}
-          backLabel={t("common.back")}
-        />
+        <ScreenHeader title={t("recurring.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         {payments.isPending ? (
-          <View className="items-center py-7">
-            <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-          </View>
+          <Loading label={t("common.loadingEllipsis")} />
         ) : payments.isError ? (
-          <View className="gap-3 py-4.5">
-            <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toErrorText(payments.error, t("common.loadFailed"))}
-            </Text>
-            <Button title={t("common.tryAgain")} onPress={() => void payments.refetch()} />
-          </View>
+          <GateMessage {...loadError(payments.error, () => void payments.refetch())} />
         ) : list.length === 0 ? (
           <EmptyState
             title={t("recurring.emptyTitle")}
@@ -102,251 +82,83 @@ export default function RecurringScreen() {
         ) : (
           <>
             {due.length > 0 ? (
-              <ListSection title={t("recurring.dueSection")}>
+              <PlanSection title={t("recurring.dueSection")}>
                 {due.map((status, index) => (
-                  <View key={status.payment?.id ?? index}>
-                    {row(status, true, true)}
-                    <View className="flex-row gap-sm px-lg pb-sm">
-                      <Button
-                        title={t("recurring.post")}
-                        tone="quiet"
-                        onPress={() =>
-                          post.mutate({
-                            recurringId: status.payment?.id ?? "",
-                            dueOn: status.nextDueOn,
-                          })
-                        }
-                      />
-                      <Button
-                        title={t("recurring.skip")}
-                        tone="quiet"
-                        onPress={() =>
-                          skip.mutate({
-                            recurringId: status.payment?.id ?? "",
-                            dueOn: status.nextDueOn,
-                          })
-                        }
-                      />
-                    </View>
-                    {index < due.length - 1 ? null : null}
-                  </View>
+                  <PlanRow
+                    key={status.payment?.id ?? index}
+                    {...rowProps(status, true, index === due.length - 1)}
+                    actions={[
+                      { label: t("recurring.post"), onPress: () => post.mutate({ recurringId: status.payment?.id ?? "", dueOn: status.nextDueOn }) },
+                      { label: t("recurring.skip"), onPress: () => skip.mutate({ recurringId: status.payment?.id ?? "", dueOn: status.nextDueOn }) },
+                    ]}
+                  />
                 ))}
-              </ListSection>
+              </PlanSection>
             ) : null}
-
             {upcoming.length > 0 ? (
-              <ListSection title={t("recurring.upcomingSection")}>
-                {upcoming.map((status, index) => row(status, false, index === upcoming.length - 1))}
-              </ListSection>
+              <PlanSection title={t("recurring.upcomingSection")}>
+                {upcoming.map((status, index) => (
+                  <PlanRow key={status.payment?.id ?? index} {...rowProps(status, false, index === upcoming.length - 1)} />
+                ))}
+              </PlanSection>
             ) : null}
-
-            <View className="overflow-hidden rounded-2xl bg-neutral-100">
-              <SettingsToggleRow
-                label={t("recurring.showInactive")}
-                value={showInactive}
-                onValueChange={setShowInactive}
-                divider={false}
-              />
-            </View>
-            <Text className="text-11 text-neutral-600">{t("recurring.tapHint")}</Text>
+            <SettingsList>
+              <SettingsToggleRow label={t("recurring.showInactive")} value={showInactive} onValueChange={setShowInactive} />
+            </SettingsList>
+            <Text variant="caption" tone="muted">
+              {t("recurring.tapHint")}
+            </Text>
           </>
         )}
       </ScrollBody>
 
       <Fab label={t("recurring.new")} onPress={() => setCreating(true)} />
 
-      <NewRecurringSheet
-        visible={creating}
-        currency={currency}
-        onClose={() => setCreating(false)}
-      />
+      <Sheet visible={creating && draft.picker === null} onClose={() => setCreating(false)} title={t("recurring.new")} scroll>
+        <RecurringForm
+          strings={{
+            name: t("recurring.name"),
+            amount: t("add.amount"),
+            nextDue: t("recurring.nextDue"),
+            account: t("add.account"),
+            category: t("add.category"),
+            autoPost: t("recurring.autoPost"),
+            autoPostHint: t("recurring.autoPostHint"),
+            save: t("common.save"),
+          }}
+          name={draft.name}
+          onChangeName={draft.setName}
+          amount={draft.amountText}
+          onChangeAmount={draft.setAmountText}
+          amountInvalid={draft.amountInvalid}
+          currency={draft.currencyCode}
+          units={[
+            { id: "week", label: t("recurring.unitWeek") },
+            { id: "month", label: t("recurring.unitMonth") },
+            { id: "year", label: t("recurring.unitYear") },
+          ]}
+          unit={draft.unit}
+          onUnit={draft.setUnit}
+          nextDue={draft.nextDueOn}
+          onChangeNextDue={draft.setNextDueOn}
+          nextDuePlaceholder="2026-09-05"
+          accountName={draft.account?.name}
+          onPickAccount={() => draft.setPicker("account")}
+          categoryName={draft.category?.name}
+          onPickCategory={() => draft.setPicker("category")}
+          autoPost={draft.autoPost}
+          onAutoPost={draft.setAutoPost}
+          error={draft.error}
+          busy={draft.busy}
+          onSave={draft.save}
+        />
+      </Sheet>
+      <Sheet visible={creating && draft.picker === "account"} onClose={() => draft.setPicker(null)} title={t("add.account")} scroll>
+        <OptionList sections={accountSections(t, draft.shared, draft.privateOwn)} selectedId={draft.account?.id ?? ""} onSelect={draft.pickAccount} />
+      </Sheet>
+      <Sheet visible={creating && draft.picker === "category"} onClose={() => draft.setPicker(null)} title={t("add.category")} scroll>
+        <OptionList sections={categorySections(draft.groups)} selectedId={draft.categoryId} onSelect={draft.pickCategory} />
+      </Sheet>
     </Screen>
-  );
-}
-
-function cadenceLabel(t: Translate, payment: RecurringPayment, _currency: string): string {
-  const interval = payment.cadence?.interval ?? 1;
-  const unit = payment.cadence?.unit ?? RecurrenceUnit.MONTH;
-  const key =
-    unit === RecurrenceUnit.DAY
-      ? "recurring.everyDay"
-      : unit === RecurrenceUnit.WEEK
-        ? "recurring.everyWeek"
-        : unit === RecurrenceUnit.YEAR
-          ? "recurring.everyYear"
-          : "recurring.everyMonth";
-  const cadence = t(key, { count: interval });
-  return payment.active ? cadence : t("recurring.pausedWith", { cadence });
-}
-
-type Unit = "week" | "month" | "year";
-
-function NewRecurringSheet({
-  visible,
-  currency,
-  onClose,
-}: {
-  visible: boolean;
-  currency: string;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-
-  const [name, setName] = useState("");
-  const [amountText, setAmountText] = useState("");
-  const [unit, setUnit] = useState<Unit>("month");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [nextDueOn, setNextDueOn] = useState(() => toISODate(new Date()));
-  const [autoPost, setAutoPost] = useState(false);
-  const [picker, setPicker] = useState<"account" | "category" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const accounts = useAccounts();
-  const tree = useCategoryTree({ kind: TransactionKind.EXPENSE });
-  const create = useCreateRecurringPayment();
-
-  const selectable = useMemo(
-    () => [...(accounts.data?.shared ?? []), ...(accounts.data?.privateOwn ?? [])],
-    [accounts.data],
-  );
-  const account = selectable.find((a) => a.id === accountId) ?? selectable[0];
-  const currencyCode = account?.currencyCode || currency;
-  const amount: Money | null = parseAmount(amountText, currencyCode);
-  const groups = tree.data ?? [];
-  const category = groups.flatMap((node) => node.categories).find((c) => c.id === categoryId);
-
-  const save = async () => {
-    setError(null);
-    if (name.trim() === "") {
-      setError(t("recurring.nameRequired"));
-      return;
-    }
-    if (!amount || amount.amountMinor === 0) {
-      setError(t("add.amountRequired"));
-      return;
-    }
-    if (categoryId === "" || !account) {
-      setError(t("add.categoryRequired"));
-      return;
-    }
-    if (!isISODate(nextDueOn)) {
-      setError(t("recurring.nextDueInvalid"));
-      return;
-    }
-    try {
-      await create.mutateAsync({
-        name: name.trim(),
-        amount,
-        type: TransactionType.EXPENSE,
-        categoryId,
-        accountId: account.id,
-        cadence: {
-          interval: 1,
-          unit:
-            unit === "week"
-              ? RecurrenceUnit.WEEK
-              : unit === "year"
-                ? RecurrenceUnit.YEAR
-                : RecurrenceUnit.MONTH,
-        },
-        nextDueOn,
-        autoPost,
-      });
-      setName("");
-      setAmountText("");
-      onClose();
-    } catch (e) {
-      setError(toErrorText(e, t("recurring.saveError")));
-    }
-  };
-
-  return (
-    <>
-      <ScrollSheet visible={visible} onClose={onClose} title={t("recurring.new")} scroll>
-        <View className="gap-2.8">
-          <Field label={t("recurring.name")} value={name} onChangeText={setName} />
-
-          <AmountRow
-            label={t("add.amount")}
-            value={amountText}
-            onChangeValue={setAmountText}
-            currencyCode={currencyCode}
-            invalid={error === t("add.amountRequired")}
-          />
-
-          <SegmentedTabs<Unit>
-            value={unit}
-            onChange={setUnit}
-            options={[
-              { value: "week", label: t("recurring.unitWeek") },
-              { value: "month", label: t("recurring.unitMonth") },
-              { value: "year", label: t("recurring.unitYear") },
-            ]}
-          />
-
-          <Field
-            label={t("recurring.nextDue")}
-            value={nextDueOn}
-            onChangeText={setNextDueOn}
-            placeholder="2026-09-05"
-          />
-
-          <Button
-            title={account ? account.name : t("add.account")}
-            tone="quiet"
-            onPress={() => setPicker("account")}
-          />
-          <Button
-            title={category ? category.name : t("add.category")}
-            tone="quiet"
-         
-            onPress={() => setPicker("category")}
-          />
-
-          <View className="overflow-hidden rounded-lg bg-surface">
-            <SettingsToggleRow
-              label={t("recurring.autoPost")}
-              value={autoPost}
-              onValueChange={setAutoPost}
-              divider={false}
-            />
-            <Text className="pb-2.1 font-fig text-11.5 text-neutral-600">
-              {t("recurring.autoPostHint")}
-            </Text>
-          </View>
-
-          {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-
-          <Button title={t("common.save")} onPress={() => void save()} disabled={create.isPending} />
-        </View>
-      </ScrollSheet>
-
-      <AccountSheet
-        visible={picker === "account"}
-        onClose={() => setPicker(null)}
-        title={t("add.account")}
-        shared={accounts.data?.shared ?? []}
-        privateOwn={accounts.data?.privateOwn ?? []}
-        sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateOwnSection")}
-        selectedId={account?.id ?? ""}
-        onSelect={(id) => {
-          setAccountId(id);
-          setPicker(null);
-        }}
-      />
-      <CategorySheet
-        visible={picker === "category"}
-        onClose={() => setPicker(null)}
-        title={t("add.category")}
-        groups={groups}
-        selectedCategoryId={categoryId}
-        onSelect={(_groupId, nextCategoryId) => {
-          setCategoryId(nextCategoryId);
-          setPicker(null);
-        }}
-      />
-    </>
   );
 }
