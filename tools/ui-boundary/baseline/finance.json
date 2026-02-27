@@ -11,12 +11,6 @@
     "class-name": 17,
     "visual-import": 4
   },
-  "app/(app)/household.tsx": {
-    "class-name": 20,
-    "component": 2,
-    "style": 2,
-    "visual-import": 2
-  },
   "app/(app)/members/spending.tsx": {
     "class-name": 22,
     "component": 3,
