@@ -7,7 +7,7 @@ import {
 } from "@fm/api/capture";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import {
@@ -20,11 +20,19 @@ import {
 import {
   Button,
   IconButton,
+  Inline,
+  ListRow,
+  Loading,
   Screen,
   ScreenHeader,
-  SettingsGroup,
+  ScrollArea,
+  SettingsList,
   SettingsSection,
   SettingsToggleRow,
+  Spacer,
+  Stack,
+  Text,
+  TextField,
   showAlert,
 } from "@fm/ui";
 
@@ -191,9 +199,7 @@ export default function CaptureSettingsScreen() {
   if (settings.isPending) {
     return (
       <Screen>
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        </View>
+        <Loading label={t("common.loadingEllipsis")} />
       </Screen>
     );
   }
@@ -201,10 +207,12 @@ export default function CaptureSettingsScreen() {
   if (settings.isError) {
     return (
       <Screen>
-        <View className="flex-1 justify-center gap-2.8 px-5.6">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
+        <Stack grow justify="center" gap="md" paddingX="xl">
+          <Text variant="small" tone="muted">
+            {t("common.loadFailed")}
+          </Text>
           <Button title={t("common.tryAgain")} onPress={() => void settings.refetch()} />
-        </View>
+        </Stack>
       </Screen>
     );
   }
@@ -219,67 +227,46 @@ export default function CaptureSettingsScreen() {
 
   return (
     <Screen>
-      <View className="gap-lg px-5.5 pt-sm">
-        <ScreenHeader
-          title={t("capture.settingsTitle")}
-          onBack={() => router.back()}
-          backLabel={t("common.back")}
-        />
-      </View>
+      <Stack paddingX="xl" paddingY="sm">
+        <ScreenHeader title={t("capture.settingsTitle")} onBack={() => router.back()} backLabel={t("common.back")} />
+      </Stack>
 
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ padding: 11.2, paddingBottom: 96, gap: 12 }}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollArea grow padding="md" gap="md">
         <SettingsSection title={t("capture.notificationAccessTitle")}>
-          <SettingsGroup>
+          <SettingsList inset="content" gap="sm">
             {Platform.OS === "android" ? (
               <>
-                <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
-                  {notificationAccess
-                    ? t("capture.notificationAccessGranted")
-                    : t("capture.notificationAccessNotGranted")}
+                <Text variant="note" tone="muted">
+                  {notificationAccess ? t("capture.notificationAccessGranted") : t("capture.notificationAccessNotGranted")}
                 </Text>
-                <Text className="px-3.5 pb-2.1 text-12.5 text-neutral-600">
+                <Text variant="note" tone="muted">
                   {t("capture.notificationAccessDesc")}
                 </Text>
-                {!notificationAccess && (
-                  <Button
-                    title={t("capture.settingsOpenSystemSettings")}
-                    onPress={() => void handleOpenNotificationSettings()}
-                  />
-                )}
+                {!notificationAccess ? (
+                  <Button title={t("capture.settingsOpenSystemSettings")} onPress={() => void handleOpenNotificationSettings()} />
+                ) : null}
               </>
             ) : (
-              <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
+              <Text variant="note" tone="muted">
                 {t("capture.iosAndroidNote")}
               </Text>
             )}
-          </SettingsGroup>
+          </SettingsList>
         </SettingsSection>
 
         <SettingsSection title={t("capture.settingsGeneral")}>
-          <SettingsToggleRow
-            label={t("capture.settingsEnabled")}
-            value={enabled}
-            onValueChange={handleEnabledChange}
-            disabled={settingsSaving}
-          />
+          <SettingsToggleRow label={t("capture.settingsEnabled")} value={enabled} onValueChange={handleEnabledChange} disabled={settingsSaving} />
         </SettingsSection>
 
-        {enabled && (
+        {enabled ? (
           <>
-            <SettingsSection title={t("capture.installedBankApps")}>
-              <Text className="mb-2.1 text-12.5 text-neutral-600">
-                {t("capture.settingsAllowedAppsDesc")}
-              </Text>
-              <SettingsGroup>
-                {Platform.OS === "android" && installedBankApps.length === 0 && (
-                  <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
+            <SettingsSection title={t("capture.installedBankApps")} hint={t("capture.settingsAllowedAppsDesc")}>
+              <SettingsList gap="sm">
+                {Platform.OS === "android" && installedBankApps.length === 0 ? (
+                  <Text variant="note" tone="muted">
                     {t("capture.allowListEmpty")}
                   </Text>
-                )}
+                ) : null}
                 {banksToRender.map((bank) => (
                   <SettingsToggleRow
                     key={bank.packageName}
@@ -289,111 +276,89 @@ export default function CaptureSettingsScreen() {
                     disabled={settingsSaving}
                   />
                 ))}
-
-                <View className="flex-row gap-1.4 pt-1.4">
-                  <View className="flex-1">
-                    <Text className="mb-0.7 text-12.5 text-neutral-600">
-                      {t("capture.settingsCustomPackage")}
-                    </Text>
-                    <View className="flex-row gap-1.4">
-                      <View className="flex-1">
-                        <TextInput
-                          className="w-full rounded-[12px] border border-neutral-300 bg-white px-2.8 py-1.4 text-13.5"
-                          placeholder={PACKAGE_EXAMPLE}
-                          value={customPackage}
-                          onChangeText={setCustomPackage}
-                          editable={!settingsSaving}
-                        />
-                      </View>
-                      <Button
-                        title={t("common.add")}
-                        onPress={addCustomPackage}
-                        disabled={!customPackage.trim() || settingsSaving}
-                      />
-                    </View>
-                  </View>
-                </View>
-
+                <Inline gap="sm" align="end">
+                  <Stack grow>
+                    <TextField
+                      label={t("capture.settingsCustomPackage")}
+                      placeholder={PACKAGE_EXAMPLE}
+                      value={customPackage}
+                      onChangeText={setCustomPackage}
+                      editable={!settingsSaving}
+                      autoCapitalize="none"
+                    />
+                  </Stack>
+                  <Button title={t("common.add")} onPress={addCustomPackage} disabled={!customPackage.trim() || settingsSaving} />
+                </Inline>
                 {allowedPackages
                   .filter((packageName) => !BANK_PRESETS.some((bank) => bank.packageName === packageName))
                   .map((packageName) => (
-                    <View
+                    <ListRow
                       key={packageName}
-                      className="flex-row items-center justify-between border-b border-divider py-3.5"
-                    >
-                      <Text className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
-                        {packageName}
-                      </Text>
-                      <IconButton
-                        icon="trash"
-                        label={t("common.remove")}
-                        onPress={() => removePackage(packageName)}
-                        disabled={settingsSaving}
-                      />
-                    </View>
+                      title={packageName}
+                      divider
+                      trailing={<IconButton icon="trash" label={t("common.remove")} onPress={() => removePackage(packageName)} disabled={settingsSaving} />}
+                    />
                   ))}
-              </SettingsGroup>
+              </SettingsList>
             </SettingsSection>
 
             <SettingsSection title={t("capture.settingsHowItWorks")}>
-              <Text className="text-12.5 leading-[20px] text-neutral-600">
+              <Text variant="note" tone="muted">
                 {t("capture.settingsHowItWorksDesc")}
               </Text>
             </SettingsSection>
           </>
-        )}
+        ) : null}
 
         <SettingsSection title={t("capture.historyTitle")}>
-          <Button
-            title={t("capture.historyTitle")}
-            onPress={() => router.push("../../captured")}
-          />
+          <Button title={t("capture.historyTitle")} onPress={() => router.push("../../captured")} />
         </SettingsSection>
 
         <SettingsSection title={t("capture.prefillRulesTitle")}>
           {prefillRules.isPending ? (
-            <Text className="text-12.5 text-neutral-600">{t("common.loadingEllipsis")}</Text>
+            <Text variant="note" tone="muted">
+              {t("common.loadingEllipsis")}
+            </Text>
           ) : prefillRules.isError ? (
-            <View className="gap-1.4">
-              <Text className="text-12.5 text-neutral-600">{t("common.loadFailed")}</Text>
+            <Stack gap="sm">
+              <Text variant="note" tone="muted">
+                {t("common.loadFailed")}
+              </Text>
               <Button title={t("common.tryAgain")} onPress={() => void prefillRules.refetch()} />
-            </View>
+            </Stack>
           ) : (prefillRules.data?.length ?? 0) === 0 ? (
-            <Text className="text-12.5 text-neutral-600">{t("capture.prefillRulesEmpty")}</Text>
+            <Text variant="note" tone="muted">
+              {t("capture.prefillRulesEmpty")}
+            </Text>
           ) : (
-            <SettingsGroup>
+            <SettingsList gap="sm">
               {prefillRules.data?.map((rule) => (
-                <View
+                <ListRow
                   key={`${rule.matchKind}:${rule.matchValue}`}
-                  className="flex-row items-center justify-between border-b border-divider py-2.8"
-                >
-                  <Text className="flex-1 text-13.5 text-fg">{rule.matchValue}</Text>
-                  <IconButton
-                    icon="trash"
-                    label={t("capture.deletePrefillRule")}
-                    onPress={() => confirmDeletePrefillRule(rule)}
-                    disabled={deletePrefillRule.isPending || clearPrefillRules.isPending}
-                  />
-                </View>
+                  title={rule.matchValue}
+                  divider
+                  trailing={
+                    <IconButton
+                      icon="trash"
+                      label={t("capture.deletePrefillRule")}
+                      onPress={() => confirmDeletePrefillRule(rule)}
+                      disabled={deletePrefillRule.isPending || clearPrefillRules.isPending}
+                    />
+                  }
+                />
               ))}
               <Button
                 title={t("capture.clearPrefillRules")}
                 onPress={confirmClearPrefillRules}
                 disabled={deletePrefillRule.isPending || clearPrefillRules.isPending}
               />
-            </SettingsGroup>
+            </SettingsList>
           )}
         </SettingsSection>
 
-        <View className="pt-2.1">
-          <Button
-            title={t("common.save")}
-            onPress={handleSave}
-            disabled={settingsSaving}
-            busy={settingsSaving}
-          />
-        </View>
-      </ScrollView>
+        <Button title={t("common.save")} onPress={handleSave} disabled={settingsSaving} busy={settingsSaving} />
+        <Spacer size="2xl" />
+      </ScrollArea>
     </Screen>
   );
 }
