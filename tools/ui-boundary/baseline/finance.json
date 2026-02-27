@@ -43,11 +43,6 @@
     "class-name": 9,
     "visual-import": 2
   },
-  "app/(app)/templates.tsx": {
-    "class-name": 7,
-    "component": 1,
-    "visual-import": 2
-  },
   "app/(app)/widgets.tsx": {
     "class-name": 8,
     "component": 1,
