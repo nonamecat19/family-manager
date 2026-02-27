@@ -1,28 +1,24 @@
-import { toErrorText } from "@fm/api";
-import {
-  ReminderKind,
-  useDeleteReminder,
-  useReminders,
-  useUpsertReminder,
-  type Reminder,
-} from "@fm/api/finance";
+import { useDeleteReminder, useReminders, useUpsertReminder, type Reminder } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { PlanRow, PlanSection, ReminderForm } from "@fm/ui/finance";
+import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, Sheet, Text, showAlert } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { Fab, IconCircle, ListSection, Row, ScrollSheet, SegmentedTabs } from "@/components/kit";
-import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, IconName, showAlert } from "@fm/ui";
+import { useLoadError } from "@/hooks/loadError.ts";
+import { reminderKindIcon, reminderKindKey, useNewReminder } from "@/hooks/recurring.ts";
 
 export default function RemindersScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
 
   const [creating, setCreating] = useState(false);
 
   const reminders = useReminders(true);
   const upsert = useUpsertReminder();
   const remove = useDeleteReminder();
+  const draft = useNewReminder(() => setCreating(false));
 
   const list = reminders.data ?? [];
 
@@ -36,23 +32,12 @@ export default function RemindersScreen() {
   return (
     <Screen>
       <ScrollBody>
-        <ScreenHeader
-          title={t("reminders.title")}
-          onBack={() => router.back()}
-          backLabel={t("common.back")}
-        />
+        <ScreenHeader title={t("reminders.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         {reminders.isPending ? (
-          <View className="items-center py-7">
-            <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-          </View>
+          <Loading label={t("common.loadingEllipsis")} />
         ) : reminders.isError ? (
-          <View className="gap-3 py-4.5">
-            <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toErrorText(reminders.error, t("common.loadFailed"))}
-            </Text>
-            <Button title={t("common.tryAgain")} onPress={() => void reminders.refetch()} />
-          </View>
+          <GateMessage {...loadError(reminders.error, () => void reminders.refetch())} />
         ) : list.length === 0 ? (
           <EmptyState
             title={t("reminders.emptyTitle")}
@@ -61,110 +46,46 @@ export default function RemindersScreen() {
           />
         ) : (
           <>
-            <ListSection title={t("reminders.all")}>
+            <PlanSection title={t("reminders.all")}>
               {list.map((reminder, index) => (
-                <Row
+                <PlanRow
                   key={reminder.id}
                   title={reminder.title}
-                  subtitle={t(kindKey(reminder.kind))}
-                  leading={<IconCircle icon={kindIcon(reminder.kind)} />}
-                  trailing={
-                    <Text className="text-12 text-neutral-600">
-                      {reminder.enabled ? t("reminders.on") : t("reminders.off")}
-                    </Text>
-                  }
-                  onPress={() =>
-                    upsert.mutate({
-                      reminderId: reminder.id,
-                      kind: reminder.kind,
-                      title: reminder.title,
-                      enabled: !reminder.enabled,
-                    })
-                  }
+                  subtitle={t(reminderKindKey(reminder.kind))}
+                  icon={reminderKindIcon(reminder.kind)}
+                  note={reminder.enabled ? t("reminders.on") : t("reminders.off")}
+                  onPress={() => upsert.mutate({ reminderId: reminder.id, kind: reminder.kind, title: reminder.title, enabled: !reminder.enabled })}
                   onLongPress={() => confirmRemove(reminder)}
                   divider={index < list.length - 1}
                 />
               ))}
-            </ListSection>
-
-            <Text className="text-11 text-neutral-600">{t("reminders.tapHint")}</Text>
+            </PlanSection>
+            <Text variant="caption" tone="muted">
+              {t("reminders.tapHint")}
+            </Text>
           </>
         )}
       </ScrollBody>
 
       <Fab label={t("reminders.new")} onPress={() => setCreating(true)} />
 
-      <NewReminderSheet visible={creating} onClose={() => setCreating(false)} />
-    </Screen>
-  );
-}
-
-type Kind = "budget" | "recurring" | "custom";
-
-function kindKey(kind: ReminderKind) {
-  if (kind === ReminderKind.BUDGET_EXCEEDED) return "reminders.kindBudget" as const;
-  if (kind === ReminderKind.RECURRING_DUE) return "reminders.kindRecurring" as const;
-  return "reminders.kindCustom" as const;
-}
-
-function kindIcon(kind: ReminderKind): IconName {
-  if (kind === ReminderKind.BUDGET_EXCEEDED) return "target";
-  if (kind === ReminderKind.RECURRING_DUE) return "arrows-clockwise";
-  return "bell";
-}
-
-function NewReminderSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { t } = useI18n();
-
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Kind>("custom");
-  const [error, setError] = useState<string | null>(null);
-
-  const upsert = useUpsertReminder();
-
-  const save = async () => {
-    setError(null);
-    if (title.trim() === "") {
-      setError(t("reminders.titleRequired"));
-      return;
-    }
-    try {
-      await upsert.mutateAsync({
-        title: title.trim(),
-        kind:
-          kind === "budget"
-            ? ReminderKind.BUDGET_EXCEEDED
-            : kind === "recurring"
-              ? ReminderKind.RECURRING_DUE
-              : ReminderKind.CUSTOM,
-        enabled: true,
-      });
-      setTitle("");
-      onClose();
-    } catch (e) {
-      setError(toErrorText(e, t("reminders.saveError")));
-    }
-  };
-
-  return (
-    <ScrollSheet visible={visible} onClose={onClose} title={t("reminders.new")} scroll>
-      <View className="gap-2.8">
-        <Field label={t("reminders.titleField")} value={title} onChangeText={setTitle} />
-
-        <SegmentedTabs<Kind>
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "custom", label: t("reminders.kindCustom") },
-            { value: "budget", label: t("reminders.kindBudget") },
-            { value: "recurring", label: t("reminders.kindRecurring") },
+      <Sheet visible={creating} onClose={() => setCreating(false)} title={t("reminders.new")} scroll>
+        <ReminderForm
+          strings={{ title: t("reminders.titleField"), save: t("common.save") }}
+          title={draft.title}
+          onChangeTitle={draft.setTitle}
+          kinds={[
+            { id: "custom", label: t("reminders.kindCustom") },
+            { id: "budget", label: t("reminders.kindBudget") },
+            { id: "recurring", label: t("reminders.kindRecurring") },
           ]}
+          kind={draft.kind}
+          onKind={draft.setKind}
+          error={draft.error}
+          busy={draft.busy}
+          onSave={draft.save}
         />
-
-        {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-
-        <Button title={t("common.save")} onPress={() => void save()} disabled={upsert.isPending} />
-      </View>
-    </ScrollSheet>
+      </Sheet>
+    </Screen>
   );
 }
