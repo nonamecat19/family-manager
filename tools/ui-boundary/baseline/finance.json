@@ -53,11 +53,6 @@
     "class-name": 9,
     "visual-import": 2
   },
-  "app/(app)/subscriptions.tsx": {
-    "class-name": 30,
-    "component": 3,
-    "visual-import": 2
-  },
   "app/(app)/templates.tsx": {
     "class-name": 7,
     "component": 1,

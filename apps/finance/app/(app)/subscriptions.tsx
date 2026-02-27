@@ -1,66 +1,22 @@
-import { fromWire, isISODate, parseAmount, toErrorText, toISODate } from "@fm/api";
-import {
-  RecurrenceUnit,
-  SubscriptionStatus,
-  TransactionType,
-  useAccounts,
-  useCancelSubscription,
-  useCreateSubscription,
-  useDeleteSubscription,
-  useFinanceSettings,
-  usePostSubscriptionOccurrence,
-  useSubscriptions,
-  useUpdateSubscription,
-  type SubscriptionStatusView,
-} from "@fm/api/finance";
+import { fromWire } from "@fm/api";
+import { SubscriptionStatus, useFinanceSettings, useSubscriptions, type SubscriptionStatusView } from "@fm/api/finance";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { Figures, OptionList, PlanDetail, PlanRow, PlanSection, SubscriptionForm } from "@fm/ui/finance";
+import { EmptyState, ErrorText, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import {
-  Card,
-  Fab,
-  formatMoney,
-  IconCircle,
-  ListSection,
-  MoneyText,
-  Row,
-  ScrollSheet,
-  shortDate,
-  Stat,
-  type Translate,
-  amountInput,
-} from "@/components/kit";
-import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { AccountSheet } from "@/components/screens/add-transaction/pickers";
-import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
+import { formatMoney } from "@/components/kit/money.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
+import { accountSections } from "@/hooks/pickers.ts";
+import { frequencyChoices, subscriptionStatus, useNewSubscription, useSubscriptionDetail } from "@/hooks/subscriptions.ts";
 
-const FREQUENCY_PRESETS = [
-  { value: "week", label: "recurring.unitWeek", interval: 1 },
-  { value: "month", label: "recurring.unitMonth", interval: 1 },
-  { value: "nmonth", label: "subscriptions.frequencyNMonthly", interval: 3 },
-  { value: "year", label: "recurring.unitYear", interval: 1 },
-] as const;
-
-function addMonthsISO(iso: string, months: number): string {
-  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
-  const last = new Date(y, m - 1 + months + 1, 0).getDate();
-  return toISODate(new Date(y, m - 1 + months, Math.min(d, last)));
-}
-
-function statusLine(t: Translate, sub: SubscriptionStatusView): string {
-  const subscription = sub.subscription;
-  if (!subscription) return "";
-  if (subscription.status === SubscriptionStatus.CANCELLED) {
-    return t("subscriptions.cancelled");
-  }
-  return t("subscriptions.dueOn", { date: shortDate(sub.nextDueOn) });
-}
+const END_PLACEHOLDER = "2026-12-31";
 
 export default function SubscriptionsScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
 
   const [showCancelled, setShowCancelled] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -74,28 +30,35 @@ export default function SubscriptionsScreen() {
   const active = list.filter((each) => each.subscription?.status === SubscriptionStatus.ACTIVE);
   const cancelled = list.filter((each) => each.subscription?.status !== SubscriptionStatus.ACTIVE);
   const selected = list.find((each) => each.subscription?.id === selectedId) ?? null;
+  const selectedSub = selected?.subscription;
 
   const inBase = active.filter((each) => (each.subscription?.amount?.currencyCode || currency) === currency);
   const monthlyTotal = inBase.reduce((sum, each) => sum + Number(each.monthlyApproximate?.amountMinor ?? 0), 0);
   const money = (minor: number) => ({ amountMinor: minor, currencyCode: currency });
 
-  const row = (sub: SubscriptionStatusView, last: boolean) => {
-    const subscription = sub.subscription;
-    if (!subscription) return null;
-    return (
-      <View key={subscription.id}>
-        <Row
-          title={subscription.name}
-          subtitle={statusLine(t, sub)}
-          leading={<IconCircle icon="credit-card" />}
-          trailing={<MoneyText value={fromWire(subscription.amount, currency)} size={14} weight="medium" />}
-          trailingSubtitle={sub.monthlyApproximate ? t("subscriptions.monthlyApproximate", { amount: formatMoney(fromWire(sub.monthlyApproximate, currency)) }) : ""}
-          onPress={() => setSelectedId(subscription.id)}
-          divider={false}
-        />
-        {last ? null : <View className="ml-4.2 h-px w-full bg-divider" />}
-      </View>
-    );
+  const draft = useNewSubscription(creating, currency, () => setCreating(false));
+  const detail = useSubscriptionDetail(selected, currency, () => setSelectedId(null));
+  const frequencies = frequencyChoices(t);
+
+  const rowProps = (sub: SubscriptionStatusView, last: boolean) => ({
+    title: sub.subscription?.name ?? "",
+    subtitle: subscriptionStatus(t, sub),
+    icon: "credit-card",
+    amount: formatMoney(fromWire(sub.subscription?.amount, currency)),
+    note: sub.monthlyApproximate ? t("subscriptions.monthlyApproximate", { amount: formatMoney(fromWire(sub.monthlyApproximate, currency)) }) : "",
+    onPress: () => setSelectedId(sub.subscription?.id ?? null),
+    divider: !last,
+  });
+
+  const fieldStrings = {
+    name: t("subscriptions.name"),
+    amount: t("subscriptions.amount"),
+    frequency: t("subscriptions.frequency"),
+    dayOfMonth: t("subscriptions.dayOfMonth"),
+    nextDue: t("subscriptions.nextDue"),
+    endOn: t("subscriptions.endOn"),
+    autoPost: t("subscriptions.autoPost"),
+    save: t("common.save"),
   };
 
   return (
@@ -104,16 +67,9 @@ export default function SubscriptionsScreen() {
         <ScreenHeader title={t("subscriptions.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         {subscriptions.isPending ? (
-          <View className="items-center py-7">
-            <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-          </View>
+          <Loading label={t("common.loadingEllipsis")} />
         ) : subscriptions.isError ? (
-          <View className="gap-3 py-4.5">
-            <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toErrorText(subscriptions.error, t("common.loadFailed"))}
-            </Text>
-            <Button title={t("common.tryAgain")} onPress={() => void subscriptions.refetch()} />
-          </View>
+          <GateMessage {...loadError(subscriptions.error, () => void subscriptions.refetch())} />
         ) : list.length === 0 && !showCancelled ? (
           <EmptyState
             title={t("subscriptions.emptyTitle")}
@@ -122,454 +78,119 @@ export default function SubscriptionsScreen() {
           />
         ) : (
           <>
+            {active.length > 0 ? <Figures framed items={[{ label: t("subscriptions.monthlyTotal"), value: formatMoney(money(monthlyTotal)) }]} /> : null}
             {active.length > 0 ? (
-              <Card>
-                <View className="flex-row gap-3">
-                  <Stat label={t("subscriptions.monthlyTotal")} value={formatMoney(money(monthlyTotal))} />
-                </View>
-              </Card>
+              <PlanSection title={t("subscriptions.activeSection")}>
+                {active.map((sub, index) => (sub.subscription ? <PlanRow key={sub.subscription.id} {...rowProps(sub, index === active.length - 1)} /> : null))}
+              </PlanSection>
             ) : null}
-
-            {active.length > 0 ? (
-              <ListSection title={t("subscriptions.activeSection")}>
-                {active.map((sub, index) => row(sub, index === active.length - 1))}
-              </ListSection>
-            ) : null}
-
             {showCancelled && cancelled.length > 0 ? (
-              <ListSection title={t("subscriptions.cancelledSection")}>
-                {cancelled.map((sub, index) => row(sub, index === cancelled.length - 1))}
-              </ListSection>
+              <PlanSection title={t("subscriptions.cancelledSection")}>
+                {cancelled.map((sub, index) => (sub.subscription ? <PlanRow key={sub.subscription.id} {...rowProps(sub, index === cancelled.length - 1)} /> : null))}
+              </PlanSection>
             ) : null}
-
-            <View className="overflow-hidden rounded-2xl bg-neutral-100">
-              <SettingsToggleRow
-                label={t("subscriptions.showCancelled")}
-                value={showCancelled}
-                onValueChange={setShowCancelled}
-                divider={false}
-              />
-            </View>
-            <Text className="text-11 text-neutral-600">{t("subscriptions.hint")}</Text>
+            <SettingsList>
+              <SettingsToggleRow label={t("subscriptions.showCancelled")} value={showCancelled} onValueChange={setShowCancelled} />
+            </SettingsList>
+            <Text variant="caption" tone="muted">
+              {t("subscriptions.hint")}
+            </Text>
           </>
         )}
       </ScrollBody>
 
       <Fab label={t("subscriptions.new")} onPress={() => setCreating(true)} />
 
-      <NewSubscriptionSheet visible={creating} currency={currency} onClose={() => setCreating(false)} />
-      <SubscriptionSheet
-        subscription={selected}
-        currency={currency}
-        onClose={() => setSelectedId(null)}
-      />
-    </Screen>
-  );
-}
+      <Sheet visible={creating && !draft.pickingAccount} onClose={() => setCreating(false)} title={t("subscriptions.new")} scroll>
+        <SubscriptionForm
+          strings={{
+            ...fieldStrings,
+            nMonths: t("subscriptions.nMonths", { count: draft.nMonths }),
+            dayOfMonthHint: t("subscriptions.dayOfMonthHint"),
+            autoPostHint: t("subscriptions.autoPostHint"),
+            account: t("add.account"),
+          }}
+          name={draft.name}
+          onChangeName={draft.setName}
+          amount={draft.amountText}
+          onChangeAmount={draft.setAmountText}
+          currency={draft.code}
+          frequencies={frequencies}
+          frequency={draft.frequency}
+          onFrequency={draft.setFrequency}
+          showMonths={draft.frequency === "nmonth"}
+          months={String(draft.nMonths)}
+          onChangeMonths={draft.setMonthsText}
+          dayOfMonth={String(draft.dayOfMonth)}
+          onChangeDayOfMonth={draft.setDayText}
+          nextDue={draft.nextDueOn}
+          onChangeNextDue={draft.setNextDueOn}
+          endOn={draft.endOn}
+          onChangeEndOn={draft.setEndOn}
+          endOnPlaceholder={END_PLACEHOLDER}
+          autoPost={draft.autoPost}
+          onAutoPost={draft.setAutoPost}
+          accountName={draft.account?.name}
+          onPickAccount={() => draft.setPickingAccount(true)}
+          error={draft.error}
+          busy={draft.busy}
+          onSave={draft.save}
+        />
+      </Sheet>
+      <Sheet visible={creating && draft.pickingAccount} onClose={() => draft.setPickingAccount(false)} title={t("add.account")} scroll>
+        <OptionList sections={accountSections(t, draft.shared, draft.privateOwn)} selectedId={draft.account?.id ?? ""} onSelect={draft.pickAccount} />
+      </Sheet>
 
-function NewSubscriptionSheet({
-  visible,
-  currency,
-  onClose,
-}: {
-  visible: boolean;
-  currency: string;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const today = useMemo(() => toISODate(new Date()), []);
-
-  const [name, setName] = useState("");
-  const [amountText, setAmountText] = useState("");
-  const [frequency, setFrequency] = useState<"week" | "month" | "nmonth" | "year">("month");
-  const [nMonths, setNMonths] = useState(3);
-  const [dayOfMonth, setDayOfMonth] = useState(1);
-  const [nextDueOn, setNextDueOn] = useState(() => addMonthsISO(today, 1));
-  const [endOn, setEndOn] = useState("");
-  const [autoPost, setAutoPost] = useState(false);
-  const [pickingAccount, setPickingAccount] = useState(false);
-  const [accountId, setAccountId] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const accounts = useAccounts();
-  const create = useCreateSubscription();
-
-  useEffect(() => {
-    if (!visible) return;
-    setName("");
-    setAmountText("");
-    setFrequency("month");
-    setNMonths(3);
-    setDayOfMonth(1);
-    setNextDueOn(addMonthsISO(today, 1));
-    setEndOn("");
-    setAutoPost(false);
-    setAccountId("");
-    setError(null);
-  }, [visible, today]);
-
-  const selectable = useMemo(
-    () => [...(accounts.data?.shared ?? []), ...(accounts.data?.privateOwn ?? [])].filter((a) => !a.archived),
-    [accounts.data],
-  );
-  const account = selectable.find((each) => each.id === accountId) ?? selectable[0];
-  const code = account?.currencyCode || currency;
-  const amount = parseAmount(amountText, code);
-
-  const save = async () => {
-    setError(null);
-    if (name.trim() === "") {
-      setError(t("subscriptions.nameRequired"));
-      return;
-    }
-    if (!amount || amount.amountMinor === 0) {
-      setError(t("subscriptions.amountRequired"));
-      return;
-    }
-    if (!isISODate(nextDueOn)) {
-      setError(t("subscriptions.nextDueInvalid"));
-      return;
-    }
-    if (!account) {
-      setError(t("add.accountRequired"));
-      return;
-    }
-    try {
-      let unit: RecurrenceUnit;
-      let interval = 1;
-      if (frequency === "week") {
-        unit = RecurrenceUnit.WEEK;
-      } else if (frequency === "year") {
-        unit = RecurrenceUnit.YEAR;
-      } else if (frequency === "nmonth") {
-        unit = RecurrenceUnit.MONTH;
-        interval = nMonths;
-      } else {
-        unit = RecurrenceUnit.MONTH;
-      }
-      await create.mutateAsync({
-        name: name.trim(),
-        amount,
-        type: TransactionType.EXPENSE,
-        categoryId: "",
-        accountId: account.id,
-        cadence: { interval, unit, dayOfMonth },
-        dayOfMonth,
-        nextDueOn,
-        endOn: endOn || undefined,
-        autoPost,
-      });
-      onClose();
-    } catch (e) {
-      setError(toErrorText(e, t("subscriptions.saveError")));
-    }
-  };
-
-  return (
-    <>
-      <ScrollSheet visible={visible && !pickingAccount} onClose={onClose} title={t("subscriptions.new")}>
-        <View className="gap-3 pt-1.4">
-          <Field label={t("subscriptions.name")} value={name} onChangeText={setName} autoCapitalize="sentences" />
-
-          <View className="gap-1.5">
-            <Kicker>{t("subscriptions.amount")}</Kicker>
-            <AmountRow label={t("subscriptions.amount")} value={amountText} onChangeValue={setAmountText} currencyCode={code} />
-          </View>
-
-          <View className="gap-1.5">
-            <Kicker>{t("subscriptions.frequency")}</Kicker>
-            <View className="flex-row flex-wrap gap-sm">
-              {FREQUENCY_PRESETS.map((preset) => (
-                <Chip
-                  key={preset.value}
-                  label={t(preset.label)}
-                  active={frequency === preset.value}
-                  onPress={() => {
-                    setFrequency(preset.value as typeof frequency);
-                    if (preset.value === "nmonth") setNMonths(preset.interval);
-                  }}
-                />
-              ))}
-            </View>
-            {frequency === "nmonth" && (
-              <View className="gap-1">
-                <Kicker>{t("subscriptions.nMonths", { count: nMonths })}</Kicker>
-                <Field
-                  value={String(nMonths)}
-                  onChangeText={(v) => setNMonths(Math.max(1, Math.min(12, parseInt(v, 10) || 1)))}
-                  keyboardType="number-pad"
-                  inputMode="numeric"
-                />
-              </View>
-            )}
-          </View>
-
-          <View className="gap-1.5">
-            <Kicker>{t("subscriptions.dayOfMonth")}</Kicker>
-            <Field
-              value={String(dayOfMonth)}
-              onChangeText={(v) => setDayOfMonth(Math.max(1, Math.min(31, parseInt(v, 10) || 1)))}
-              keyboardType="number-pad"
-              inputMode="numeric"
-            />
-            <Text className="text-11.5 text-neutral-600">{t("subscriptions.dayOfMonthHint")}</Text>
-          </View>
-
-          <Field label={t("subscriptions.nextDue")} value={nextDueOn} onChangeText={setNextDueOn} />
-          <Field label={t("subscriptions.endOn")} value={endOn} onChangeText={setEndOn} placeholder="2026-12-31" />
-          <Text className="text-11.5 text-neutral-600">{t("subscriptions.autoPostHint")}</Text>
-
-          <View className="overflow-hidden rounded-lg bg-surface">
-            <SettingsToggleRow
-              label={t("subscriptions.autoPost")}
-              value={autoPost}
-              onValueChange={setAutoPost}
-              divider={false}
-            />
-          </View>
-
-          <Button title={account ? account.name : t("add.account")} tone="quiet" onPress={() => setPickingAccount(true)} />
-
-          {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-          <Button title={t("common.save")} onPress={() => void save()} disabled={create.isPending} />
-        </View>
-      </ScrollSheet>
-
-      <AccountSheet
-        visible={visible && pickingAccount}
-        onClose={() => setPickingAccount(false)}
-        title={t("add.account")}
-        shared={accounts.data?.shared ?? []}
-        privateOwn={accounts.data?.privateOwn ?? []}
-        sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateOwnSection")}
-        selectedId={account?.id ?? ""}
-        onSelect={(id) => {
-          setAccountId(id);
-          setPickingAccount(false);
-        }}
-      />
-    </>
-  );
-}
-
-function SubscriptionSheet({
-  subscription,
-  currency,
-  onClose,
-}: {
-  subscription: SubscriptionStatusView | null;
-  currency: string;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const [name, setName] = useState("");
-  const [amountText, setAmountText] = useState("");
-  const [frequency, setFrequency] = useState<"week" | "month" | "nmonth" | "year">("month");
-  const [nMonths, setNMonths] = useState(3);
-  const [dayOfMonth, setDayOfMonth] = useState(1);
-  const [nextDueOn, setNextDueOn] = useState("");
-  const [endOn, setEndOn] = useState("");
-  const [autoPost, setAutoPost] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const update = useUpdateSubscription();
-  const post = usePostSubscriptionOccurrence();
-  const cancel = useCancelSubscription();
-  const remove = useDeleteSubscription();
-
-  const sub = subscription?.subscription;
-  const code = sub?.amount?.currencyCode || currency;
-
-  useEffect(() => {
-    if (!sub) return;
-    setName(sub.name);
-    setAmountText(amountInput(fromWire(sub.amount, code)));
-    const cadence = sub.cadence;
-    if (cadence) {
-      if (cadence.unit === RecurrenceUnit.WEEK) {
-        setFrequency("week");
-      } else if (cadence.unit === RecurrenceUnit.YEAR) {
-        setFrequency("year");
-      } else if (cadence.unit === RecurrenceUnit.MONTH && cadence.interval > 1) {
-        setFrequency("nmonth");
-        setNMonths(cadence.interval);
-      } else {
-        setFrequency("month");
-      }
-    }
-    setDayOfMonth(sub.dayOfMonth || 1);
-    setNextDueOn(sub.nextDueOn || "");
-    setEndOn(sub.endOn || "");
-    setAutoPost(sub.autoPost || false);
-    setError(null);
-  }, [sub, code]);
-
-  if (!sub) {
-    return <ScrollSheet visible={false} onClose={onClose} title="">{null}</ScrollSheet>;
-  }
-
-  const isActive = sub.status === SubscriptionStatus.ACTIVE;
-  const busy = update.isPending || post.isPending || cancel.isPending || remove.isPending;
-
-  const save = async () => {
-    setError(null);
-    if (name.trim() === "") {
-      setError(t("subscriptions.nameRequired"));
-      return;
-    }
-    const amount = parseAmount(amountText, code);
-    if (!amount || amount.amountMinor === 0) {
-      setError(t("subscriptions.amountRequired"));
-      return;
-    }
-    if (!isISODate(nextDueOn)) {
-      setError(t("subscriptions.nextDueInvalid"));
-      return;
-    }
-    try {
-      let unit: RecurrenceUnit;
-      let interval = 1;
-      if (frequency === "week") {
-        unit = RecurrenceUnit.WEEK;
-      } else if (frequency === "year") {
-        unit = RecurrenceUnit.YEAR;
-      } else if (frequency === "nmonth") {
-        unit = RecurrenceUnit.MONTH;
-        interval = nMonths;
-      } else {
-        unit = RecurrenceUnit.MONTH;
-      }
-      await update.mutateAsync({
-        subscriptionId: sub.id,
-        name: name.trim() !== sub.name ? name.trim() : undefined,
-        amount: amount.amountMinor !== Number(sub.amount?.amountMinor ?? 0) ? amount : undefined,
-        cadence: { interval, unit, dayOfMonth },
-        dayOfMonth: dayOfMonth !== sub.dayOfMonth ? dayOfMonth : undefined,
-        nextDueOn: nextDueOn !== sub.nextDueOn ? nextDueOn : undefined,
-        endOn: endOn !== (sub.endOn || "") ? (endOn || undefined) : undefined,
-        autoPost: autoPost !== sub.autoPost ? autoPost : undefined,
-        active: sub.active,
-      });
-      onClose();
-    } catch (e) {
-      setError(toErrorText(e, t("subscriptions.saveError")));
-    }
-  };
-
-  const confirm = (title: string, body: string, action: () => void) =>
-    showAlert(title, body, [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.confirm"), style: "destructive", onPress: action },
-    ]);
-
-  return (
-    <ScrollSheet visible onClose={onClose} title={sub.name}>
-      <View className="gap-3.5 pt-1.4">
-        <View className="flex-row gap-3">
-          <Stat label={t("subscriptions.monthlyApproximate")} value={subscription.monthlyApproximate ? formatMoney(fromWire(subscription.monthlyApproximate, code)) : formatMoney({ amountMinor: 0, currencyCode: code })} />
-        </View>
-        <Text className="text-12 text-neutral-600">{statusLine(t, subscription)}</Text>
-
-        {isActive ? (
-          <>
-            <Button
-              title={t("subscriptions.payNow")}
-              tone="quiet"
-              disabled={busy}
-              onPress={() => post.mutate(
-                { subscriptionId: sub.id, dueOn: sub.nextDueOn },
-                { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) },
-              )}
-            />
-            <Field label={t("subscriptions.name")} value={name} onChangeText={setName} />
-            <View className="gap-1.5">
-              <Kicker>{t("subscriptions.amount")}</Kicker>
-              <AmountRow label={t("subscriptions.amount")} value={amountText} onChangeValue={setAmountText} currencyCode={code} />
-            </View>
-
-            <View className="gap-1.5">
-              <Kicker>{t("subscriptions.frequency")}</Kicker>
-              <View className="flex-row flex-wrap gap-sm">
-                {FREQUENCY_PRESETS.map((preset) => (
-                  <Chip
-                    key={preset.value}
-                    label={t(preset.label)}
-                    active={frequency === preset.value}
-                    onPress={() => {
-                      setFrequency(preset.value as typeof frequency);
-                      if (preset.value === "nmonth") setNMonths(preset.interval);
-                    }}
-                  />
-                ))}
-              </View>
-              {frequency === "nmonth" && (
-                <View className="gap-1">
-                  <Kicker>{t("subscriptions.nMonths", { count: nMonths })}</Kicker>
-                  <Field
-                    value={String(nMonths)}
-                    onChangeText={(v) => setNMonths(Math.max(1, Math.min(12, parseInt(v, 10) || 1)))}
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                  />
-                </View>
-              )}
-            </View>
-
-            <View className="gap-1.5">
-              <Kicker>{t("subscriptions.dayOfMonth")}</Kicker>
-              <Field
-                value={String(dayOfMonth)}
-                onChangeText={(v) => setDayOfMonth(Math.max(1, Math.min(31, parseInt(v, 10) || 1)))}
-                keyboardType="number-pad"
-                inputMode="numeric"
+      <Sheet visible={selectedSub != null} onClose={() => setSelectedId(null)} title={selectedSub?.name ?? ""} scroll>
+        {selected && selectedSub ? (
+          <PlanDetail
+            figures={[
+              {
+                label: t("subscriptions.monthlyApproximate"),
+                value: formatMoney(selected.monthlyApproximate ? fromWire(selected.monthlyApproximate, detail.code) : { amountMinor: 0, currencyCode: detail.code }),
+              },
+            ]}
+            status={subscriptionStatus(t, selected)}
+            action={selectedSub.status === SubscriptionStatus.ACTIVE ? { label: t("subscriptions.payNow"), onPress: detail.payNow } : undefined}
+            footer={[
+              ...(selectedSub.status === SubscriptionStatus.ACTIVE ? [{ label: t("subscriptions.cancel"), onPress: detail.cancelPlan }] : []),
+              { label: t("common.delete"), onPress: detail.remove, tone: "danger" as const },
+            ]}
+            busy={detail.busy}
+          >
+            {selectedSub.status === SubscriptionStatus.ACTIVE ? (
+              <SubscriptionForm
+                strings={{ ...fieldStrings, nMonths: t("subscriptions.nMonths", { count: detail.nMonths }) }}
+                name={detail.name}
+                onChangeName={detail.setName}
+                amount={detail.amountText}
+                onChangeAmount={detail.setAmountText}
+                currency={detail.code}
+                frequencies={frequencies}
+                frequency={detail.frequency}
+                onFrequency={detail.setFrequency}
+                showMonths={detail.frequency === "nmonth"}
+                months={String(detail.nMonths)}
+                onChangeMonths={detail.setMonthsText}
+                dayOfMonth={String(detail.dayOfMonth)}
+                onChangeDayOfMonth={detail.setDayText}
+                nextDue={detail.nextDueOn}
+                onChangeNextDue={detail.setNextDueOn}
+                endOn={detail.endOn}
+                onChangeEndOn={detail.setEndOn}
+                endOnPlaceholder={END_PLACEHOLDER}
+                autoPost={detail.autoPost}
+                onAutoPost={detail.setAutoPost}
+                error={detail.error}
+                busy={detail.busy}
+                onSave={detail.save}
               />
-            </View>
-
-            <Field label={t("subscriptions.nextDue")} value={nextDueOn} onChangeText={setNextDueOn} />
-            <Field label={t("subscriptions.endOn")} value={endOn} onChangeText={setEndOn} placeholder="2026-12-31" />
-
-            <View className="overflow-hidden rounded-lg bg-surface">
-              <SettingsToggleRow
-                label={t("subscriptions.autoPost")}
-                value={autoPost}
-                onValueChange={setAutoPost}
-                divider={false}
-              />
-            </View>
-
-            {error ? <Text className="text-12.5 text-error">{error}</Text> : null}
-            <Button title={t("common.save")} onPress={() => void save()} disabled={busy} />
-          </>
-        ) : error ? (
-          <Text className="text-12.5 text-error">{error}</Text>
+            ) : detail.error ? (
+              <ErrorText>{detail.error}</ErrorText>
+            ) : null}
+          </PlanDetail>
         ) : null}
-
-        <View className="mt-sm gap-sm border-t border-divider pt-3">
-          {isActive ? (
-            <Button
-              title={t("subscriptions.cancel")}
-              tone="quiet"
-              disabled={busy}
-              onPress={() =>
-                confirm(t("subscriptions.cancelTitle"), t("subscriptions.cancelBody", { name: sub.name }), () =>
-                  cancel.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) }),
-                )
-              }
-            />
-          ) : null}
-          <Button
-            title={t("common.delete")}
-            tone="danger"
-            disabled={busy}
-            onPress={() =>
-              confirm(t("subscriptions.deleteTitle"), t("subscriptions.deleteBody", { name: sub.name }), () =>
-                remove.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) }),
-              )
-            }
-          />
-        </View>
-      </View>
-    </ScrollSheet>
+      </Sheet>
+    </Screen>
   );
 }
