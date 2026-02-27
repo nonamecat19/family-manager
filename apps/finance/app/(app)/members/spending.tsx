@@ -1,18 +1,19 @@
-import { LoadError } from "@/components/kit/LoadError.tsx";
 import { fromWire, monthPeriod, type Money } from "@fm/api";
 import { InsightKind, useMemberBreakdown, type Insight } from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { GroupSplitCard, InsightCard, MonthStepper, SplitCard } from "@fm/ui/finance";
+import { Button, EmptyState, GateMessage, Inline, Label, Loading, Screen, ScreenHeader, ScrollArea, Sheet, Stack } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { Card, formatMoney, memberColor, MoneyText, monthName, monthNameInline, MonthStepper, parseISO, SplitBar, type SplitPart, type Translate } from "@/components/kit";
-import { EmptyState, Icon, iconOr, Kicker, organic, Screen, ScreenHeader, Sheet, Loading } from "@fm/ui";
+import { monthName, monthNameInline, monthTitle, parseISO, type Translate } from "@/components/kit/format.ts";
+import { formatMoney } from "@/components/kit/money.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
 
 interface MemberSlice {
   id: string;
   name: string;
-  color: string;
+  colorStep: number;
   amount: Money;
 }
 
@@ -26,6 +27,7 @@ function todayISO(): string {
 export default function PerMemberSpendingScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
   const params = useLocalSearchParams<{ memberId?: string }>();
   const focusMemberId = typeof params.memberId === "string" ? params.memberId : "";
   const [anchor, setAnchor] = useState(todayISO);
@@ -44,191 +46,90 @@ export default function PerMemberSpendingScreen() {
       (data?.members ?? []).map((entry, index) => ({
         id: entry.member?.userId ?? `${index}`,
         name: entry.member?.displayName ?? "",
-        color: memberColor(entry.member?.avatarColorStep ?? index),
+        colorStep: entry.member?.avatarColorStep ?? index,
         amount: fromWire(entry.spent, currency),
       })),
     [data, currency],
   );
 
-  const colorOf = useMemo(() => {
-    const map = new Map(members.map((m) => [m.id, m.color]));
-    return (memberId: string, fallbackIndex: number) => map.get(memberId) ?? memberColor(fallbackIndex);
+  const stepOf = useMemo(() => {
+    const map = new Map(members.map((m) => [m.id, m.colorStep]));
+    return (memberId: string, fallbackIndex: number) => map.get(memberId) ?? fallbackIndex;
   }, [members]);
 
   const focusMember = members.find((m) => m.id === focusMemberId);
 
   return (
     <Screen>
-      <View className="gap-sm px-5.5 pt-sm">
+      <Stack gap="sm" paddingX="xl" paddingY="sm">
         <ScreenHeader
           title={focusMember?.name ?? t("member.title")}
           kicker={focusMember ? t("member.title") : undefined}
           onBack={() => router.back()}
           backLabel={t("common.back")}
         />
-        <MonthButton label={monthName(month)} onPress={() => setPickerOpen(true)} />
-      </View>
+        <Inline justify="end">
+          <Button title={`${monthName(month)} ▾`} tone="link" size="sm" onPress={() => setPickerOpen(true)} />
+        </Inline>
+      </Stack>
 
       {breakdown.isPending ? (
         <Loading label={t("common.loadingEllipsis")} />
       ) : breakdown.isError ? (
-        <LoadError error={breakdown.error} onRetry={() => void breakdown.refetch()} />
+        <GateMessage {...loadError(breakdown.error, () => void breakdown.refetch())} />
       ) : members.length === 0 || total.amountMinor === 0 ? (
-        <View className="flex-1 justify-center">
+        <Stack grow justify="center">
           <EmptyState title={t("charts.emptyTitle")} body={t("charts.emptyBody")} />
-        </View>
+        </Stack>
       ) : (
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: 11.2,
-            paddingTop: 16.8,
-            paddingBottom: 22.4,
-            gap: 11.2,
-          }}
-        >
+        <ScrollArea grow padding="md" gap="md">
           <SplitCard
             title={t("member.split")}
-            total={total}
-            members={members}
+            total={formatMoney(total)}
             highlightId={focusMember?.id ?? ""}
+            members={members.map((member) => ({ id: member.id, name: member.name, amount: formatMoney(member.amount), value: member.amount.amountMinor, colorStep: member.colorStep }))}
           />
 
-          <View className="gap-2.1">
-            <Kicker className="ml-0.5">{t("member.byGroup")}</Kicker>
-            <Card className="gap-4.2 border border-border">
-              {(data?.groups ?? []).map((group) => (
-                <View key={group.groupId}>
-                  <View className="mb-1.4 flex-row items-baseline justify-between">
-                    <Text className="text-12.5 font-fig-med text-fg">{group.name}</Text>
-                    <MoneyText value={fromWire(group.total, currency)} size={12.5} weight="regular" tone="muted" />
-                  </View>
-                  <SplitBar
-                    height={8}
-                    parts={group.members.map((share, index): SplitPart => ({
-                      id: share.memberId || `${group.groupId}-${index}`,
-                      label: members.find((m) => m.id === share.memberId)?.name ?? group.name,
-                      value: fromWire(share.amount, currency).amountMinor,
-                      color: colorOf(share.memberId, index),
-                    }))}
-                  />
-                </View>
-              ))}
-            </Card>
-          </View>
+          <Stack gap="sm">
+            <Label>{t("member.byGroup")}</Label>
+            <GroupSplitCard
+              groups={(data?.groups ?? []).map((group) => ({
+                id: group.groupId,
+                name: group.name,
+                total: formatMoney(fromWire(group.total, currency)),
+                parts: group.members.map((share, index) => ({
+                  id: share.memberId || `${group.groupId}-${index}`,
+                  label: members.find((m) => m.id === share.memberId)?.name ?? group.name,
+                  value: fromWire(share.amount, currency).amountMinor,
+                  valueText: formatMoney(fromWire(share.amount, currency)),
+                  colorStep: stepOf(share.memberId, index),
+                })),
+              }))}
+            />
+          </Stack>
 
           {(data?.insights ?? []).length > 0 ? (
             (data?.insights ?? []).map((insight) => (
-              <InsightCard key={insight.id} insight={insight} currency={currency} month={month} t={t} />
+              <InsightCard key={insight.id} icon={insight.icon} title={insight.title} body={insight.body || composeBody(insight, currency, month, t)} />
             ))
           ) : (
-            <Card className="border border-border">
-              <EmptyState title={t("member.emptyTitle")} body={t("member.emptyBody")} />
-            </Card>
+            <EmptyState title={t("member.emptyTitle")} body={t("member.emptyBody")} />
           )}
-        </ScrollView>
+        </ScrollArea>
       )}
 
       <Sheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title={t("member.title")}>
         <MonthStepper
           year={year}
           month={month}
-          total={breakdown.isSuccess ? total : undefined}
-          onChange={(nextYear, nextMonth) =>
-            setAnchor(`${nextYear}-${`${nextMonth}`.padStart(2, "0")}-01`)
-          }
+          label={monthTitle(year, month)}
+          prevLabel={t("common.back")}
+          nextLabel={t("common.next")}
+          total={breakdown.isSuccess ? formatMoney(total) : undefined}
+          onChange={(nextYear, nextMonth) => setAnchor(`${nextYear}-${`${nextMonth}`.padStart(2, "0")}-01`)}
         />
       </Sheet>
     </Screen>
-  );
-}
-
-function MonthButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={8}
-      className="mt-0.7 flex-row items-center justify-end gap-1.4 self-end"
-    >
-      <Text className="text-12 text-neutral-600">{label}</Text>
-      <Icon name="caret-down" size={10} color={organic.neutral[600]} />
-    </Pressable>
-  );
-}
-
-function SplitCard({
-  title,
-  total,
-  members,
-  highlightId,
-}: {
-  title: string;
-  total: Money;
-  members: readonly MemberSlice[];
-  highlightId: string;
-}) {
-  return (
-    <Card className="border border-border">
-      <View className="mb-2.8 flex-row items-baseline justify-between">
-        <Text className="text-13 font-fig-med text-fg">{title}</Text>
-        <MoneyText value={total} size={11} weight="regular" tone="muted" />
-      </View>
-      <SplitBar
-        height={10}
-        parts={members.map(
-          (member): SplitPart => ({
-            id: member.id,
-            label: member.name,
-            value: member.amount.amountMinor,
-            color: member.color,
-          }),
-        )}
-      />
-      <View className="mt-2.8 flex-row flex-wrap gap-4.2">
-        {members.map((member) => (
-          <View key={member.id} className="min-w-[110px] flex-1 flex-row items-center gap-2.1">
-            <View
-              className="h-[8px] w-[8px] rounded-full"
-              style={{ backgroundColor: member.color }}
-            />
-            <View>
-              <Text
-                className={`text-12.5 font-fig-med ${
-                  highlightId === "" || member.id === highlightId ? "text-fg" : "text-neutral-600"
-                }`}
-              >
-                {member.name}
-              </Text>
-              <MoneyText value={member.amount} size={15} weight="regular" className="mt-0.25" />
-            </View>
-          </View>
-        ))}
-      </View>
-    </Card>
-  );
-}
-
-function InsightCard({
-  insight,
-  currency,
-  month,
-  t,
-}: {
-  insight: Insight;
-  currency: string;
-  month: number;
-  t: Translate;
-}) {
-  const body = insight.body || composeBody(insight, currency, month, t);
-  return (
-    <Card className="flex-row items-start gap-2.8 border border-border">
-      <Icon name={iconOr(insight.icon, "trend-up")} size={18} color={organic.accent[600]} />
-      <View className="flex-1">
-        <Text className="mb-0.5 text-12.5 font-fig-med text-fg">{insight.title}</Text>
-        {body ? <Text className="text-11.5 leading-[17px] text-neutral-600">{body}</Text> : null}
-      </View>
-    </Card>
   );
 }
 
