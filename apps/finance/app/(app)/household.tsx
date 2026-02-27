@@ -1,4 +1,3 @@
-import { LoadError } from "@/components/kit/LoadError.tsx";
 import {
   currentPeriod,
   FamilyMemberRole,
@@ -13,7 +12,6 @@ import {
   useRemoveMember,
   useRevokeInvitation,
   useUpdateFamily,
-  type Money,
 } from "@fm/api";
 import {
   MemberRole,
@@ -23,17 +21,21 @@ import {
   useSetOverspendNotifications,
 } from "@fm/api/finance";
 import { useAuth } from "@fm/auth";
-import { FamilyInvitationsCard, FamilyMembersCard, FamilyNameCard, LeaveFamilyCard, type FamilyInvitationView, type FamilyMemberView, Badge, Button, Divider, EmptyState, Field, Icon, IconButton, Kicker, Avatar, organic, Screen, ScreenHeader, ScrollBody, Sheet, SettingsToggleRow } from "@fm/ui";
+import { FamilyInvitationsCard, FamilyMembersCard, FamilyNameCard, LeaveFamilyCard, type FamilyInvitationView, type FamilyMemberView, Button, EmptyState, GateMessage, Icon, IconButton, Label, ListRow, Loading, Screen, ScreenHeader, ScrollBody, Sheet, SettingsToggleRow, Stack, Text, TextField, useTheme } from "@fm/ui";
+import { Figures, MemberCard, PlanSection } from "@fm/ui/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { Card, formatPercent, ListSection, MoneyText, monthNameInline, parseISO, Row, Stat } from "@/components/kit";
+import { monthNameInline, parseISO } from "@/components/kit/format.ts";
+import { formatMoney, formatPercent } from "@/components/kit/money.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
 
 export default function HouseholdScreen() {
   const { t, format } = useI18n();
   const router = useRouter();
+  const theme = useTheme();
+  const loadError = useLoadError();
 
   const period = useMemo(() => currentPeriod("month"), []);
   const anchorMonth = "anchor" in period ? parseISO(period.anchor).month : new Date().getMonth() + 1;
@@ -176,95 +178,77 @@ export default function HouseholdScreen() {
           title={familyName}
           onBack={() => router.back()}
           backLabel={t("common.back")}
-          actions={
-            <IconButton
-              icon="gear"
-              label={t("nav.settings")}
-              onPress={() => router.push("/(app)/settings")}
-            />
-          }
+          actions={<IconButton icon="gear" label={t("nav.settings")} onPress={() => router.push("/(app)/settings")} />}
         />
 
-        <View className="flex-row gap-5">
-          <View>
-            <Kicker>{t("household.sharedBalance")}</Kicker>
-            <MoneyText value={sharedBalance} size={22} className="mt-0.5" />
-          </View>
-          <View className="w-[1px]" style={{ backgroundColor: organic.divider }} />
-          <View>
-            <Kicker>{t("household.spendingIn", { month: monthNameInline(anchorMonth) })}</Kicker>
-            <MoneyText value={periodExpense} size={22} className="mt-0.5" />
-          </View>
-        </View>
+        <Figures
+          items={[
+            { label: t("household.sharedBalance"), value: formatMoney(sharedBalance) },
+            { label: t("household.spendingIn", { month: monthNameInline(anchorMonth) }), value: formatMoney(periodExpense) },
+          ]}
+        />
 
         {overview.isPending ? (
-          <View className="items-center py-7">
-            <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-          </View>
+          <Loading label={t("common.loadingEllipsis")} />
         ) : overview.isError ? (
-          <LoadError error={overview.error} onRetry={() => void overview.refetch()} />
+          <GateMessage {...loadError(overview.error, () => void overview.refetch())} />
         ) : (
           <>
-            <Kicker>{t("household.members")}</Kicker>
+            <Label>{t("household.members")}</Label>
 
             {members.length === 0 ? (
-              <EmptyState
-                title={t("household.members")}
-                action={{ label: t("household.invite"), onPress: openInvite }}
-              />
+              <EmptyState title={t("household.members")} action={{ label: t("household.invite"), onPress: openInvite }} />
             ) : (
-              <View className="gap-sm">
-                {members.map((entry, index) => (
-                  <MemberCard
-                    key={entry.member?.userId ?? String(index)}
-                    index={index}
-                    name={entry.member?.displayName ?? ""}
-                    owner={entry.member?.role === MemberRole.OWNER}
-                    pending={entry.member?.status === MemberStatus.PENDING}
-                    privateAccountCount={entry.privateAccountCount}
-                    spent={fromWire(entry.spent, currency)}
-                    share={entry.share}
-                    transactionCount={entry.transactionCount}
-                    onPress={
-                      entry.member?.userId
-                        ? () =>
-                            router.push({
-                              pathname: "/(app)/members/spending",
-                              params: { memberId: entry.member?.userId ?? "" },
-                            })
-                        : undefined
-                    }
-                  />
-                ))}
-              </View>
+              <Stack gap="sm">
+                {members.map((entry, index) => {
+                  const pending = entry.member?.status === MemberStatus.PENDING;
+                  const access = pending ? t("onboarding.pending") : t("household.fullAccess");
+                  return (
+                    <MemberCard
+                      key={entry.member?.userId ?? String(index)}
+                      index={index}
+                      name={entry.member?.displayName ?? ""}
+                      ownerLabel={entry.member?.role === MemberRole.OWNER ? t("household.owner") : undefined}
+                      meta={t("household.accessMeta", { access, accounts: t("common.privateAccountCount", { count: entry.privateAccountCount }) })}
+                      figures={[
+                        { label: t("household.spending"), value: formatMoney(fromWire(entry.spent, currency)) },
+                        { label: t("household.share"), value: formatPercent(entry.share) },
+                        { label: t("household.transactions"), value: String(entry.transactionCount) },
+                      ]}
+                      onPress={
+                        entry.member?.userId
+                          ? () => router.push({ pathname: "/(app)/members/spending", params: { memberId: entry.member?.userId ?? "" } })
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </Stack>
             )}
 
-            {members.length > 0 ? (
-              <Button title={t("household.invite")} tone="quiet" onPress={openInvite} />
-            ) : null}
+            {members.length > 0 ? <Button title={t("household.invite")} tone="quiet" onPress={openInvite} /> : null}
 
-            <ListSection title={t("household.shared")}>
-              <Row
+            <PlanSection title={t("household.shared")}>
+              <ListRow
                 title={t("household.sharedAccounts")}
-                leading={<Icon name="wallet" size={18} color={organic.accent[600]} />}
-                trailing={<Count value={data?.sharedAccountCount ?? 0} />}
+                leading={<Icon name="wallet" size={18} color={theme.accent[700]} />}
+                trailing={<Text variant="caption" tone="muted">{String(data?.sharedAccountCount ?? 0)}</Text>}
                 chevron
+                divider
                 onPress={() => router.push("/(app)/accounts")}
               />
-              <Row
+              <ListRow
                 title={t("household.groupBudgets")}
-                leading={<Icon name="target" size={18} color={organic.accent[600]} />}
-                trailing={<Count value={data?.groupBudgetCount ?? 0} />}
+                leading={<Icon name="target" size={18} color={theme.accent[700]} />}
+                trailing={<Text variant="caption" tone="muted">{String(data?.groupBudgetCount ?? 0)}</Text>}
                 chevron
+                divider
                 onPress={() => router.push("/(app)/categories")}
               />
-              <SettingsToggleRow
-                label={t("household.overspendNotifications")}
-                value={overspendOn}
-                onValueChange={toggleOverspend}
-                divider={false}
-              />
-            </ListSection>
+              <Stack paddingX="lg">
+                <SettingsToggleRow label={t("household.overspendNotifications")} value={overspendOn} onValueChange={toggleOverspend} />
+              </Stack>
+            </PlanSection>
 
             <FamilyNameCard
               name={familyName}
@@ -329,92 +313,19 @@ export default function HouseholdScreen() {
       </ScrollBody>
 
       <Sheet visible={inviteOpen} onClose={() => setInviteOpen(false)} title={t("household.invite")}>
-        <Field
-          label={t("auth.email")}
-          value={inviteEmail}
-          onChangeText={setInviteEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          error={inviteError ?? undefined}
-        />
-        <View className="mt-lg">
-          <Button
-            title={t("household.invite")}
-            onPress={() => void submitInvite()}
-            disabled={invite.isPending || inviteEmail.trim() === ""}
+        <Stack gap="lg">
+          <TextField
+            label={t("auth.email")}
+            value={inviteEmail}
+            onChangeText={setInviteEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            error={inviteError ?? undefined}
           />
-        </View>
+          <Button title={t("household.invite")} onPress={() => void submitInvite()} disabled={invite.isPending || inviteEmail.trim() === ""} />
+        </Stack>
       </Sheet>
     </Screen>
   );
-}
-
-function MemberCard({
-  index,
-  name,
-  owner,
-  pending,
-  privateAccountCount,
-  spent,
-  share,
-  transactionCount,
-  onPress,
-}: {
-  index: number;
-  name: string;
-  owner: boolean;
-  pending: boolean;
-  privateAccountCount: number;
-  spent: Money;
-  share: number;
-  transactionCount: number;
-  onPress?: () => void;
-}) {
-  const { t } = useI18n();
-  const access = pending ? t("onboarding.pending") : t("household.fullAccess");
-  const meta = t("household.accessMeta", {
-    access,
-    accounts: t("common.privateAccountCount", { count: privateAccountCount }),
-  });
-
-  return (
-    <Card
-      padded={false}
-      onPress={onPress}
-      className={`p-2.8 border ${owner ? "border-accent" : "border-divider"}`}
-    >
-      <View className="flex-row items-center gap-2.1">
-        <Avatar name={name} index={index} size={40} />
-        <View className="flex-1">
-          <View className="flex-row items-center gap-1.4">
-            <Text className="text-14.5 font-fig-med text-fg" numberOfLines={1}>
-              {name}
-            </Text>
-            {owner ? <Badge label={t("household.owner")} tone="accent" /> : null}
-          </View>
-          <Text className="mt-0.5 text-11 text-neutral-600" numberOfLines={1}>
-            {meta}
-          </Text>
-        </View>
-        {onPress ? <Icon name="caret-right" size={14} color={organic.neutral[600]} /> : null}
-      </View>
-
-      <View className="mt-2.8"><Divider /></View>
-      <View className="mt-2.8 flex-row gap-2.8">
-        <View className="flex-1">
-          <Text className="text-10.5 uppercase text-neutral-600" style={{ letterSpacing: 0.8 }}>
-            {t("household.spending")}
-          </Text>
-          <MoneyText value={spent} size={15} className="mt-0.75" />
-        </View>
-        <Stat label={t("household.share")} value={formatPercent(share)} />
-        <Stat label={t("household.transactions")} value={String(transactionCount)} />
-      </View>
-    </Card>
-  );
-}
-
-function Count({ value }: { value: number }) {
-  return <Text className="text-12 text-neutral-600">{String(value)}</Text>;
 }
