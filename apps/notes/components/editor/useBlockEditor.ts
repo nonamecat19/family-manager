@@ -1,23 +1,12 @@
 import { TITLE_LIMIT } from "@fm/api";
 import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
-import type { BlockEditorLabels, BlockEditorProps, BlockFocusRequest, EditorBlock, NoteBlockKind } from "@fm/ui/notes";
+import { TITLE_BLOCK, type BlockEditorLabels, type BlockEditorProps, type BlockFocusRequest, type EditorBlock, type NoteBlockKind } from "@fm/ui/notes";
 import type { RichText, Selection } from "@fm/ui/marks";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useI18n, type Translate } from "../i18n/index.ts";
-import {
-  applyMarkdownPrefix,
-  ensureBlocks,
-  insertAfter,
-  mergeBackwards,
-  moveBlock,
-  newBlockId,
-  replaceAt,
-  richOf,
-  splitLines,
-  toggleChecked,
-  withRich,
-} from "./blocks.ts";
+import { NO_BLOCK, ensureBlocks, moveBlock, newBlockId, richOf, toggleChecked } from "./blocks.ts";
+import { backspaceEdit, insertEdit, textEdit, type EditResult } from "./editing.ts";
 import { isConflictCopy, resolveConflict, type ConflictAnswer } from "./conflicts.ts";
 import { NATIVE_RICH_TEXT } from "./richText.ts";
 
@@ -137,6 +126,12 @@ export function useBlockEditor({
     onFocusedChange(index);
   };
 
+  const apply = (result: EditResult | null) => {
+    if (!result) return;
+    onChangeBlocks(result.blocks);
+    if (result.focus) request(result.blocks, result.focus.index, result.focus.offset);
+  };
+
   const jumped = useRef(jump?.nonce ?? 0);
   useEffect(() => {
     if (!jump || jump.nonce === jumped.current) return;
@@ -189,43 +184,15 @@ export function useBlockEditor({
     labels,
     focusRequest: pending,
     onPlaced: () => setPending(null),
-    onFocus: (index) => onFocusedChange(index),
-    onChangeText: (index: number, next: RichText, selection: Selection) => {
-      const block = blocks[index];
-      if (!block) return;
-
-      if (next.text.includes("\n")) {
-        const split = splitLines(blocks, index, next, selection.start);
-        onChangeBlocks(split.blocks);
-        request(split.blocks, split.focus, split.offset);
-        return;
-      }
-
-      const retyped = applyMarkdownPrefix(block, next);
-      if (retyped) {
-        const replaced = replaceAt(blocks, index, retyped);
-        onChangeBlocks(replaced);
-        request(replaced, index, retyped.text.length);
-        return;
-      }
-
-      onChangeBlocks(replaceAt(blocks, index, withRich(block, next)));
-    },
-    onBackspaceAtStart: (index) => {
-      const merged = mergeBackwards(blocks, index);
-      onChangeBlocks(merged.blocks);
-      request(merged.blocks, merged.focus, merged.offset);
-    },
+    onFocus: (index) => onFocusedChange(index === TITLE_BLOCK ? NO_BLOCK : index),
+    onChangeText: (index: number, next: RichText, selection: Selection) => apply(textEdit(blocks, index, next, selection)),
+    onBackspaceAtStart: (index) => apply(backspaceEdit(blocks, index)),
     onToggle: (index) => {
       const toggle = items[index]?.onToggle;
       if (toggle) toggle();
       else onChangeBlocks(toggleChecked(blocks, index));
     },
-    onInsert: (index) => {
-      const next = insertAfter(blocks, index);
-      onChangeBlocks(next.blocks);
-      request(next.blocks, next.focus, 0);
-    },
+    onInsert: (index) => apply(insertEdit(blocks, index)),
     onMove: (index, delta) => {
       const next = moveBlock(blocks, index, delta);
       if (next.focus === index) return;
