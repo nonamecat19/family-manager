@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { pickFiles } from "../attachments/device";
 import { queuePicked } from "../attachments/useAttachments.ts";
-import { makeBlock } from "../editor/index.ts";
+import { makeBlock } from "../editor/blocks.ts";
 import { useI18n } from "../i18n/index.ts";
 import { useCaptureQueue, useDraft, useOffline, useOfflineSnapshot } from "../offline/index.ts";
 import { useMemberDirectory } from "../share.tsx";
