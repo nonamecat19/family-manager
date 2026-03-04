@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useDates, useI18n, type Translate, type TranslationKey } from "../i18n/index.ts";
 import { useCaptureQueue, useSyncStatus } from "../offline/index.ts";
-import { useMemberDirectory } from "../share.tsx";
+import { useMemberDirectory } from "../share/members.ts";
 import { arrangeHome, HOME_FILTERS, homeQuery, type HomeFilterKey, type Recency } from "./feed.ts";
 
 const FILTER_LABEL: Record<HomeFilterKey, TranslationKey> = {
