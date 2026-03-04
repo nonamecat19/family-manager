@@ -4,6 +4,8 @@ import { Chip } from "../actions/Chip.tsx";
 import { IconButton } from "../actions/IconButton.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import { Avatar } from "../data/Avatar.tsx";
+import { ErrorText } from "../chrome/ErrorText.tsx";
+import { Sheet } from "../overlays/Sheet.tsx";
 import { useTheme } from "../theme.tsx";
 
 export type Audience = "me" | "family" | "people";
@@ -14,6 +16,22 @@ export interface SharePerson {
   name: string;
   access?: AccessLevel;
   note?: string;
+}
+
+export interface ShareSheetProps extends SharePanelProps {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  failure?: string;
+}
+
+export function ShareSheet({ visible, title, onClose, failure, ...panel }: ShareSheetProps) {
+  return (
+    <Sheet visible={visible} onClose={onClose} title={title}>
+      {failure ? <ErrorText>{failure}</ErrorText> : null}
+      <SharePanel {...panel} />
+    </Sheet>
+  );
 }
 
 export interface SharePanelProps {

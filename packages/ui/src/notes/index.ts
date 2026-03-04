@@ -52,7 +52,15 @@ export {
   type UnsentItem,
   type UnsentListProps,
 } from "./Unsent.tsx";
-export { SharePanel, type AccessLevel, type Audience, type SharePanelProps, type SharePerson } from "./SharePanel.tsx";
+export {
+  SharePanel,
+  ShareSheet,
+  type AccessLevel,
+  type Audience,
+  type SharePanelProps,
+  type SharePerson,
+  type ShareSheetProps,
+} from "./SharePanel.tsx";
 export {
   PaneToggle,
   ShortcutList,
@@ -75,4 +83,70 @@ export {
   type NoteBlockKind,
 } from "./BlockEditor.tsx";
 export { BlockBar, type BlockBarKind, type BlockBarLabels, type BlockBarProps } from "./BlockBar.tsx";
+export {
+  AvatarStack,
+  KeyHint,
+  NoteList,
+  type AvatarStackProps,
+  type KeyHintProps,
+  type NoteListItem,
+  type NoteListProps,
+  type NoteListRow,
+} from "./NoteList.tsx";
+export {
+  NameDialog,
+  NoteListPanel,
+  NotesRail,
+  type NameDialogProps,
+  type NoteListPanelProps,
+  type NotesRailProps,
+  type RailLink,
+  type RailNotebook,
+} from "./NotesRail.tsx";
+export {
+  CommentSection,
+  CommentsPanel,
+  NoteDetailsPanel,
+  SIDE_PANEL_WIDTH,
+  type ActivityEntry,
+  type CommentComposer,
+  type CommentLabels,
+  type CommentSectionProps,
+  type CommentsPanelProps,
+  type CommentView,
+  type NoteDetailsPanelProps,
+  type OutlineEntry,
+  type SharedPerson,
+} from "./Comments.tsx";
+export {
+  FacetPills,
+  NotesPalette,
+  SearchPanel,
+  type FacetPillsProps,
+  type NotesPaletteLabels,
+  type NotesPaletteProps,
+  type SearchFacetView,
+  type SearchHitGroup,
+  type SearchHitKind,
+  type SearchHitView,
+  type SearchPanelProps,
+} from "./Search.tsx";
+export {
+  MemberRows,
+  NoteDesktop,
+  NotePhone,
+  NotePhoneBar,
+  NoteToolbar,
+  SharedWithMe,
+  type MemberView,
+  type NoteAction,
+  type NoteDesktopProps,
+  type NotePhoneBarProps,
+  type NotePhoneProps,
+  type NoteToolbarProps,
+  type SharedNotebookView,
+  type SharedNoteView,
+  type SharedWithMeProps,
+} from "./NoteView.tsx";
+export { CaptureSheet, type CaptureSheetLabels, type CaptureSheetProps } from "./CaptureSheet.tsx";
 export type { RichBlockInputProps, RichBlockLabels, RichFocusRequest } from "./richTypes.ts";
