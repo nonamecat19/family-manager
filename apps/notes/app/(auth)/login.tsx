@@ -1,133 +1,23 @@
-import { toDisplayError, toErrorText, useClients, useTelegramLogin } from "@fm/api";
-import { tokensFromResponse, useAuth } from "@fm/auth";
+import { toErrorText, useTelegramLogin } from "@fm/api";
+import { useSignInForm } from "@fm/api/account";
+import { appExtra } from "@fm/api/app-extra";
+import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
-import { useState } from "react";
-import { Text, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, KeyboardArea, Screen, ScrollArea, TextLink, LanguageSection } from "@fm/ui/notes-app";
+import { KeyboardArea, Screen, ScrollArea, SignInForm } from "@fm/ui/notes-app";
 
 import { useI18n } from "../../components/i18n/index.ts";
 import { useScreenTitle } from "../../components/screenTitle.ts";
 
-const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
+const telegramBot = appExtra(Constants.expoConfig?.extra, "").telegramBot;
 
 export default function LoginScreen() {
   const { t, locale, setLocale } = useI18n();
   useScreenTitle();
-  const { auth } = useClients();
   const { signIn } = useAuth();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });
-
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [errorRef, setErrorRef] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setError(null);
-    setErrorRef(null);
-    setBusy(true);
-    try {
-      if (mode === "register") await auth.register({ email, password, name });
-      const res = await auth.login({ email, password });
-      await signIn(tokensFromResponse(res, Date.now()));
-    } catch (e) {
-      const shown = toDisplayError(
-        e,
-        mode === "register" ? t("login.registerError") : t("login.loginError"),
-      );
-      setError(shown.message);
-      setErrorRef(shown.reference ?? null);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const canSubmit = email.trim() !== "" && password !== "" && !busy;
-
-  return (
-    <Screen>
-      <KeyboardArea>
-        <ScrollArea centered padding="xl" gap="lg">
-        <View>
-          <Display size={36}>Commonplace</Display>
-          <View className="mt-2.5">
-            <Body>{mode === "login" ? t("login.signInBody") : t("login.registerBody")}</Body>
-          </View>
-        </View>
-
-        {mode === "register" ? (
-          <Field testID="auth-name" label={t("auth.name")} value={name} onChangeText={setName} autoComplete="name" />
-        ) : null}
-
-        <Field
-          testID="auth-email"
-          label={t("auth.email")}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-        />
-        <Field
-          testID="auth-password"
-          label={t("auth.password")}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          error={error ?? undefined}
-          returnKeyType="go"
-          onSubmitEditing={() => {
-            if (canSubmit) void submit();
-          }}
-        />
-
-        {errorRef ? <Caption>{t("common.errorReference", { ref: errorRef })}</Caption> : null}
-
-        <Button
-          testID={mode === "login" ? "auth-sign-in" : "auth-register"}
-          title={mode === "login" ? t("auth.signIn") : t("auth.createAccount")}
-          disabled={!canSubmit}
-          busy={busy}
-          onPress={() => void submit()}
-        />
-
-        <TextLink
-          testID="auth-switch-mode"
-          label={mode === "login" ? t("login.switchToRegister") : t("auth.switchToLogin")}
-          onPress={() => {
-            setMode(mode === "login" ? "register" : "login");
-            setError(null);
-          }}
-        />
-
-        {telegram.available ? <TelegramLogin telegram={telegram} /> : null}
-
-        <LanguageSection compact value={locale} onChange={setLocale} />
-        </ScrollArea>
-      </KeyboardArea>
-    </Screen>
-  );
-}
-
-function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLogin> }) {
-  const { t } = useI18n();
-  if (telegram.phase === "pending" && telegram.userCode) {
-    return (
-      <View className="items-center gap-2.5">
-        <Text className="font-cap text-22 text-fg" style={{ letterSpacing: 3 }}>
-          {telegram.userCode}
-        </Text>
-        <Caption>{t("auth.telegramPendingHint")}</Caption>
-        <TextLink label={t("common.cancel")} onPress={telegram.cancel} />
-      </View>
-    );
-  }
+  const form = useSignInForm({ signIn, fallback: { login: t("login.loginError"), register: t("login.registerError") } });
 
   const failure =
     telegram.phase === "denied"
@@ -138,23 +28,58 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
           ? toErrorText(telegram.error, t("auth.telegramError"))
           : null;
 
-  if (failure) {
-    return (
-      <View className="items-center gap-2.5">
-        <Caption>{failure}</Caption>
-        <Button title={t("common.tryAgain")} onPress={() => void telegram.start()} />
-      </View>
-    );
-  }
-
-  const busy = telegram.phase === "starting" || telegram.phase === "approved";
   return (
-    <Button
-      title={busy ? t("auth.telegramSigningIn") : t("auth.telegramButton")}
-      disabled={busy}
-      busy={busy}
-      onPress={() => void telegram.start()}
-    />
+    <Screen>
+      <KeyboardArea>
+        <ScrollArea centered padding="xl" gap="lg">
+          <SignInForm
+            strings={{
+              title: "Commonplace",
+              signInBody: t("login.signInBody"),
+              registerBody: t("login.registerBody"),
+              name: t("auth.name"),
+              email: t("auth.email"),
+              password: t("auth.password"),
+              signIn: t("auth.signIn"),
+              createAccount: t("auth.createAccount"),
+              switchToRegister: t("login.switchToRegister"),
+              switchToLogin: t("auth.switchToLogin"),
+            }}
+            mode={form.mode}
+            email={form.email}
+            password={form.password}
+            name={form.name}
+            onChangeEmail={form.setEmail}
+            onChangePassword={form.setPassword}
+            onChangeName={form.setName}
+            busy={form.busy}
+            canSubmit={form.canSubmit}
+            onSubmit={() => void form.submit()}
+            onToggleMode={form.toggleMode}
+            error={form.error}
+            reference={form.reference ? t("common.errorReference", { ref: form.reference }) : null}
+            telegram={
+              telegram.available
+                ? {
+                    phase: telegram.phase,
+                    userCode: telegram.userCode,
+                    failure,
+                    strings: {
+                      button: t("auth.telegramButton"),
+                      signingIn: t("auth.telegramSigningIn"),
+                      pendingHint: t("auth.telegramPendingHint"),
+                      cancel: t("common.cancel"),
+                      tryAgain: t("common.tryAgain"),
+                    },
+                    onStart: () => void telegram.start(),
+                    onCancel: telegram.cancel,
+                  }
+                : undefined
+            }
+            language={{ value: locale, onChange: setLocale }}
+          />
+        </ScrollArea>
+      </KeyboardArea>
+    </Screen>
   );
 }
-
