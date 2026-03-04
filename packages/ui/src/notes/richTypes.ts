@@ -29,7 +29,7 @@ export interface RichBlockInputProps {
   formatting?: boolean;
   rich?: boolean;
   className?: string;
-  textStyle?: { fontSize?: number; lineHeight?: number; letterSpacing?: number };
+  textStyle?: { fontSize?: number; lineHeight?: number; letterSpacing?: number; color?: string };
   focusRequest?: RichFocusRequest | null;
   onPlaced?: () => void;
   onFocus?: () => void;
