@@ -12,28 +12,29 @@ import {
 } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import {
-  Avatar,
+  ActionSheet,
+  Button,
   DangerLink,
   LanguageSection,
   NotificationsSection,
-  PrimaryButton,
   Screen,
   ScreenHeader,
   ScrollBody,
-  SettingsGroup,
   SettingsLinkRow,
+  SettingsList,
   SettingsSection,
   SettingsToggleRow,
+  Stack,
   TelegramSection,
+  Text,
 } from "@fm/ui/notes-app";
-import { UnsentList, type UnsentItem } from "@fm/ui/notes";
+import { MemberRows, UnsentList, type UnsentItem } from "@fm/ui/notes";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
 
-import { makeBlock } from "../../components/editor/index.ts";
+import { makeBlock } from "../../components/editor/blocks.ts";
 import { useI18n } from "../../components/i18n/index.ts";
 import { splitTitle } from "../../components/newNote.ts";
 import {
@@ -46,7 +47,6 @@ import {
 } from "../../components/offline/index.ts";
 import { useHiddenContent } from "../../components/widgets/useHiddenContent";
 import { clearShares, countShares } from "../../components/share/holder.ts";
-import { ActionSheet } from "./_layout.tsx";
 
 type Held = Awaited<ReturnType<NonNullable<ReturnType<typeof useOffline>>["held"]>>;
 
@@ -254,45 +254,30 @@ export default function SettingsScreen() {
         <ScreenHeader title={t("settings.title")} />
 
         <SettingsSection title={t("settings.family")}>
-          <SettingsGroup className="py-3.5">
-            <Text className="font-fig-bold text-15.5 text-fg">{family.data?.family?.name ?? ""}</Text>
-          </SettingsGroup>
+          <SettingsList inset="content">
+            <Text variant="title">{family.data?.family?.name ?? ""}</Text>
+          </SettingsList>
         </SettingsSection>
 
         <SettingsSection title={t("settings.members")}>
-          <SettingsGroup className="py-xs">
-            {members.map((member, i) => (
-              <View
-                key={member.userId}
-                className={`flex-row items-center gap-2.5 py-3 ${
-                  i === members.length - 1 ? "" : "border-b border-divider"
-                }`}
-              >
-                <Avatar name={member.displayName || member.email} size={32} />
-                <View className="flex-1">
-                  <Text className="font-fig-bold text-14.5 text-fg" numberOfLines={1}>
-                    {member.displayName || member.email}
-                  </Text>
-                  <Text className="font-fig text-11.5 text-neutral-600">{member.email}</Text>
-                </View>
-              </View>
-            ))}
-          </SettingsGroup>
+          <SettingsList inset="rows">
+            <MemberRows members={members.map((member) => ({ id: member.userId, name: member.displayName || member.email, email: member.email }))} />
+          </SettingsList>
         </SettingsSection>
 
         <SettingsSection title={t("settings.offlineQueue")}>
-          <SettingsGroup className="gap-2.5 py-3.5">
-            <Text className="font-fig text-13.5 text-neutral-700">
+          <SettingsList inset="content" gap="sm">
+            <Text variant="small" tone="muted">
               {waiting === 0 ? t("settings.queueEmpty") : t("capture.queued", { count: waiting })}
             </Text>
             {queue.pending.length > 0 ? (
-              <PrimaryButton
+              <Button
                 title={t("settings.flushNow")}
                 disabled={queue.syncing || !queue.online}
                 onPress={() => void queue.flush()}
               />
             ) : null}
-          </SettingsGroup>
+          </SettingsList>
         </SettingsSection>
 
         <UnsentList
@@ -309,13 +294,13 @@ export default function SettingsScreen() {
 
         {widgetContent ? (
           <SettingsSection title={t("settings.widgets")} hint={t("settings.widgetsHint")}>
-            <SettingsGroup>
+            <SettingsList inset="none">
               <SettingsToggleRow
                 label={t("settings.widgetsHide")}
                 value={widgetContent.hidden}
                 onValueChange={widgetContent.setHidden}
               />
-            </SettingsGroup>
+            </SettingsList>
           </SettingsSection>
         ) : null}
 
@@ -334,7 +319,7 @@ export default function SettingsScreen() {
         />
 
         <SettingsSection title={t("settings.account")}>
-          <View className="gap-2.5">
+          <Stack gap="sm">
             <SettingsLinkRow label={t("templates.title")} onPress={() => router.push("/(app)/templates")} />
             <SettingsLinkRow label={t("trash.title")} onPress={() => router.push("/(app)/trash")} />
             <SettingsLinkRow
@@ -345,7 +330,7 @@ export default function SettingsScreen() {
               label={t("settings.approveDevice")}
               onPress={() => router.push("/(app)/approve-device")}
             />
-          </View>
+          </Stack>
         </SettingsSection>
 
         <NotificationsSection
@@ -358,12 +343,12 @@ export default function SettingsScreen() {
         />
 
         <SettingsSection title={t("settings.about")}>
-          <Text className="font-fig text-13 leading-[20px] text-neutral-700">
+          <Text variant="small" tone="muted">
             {t("settings.aboutBody")}
           </Text>
         </SettingsSection>
 
-        <View className="gap-sm">
+        <Stack gap="sm">
           <DangerLink
             testID="settings-sign-out"
             title={signingOut ? t("offline.signingOut") : t("settings.signOut")}
@@ -372,9 +357,10 @@ export default function SettingsScreen() {
               void endSession();
             }}
           />
-        </View>
+        </Stack>
       </ScrollBody>
       <ActionSheet
+        testID="action"
         visible={confirmOut !== null}
         title={t("offline.confirmSignOutTitle", { count: confirmOut?.count ?? 0 })}
         onClose={() => setConfirmOut(null)}
@@ -392,6 +378,7 @@ export default function SettingsScreen() {
         ]}
       />
       <ActionSheet
+        testID="action"
         visible={discarding !== null}
         title={t("offline.discardTitle")}
         onClose={() => setDiscarding(null)}

@@ -2,7 +2,7 @@ import { toErrorText, useCreateNote } from "@fm/api";
 import { ErrorText, Screen, ScreenHeader, ScrollBody, SettingsLinkRow } from "@fm/ui/notes-app";
 import { useRouter } from "expo-router";
 
-import { makeBlock } from "../../components/editor/index.ts";
+import { makeBlock } from "../../components/editor/blocks.ts";
 import { useI18n } from "../../components/i18n/index.ts";
 import { TEMPLATES, templateLines } from "../../components/templates/templates.ts";
 
