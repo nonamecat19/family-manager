@@ -271,8 +271,8 @@ const BlockRow = memo(function BlockRow({
       placeholder={block.value.text === "" ? labels.placeholder : undefined}
       accessibilityLabel={labels.placeholder}
       labels={textLabels}
-      className={`${TEXT_CLASS[block.kind] ?? PARAGRAPH_CLASS} ${block.kind === "todo" && checked ? "line-through opacity-50" : ""}`}
-      textStyle={textStyleOf(block, t.text, t.neutral[900], t.accent[800])}
+      className={`${TEXT_CLASS[block.kind] ?? PARAGRAPH_CLASS} ${block.kind === "todo" && checked ? "line-through" : ""}`}
+      textStyle={textStyleOf(block, block.kind === "todo" && checked ? t.muted : t.text, t.neutral[900], t.accent[800])}
     />
   );
 
