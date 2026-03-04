@@ -10,6 +10,7 @@ import {
   useTelegramLink,
   useUnsentNoteEdits,
 } from "@fm/api";
+import { appExtra } from "@fm/api/app-extra";
 import { useAuth } from "@fm/auth";
 import {
   ActionSheet,
@@ -52,7 +53,7 @@ type Held = Awaited<ReturnType<NonNullable<ReturnType<typeof useOffline>>["held"
 
 const SIGN_OUT_FLUSH_MS = 4_000;
 
-const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
+const telegramBot = appExtra(Constants.expoConfig?.extra, "").telegramBot;
 
 export default function SettingsScreen() {
   const { t, locale, setLocale } = useI18n();
