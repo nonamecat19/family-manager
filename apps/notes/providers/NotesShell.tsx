@@ -1,5 +1,4 @@
-import { Code } from "@connectrpc/connect";
-import { isUnreachable, tokenStanding, toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
+import { isNoFamily, isUnreachable, tokenStanding, useFamily, useFamilyGate } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { ActionSheet, AppShell, BootSplash, GateMessage, Screen, type ShellItem } from "@fm/ui/notes-app";
 import { CaptureSheet, NameDialog, NoteList, NoteListPanel, NotesPalette, NotesRail, ShortcutList } from "@fm/ui/notes";
@@ -33,20 +32,20 @@ export function FamilyGateProvider({ tabs }: { tabs: TabsRenderer }) {
   const familyId = claims?.familyId ?? "";
   const standing = tokenStanding(familyId, {
     familyId: family.status === "success" ? family.data.family?.id : undefined,
-    noFamily: (family.error as { code?: Code } | null)?.code === Code.FailedPrecondition,
+    noFamily: isNoFamily(family.error),
   });
   const { member, closed } = useFamilyMembership(standing, refreshNow, ownerOf(claims));
-  const view = useFamilyGateView(family.status, isOnboarding, {
-    hasLocalFamily: member && familyId !== "",
-    unreachable: isUnreachable(family.error),
+  const gate = useFamilyGate({
+    isOnboarding,
+    loadFailed: t("common.loadFailed"),
+    offline: { hasLocalFamily: member && familyId !== "", unreachable: isUnreachable(family.error) },
   });
-  const held = closed && !isOnboarding && view === "navigator";
+  const held = closed && !isOnboarding && gate.view === "ready";
 
-  if (view === "loading" || held) return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
+  if (gate.view === "loading" || held) return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
 
-  if (view === "blocked") {
-    const code = (family.error as { code?: Code }).code;
-    if (code === Code.FailedPrecondition) {
+  if (gate.view === "noFamily" || gate.view === "error") {
+    if (gate.view === "noFamily") {
       return (
         <Screen>
           <GateMessage
@@ -58,15 +57,15 @@ export function FamilyGateProvider({ tabs }: { tabs: TabsRenderer }) {
         </Screen>
       );
     }
-    const shown = toDisplayError(family.error, t("common.loadFailed"));
+    const shown = gate.error;
     return (
       <Screen>
         <GateMessage
           title={t("gate.errorTitle")}
-          body={shown.message}
-          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          body={shown?.message ?? t("common.loadFailed")}
+          reference={shown?.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
           actionTitle={t("common.tryAgain")}
-          onAction={() => void family.refetch()}
+          onAction={gate.retry}
         />
       </Screen>
     );
