@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import { compareLines, type LineChange } from "../../../components/history.ts";
 import { useDates, useI18n } from "../../../components/i18n/index.ts";
-import { useMemberDirectory } from "../../../components/share.tsx";
+import { useMemberDirectory } from "../../../components/share/members.ts";
 
 const CHANGE_LABELS = {
   added: "history.added",
