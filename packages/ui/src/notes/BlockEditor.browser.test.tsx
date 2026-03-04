@@ -126,13 +126,13 @@ function mount(initial: Row[], options: { editable?: boolean; size?: "compact" |
         focusRequest: request,
         onPlaced: () => setRequest(null),
         onFocus: (index: number) => focused.push(index),
-        onChangeText: (index: number, next: RichText) => {
+        onChangeText: (index: number, next: RichText, selection: { start: number; end: number }) => {
           const current = rows[index]!;
           const cut = next.text.indexOf("\n");
           if (cut >= 0) {
             const before: Row = { ...current, value: { text: next.text.slice(0, cut), marks: next.marks.filter((m) => m.start < cut).map((m) => ({ ...m, end: Math.min(m.end, cut) })) } };
             const after: Row = { key: nextKey(), kind: current.kind === "todo" ? "todo" : "paragraph", value: { text: next.text.slice(cut + 1), marks: shiftMarks(next, cut + 1, 0) } };
-            commit([...rows.slice(0, index), before, after, ...rows.slice(index + 1)], { index: index + 1, offset: 0 });
+            commit([...rows.slice(0, index), before, after, ...rows.slice(index + 1)], { index: index + 1, offset: Math.max(0, selection.start - cut - 1) });
             return;
           }
           if (current.kind === "paragraph" && next.text.startsWith("[] ")) {
@@ -162,7 +162,8 @@ function mount(initial: Row[], options: { editable?: boolean; size?: "compact" |
         },
         onResolve: (index: number, answer: ConflictAnswer) => {
           resolved.push({ index, answer });
-          commit(rows.map((r, i) => (i === index ? { ...r, conflict: undefined } : r)));
+          if (answer === "other") commit(rows.filter((_, i) => i !== index));
+          else commit(rows.map((r, i) => (i === index ? { ...r, conflict: undefined } : r)));
         },
       });
     return createElement(ThemeProvider, { theme: organicTheme, children: editor });
@@ -316,6 +317,43 @@ describe(`BlockEditor on ${server.browser}`, () => {
     await settle();
     expect(harness.resolved()).toEqual([{ index: 1, answer: "both" }]);
     expect(host!.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("keeps each conflict banner bound to its own block after an earlier copy is removed", async () => {
+    const harness = mount([
+      row("мій"),
+      row("перша копія", "paragraph", { conflict: "First copy" }),
+      row("між"),
+      row("друга копія", "paragraph", { conflict: "Second copy" }),
+    ]);
+    const banners = () => Array.from(host!.querySelectorAll<HTMLElement>('[role="alert"]'));
+    const keepOther = (banner: HTMLElement) => Array.from(banner.querySelectorAll<HTMLElement>('[role="button"]')).find((el) => el.textContent === "Keep the other")!;
+    keepOther(banners()[0]!).click();
+    await settle();
+    expect(harness.rows().map((r) => r.value.text)).toEqual(["мій", "між", "друга копія"]);
+    expect(banners()).toHaveLength(1);
+    expect(banners()[0]!.textContent).toContain("Second copy");
+    keepOther(banners()[0]!).click();
+    await settle();
+    expect(harness.resolved()).toEqual([
+      { index: 1, answer: "other" },
+      { index: 2, answer: "other" },
+    ]);
+    expect(harness.rows().map((r) => r.value.text)).toEqual(["мій", "між"]);
+  });
+
+  it("does not split a block when Enter ends an IME composition", async () => {
+    if (server.browser !== "chromium") return;
+    const harness = mount([row("аб")]);
+    await caretAt(harness.editors()[0]!, 2);
+    const session = cdp();
+    await session.send("Input.imeSetComposition", { text: "в", selectionStart: 1, selectionEnd: 1 });
+    await settle();
+    await session.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 229, nativeVirtualKeyCode: 229 });
+    await session.send("Input.insertText", { text: "в" });
+    await settle();
+    expect(harness.rows()).toHaveLength(1);
+    expect(harness.rows()[0]!.value.text).toBe("абв");
   });
 
   it("hides the conflict banner, the gutter and editing when the note is read-only", async () => {
