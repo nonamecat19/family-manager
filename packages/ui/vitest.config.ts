@@ -1,11 +1,14 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { storybookReactNativeWeb } from "@storybook/react-native-web-vite/vite-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 const known = ["chromium", "webkit"] as const;
 type Browser = (typeof known)[number];
 const requested = (process.env.UI_TEST_BROWSERS ?? "chromium,webkit").split(",").map((name) => name.trim());
@@ -23,7 +26,13 @@ export default defineConfig({
     projects: [
       { test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" } },
       {
-        resolve: { alias: { "react-native": "react-native-web" } },
+        plugins: [storybookReactNativeWeb()],
+        resolve: {
+          alias: {
+            "react-native": "react-native-web",
+            "@react-native/assets-registry/registry": require.resolve("react-native-web/dist/modules/AssetRegistry/index.js"),
+          },
+        },
         test: {
           name: "editor",
           include: ["src/**/*.browser.test.tsx"],

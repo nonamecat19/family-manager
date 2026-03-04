@@ -62,4 +62,17 @@ export {
   type ShortcutListProps,
 } from "./Desktop.tsx";
 export { RichBlockInput } from "./RichBlockInput";
+export {
+  BLOCK_COLUMN_WIDTH,
+  BlockEditor,
+  GUTTER_LANE,
+  TITLE_BLOCK,
+  type BlockEditorLabels,
+  type BlockEditorProps,
+  type BlockFocusRequest,
+  type ConflictAnswer,
+  type EditorBlock,
+  type NoteBlockKind,
+} from "./BlockEditor.tsx";
+export { BlockBar, type BlockBarKind, type BlockBarLabels, type BlockBarProps } from "./BlockBar.tsx";
 export type { RichBlockInputProps, RichBlockLabels, RichFocusRequest } from "./richTypes.ts";
