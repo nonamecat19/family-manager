@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 
-import { useShell } from "./_layout.tsx";
+import { useShell } from "../../components/shell/context.ts";
 
 export default function CaptureRoute() {
   const router = useRouter();
