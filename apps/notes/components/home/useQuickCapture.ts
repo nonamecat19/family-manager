@@ -9,7 +9,7 @@ import { queuePicked } from "../attachments/useAttachments.ts";
 import { makeBlock } from "../editor/blocks.ts";
 import { useI18n } from "../i18n/index.ts";
 import { useCaptureQueue, useDraft, useOffline, useOfflineSnapshot } from "../offline/index.ts";
-import { useMemberDirectory } from "../share.tsx";
+import { useMemberDirectory } from "../share/members.ts";
 import { captureAudience, draftCapture } from "./feed.ts";
 
 const NOTICE_MS = 8_000;
