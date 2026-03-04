@@ -1,10 +1,11 @@
 import { useSharedWithMe } from "@fm/api";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useDates, useI18n } from "../../components/i18n/index.ts";
-import { EmptyState, Icon, Screen, organic } from "@fm/ui/notes-app";
-import { NoteListBody, useIsDesktop, useShell } from "./_layout.tsx";
+import { useIsDesktop, useShell } from "../../components/shell/context.ts";
+import { useNoteList } from "../../components/shell/useNoteList.ts";
+import { Screen } from "@fm/ui/notes-app";
+import { NoteList, SharedWithMe } from "@fm/ui/notes";
 
 export default function SharedScreen() {
   const { t } = useI18n();
@@ -16,93 +17,41 @@ export default function SharedScreen() {
 
   const notes = shared.data?.notes ?? [];
   const notebooks = shared.data?.notebooks ?? [];
+  const list = useNoteList({
+    notes,
+    loading: shared.isPending,
+    density: shell.density,
+    onOpen: (id) => router.push(`/(app)/note/${id}`),
+    emptyTitle: t("list.emptySharedTitle"),
+    emptyBody: t("list.emptySharedBody"),
+    onNewNote: shell.openCapture,
+  });
+
+  const openNotebook = (id: string) => {
+    shell.select("notebook", id);
+    router.push(`/(app)/notebook/${id}`);
+  };
+  const notebookRows = notebooks.map((notebook) => ({ id: notebook.id, name: notebook.name, count: t("list.noteCount", { count: notebook.noteCount }) }));
 
   if (desktop) {
     return (
-      <View className="flex-1 bg-bg px-10 py-9">
-        <Text className="pb-lg font-cap text-22 text-fg">{t("rail.sharedWithMe")}</Text>
-        {notebooks.length === 0 && notes.length === 0 ? (
-          <EmptyState title={t("list.emptySharedTitle")} body={t("list.emptySharedBody")} />
-        ) : null}
-        <ScrollView>
-          {notebooks.map((notebook) => (
-            <Pressable
-              key={notebook.id}
-              accessibilityRole="button"
-              accessibilityLabel={notebook.name}
-              onPress={() => {
-                shell.select("notebook", notebook.id);
-                router.push(`/(app)/notebook/${notebook.id}`);
-              }}
-              className="flex-row items-center gap-2.5 py-2.5"
-            >
-              <Icon name="folder-simple" size={16} color={organic.accent[600]} />
-              <Text className="font-fig text-14 text-fg">{notebook.name}</Text>
-              <Text className="ml-auto font-fig text-11.5 text-neutral-600">
-                {t("list.noteCount", { count: notebook.noteCount })}
-              </Text>
-            </Pressable>
-          ))}
-          {notes.map((note) => (
-            <Pressable
-              key={note.id}
-              accessibilityRole="button"
-              accessibilityLabel={note.title || t("common.untitled")}
-              onPress={() => router.push(`/(app)/note/${note.id}`)}
-              className="gap-xs py-2.5"
-            >
-              <Text className="font-fig-med text-14 text-fg">
-                {note.title || t("common.untitled")}
-              </Text>
-              <Text className="font-fig text-12 text-neutral-700">
-                {relative(note.updatedAt)}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+      <SharedWithMe
+        title={t("rail.sharedWithMe")}
+        wide
+        notebooks={notebookRows}
+        onOpenNotebook={openNotebook}
+        notes={notes.map((note) => ({ id: note.id, title: note.title || t("common.untitled"), when: relative(note.updatedAt) }))}
+        onOpenNote={(id) => router.push(`/(app)/note/${id}`)}
+        empty={{ title: t("list.emptySharedTitle"), body: t("list.emptySharedBody") }}
+      />
     );
   }
 
   return (
     <Screen>
-      <View className="flex-row items-end gap-sm px-5 pb-2.5 pt-1.5">
-        <Text className="font-cap text-26 text-fg" style={{ letterSpacing: -0.5 }}>
-          {t("rail.sharedWithMe")}
-        </Text>
-        <Text className="pb-xs font-fig text-12 text-neutral-600">{notes.length}</Text>
-      </View>
-      {notebooks.length > 0 ? (
-        <View className="px-5 pb-sm">
-          {notebooks.map((notebook) => (
-            <Pressable
-              key={notebook.id}
-              accessibilityRole="button"
-              accessibilityLabel={notebook.name}
-              onPress={() => {
-                shell.select("notebook", notebook.id);
-                router.push(`/(app)/notebook/${notebook.id}`);
-              }}
-              className="flex-row items-center gap-2.5 py-sm"
-            >
-              <Icon name="folder-simple" size={15} color={organic.accent[600]} />
-              <Text className="font-fig text-14 text-fg">{notebook.name}</Text>
-              <Text className="ml-auto font-fig text-11.5 text-neutral-600">
-                {t("list.noteCount", { count: notebook.noteCount })}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      <NoteListBody
-        notes={notes}
-        loading={shared.isPending}
-        density={shell.density}
-        onOpen={(id) => router.push(`/(app)/note/${id}`)}
-        emptyTitle={t("list.emptySharedTitle")}
-        emptyBody={t("list.emptySharedBody")}
-        onNewNote={shell.openCapture}
-      />
+      <SharedWithMe title={t("rail.sharedWithMe")} wide={false} count={String(notes.length)} notebooks={notebookRows} onOpenNotebook={openNotebook}>
+        <NoteList {...list} />
+      </SharedWithMe>
     </Screen>
   );
 }
