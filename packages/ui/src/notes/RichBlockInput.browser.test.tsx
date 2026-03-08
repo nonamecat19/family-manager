@@ -256,8 +256,11 @@ describe(`RichBlockInput on ${server.browser}`, () => {
       { type: MarkKind.code, start: 31, end: 34, url: "" },
       link(47, 51, "https://example.com"),
     ]);
-    expect(harness.editor.querySelector("script, img, style, span, u, [onerror], [onclick], [style]")).toBeNull();
-    for (const anchor of harness.editor.querySelectorAll("a")) expect(anchor.getAttribute("href")).toMatch(/^https:/);
+    expect(harness.editor.querySelector("script, img, style, span, u, [onerror], [onclick], :not(a)[style]")).toBeNull();
+    for (const anchor of harness.editor.querySelectorAll("a")) {
+      expect(anchor.getAttribute("href")).toMatch(/^https:/);
+      expect(anchor.getAttribute("style")).toBe("color: var(--rich-link, inherit); text-decoration-line: underline;");
+    }
     await settle();
     expect((window as { pwned?: boolean }).pwned).toBeUndefined();
   });

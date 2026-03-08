@@ -435,6 +435,7 @@ export function RichBlockInput({
     <div
       ref={wrapper}
       className="relative flex-1"
+      style={{ color: theme.text, ["--rich-link" as string]: theme.accent[800] }}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         if (!wrapper.current?.contains(event.relatedTarget as Node | null)) {
@@ -515,7 +516,7 @@ export function RichBlockInput({
         </div>
       ) : null}
       {value.text === "" && placeholder ? (
-        <div aria-hidden className={`pointer-events-none absolute left-0 top-0 ${className}`} style={{ ...textStyle, color: theme.neutral[600] }}>
+        <div aria-hidden className={`pointer-events-none absolute left-0 top-0 ${className}`} style={{ ...textStyle, color: theme.muted }}>
           {placeholder}
         </div>
       ) : null}
