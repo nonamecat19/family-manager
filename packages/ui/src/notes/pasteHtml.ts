@@ -116,9 +116,11 @@ export function richFromHtml(html: string, parser: DOMParser = new DOMParser()):
     }
     const block = BLOCKS.has(tag);
     if (block) breakLine();
+    const cell = tag === "TD" || tag === "TH";
+    if (cell && element.previousElementSibling && !pendingBreak && text !== "") text += "\t";
     const mark = markOf(element);
     const start = text.length + (pendingBreak ? 1 : 0);
-    const pre = preformatted || tag === "PRE";
+    const pre = preformatted || tag === "PRE" || /white-space\s*:\s*(?:pre|pre-wrap|break-spaces)\b/i.test(element.getAttribute("style") ?? "");
     for (const child of Array.from(element.childNodes)) walk(child, pre);
     if (mark && text.length > start) marks.push({ type: mark.type, start, end: text.length, url: mark.url });
     if (block) breakLine();
@@ -131,4 +133,40 @@ export function richFromHtml(html: string, parser: DOMParser = new DOMParser()):
 
 export function richFromPlain(plain: string): RichText {
   return { text: plain.replace(/\r\n?/g, "\n"), marks: [] };
+}
+
+const SPACE = /\s/u;
+
+function visible(text: string): number[] {
+  const positions: number[] = [];
+  for (let index = 0; index < text.length; index += 1) if (!SPACE.test(text[index] ?? "")) positions.push(index);
+  return positions;
+}
+
+export function richFromClipboard(html: string, plain: string, parser?: DOMParser): RichText {
+  const exact = richFromPlain(plain);
+  if (html === "") return exact;
+  const formatted = richFromHtml(html, parser);
+  if (exact.text === "") return formatted;
+  if (formatted.text === exact.text) return formatted;
+  const from = visible(formatted.text);
+  const to = visible(exact.text);
+  if (from.length !== to.length || from.some((at, index) => formatted.text[at] !== exact.text[to[index] ?? -1])) return exact;
+  const rank = (offset: number) => {
+    let low = 0;
+    let high = from.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((from[middle] ?? 0) < offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const marks = formatted.marks.flatMap((mark) => {
+    const first = rank(mark.start);
+    const last = rank(mark.end) - 1;
+    if (last < first) return [];
+    return [{ ...mark, start: to[first] ?? 0, end: (to[last] ?? 0) + 1 }];
+  });
+  return { text: exact.text, marks: normalizeMarks(exact.text, marks) };
 }

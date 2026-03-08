@@ -59,7 +59,7 @@ export function richFromEnrichedHtml(html: string): RichText {
     const [, closing, rawTag, attributes = "", , content] = match;
     if (content !== undefined || rawTag === undefined) {
       if (skipping) continue;
-      const value = decodeEntities((content ?? "<").replace(/[\r\n]/g, ""));
+      const value = decodeEntities((content ?? "<").replace(/[\r\n]/g, "")).replace(/\u00a0/g, " ");
       if (value === "") continue;
       if (blockDepth === 0 && value.trim() === "") continue;
       if (lines === 0) startLine();
@@ -115,6 +115,21 @@ function escapeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function escapeSpaces(text: string, start: number, end: number, from: number, to: number): string {
+  let out = "";
+  let leading = text.slice(from, start).trim() === "";
+  for (let index = start; index < end; index++) {
+    const char = text[index] ?? "";
+    if (char !== " ") {
+      leading = false;
+      out += escapeText(char);
+      continue;
+    }
+    out += leading || (index + 1 < to && text[index + 1] === " ") ? "&nbsp;" : " ";
+  }
+  return out;
+}
+
 function escapeAttribute(value: string): string {
   return escapeText(value).replace(/"/g, "&quot;");
 }
@@ -138,7 +153,7 @@ function line(rich: RichText, from: number, to: number): string {
     const start = points[index] ?? 0;
     const end = points[index + 1] ?? 0;
     const active = rich.marks.filter((mark) => mark.start <= start && end <= mark.end);
-    let piece = escapeText(rich.text.slice(start, end));
+    let piece = escapeSpaces(rich.text, start, end, from, to);
     for (const [type, tag] of [...ORDER].reverse()) {
       if (active.some((mark) => mark.type === type)) piece = `<${tag}>${piece}</${tag}>`;
     }

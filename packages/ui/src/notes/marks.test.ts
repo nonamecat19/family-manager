@@ -218,3 +218,47 @@ describe("RichHistory", () => {
     expect(undone).toEqual(plain);
   });
 });
+
+describe("the 500-mark cap", () => {
+  const full = (): RichText => ({
+    text: "ab".repeat(500),
+    marks: Array.from({ length: 500 }, (_, index) => ({ type: MarkKind.bold, start: 2 * index, end: 2 * index + 1, url: "" })),
+  });
+
+  it("refuses a formatting change that would evict an existing mark", () => {
+    const rich = full();
+    expect(toggleMark(rich, { start: 1, end: 2 }, MarkKind.italic)).toBe(rich);
+    expect(setLink(rich, { start: 1, end: 2 }, "https://example.com")).toBe(rich);
+  });
+
+  it("still allows changes that remove marks", () => {
+    const rich = full();
+    expect(toggleMark(rich, { start: 0, end: 1 }, MarkKind.bold).marks).toHaveLength(499);
+  });
+
+  it("pastes past the cap as plain text and keeps every existing mark", () => {
+    const rich = full();
+    const next = insertRich(rich, { start: 1000, end: 1000 }, { text: "xy", marks: [{ type: MarkKind.italic, start: 0, end: 2, url: "" }] });
+    expect(next.text).toBe(`${rich.text}xy`);
+    expect(next.marks).toEqual(rich.marks);
+  });
+
+  it("leaves Markdown typing as text when it would exceed the cap", () => {
+    const rich = { text: `${"ab".repeat(500)}**x**`, marks: full().marks };
+    expect(applyInlineMarkdown(rich, rich.text.length)).toBeNull();
+    const linked = { text: `${"ab".repeat(500)}[x](https://example.com)`, marks: full().marks };
+    expect(applyInlineMarkdown(linked, linked.text.length)).toBeNull();
+  });
+
+  it("joining keeps every mark so the caller can refuse a join over the cap", () => {
+    const half = (type: MarkKind): RichText => ({
+      text: "ab".repeat(300),
+      marks: Array.from({ length: 300 }, (_, index) => ({ type, start: 2 * index, end: 2 * index + 1, url: "" })),
+    });
+    expect(joinRich(half(MarkKind.bold), half(MarkKind.italic)).marks).toHaveLength(600);
+  });
+
+  it("treats a non-string URL as not allowed instead of throwing", () => {
+    expect(isAllowedUrl(undefined as unknown as string)).toBe(false);
+  });
+});

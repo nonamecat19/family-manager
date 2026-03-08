@@ -77,3 +77,17 @@ describe("round trip", () => {
     expect(richToEnrichedHtml({ text: "x", marks: [mark(MarkKind.link, 0, 1, "javascript:alert(1)")] })).toBe("<html>\n<p>x</p>\n</html>");
   });
 });
+
+describe("spaces the Android parser would collapse", () => {
+  it("writes runs and leading spaces the way the library serializes them", () => {
+    expect(richToEnrichedHtml({ text: "a  b\n  c", marks: [] })).toContain("a&nbsp; b");
+    expect(richToEnrichedHtml({ text: "a  b\n  c", marks: [] })).toContain("&nbsp;&nbsp;c");
+    expect(richToEnrichedHtml({ text: " x", marks: [mark(MarkKind.bold, 0, 2)] })).toContain("<b>&nbsp;x</b>");
+  });
+
+  it("reads non-breaking spaces back as the spaces they stand for", () => {
+    const rich: RichText = { text: "  indented  twice ", marks: [mark(MarkKind.italic, 2, 10)] };
+    expect(richFromEnrichedHtml(richToEnrichedHtml(rich))).toEqual(rich);
+    expect(richFromEnrichedHtml("<html>\n<p>a&#160;&#160;b</p>\n</html>").text).toBe("a  b");
+  });
+});
