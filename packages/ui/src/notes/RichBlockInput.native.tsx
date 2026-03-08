@@ -11,6 +11,7 @@ import {
   applyInlineMarkdown,
   diffRange,
   editText,
+  fitsMarks,
   isAllowedUrl,
   linkAt,
   sameMarks,
@@ -179,10 +180,15 @@ function EnrichedBlockInput({
 
   const onHtml = (html: string) => {
     const decoded = richFromEnrichedHtml(html);
-    const next = formatting ? decoded : { text: decoded.text, marks: [] };
+    const overflow = formatting && !fitsMarks(decoded) && decoded.marks.length > model.current.marks.length;
+    const next = !formatting ? { text: decoded.text, marks: [] } : overflow ? editText(model.current, decoded.text) : decoded;
     if (sameRich(next, model.current)) return;
     const typed = next.text.length - model.current.text.length;
     const place = { start: caret.current.start + Math.max(typed, 0), end: caret.current.start + Math.max(typed, 0) };
+    if (overflow) {
+      commit(next, place, "type", true);
+      return;
+    }
     if (formatting && typed > 0 && !next.text.includes("\n")) {
       const shortcut = applyInlineMarkdown(next, Math.min(place.start, next.text.length));
       if (shortcut) {
