@@ -91,3 +91,17 @@ test("Enter in the middle of a line puts the caret at the start of the new block
   assert.equal(result.focus, 1);
   assert.equal(result.offset, 0);
 });
+
+test("Backspace does not join two blocks whose marks together exceed the cap", () => {
+  const many = (type: number) =>
+    rich(
+      "ab".repeat(300),
+      Array.from({ length: 300 }, (_, index): Span => [type, 2 * index, 2 * index + 1]),
+    );
+  const blocks = [many(MarkType.BOLD), many(MarkType.ITALIC)];
+  const result = mergeBackwards(blocks, 1);
+  assert.equal(result.blocks.length, 2);
+  assert.equal(result.focus, 1);
+  assert.equal(spans(result.blocks[0]).length, 300);
+  assert.equal(spans(result.blocks[1]).length, 300);
+});
