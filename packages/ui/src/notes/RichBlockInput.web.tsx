@@ -17,7 +17,7 @@ import {
   type RichText,
   type Selection,
 } from "./marks.ts";
-import { richFromHtml, richFromPlain } from "./pasteHtml.ts";
+import { richFromClipboard, richFromHtml, richFromPlain } from "./pasteHtml.ts";
 import { readSelection, rangeOffsets, renderRich, textOf, writeSelection } from "./richDom.ts";
 import { RichHistory, type EditKind } from "./richHistory.ts";
 import { useTheme } from "../theme.tsx";
@@ -309,9 +309,8 @@ export function RichBlockInput({
       const html = data.getData("text/html");
       if (plain === "" && html === "") return;
       event.preventDefault();
-      let piece = html !== "" ? richFromHtml(html) : richFromPlain(plain);
-      if (piece.text === "" && plain !== "") piece = richFromPlain(plain);
-      if (!callbacks.current.formatting) piece = { text: piece.text, marks: [] };
+      let piece = callbacks.current.formatting ? richFromClipboard(html, plain) : richFromPlain(plain);
+      if (piece.text === "" && html !== "") piece = { text: richFromHtml(html).text, marks: [] };
       const range = ordered(currentSelection());
       const next = insertRich(model.current, range, piece);
       const place = range.start + piece.text.length;

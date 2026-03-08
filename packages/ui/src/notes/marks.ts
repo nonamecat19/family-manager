@@ -32,7 +32,7 @@ const ALLOWED_URL = /^(?:https?|mailto|tel):[^\s\p{Cc}\p{Cf}]+$/iu;
 const KINDS: ReadonlySet<number> = new Set(Object.values(MarkKind));
 
 export function isAllowedUrl(url: string): boolean {
-  return url.length <= MAX_URL_LENGTH && ALLOWED_URL.test(url);
+  return typeof url === "string" && url.length <= MAX_URL_LENGTH && ALLOWED_URL.test(url);
 }
 
 function insidePair(text: string, offset: number): boolean {
@@ -73,7 +73,15 @@ export function normalizeMarks(text: string, marks: readonly InlineMark[]): Inli
     }
     merged.push({ ...mark });
   }
-  return merged.sort(compare).slice(0, MAX_MARKS);
+  return merged.sort(compare);
+}
+
+export function fitsMarks(rich: RichText): boolean {
+  return rich.marks.length <= MAX_MARKS;
+}
+
+function within(before: RichText, after: RichText): RichText {
+  return fitsMarks(after) || after.marks.length <= before.marks.length ? after : before;
 }
 
 export function sameMarks(left: readonly InlineMark[], right: readonly InlineMark[]): boolean {
@@ -119,7 +127,8 @@ export function insertRich(rich: RichText, selection: Selection, piece: RichText
   const end = clamp(Math.max(selection.start, selection.end), start, rich.text.length);
   const replaced = replaceRange(rich, start, end, piece.text);
   const shifted = piece.marks.map((mark) => ({ ...mark, start: mark.start + start, end: mark.end + start }));
-  return { text: replaced.text, marks: normalizeMarks(replaced.text, [...replaced.marks, ...shifted]) };
+  const formatted = { text: replaced.text, marks: normalizeMarks(replaced.text, [...replaced.marks, ...shifted]) };
+  return fitsMarks(formatted) ? formatted : replaced;
 }
 
 export function diffRange(before: string, after: string, hint?: Selection): { start: number; end: number; inserted: string } {
@@ -208,7 +217,7 @@ export function toggleMark(rich: RichText, selection: Selection, type: Exclude<M
   const marks = covers(rich.marks, type, start, end)
     ? without(rich.marks, type, start, end)
     : [...rich.marks, { type, start, end, url: "" }];
-  return { text: rich.text, marks: normalizeMarks(rich.text, marks) };
+  return within(rich, { text: rich.text, marks: normalizeMarks(rich.text, marks) });
 }
 
 export function setLink(rich: RichText, selection: Selection, url: string): RichText {
@@ -217,16 +226,16 @@ export function setLink(rich: RichText, selection: Selection, url: string): Rich
   if (start === end) return rich;
   const cleared = without(rich.marks, MarkKind.link, start, end);
   const trimmed = url.trim();
-  if (trimmed === "") return { text: rich.text, marks: normalizeMarks(rich.text, cleared) };
+  if (trimmed === "") return within(rich, { text: rich.text, marks: normalizeMarks(rich.text, cleared) });
   if (!isAllowedUrl(trimmed)) return rich;
-  return { text: rich.text, marks: normalizeMarks(rich.text, [...cleared, { type: MarkKind.link, start, end, url: trimmed }]) };
+  return within(rich, { text: rich.text, marks: normalizeMarks(rich.text, [...cleared, { type: MarkKind.link, start, end, url: trimmed }]) });
 }
 
 export function removeMark(rich: RichText, selection: Selection, type: number): RichText {
   const start = Math.min(selection.start, selection.end);
   const end = Math.max(selection.start, selection.end);
   if (start === end) return rich;
-  return { text: rich.text, marks: normalizeMarks(rich.text, without(rich.marks, type, start, end)) };
+  return within(rich, { text: rich.text, marks: normalizeMarks(rich.text, without(rich.marks, type, start, end)) });
 }
 
 export function removeLink(rich: RichText, selection: Selection): RichText {
@@ -288,8 +297,9 @@ export function applyInlineMarkdown(rich: RichText, caret: number): { rich: Rich
     const label = link[1];
     let next = replaceRange(rich, open + 1 + label.length, caret, "");
     next = replaceRange(next, open, open + 1, "");
-    next = setLink(next, { start: open, end: open + label.length }, link[2]);
-    return { rich: next, caret: open + label.length, type: MarkKind.link };
+    const linked = setLink(next, { start: open, end: open + label.length }, link[2]);
+    if (linked === next) return null;
+    return { rich: linked, caret: open + label.length, type: MarkKind.link };
   }
   for (const rule of INLINE_RULES) {
     const match = rule.pattern.exec(before);
@@ -303,6 +313,7 @@ export function applyInlineMarkdown(rich: RichText, caret: number): { rich: Rich
     next = replaceRange(next, openStart, openStart + fence, "");
     const markEnd = openStart + inner.length;
     next = { text: next.text, marks: normalizeMarks(next.text, [...without(next.marks, rule.type, openStart, markEnd), { type: rule.type, start: openStart, end: markEnd, url: "" }]) };
+    if (!fitsMarks(next)) return null;
     return { rich: next, caret: markEnd, type: rule.type };
   }
   return null;

@@ -9,6 +9,7 @@ import { organicTheme } from "@fm/theme";
 import { ThemeProvider } from "../theme.tsx";
 import { MarkKind, type InlineMark, type RichText, type Selection } from "./marks.ts";
 import { RichBlockInput } from "./RichBlockInput.web.tsx";
+import { richFromClipboard, richFromHtml } from "./pasteHtml.ts";
 import { writeSelection } from "./richDom.ts";
 import type { RichBlockLabels } from "./richTypes.ts";
 
@@ -244,7 +245,7 @@ describe(`RichBlockInput on ${server.browser}`, () => {
       '<span onclick="window.pwned=true" style="font-weight:bold">span</span> ',
       '<b style="font-weight:normal" id="docs-internal-guid-1">docs</b></p>',
     ].join("");
-    const event = paste(harness.editor, { "text/html": html, "text/plain": "ignored" });
+    const event = paste(harness.editor, { "text/html": html, "text/plain": "Привіт жирний нахил закреслено код підкреслено safe evil evil2 data span docs" });
     await settle();
     expect(event.defaultPrevented).toBe(true);
     const value = harness.value();
@@ -319,5 +320,31 @@ describe(`RichBlockInput on ${server.browser}`, () => {
     expect(harness.editor.querySelector("img, a")).toBeNull();
     expect(harness.editor.textContent).toBe("a <img src=x onerror=window.pwned=true> b");
     expect((window as { pwned?: boolean }).pwned).toBeUndefined();
+  });
+});
+
+describe(`clipboard text on ${server.browser}`, () => {
+  it("keeps the clipboard's exact text and maps the formatting onto it", () => {
+    const code = richFromClipboard(
+      '<div style="white-space: pre;"><div><span>def f():</span></div><div><span>    return 1</span></div></div>',
+      "def f():\n    return 1",
+    );
+    expect(code).toEqual({ text: "def f():\n    return 1", marks: [] });
+    const spaced = richFromClipboard("<b>a    b</b> c", "a    b c");
+    expect(spaced).toEqual({ text: "a    b c", marks: [{ type: MarkKind.bold, start: 0, end: 6, url: "" }] });
+  });
+
+  it("separates table cells with tabs and rows with newlines", () => {
+    const table = "<table><tr><td>Milk</td><td>2</td></tr><tr><td>Eggs</td><td>10</td></tr></table>";
+    expect(richFromHtml(table).text).toBe("Milk\t2\nEggs\t10");
+    expect(richFromClipboard(table, "Milk\t2\nEggs\t10").text).toBe("Milk\t2\nEggs\t10");
+  });
+
+  it("treats inline white-space: pre as preformatted when there is no plain text", () => {
+    expect(richFromHtml('<span style="white-space:pre-wrap">a    b</span>').text).toBe("a    b");
+  });
+
+  it("falls back to plain text without formatting when the visible text differs", () => {
+    expect(richFromClipboard("<ul><li><b>one</b></li></ul>", "• one")).toEqual({ text: "• one", marks: [] });
   });
 });
