@@ -366,9 +366,9 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e24afafd",
       "blocked_reason": null,
       "id": "n18",
       "title": "Support bold, italic and links in the editor",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-09T06:38:15.417Z"
+  "updated_at": "2026-12-09T08:06:31.336Z"
 }
