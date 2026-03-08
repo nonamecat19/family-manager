@@ -844,8 +844,16 @@ Delegated decision by a separate agent, not the owner. Local master only. Eviden
 before the flag is turned on; iOS is untested; native code grows the APK in ways
 `android_hbc_bytes` does not measure; hardware Ctrl+B/I/K/Z on Android stay unsupported. After
 n18, notes has about 50 KB of Android room and 25–30 KB of web room for later units. Rebasing the
-baseline is the owner's call. The licences of TipTap and dompurify were stated from memory, not
-read from the package files.
+baseline is the owner's call.
+
+Update 2026-12-09: n18 landed as `75b98a57..e24afafd`, after a trim that loads the finance,
+capture and recipes clients only where they are used. Notes is at Android +4.06% and web +0.28%.
+Licences read from the installed packages: `react-native-enriched-html`, `@tiptap/*`,
+`prosemirror-*` and `linkifyjs` are MIT; `dompurify` is `(MPL-2.0 OR Apache-2.0)`; none has an
+install script. `ignoredOptionalDependencies` keeps the TipTap menus out; pnpm 12 marks that
+setting deprecated. `just web-guard notes` fails if TipTap, ProseMirror, dompurify or the library
+reach the web export; it is not in CI. Android rich text is behind
+`EXPO_PUBLIC_NOTES_NATIVE_RICH_TEXT`, off by default.
 
 ## E45 — 0013/n15: photo and file pickers in the lockfile (agent decision, landed)
 
