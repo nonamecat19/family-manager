@@ -41,6 +41,8 @@ export function renderRich(root: HTMLElement, rich: RichText): void {
       anchor.setAttribute("href", link.url);
       anchor.setAttribute("rel", "noopener noreferrer nofollow");
       anchor.setAttribute("target", "_blank");
+      anchor.style.color = "var(--rich-link, inherit)";
+      anchor.style.textDecorationLine = "underline";
       anchor.appendChild(node);
       node = anchor;
     }
