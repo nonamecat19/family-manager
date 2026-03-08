@@ -1,5 +1,6 @@
 import { toDisplayError, toErrorText, useMembers } from "@fm/api";
 import { useCreateTask } from "@fm/api/tasks";
+import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -10,7 +11,8 @@ import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.t
 export default function NewTaskScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const members = useMembers("");
+  const { claims } = useAuth();
+  const members = useMembers(claims?.familyId ?? "");
   const createTask = useCreateTask();
 
   const pending = members.isPending;

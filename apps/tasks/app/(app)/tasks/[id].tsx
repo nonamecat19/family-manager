@@ -1,6 +1,7 @@
 import { toDisplayError, toErrorText, useMembers } from "@fm/api";
 import { useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
+import { useAuth } from "@fm/auth";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
@@ -20,7 +21,8 @@ export default function TaskDetailScreen() {
   const taskId = params.id;
 
   const taskQuery = useTask(taskId);
-  const members = useMembers("");
+  const { claims } = useAuth();
+  const members = useMembers(claims?.familyId ?? "");
   const updateTask = useUpdateTask();
   const completeTask = useCompleteTask();
   const reopenTask = useReopenTask();
