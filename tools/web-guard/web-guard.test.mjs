@@ -20,6 +20,7 @@ test("finds the rich text libraries in any script or page, case-insensitively", 
     "_expo/static/js/web/entry.js": "var a=1;",
     "_expo/static/js/web/lazy.js": 'require("@TipTap/core");var p="ProseMirror-focused";',
     "_expo/static/js/web/sub/x.mjs": "import DOMPurify from 'dompurify'",
+    "_expo/static/js/web/native.js": 'require("react-native-enriched-html/src/EnrichedTextInput")',
     "index.html": "<html></html>",
     "assets/readme.txt": "tiptap in a text file is ignored",
   });
@@ -27,6 +28,7 @@ test("finds the rich text libraries in any script or page, case-insensitively", 
     scan(directory).sort((left, right) => left.file.localeCompare(right.file)),
     [
       { file: "_expo/static/js/web/lazy.js", found: ["tiptap", "prosemirror"] },
+      { file: "_expo/static/js/web/native.js", found: ["react-native-enriched"] },
       { file: "_expo/static/js/web/sub/x.mjs", found: ["dompurify"] },
     ],
   );

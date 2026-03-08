@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const FORBIDDEN = /tiptap|prosemirror|dompurify/gi;
+const FORBIDDEN = /tiptap|prosemirror|dompurify|react-native-enriched/gi;
 const USAGE = "usage: web-guard <app> [--dir <existing export dir>]";
 
 export function scan(directory) {
@@ -68,7 +68,7 @@ function main(argv) {
       console.error(`${app}: the web export contains a rich text library the web build must not ship (ADR 0025)`);
       return 1;
     }
-    console.log(`${app}: web export has no tiptap, prosemirror or dompurify`);
+    console.log(`${app}: web export has no tiptap, prosemirror, dompurify or react-native-enriched-html`);
     return 0;
   } finally {
     if (!given) fs.rmSync(output, { recursive: true, force: true });
