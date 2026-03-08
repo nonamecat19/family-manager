@@ -392,3 +392,7 @@ ui-visual *args: storybook-build
 
 ui-stories-check *args:
     node tools/ui-stories/ui-stories-check.mjs {{args}}
+
+web-guard app="notes" *args:
+    node --test tools/web-guard/web-guard.test.mjs
+    node tools/web-guard/web-guard.mjs {{app}} {{args}}
