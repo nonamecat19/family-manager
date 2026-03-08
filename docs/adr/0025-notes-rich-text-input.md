@@ -1,6 +1,7 @@
-# ADR 0025 — Rich text input in the notes editor: `react-native-enriched-html`, behind two gates
+# ADR 0025 — Rich text input in the notes editor: split by platform
 
-- Status: proposed (needs a dependency ruling and a size-budget ruling before n18 starts)
+- Status: accepted, amended by E44 (2026-12-09): `react-native-enriched-html` on Android behind a
+  flag, our own contenteditable on the web and in Tauri. See [Amendment](#amendment-e44-split-by-platform).
 - Date: 2026-12-09
 - Decides: backlog 0013 unit n18 (bold, italic and links in the editor), from the n17 prototype
 
@@ -113,6 +114,8 @@ has ICU 78).
 
 ## Decision
 
+The proposal below was amended before it shipped; the amendment at the end is what n18 built.
+
 n18 uses **`react-native-enriched-html@1.3.0`** (`EnrichedTextInput`), one per text block, with
 these limits:
 
@@ -191,3 +194,52 @@ already work. The costs and risks are known:
 - `@fm/ui/notes` gets a `RichBlockInput` that hides the library and speaks marks, so the choice
   stays reversible behind one component.
 - The size budget for notes has to be revisited before any formatting work lands.
+
+## Amendment (E44): split by platform
+
+E44 ruled on both gates. The library's web half does not fit the budget, so the decision is split.
+
+| | Android (and iOS, untested) | Web export and Tauri (WebKitGTK) |
+|---|---|---|
+| editor | `EnrichedTextInput` from `react-native-enriched-html@1.3.0`, exact pin | our own `contenteditable`, no library |
+| when | only with `EXPO_PUBLIC_NOTES_NATIVE_RICH_TEXT=1`; off by default, so Android keeps a plain `TextInput` that still moves marks on edits | always |
+| stored form | n16 marks; marks become the library's HTML subset on load and come back through a decoder for numeric and named entities on change. HTML is never stored or sent | n16 marks; the DOM is built with `createElement` and text nodes, never `innerHTML` |
+| paste | the library's `useHtmlNormalizer`; unsafe links are dropped when converting back | `DOMParser`, keeps `b`, `strong`, `i`, `em`, `s`, `code`, `a`; links only `http`, `https`, `mailto`, `tel`; scripts, styles, frames and images are skipped |
+| Markdown typing | our `applyInlineMarkdown` on each change; the library's `textShortcuts` are off | the same function |
+| shortcuts | toolbar only; hardware Ctrl+B/I/K/Z unsupported | Ctrl+B, Ctrl+I, Ctrl+Shift+X, Ctrl+K, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, matched by key code so a Ukrainian layout works |
+| undo | our marks history, because native undo drops formatting | our marks history |
+
+Both live behind one component, `RichBlockInput` in `@fm/ui/notes` (`.native.tsx`, `.web.tsx`),
+which speaks marks. The pure helpers are `@fm/ui/marks`. Code blocks never hold marks.
+
+`@fm/api` now sends a block's formatting with its update, treats a marks-only change as an edit,
+sends an explicitly empty `Formatting` to clear marks, and keeps local marks in a merge when they
+changed. Old notes without formatting stay without it until someone formats them.
+
+### Dependencies, read from the installed `package.json` files
+
+- `react-native-enriched-html` 1.3.0, MIT. `@tiptap/core`, `@tiptap/pm`, `@tiptap/react` and the
+  other 17 `@tiptap/*` packages at 3.31.3, MIT. `prosemirror-*` and `linkifyjs`, MIT.
+  `dompurify` 3.4.17, `(MPL-2.0 OR Apache-2.0)`. None has an install script.
+- The optional TipTap bubble and floating menus (3.35.2) and `@floating-ui/dom` are kept out with
+  `ignoredOptionalDependencies` in `pnpm-workspace.yaml`. pnpm 12 marks that setting deprecated;
+  if it is removed, the menus and `@floating-ui/dom` return to the lockfile. No override or
+  `allowBuilds` entry was added.
+- The lockfile also gains `@types/react-dom` 19.3.0 for the library's peer, which re-keys some
+  existing snapshots (expo-router, Radix). Only types change.
+
+### Size
+
+The baseline, the +5% limit and the measurement are unchanged. `just web-guard notes` exports the
+web build and fails if any script contains `tiptap`, `prosemirror` or `dompurify`; it runs its own
+scanner tests first and is not wired into CI. Measured at the end of n18 against baseline `ad114794`: Android
+`android_hbc_bytes` +3.91%, web `web_js_bytes` +0.02%. The web room comes from n18's first step,
+which loads the finance, capture and recipes clients only in the apps that use them.
+
+### Still not tested
+
+Everything in "Not tested" above still holds for n18. In particular, the Android path has not run
+on a device: the flag stays off until a Ukrainian Gboard, autocorrect, paste and TalkBack check.
+Native code grows the APK in ways `android_hbc_bytes` does not measure. Web IME was driven through
+CDP on Chromium and with synthetic composition events on WebKit; WebKitGTK in the Tauri shell and
+a real clipboard were not driven. Dropping text into the web editor is turned off.
