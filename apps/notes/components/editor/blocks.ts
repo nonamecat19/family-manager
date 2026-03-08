@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { BlockSchema, BlockType, FormattingSchema, MarkSchema, type Block } from "@fm/sdk/notes/v1/notes_pb";
-import { joinRich, normalizeMarks, replaceRange, splitRich, type RichText } from "@fm/ui/marks";
+import { fitsMarks, joinRich, normalizeMarks, replaceRange, splitRich, type RichText } from "@fm/ui/marks";
 
 
 export const NO_BLOCK = -1;
@@ -97,11 +97,10 @@ export function mergeBackwards(blocks: readonly Block[], index: number): {
   if (!previous) return { blocks: [...blocks], focus: index, offset: 0 };
   if (HOLDS_NO_TEXT.has(previous.type)) return { blocks: [...blocks], focus: index, offset: 0 };
   const offset = previous.text.length;
+  const joined = previous.type === BlockType.CODE ? { text: previous.text + block.text, marks: [] } : joinRich(richOf(previous), richOf(block));
+  if (!fitsMarks(joined)) return { blocks: [...blocks], focus: index, offset: 0 };
   const out = [...blocks];
-  out[index - 1] = withRich(
-    previous,
-    previous.type === BlockType.CODE ? { text: previous.text + block.text, marks: [] } : joinRich(richOf(previous), richOf(block)),
-  );
+  out[index - 1] = withRich(previous, joined);
   out.splice(index, 1);
   return { blocks: out, focus: index - 1, offset };
 }
