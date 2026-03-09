@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FmWidgetStoreModule"]
+  },
+  "android": {
+    "modules": ["dev.familymanager.widgets.FmWidgetStoreModule"]
+  }
+}
