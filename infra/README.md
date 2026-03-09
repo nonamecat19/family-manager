@@ -200,7 +200,8 @@ whole stack from deploying.
    on the backup timer, escrow the age identity, and run a restore drill (see Backups below).
 2. Add `capture` to the `service:` matrix in `.github/workflows/deploy.yml` and to `SERVICES=` in
    `deploy.sh`. Neither lists it yet. Push, so that CI publishes the capture image, and note the
-   commit SHA. The box still runs its old compose file and `deploy.sh` at this point.
+   commit SHA. The box still runs its old compose file and `deploy.sh` at this point. Wait for the
+   deploy run that this push starts to finish.
 3. Point `capture.nonamecat.pp.ua` at the box. Add `CAPTURE_HOST` and `CAPTURE_DB_PASSWORD` to
    `.env`.
 4. Create the seal key in `secrets/capture-seal-key`. It is a docker secret and never goes into
@@ -215,8 +216,10 @@ whole stack from deploying.
    The command refuses to overwrite an existing key, because a new key makes the stored raw text
    unreadable. Escrow a copy apart from the age identity: print it straight to your terminal with
    `ssh root@79.108.160.103 cat /opt/family-manager/secrets/capture-seal-key`, paste it into the
-   password manager, and save it nowhere else.
-5. Copy the compose file, `deploy.sh` and the other runtime files together. A new `deploy.sh`
+   password manager, save it nowhere else, and clear the terminal scrollback.
+5. Do not push to `master` from here until step 7 has succeeded: an automatic deploy before the
+   database exists fails, and the previous tag it rolls back to may have no capture image. Copy the
+   compose file, `deploy.sh` and the other runtime files together. A new `deploy.sh`
    beside an old compose file waits for a `capture` container that cannot exist and rolls back
    every deploy:
 
@@ -237,18 +240,27 @@ whole stack from deploying.
        /docker-entrypoint-initdb.d/init-services.sh'
    ```
 
-7. Deploy the SHA from step 2. This creates `capture`, which applies its own migrations on first
-   start, and recreates `caddy` with `CAPTURE_HOST`. Then restart `caddy` so that it reads the new
-   `Caddyfile`, and check the public health endpoint:
+7. Deploy the SHA from step 2 through the `deploy` workflow. Do not run `deploy.sh` by hand here:
+   the box holds no registry login, and the workflow supplies one for the pull. This creates
+   `capture`, which applies its own migrations on first start, and recreates `caddy` with
+   `CAPTURE_HOST`:
 
    ```sh
-   ssh root@79.108.160.103 '/opt/family-manager/deploy.sh <commit-sha> &&
-     docker compose -f /opt/family-manager/docker-compose.prod.yml restart caddy'
+   gh workflow run deploy.yml -f image_tag=<commit-sha>
+   gh run watch
+   ```
+
+   When the run is green, restart `caddy` so that it certainly reads the new `Caddyfile`, and check
+   the public health endpoint:
+
+   ```sh
+   ssh root@79.108.160.103 \
+     'docker compose -f /opt/family-manager/docker-compose.prod.yml restart caddy'
    curl -fsS https://capture.nonamecat.pp.ua/healthz
    ```
 
-On a fresh box, `postgres` runs the init script itself, so step 6 is not needed. Steps 2 and 4 are,
-before the first deploy.
+On a fresh box, `postgres` runs the init script itself, so step 6 is not needed. Steps 2, 3 and 4
+are, before the first deploy.
 
 ## Redeploy
 
