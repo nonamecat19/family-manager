@@ -1,6 +1,6 @@
 # ADR 0018 — `services/capture` keeps bank notifications sealed, private to their owner, and short-lived
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-06
 - Builds on: [0005](0005-auth.md) (auth), [0016](0016-notifications-service.md) (a separate
   push service)
@@ -18,7 +18,7 @@ purpose and shared with the household; a captured notification is neither of tho
 ### Ownership
 Every capture row (captured notification, suggestion, prefill rule, settings, deletion tombstone)
 is keyed by (family_id, user_id). Both come from the caller's token through `fmauth.Require`, never
-from request fields. Every query filters by both. Other members of the same household cannot list,
+from request fields. Every caller-facing query filters by both. Other members of the same household cannot list,
 confirm, dismiss or delete another member's rows. A notification becomes household data only when
 its owner confirms the suggestion into a finance transaction through
 `FinanceService.CreateTransaction`.
@@ -138,5 +138,5 @@ operator step.
   text inside them unreadable.
 - **Phone.** A rooted or compromised phone can read queued items as they are captured, before
   encryption. The Keystore protects the queue only at rest.
-- **Approval.** A human must accept this ADR before the first production deploy of
-  `services/capture` (brief 0005, unit hr).
+- **Approval.** Accepted for brief 0005, unit hr, under the owner's delegated gate decision
+  (`ESCALATIONS.md` E20). Acceptance does not authorise a push or a production deploy.
