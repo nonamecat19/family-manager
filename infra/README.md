@@ -40,14 +40,15 @@ laptop and production except the hostnames.
   finance.nonamecat.pp.ua       ─┼─→ caddy (TLS) ──────→┼─ finance       :8080  (+ :9090 internal gRPC)
   recipes.nonamecat.pp.ua       ─┤                      ├─ recipes       :8080
   notes.nonamecat.pp.ua         ─┤                      ├─ notes         :8080
-  notifications.nonamecat.pp.ua ─┐                      ├─ notifications :8080  (→ exp.host push API)
-  tasks.nonamecat.pp.ua          ─┘                      └─ tasks         :8080  (→ family, NATS)
+  notifications.nonamecat.pp.ua ─┤                      ├─ notifications :8080  (→ exp.host push API)
+  tasks.nonamecat.pp.ua         ─┤                      ├─ tasks         :8080  (→ family, NATS)
+  capture.nonamecat.pp.ua       ─┘                      └─ capture       :8080  (→ NATS)
                                                              │
                                           postgres ──────────┤
                                           nats ──────────────┘
 ```
 
-Caddy is the only container that publishes a host port. Postgres, NATS and all eight services
+Caddy is the only container that publishes a host port. Postgres, NATS and all nine services
 are reachable only on the compose network — `ufw` would not save us if they were published,
 because Docker writes its own iptables chain ahead of ufw's.
 
@@ -73,6 +74,7 @@ recipes.nonamecat.pp.ua   A  79.108.160.103
 notes.nonamecat.pp.ua     A  79.108.160.103
 notifications.nonamecat.pp.ua  A  79.108.160.103
 tasks.nonamecat.pp.ua          A  79.108.160.103
+capture.nonamecat.pp.ua        A  79.108.160.103
 ```
 
 They currently point at `135.181.41.169`. Verify with `getent ahostsv4 auth.nonamecat.pp.ua`
@@ -184,6 +186,41 @@ Push to `master`, or run the `deploy` workflow manually. To deploy by hand:
 ssh root@79.108.160.103 '/opt/family-manager/deploy.sh <commit-sha>'
 ```
 
+## Before the first capture deploy
+
+`capture` holds financial personal data (ADR [0018](../docs/adr/0018-capture-data-at-rest.md)).
+Every step here is the operator's, in this order. Do not copy the new compose file to the box
+before they are done: `caddy` depends on `capture`, so a missing image, secret or database stops
+the whole stack from deploying.
+
+1. Install the encrypting `backup.sh` and `restore.sh`, install `age`, set `BACKUP_ENCRYPTION_KEY`
+   on the backup timer, escrow the age identity, and run a restore drill (see Backups below).
+2. Add `capture` to the `service:` matrix in `.github/workflows/deploy.yml` and to `SERVICES=` in
+   `deploy.sh`. Neither lists it yet, so no image is published and nothing waits on its health.
+3. Point `capture.nonamecat.pp.ua` at the box. Add `CAPTURE_HOST` and `CAPTURE_DB_PASSWORD` to
+   `.env`.
+4. Create the seal key in `secrets/capture-seal-key`, and escrow a copy apart from the age
+   identity. It is a docker secret and never goes into `.env` or a backup:
+
+   ```sh
+   ssh root@79.108.160.103 'cd /opt/family-manager/secrets &&
+     (umask 077; openssl rand -base64 32 > capture-seal-key) &&
+     chown 65532:65532 capture-seal-key && chmod 0400 capture-seal-key'
+   ```
+
+   Run this once. A second run replaces the key and makes the stored raw text unreadable.
+5. Copy `docker-compose.prod.yml`, `Caddyfile` and `postgres-init/init-services.sh` to the box.
+6. Create the database on the existing volume. Recreate `postgres` first so it receives
+   `CAPTURE_DB_PASSWORD`; without it the script creates the database for the superuser and
+   `capture` cannot log in:
+
+   ```sh
+   ssh root@79.108.160.103 'cd /opt/family-manager &&
+     docker compose -f docker-compose.prod.yml up -d --no-deps postgres &&
+     docker compose -f docker-compose.prod.yml exec -T postgres \
+       /docker-entrypoint-initdb.d/init-services.sh'
+   ```
+
 ## Redeploy
 
 Every push to `master` builds the service images, tags them with the commit SHA and `latest`,
@@ -220,13 +257,13 @@ The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap 
 | postgres | 320m | `shared_buffers=128MB`, `max_connections=50`, `work_mem=4MB` |
 | nats | 128m | JetStream capped at 512MB file / 32MB memory store |
 | caddy | 96m | |
-| auth, family, finance, recipes, notifications, tasks | 160m each | `GOMEMLIMIT=140MiB`, `GOGC=50` |
+| auth, family, finance, recipes, notifications, tasks, capture | 160m each | `GOMEMLIMIT=140MiB`, `GOGC=50` |
 | notes | 448m | JVM heap capped at 55% of the cgroup |
 | telegram | 96m | `GOMEMLIMIT=80MiB`, `GOGC=50` |
 
-The configured container limits total 2 GiB, above the VPS's 1.6 GiB physical RAM. The box
+The configured container limits total about 2.2 GiB, above the VPS's 1.6 GiB physical RAM. The box
 therefore relies on its 2 GiB swapfile when services approach their limits together. Adding
-tasks raises the Go service count to six; resize the VPS or lower service limits before expecting
+tasks and capture raises the Go service count to seven; resize the VPS or lower service limits before expecting
 headroom under concurrent load.
 
 Two settings that look redundant and are not. `mem_limit` rather than

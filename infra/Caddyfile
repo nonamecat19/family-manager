@@ -93,3 +93,7 @@
 {$TASKS_HOST} {
 	import api tasks:8080
 }
+
+{$CAPTURE_HOST} {
+	import api capture:8080
+}

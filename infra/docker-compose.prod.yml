@@ -13,6 +13,7 @@ services:
       RECIPES_DB_PASSWORD: ${RECIPES_DB_PASSWORD:-}
       TELEGRAM_DB_PASSWORD: ${TELEGRAM_DB_PASSWORD:-}
       TASKS_DB_PASSWORD: ${TASKS_DB_PASSWORD:-}
+      CAPTURE_DB_PASSWORD: ${CAPTURE_DB_PASSWORD:-}
       PGDATA: /var/lib/postgresql/data
     command:
       - postgres
@@ -69,6 +70,7 @@ services:
       NOTES_HOST: ${NOTES_HOST}
       NOTIFICATIONS_HOST: ${NOTIFICATIONS_HOST}
       TASKS_HOST: ${TASKS_HOST}
+      CAPTURE_HOST: ${CAPTURE_HOST}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
@@ -87,6 +89,8 @@ services:
       notifications:
         condition: service_started
       tasks:
+        condition: service_started
+      capture:
         condition: service_started
     restart: unless-stopped
     mem_limit: 96m
@@ -363,7 +367,41 @@ services:
     mem_limit: 160m
     logging: *bounded-logs
 
+  capture:
+    image: ghcr.io/nonamecat19/family-manager/capture:${IMAGE_TAG:-latest}
+    environment:
+      CAPTURE_DATABASE_URL: postgres://capture:${CAPTURE_DB_PASSWORD}@postgres:5432/capture?sslmode=disable
+      CAPTURE_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
+      CAPTURE_NATS_URL: nats://nats:4222
+      CAPTURE_HTTP_PORT: "8080"
+      CAPTURE_GRPC_PORT: "9090"
+      CAPTURE_SEAL_KEY_FILE: /run/secrets/capture-seal-key
+      CAPTURE_LOG_JSON: "true"
+      CAPTURE_LOG_LEVEL: ${LOG_LEVEL:-info}
+      GOMEMLIMIT: 140MiB
+      GOGC: "50"
+    secrets:
+      - capture-seal-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/server", "-healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    restart: unless-stopped
+    mem_limit: 160m
+    logging: *bounded-logs
+
 secrets:
+  capture-seal-key:
+    file: ./secrets/capture-seal-key
   auth-signing-key:
     file: ./secrets/auth-signing-key.pem
   telegram-token-key:
