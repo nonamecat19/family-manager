@@ -119,6 +119,9 @@ Idempotent — safe to re-run when you are not sure whether a box was ever boots
 
 ### 4. Copy the runtime files
 
+The compose file includes `capture`. Read [Before the first capture deploy](#before-the-first-capture-deploy)
+first: without its image and seal key the stack does not start.
+
 ```sh
 scp infra/docker-compose.prod.yml infra/Caddyfile infra/nats.conf \
     infra/deploy.sh infra/backup.sh infra/restore.sh \
@@ -190,26 +193,39 @@ ssh root@79.108.160.103 '/opt/family-manager/deploy.sh <commit-sha>'
 
 `capture` holds financial personal data (ADR [0018](../docs/adr/0018-capture-data-at-rest.md)).
 Every step here is the operator's, in this order. Do not copy the new compose file to the box
-before they are done: `caddy` depends on `capture`, so a missing image, secret or database stops
-the whole stack from deploying.
+before steps 1 to 4 are done: `caddy` depends on `capture`, so a missing image or secret stops the
+whole stack from deploying.
 
 1. Install the encrypting `backup.sh` and `restore.sh`, install `age`, set `BACKUP_ENCRYPTION_KEY`
    on the backup timer, escrow the age identity, and run a restore drill (see Backups below).
 2. Add `capture` to the `service:` matrix in `.github/workflows/deploy.yml` and to `SERVICES=` in
-   `deploy.sh`. Neither lists it yet, so no image is published and nothing waits on its health.
+   `deploy.sh`. Neither lists it yet. Push, so that CI publishes the capture image, and note the
+   commit SHA. The box still runs its old compose file and `deploy.sh` at this point.
 3. Point `capture.nonamecat.pp.ua` at the box. Add `CAPTURE_HOST` and `CAPTURE_DB_PASSWORD` to
    `.env`.
-4. Create the seal key in `secrets/capture-seal-key`, and escrow a copy apart from the age
-   identity. It is a docker secret and never goes into `.env` or a backup:
+4. Create the seal key in `secrets/capture-seal-key`. It is a docker secret and never goes into
+   `.env` or a backup:
 
    ```sh
-   ssh root@79.108.160.103 'cd /opt/family-manager/secrets &&
+   ssh root@79.108.160.103 'cd /opt/family-manager/secrets && test ! -e capture-seal-key &&
      (umask 077; openssl rand -base64 32 > capture-seal-key) &&
      chown 65532:65532 capture-seal-key && chmod 0400 capture-seal-key'
    ```
 
-   Run this once. A second run replaces the key and makes the stored raw text unreadable.
-5. Copy `docker-compose.prod.yml`, `Caddyfile` and `postgres-init/init-services.sh` to the box.
+   The command refuses to overwrite an existing key, because a new key makes the stored raw text
+   unreadable. Escrow a copy apart from the age identity: print it straight to your terminal with
+   `ssh root@79.108.160.103 cat /opt/family-manager/secrets/capture-seal-key`, paste it into the
+   password manager, and save it nowhere else.
+5. Copy the compose file, `deploy.sh` and the other runtime files together. A new `deploy.sh`
+   beside an old compose file waits for a `capture` container that cannot exist and rolls back
+   every deploy:
+
+   ```sh
+   scp infra/docker-compose.prod.yml infra/Caddyfile infra/deploy.sh \
+       root@79.108.160.103:/opt/family-manager/
+   scp infra/postgres/init/init-services.sh root@79.108.160.103:/opt/family-manager/postgres-init/
+   ```
+
 6. Create the database on the existing volume. Recreate `postgres` first so it receives
    `CAPTURE_DB_PASSWORD`; without it the script creates the database for the superuser and
    `capture` cannot log in:
@@ -220,6 +236,19 @@ the whole stack from deploying.
      docker compose -f docker-compose.prod.yml exec -T postgres \
        /docker-entrypoint-initdb.d/init-services.sh'
    ```
+
+7. Deploy the SHA from step 2. This creates `capture`, which applies its own migrations on first
+   start, and recreates `caddy` with `CAPTURE_HOST`. Then restart `caddy` so that it reads the new
+   `Caddyfile`, and check the public health endpoint:
+
+   ```sh
+   ssh root@79.108.160.103 '/opt/family-manager/deploy.sh <commit-sha> &&
+     docker compose -f /opt/family-manager/docker-compose.prod.yml restart caddy'
+   curl -fsS https://capture.nonamecat.pp.ua/healthz
+   ```
+
+On a fresh box, `postgres` runs the init script itself, so step 6 is not needed. Steps 2 and 4 are,
+before the first deploy.
 
 ## Redeploy
 
@@ -263,7 +292,7 @@ The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap 
 
 The configured container limits total about 2.2 GiB, above the VPS's 1.6 GiB physical RAM. The box
 therefore relies on its 2 GiB swapfile when services approach their limits together. Adding
-tasks and capture raises the Go service count to seven; resize the VPS or lower service limits before expecting
+tasks and capture raised the Go service count to seven; resize the VPS or lower service limits before expecting
 headroom under concurrent load.
 
 Two settings that look redundant and are not. `mem_limit` rather than
