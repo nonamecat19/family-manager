@@ -1,0 +1,43 @@
+{
+  "name": "@fm/widgets",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Home-screen widget kit: widget declarations, the snapshot schema and store, headless session and actions, refresh scheduling and the Expo config plugin.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-transform-types --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@fm/api": "workspace:*",
+    "@fm/auth": "workspace:*",
+    "@fm/config": "workspace:*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "*",
+    "expo": "*",
+    "expo-background-task": "*",
+    "expo-task-manager": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-android-widget": "*"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.102.8",
+    "@types/node": "^26.4.0",
+    "@types/react": "~19.2.18",
+    "expo": "~57.0.16",
+    "expo-background-task": "~57.0.24",
+    "expo-task-manager": "~57.0.24",
+    "react": "19.2.8",
+    "react-native": "0.86.3",
+    "react-native-android-widget": "^0.26.1",
+    "typescript": "^5.7.0"
+  },
+  "type": "module"
+}
