@@ -302,12 +302,30 @@ install-apk:
     "$ANDROID_HOME/platform-tools/adb" install -r apps/recipes/android/app/build/outputs/apk/debug/app-debug.apk
 
 
-desktop-dev:
-    cd apps/notes/desktop/src-tauri && cargo tauri dev
+desktop-shells:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for shell in apps/*/desktop/src-tauri; do
+      [ -d "$shell" ] || continue
+      app="${shell#apps/}"
+      echo "${app%%/*}"
+    done
 
-desktop-build:
-    pnpm --filter @fm/app-notes exec expo export --platform web
-    cd apps/notes/desktop/src-tauri && cargo tauri build
+[private]
+desktop-shell app:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -d "apps/{{app}}/desktop/src-tauri" ]; then
+      echo "no desktop shell for '{{app}}' (apps/{{app}}/desktop/src-tauri); shells: $(just desktop-shells | paste -sd' ')" >&2
+      exit 1
+    fi
+
+desktop-dev app='notes': (desktop-shell app)
+    cd apps/{{app}}/desktop/src-tauri && cargo tauri dev
+
+desktop-build app='notes': (desktop-shell app)
+    pnpm --filter @fm/app-{{app}} exec expo export --platform web
+    cd apps/{{app}}/desktop/src-tauri && cargo tauri build
 
 check-desktop:
     #!/usr/bin/env bash
@@ -326,9 +344,15 @@ check-desktop:
         echo "cargo-$component not installed; run 'rustup component add ${component/fmt/rustfmt}'" >&2
         exit 1; }
     done
-    cd apps/notes/desktop/src-tauri
-    cargo fmt --all --check
-    cargo clippy --all-targets --all-features -- -D warnings
+    shells=(apps/*/desktop/src-tauri)
+    if [ ! -d "${shells[0]}" ]; then
+      echo "no desktop shell found under apps/*/desktop/src-tauri" >&2
+      exit 1
+    fi
+    for shell in "${shells[@]}"; do
+      echo "== $shell" >&2
+      (cd "$shell" && cargo fmt --all --check && cargo clippy --all-targets --all-features -- -D warnings)
+    done
 
 perf-smoke:
     python3 tools/perf/perf.py smoke
