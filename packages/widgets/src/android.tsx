@@ -94,9 +94,9 @@ function Counts({ counts, palette }: { counts: TileCount[]; palette: TilePalette
 function Badges({ badges, palette }: { badges: string[]; palette: TilePalette }) {
   return (
     <FlexWidget style={{ flexDirection: "row" }}>
-      {badges.map((badge) => (
+      {badges.map((badge, index) => (
         <FlexWidget
-          key={badge}
+          key={`${index}:${badge}`}
           style={{
             backgroundColor: palette.background,
             borderRadius: 6,
@@ -118,9 +118,9 @@ function Badges({ badges, palette }: { badges: string[]; palette: TilePalette })
 function Assignees({ initials, palette }: { initials: string[]; palette: TilePalette }) {
   return (
     <FlexWidget style={{ flexDirection: "row", marginLeft: 4 }}>
-      {initials.slice(0, 3).map((initial) => (
+      {initials.slice(0, 3).map((initial, index) => (
         <FlexWidget
-          key={initial}
+          key={`${index}:${initial}`}
           style={{
             width: 22,
             height: 22,
