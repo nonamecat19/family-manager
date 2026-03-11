@@ -38,7 +38,7 @@ const completeTask = `-- name: CompleteTask :one
 UPDATE tasks
 SET status = 'done', completed_at = $1, completed_by_user_id = $2, updated_at = NOW()
 WHERE id = $3 AND family_id = $4 AND status = 'open'
-RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id
+RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty
 `
 
 type CompleteTaskParams struct {
@@ -73,14 +73,15 @@ func (q *Queries) CompleteTask(ctx context.Context, arg CompleteTaskParams) (Tas
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const createTask = `-- name: CreateTask :one
-INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id
+INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, difficulty)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty
 `
 
 type CreateTaskParams struct {
@@ -92,6 +93,7 @@ type CreateTaskParams struct {
 	DueTime         pgtype.Time
 	DueAt           pgtype.Timestamptz
 	CreatedByUserID pgtype.UUID
+	Difficulty      *string
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
@@ -104,6 +106,7 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		arg.DueTime,
 		arg.DueAt,
 		arg.CreatedByUserID,
+		arg.Difficulty,
 	)
 	var i Task
 	err := row.Scan(
@@ -123,17 +126,18 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const createTaskFromNote = `-- name: CreateTaskFromNote :one
-INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, source_note_id, source_block_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, source_note_id, source_block_id, difficulty)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (family_id, created_by_user_id, source_note_id, source_block_id)
     WHERE source_note_id IS NOT NULL AND source_block_id IS NOT NULL
     DO NOTHING
-RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id
+RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty
 `
 
 type CreateTaskFromNoteParams struct {
@@ -147,6 +151,7 @@ type CreateTaskFromNoteParams struct {
 	CreatedByUserID pgtype.UUID
 	SourceNoteID    *string
 	SourceBlockID   *string
+	Difficulty      *string
 }
 
 func (q *Queries) CreateTaskFromNote(ctx context.Context, arg CreateTaskFromNoteParams) (Task, error) {
@@ -161,6 +166,7 @@ func (q *Queries) CreateTaskFromNote(ctx context.Context, arg CreateTaskFromNote
 		arg.CreatedByUserID,
 		arg.SourceNoteID,
 		arg.SourceBlockID,
+		arg.Difficulty,
 	)
 	var i Task
 	err := row.Scan(
@@ -180,6 +186,7 @@ func (q *Queries) CreateTaskFromNote(ctx context.Context, arg CreateTaskFromNote
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
@@ -218,7 +225,7 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id FROM tasks
+SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty FROM tasks
 WHERE id = $1 AND family_id = $2
 `
 
@@ -247,12 +254,13 @@ func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (Task, error) 
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const getTaskBySource = `-- name: GetTaskBySource :one
-SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id FROM tasks
+SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty FROM tasks
 WHERE family_id = $1 AND created_by_user_id = $2 AND source_note_id = $3 AND source_block_id = $4
 `
 
@@ -288,12 +296,13 @@ func (q *Queries) GetTaskBySource(ctx context.Context, arg GetTaskBySourceParams
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const getTaskForUpdate = `-- name: GetTaskForUpdate :one
-SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id FROM tasks
+SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty FROM tasks
 WHERE id = $1 AND family_id = $2
 FOR UPDATE
 `
@@ -323,12 +332,13 @@ func (q *Queries) GetTaskForUpdate(ctx context.Context, arg GetTaskForUpdatePara
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const getTasksByIDs = `-- name: GetTasksByIDs :many
-SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id FROM tasks
+SELECT id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty FROM tasks
 WHERE family_id = $1 AND id = ANY($2::uuid[])
 ORDER BY id
 `
@@ -364,6 +374,7 @@ func (q *Queries) GetTasksByIDs(ctx context.Context, arg GetTasksByIDsParams) ([
 			&i.UpdatedAt,
 			&i.SourceNoteID,
 			&i.SourceBlockID,
+			&i.Difficulty,
 		); err != nil {
 			return nil, err
 		}
@@ -412,7 +423,7 @@ func (q *Queries) ListAssignees(ctx context.Context, arg ListAssigneesParams) ([
 }
 
 const listDoneTasksPage = `-- name: ListDoneTasksPage :many
-SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id FROM tasks t
+SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id, t.difficulty FROM tasks t
 WHERE t.family_id = $1
   AND t.status = 'done'
   AND (
@@ -463,6 +474,7 @@ func (q *Queries) ListDoneTasksPage(ctx context.Context, arg ListDoneTasksPagePa
 			&i.UpdatedAt,
 			&i.SourceNoteID,
 			&i.SourceBlockID,
+			&i.Difficulty,
 		); err != nil {
 			return nil, err
 		}
@@ -475,7 +487,7 @@ func (q *Queries) ListDoneTasksPage(ctx context.Context, arg ListDoneTasksPagePa
 }
 
 const listOpenTasksPage = `-- name: ListOpenTasksPage :many
-SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id FROM tasks t
+SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id, t.difficulty FROM tasks t
 WHERE t.family_id = $1
   AND ($2::text = '' OR t.status = $2::text)
   AND ($3::uuid IS NULL OR EXISTS (
@@ -549,6 +561,7 @@ func (q *Queries) ListOpenTasksPage(ctx context.Context, arg ListOpenTasksPagePa
 			&i.UpdatedAt,
 			&i.SourceNoteID,
 			&i.SourceBlockID,
+			&i.Difficulty,
 		); err != nil {
 			return nil, err
 		}
@@ -561,7 +574,7 @@ func (q *Queries) ListOpenTasksPage(ctx context.Context, arg ListOpenTasksPagePa
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id FROM tasks t
+SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at, t.source_note_id, t.source_block_id, t.difficulty FROM tasks t
 WHERE t.family_id = $1
   AND ($2::text = '' OR t.status = $2::text)
   AND ($3::uuid IS NULL OR EXISTS (
@@ -604,6 +617,7 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, e
 			&i.UpdatedAt,
 			&i.SourceNoteID,
 			&i.SourceBlockID,
+			&i.Difficulty,
 		); err != nil {
 			return nil, err
 		}
@@ -619,7 +633,7 @@ const reopenTask = `-- name: ReopenTask :one
 UPDATE tasks
 SET status = 'open', completed_at = NULL, completed_by_user_id = NULL, updated_at = NOW()
 WHERE id = $1 AND family_id = $2 AND status = 'done'
-RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id
+RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty
 `
 
 type ReopenTaskParams struct {
@@ -647,26 +661,28 @@ func (q *Queries) ReopenTask(ctx context.Context, arg ReopenTaskParams) (Task, e
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }
 
 const updateTask = `-- name: UpdateTask :one
 UPDATE tasks
-SET title = $3, notes = $4, priority = $5, due_on = $6, due_time = $7, due_at = $8, updated_at = NOW()
+SET title = $3, notes = $4, priority = $5, due_on = $6, due_time = $7, due_at = $8, difficulty = $9, updated_at = NOW()
 WHERE id = $1 AND family_id = $2
-RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id
+RETURNING id, family_id, title, notes, priority, status, due_on, due_time, due_at, created_by_user_id, completed_by_user_id, completed_at, created_at, updated_at, source_note_id, source_block_id, difficulty
 `
 
 type UpdateTaskParams struct {
-	ID       pgtype.UUID
-	FamilyID pgtype.UUID
-	Title    string
-	Notes    string
-	Priority string
-	DueOn    pgtype.Date
-	DueTime  pgtype.Time
-	DueAt    pgtype.Timestamptz
+	ID         pgtype.UUID
+	FamilyID   pgtype.UUID
+	Title      string
+	Notes      string
+	Priority   string
+	DueOn      pgtype.Date
+	DueTime    pgtype.Time
+	DueAt      pgtype.Timestamptz
+	Difficulty *string
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {
@@ -679,6 +695,7 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, e
 		arg.DueOn,
 		arg.DueTime,
 		arg.DueAt,
+		arg.Difficulty,
 	)
 	var i Task
 	err := row.Scan(
@@ -698,6 +715,7 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, e
 		&i.UpdatedAt,
 		&i.SourceNoteID,
 		&i.SourceBlockID,
+		&i.Difficulty,
 	)
 	return i, err
 }

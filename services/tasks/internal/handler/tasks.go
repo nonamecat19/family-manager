@@ -449,14 +449,15 @@ func (h *Handler) UpdateTask(
 			}
 
 			task, innerErr = q.UpdateTask(ctx, db.UpdateTaskParams{
-				ID:       taskID,
-				FamilyID: c.familyID,
-				Title:    title,
-				Notes:    notes,
-				Priority: priority,
-				DueOn:    dueOn,
-				DueTime:  dueTime,
-				DueAt:    dueAt,
+				ID:         taskID,
+				FamilyID:   c.familyID,
+				Title:      title,
+				Notes:      notes,
+				Priority:   priority,
+				DueOn:      dueOn,
+				DueTime:    dueTime,
+				DueAt:      dueAt,
+				Difficulty: existing.Difficulty,
 			})
 			if innerErr != nil {
 				return h.internal(ctx, innerErr, "update task")

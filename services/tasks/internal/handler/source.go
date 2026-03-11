@@ -53,6 +53,7 @@ func insertTask(ctx context.Context, q db.Querier, arg db.CreateTaskParams, sour
 		CreatedByUserID: arg.CreatedByUserID,
 		SourceNoteID:    &source.noteID,
 		SourceBlockID:   &source.blockID,
+		Difficulty:      arg.Difficulty,
 	})
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return task, false, err

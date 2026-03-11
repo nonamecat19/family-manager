@@ -114,6 +114,7 @@ type Task struct {
 	UpdatedAt         pgtype.Timestamptz
 	SourceNoteID      *string
 	SourceBlockID     *string
+	Difficulty        *string
 }
 
 type TaskAssignee struct {
