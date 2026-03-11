@@ -1300,3 +1300,17 @@ parity suite pins it (TestImages). It stays within the shared note and family.
 
 **Owner follow-ups:** confirm the product rule (viewers see only photos currently in the note),
 and decide whether orphaned image objects are purged later.
+
+## E60 — 0014 is taken over by this run: delegated decision
+
+AGENT DECISION, not the owner's. Local master only. Cites E31, E55 and E58.
+
+The session that planned 0014 is idle and has started no unit. 0016 s29–s31 and s54 wait on it,
+so this run works 0014 under its existing gates.
+
+- **gate:auto units run now** in parallel lanes: k01–k04 and k08 stay in one lane (contract then
+  consumers); k05 and k14 in `@fm/ui`; k07 in `@fm/widgets`; k13 and k17 apart from the rest.
+- **k11 and k12 are covered** by 0011 d16 and d33 (E58). They are closed with those shas once
+  k06 has wired difficulty into the same TaskForm.
+- **k10 and k19** get a fresh decision agent when they come up. **k16 and k20 stay the owner's.**
+- Budgets, perf baseline and gate-check rules are unchanged. Nothing is pushed.
