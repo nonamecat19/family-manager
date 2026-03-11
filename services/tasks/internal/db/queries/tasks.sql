@@ -1,11 +1,11 @@
 -- name: CreateTask :one
-INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, difficulty)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: CreateTaskFromNote :one
-INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, source_note_id, source_block_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, source_note_id, source_block_id, difficulty)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (family_id, created_by_user_id, source_note_id, source_block_id)
     WHERE source_note_id IS NOT NULL AND source_block_id IS NOT NULL
     DO NOTHING
@@ -31,7 +31,7 @@ FOR UPDATE;
 
 -- name: UpdateTask :one
 UPDATE tasks
-SET title = $3, notes = $4, priority = $5, due_on = $6, due_time = $7, due_at = $8, updated_at = NOW()
+SET title = $3, notes = $4, priority = $5, due_on = $6, due_time = $7, due_at = $8, difficulty = $9, updated_at = NOW()
 WHERE id = $1 AND family_id = $2
 RETURNING *;
 

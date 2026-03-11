@@ -244,6 +244,7 @@ func (s *fakeStore) CreateTask(_ context.Context, arg db.CreateTaskParams) (db.T
 		DueTime:           arg.DueTime,
 		DueAt:             arg.DueAt,
 		CreatedByUserID:   arg.CreatedByUserID,
+		Difficulty:        arg.Difficulty,
 		CompletedByUserID: pgtype.UUID{},
 		CompletedAt:       pgtype.Timestamptz{},
 		CreatedAt:         now(),
@@ -263,6 +264,7 @@ func (s *fakeStore) CreateTaskFromNote(ctx context.Context, arg db.CreateTaskFro
 	t, err := s.CreateTask(ctx, db.CreateTaskParams{
 		FamilyID: arg.FamilyID, Title: arg.Title, Notes: arg.Notes, Priority: arg.Priority,
 		DueOn: arg.DueOn, DueTime: arg.DueTime, DueAt: arg.DueAt, CreatedByUserID: arg.CreatedByUserID,
+		Difficulty: arg.Difficulty,
 	})
 	if err != nil {
 		return db.Task{}, err
@@ -316,6 +318,7 @@ func (s *fakeStore) UpdateTask(_ context.Context, arg db.UpdateTaskParams) (db.T
 	t.DueOn = arg.DueOn
 	t.DueTime = arg.DueTime
 	t.DueAt = arg.DueAt
+	t.Difficulty = arg.Difficulty
 	t.UpdatedAt = now()
 	s.tasks[id(arg.ID)] = t
 	return t, nil
