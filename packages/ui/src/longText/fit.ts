@@ -123,6 +123,7 @@ export interface LayoutOptions {
   ellipsis?: boolean;
   scrolled?: boolean;
   initials?: boolean;
+  wrapped?: boolean;
 }
 
 function insideScroller(element: Element, frame: Element): boolean {
@@ -157,7 +158,7 @@ export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any", o
     texts.push({ element, rect, text });
     if (element instanceof HTMLElement && element.clientWidth > 0) {
       const widest = widestWord(element, ownText(element), counted);
-      if (widest.width > element.clientWidth + SLACK && lineCount(element) > 1) {
+      if (widest.width > element.clientWidth + SLACK && (!options.wrapped || lineCount(element) > 1)) {
         problems.push({ text, message: `"${text}" breaks the word "${widest.word}" across lines` });
       }
     }
