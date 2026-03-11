@@ -708,9 +708,9 @@
         "d34"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4b0bb3ed",
       "blocked_reason": null,
       "id": "d35",
       "title": "Translate all library text and test long strings",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T15:02:02.038Z"
+  "updated_at": "2026-12-10T22:49:14.969Z"
 }
