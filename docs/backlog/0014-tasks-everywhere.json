@@ -147,9 +147,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "doing",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a6287018",
       "blocked_reason": null,
       "id": "k07",
       "title": "Support 4x4 and size-dependent layouts in @fm/widgets",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:02:01.378Z"
+  "updated_at": "2026-12-10T23:08:54.732Z"
 }
