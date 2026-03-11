@@ -43,6 +43,13 @@ enum Priority {
   PRIORITY_URGENT = 4;
 }
 
+enum Difficulty {
+  DIFFICULTY_UNSPECIFIED = 0;
+  DIFFICULTY_EASY = 1;
+  DIFFICULTY_MEDIUM = 2;
+  DIFFICULTY_HARD = 3;
+}
+
 enum TaskStatus {
   TASK_STATUS_UNSPECIFIED = 0;
   TASK_STATUS_OPEN = 1;
@@ -76,6 +83,7 @@ message Task {
   bool overdue = 16;
   string source_note_id = 17;
   string source_block_id = 18;
+  Difficulty difficulty = 19;
 }
 
 message AssigneeList {
@@ -118,6 +126,7 @@ message CreateTaskRequest {
   repeated string assignee_user_ids = 6;
   string source_note_id = 7;
   string source_block_id = 8;
+  Difficulty difficulty = 9;
 }
 
 message CreateTaskResponse {
@@ -133,6 +142,7 @@ message UpdateTaskRequest {
   optional string due_on = 5;
   optional string due_time = 6;
   AssigneeList assignees = 7;
+  optional Difficulty difficulty = 8;
 }
 
 message UpdateTaskResponse {

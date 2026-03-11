@@ -77,6 +77,58 @@ func (Priority) EnumDescriptor() ([]byte, []int) {
 	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{0}
 }
 
+type Difficulty int32
+
+const (
+	Difficulty_DIFFICULTY_UNSPECIFIED Difficulty = 0
+	Difficulty_DIFFICULTY_EASY        Difficulty = 1
+	Difficulty_DIFFICULTY_MEDIUM      Difficulty = 2
+	Difficulty_DIFFICULTY_HARD        Difficulty = 3
+)
+
+// Enum value maps for Difficulty.
+var (
+	Difficulty_name = map[int32]string{
+		0: "DIFFICULTY_UNSPECIFIED",
+		1: "DIFFICULTY_EASY",
+		2: "DIFFICULTY_MEDIUM",
+		3: "DIFFICULTY_HARD",
+	}
+	Difficulty_value = map[string]int32{
+		"DIFFICULTY_UNSPECIFIED": 0,
+		"DIFFICULTY_EASY":        1,
+		"DIFFICULTY_MEDIUM":      2,
+		"DIFFICULTY_HARD":        3,
+	}
+)
+
+func (x Difficulty) Enum() *Difficulty {
+	p := new(Difficulty)
+	*p = x
+	return p
+}
+
+func (x Difficulty) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Difficulty) Descriptor() protoreflect.EnumDescriptor {
+	return file_tasks_v1_tasks_proto_enumTypes[1].Descriptor()
+}
+
+func (Difficulty) Type() protoreflect.EnumType {
+	return &file_tasks_v1_tasks_proto_enumTypes[1]
+}
+
+func (x Difficulty) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Difficulty.Descriptor instead.
+func (Difficulty) EnumDescriptor() ([]byte, []int) {
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{1}
+}
+
 type TaskStatus int32
 
 const (
@@ -110,11 +162,11 @@ func (x TaskStatus) String() string {
 }
 
 func (TaskStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_tasks_v1_tasks_proto_enumTypes[1].Descriptor()
+	return file_tasks_v1_tasks_proto_enumTypes[2].Descriptor()
 }
 
 func (TaskStatus) Type() protoreflect.EnumType {
-	return &file_tasks_v1_tasks_proto_enumTypes[1]
+	return &file_tasks_v1_tasks_proto_enumTypes[2]
 }
 
 func (x TaskStatus) Number() protoreflect.EnumNumber {
@@ -123,7 +175,7 @@ func (x TaskStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TaskStatus.Descriptor instead.
 func (TaskStatus) EnumDescriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{1}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{2}
 }
 
 type TaskFilter int32
@@ -165,11 +217,11 @@ func (x TaskFilter) String() string {
 }
 
 func (TaskFilter) Descriptor() protoreflect.EnumDescriptor {
-	return file_tasks_v1_tasks_proto_enumTypes[2].Descriptor()
+	return file_tasks_v1_tasks_proto_enumTypes[3].Descriptor()
 }
 
 func (TaskFilter) Type() protoreflect.EnumType {
-	return &file_tasks_v1_tasks_proto_enumTypes[2]
+	return &file_tasks_v1_tasks_proto_enumTypes[3]
 }
 
 func (x TaskFilter) Number() protoreflect.EnumNumber {
@@ -178,7 +230,7 @@ func (x TaskFilter) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TaskFilter.Descriptor instead.
 func (TaskFilter) EnumDescriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{2}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{3}
 }
 
 type ReminderKind int32
@@ -214,11 +266,11 @@ func (x ReminderKind) String() string {
 }
 
 func (ReminderKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_tasks_v1_tasks_proto_enumTypes[3].Descriptor()
+	return file_tasks_v1_tasks_proto_enumTypes[4].Descriptor()
 }
 
 func (ReminderKind) Type() protoreflect.EnumType {
-	return &file_tasks_v1_tasks_proto_enumTypes[3]
+	return &file_tasks_v1_tasks_proto_enumTypes[4]
 }
 
 func (x ReminderKind) Number() protoreflect.EnumNumber {
@@ -227,7 +279,7 @@ func (x ReminderKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReminderKind.Descriptor instead.
 func (ReminderKind) EnumDescriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{3}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{4}
 }
 
 type SnoozeOption int32
@@ -263,11 +315,11 @@ func (x SnoozeOption) String() string {
 }
 
 func (SnoozeOption) Descriptor() protoreflect.EnumDescriptor {
-	return file_tasks_v1_tasks_proto_enumTypes[4].Descriptor()
+	return file_tasks_v1_tasks_proto_enumTypes[5].Descriptor()
 }
 
 func (SnoozeOption) Type() protoreflect.EnumType {
-	return &file_tasks_v1_tasks_proto_enumTypes[4]
+	return &file_tasks_v1_tasks_proto_enumTypes[5]
 }
 
 func (x SnoozeOption) Number() protoreflect.EnumNumber {
@@ -276,7 +328,7 @@ func (x SnoozeOption) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SnoozeOption.Descriptor instead.
 func (SnoozeOption) EnumDescriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{4}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{5}
 }
 
 type Task struct {
@@ -299,6 +351,7 @@ type Task struct {
 	Overdue           bool                   `protobuf:"varint,16,opt,name=overdue,proto3" json:"overdue,omitempty"`
 	SourceNoteId      string                 `protobuf:"bytes,17,opt,name=source_note_id,json=sourceNoteId,proto3" json:"source_note_id,omitempty"`
 	SourceBlockId     string                 `protobuf:"bytes,18,opt,name=source_block_id,json=sourceBlockId,proto3" json:"source_block_id,omitempty"`
+	Difficulty        Difficulty             `protobuf:"varint,19,opt,name=difficulty,proto3,enum=tasks.v1.Difficulty" json:"difficulty,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -457,6 +510,13 @@ func (x *Task) GetSourceBlockId() string {
 		return x.SourceBlockId
 	}
 	return ""
+}
+
+func (x *Task) GetDifficulty() Difficulty {
+	if x != nil {
+		return x.Difficulty
+	}
+	return Difficulty_DIFFICULTY_UNSPECIFIED
 }
 
 type AssigneeList struct {
@@ -801,6 +861,7 @@ type CreateTaskRequest struct {
 	AssigneeUserIds []string               `protobuf:"bytes,6,rep,name=assignee_user_ids,json=assigneeUserIds,proto3" json:"assignee_user_ids,omitempty"`
 	SourceNoteId    string                 `protobuf:"bytes,7,opt,name=source_note_id,json=sourceNoteId,proto3" json:"source_note_id,omitempty"`
 	SourceBlockId   string                 `protobuf:"bytes,8,opt,name=source_block_id,json=sourceBlockId,proto3" json:"source_block_id,omitempty"`
+	Difficulty      Difficulty             `protobuf:"varint,9,opt,name=difficulty,proto3,enum=tasks.v1.Difficulty" json:"difficulty,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -891,6 +952,13 @@ func (x *CreateTaskRequest) GetSourceBlockId() string {
 	return ""
 }
 
+func (x *CreateTaskRequest) GetDifficulty() Difficulty {
+	if x != nil {
+		return x.Difficulty
+	}
+	return Difficulty_DIFFICULTY_UNSPECIFIED
+}
+
 type CreateTaskResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Task           *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
@@ -952,6 +1020,7 @@ type UpdateTaskRequest struct {
 	DueOn         *string                `protobuf:"bytes,5,opt,name=due_on,json=dueOn,proto3,oneof" json:"due_on,omitempty"`
 	DueTime       *string                `protobuf:"bytes,6,opt,name=due_time,json=dueTime,proto3,oneof" json:"due_time,omitempty"`
 	Assignees     *AssigneeList          `protobuf:"bytes,7,opt,name=assignees,proto3" json:"assignees,omitempty"`
+	Difficulty    *Difficulty            `protobuf:"varint,8,opt,name=difficulty,proto3,enum=tasks.v1.Difficulty,oneof" json:"difficulty,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1033,6 +1102,13 @@ func (x *UpdateTaskRequest) GetAssignees() *AssigneeList {
 		return x.Assignees
 	}
 	return nil
+}
+
+func (x *UpdateTaskRequest) GetDifficulty() Difficulty {
+	if x != nil && x.Difficulty != nil {
+		return *x.Difficulty
+	}
+	return Difficulty_DIFFICULTY_UNSPECIFIED
 }
 
 type UpdateTaskResponse struct {
@@ -3475,7 +3551,7 @@ var File_tasks_v1_tasks_proto protoreflect.FileDescriptor
 
 const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\n" +
-	"\x14tasks/v1/tasks.proto\x12\btasks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\x05\n" +
+	"\x14tasks/v1/tasks.proto\x12\btasks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xff\x05\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tfamily_id\x18\x02 \x01(\tR\bfamilyId\x12\x14\n" +
@@ -3497,7 +3573,10 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"updated_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x18\n" +
 	"\aoverdue\x18\x10 \x01(\bR\aoverdue\x12$\n" +
 	"\x0esource_note_id\x18\x11 \x01(\tR\fsourceNoteId\x12&\n" +
-	"\x0fsource_block_id\x18\x12 \x01(\tR\rsourceBlockId\")\n" +
+	"\x0fsource_block_id\x18\x12 \x01(\tR\rsourceBlockId\x124\n" +
+	"\n" +
+	"difficulty\x18\x13 \x01(\x0e2\x14.tasks.v1.DifficultyR\n" +
+	"difficulty\")\n" +
 	"\fAssigneeList\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\tR\auserIds\"|\n" +
 	"\x10ListTasksRequest\x12,\n" +
@@ -3515,7 +3594,7 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\x0fGetTasksRequest\x12\x19\n" +
 	"\btask_ids\x18\x01 \x03(\tR\ataskIds\"8\n" +
 	"\x10GetTasksResponse\x12$\n" +
-	"\x05tasks\x18\x01 \x03(\v2\x0e.tasks.v1.TaskR\x05tasks\"\x9b\x02\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x0e.tasks.v1.TaskR\x05tasks\"\xd1\x02\n" +
 	"\x11CreateTaskRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x14\n" +
 	"\x05notes\x18\x02 \x01(\tR\x05notes\x12.\n" +
@@ -3524,10 +3603,13 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\bdue_time\x18\x05 \x01(\tR\adueTime\x12*\n" +
 	"\x11assignee_user_ids\x18\x06 \x03(\tR\x0fassigneeUserIds\x12$\n" +
 	"\x0esource_note_id\x18\a \x01(\tR\fsourceNoteId\x12&\n" +
-	"\x0fsource_block_id\x18\b \x01(\tR\rsourceBlockId\"a\n" +
+	"\x0fsource_block_id\x18\b \x01(\tR\rsourceBlockId\x124\n" +
+	"\n" +
+	"difficulty\x18\t \x01(\x0e2\x14.tasks.v1.DifficultyR\n" +
+	"difficulty\"a\n" +
 	"\x12CreateTaskResponse\x12\"\n" +
 	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\x12'\n" +
-	"\x0falready_existed\x18\x02 \x01(\bR\x0ealreadyExisted\"\xc2\x02\n" +
+	"\x0falready_existed\x18\x02 \x01(\bR\x0ealreadyExisted\"\x8c\x03\n" +
 	"\x11UpdateTaskRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x19\n" +
 	"\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x19\n" +
@@ -3535,12 +3617,16 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\bpriority\x18\x04 \x01(\x0e2\x12.tasks.v1.PriorityH\x02R\bpriority\x88\x01\x01\x12\x1a\n" +
 	"\x06due_on\x18\x05 \x01(\tH\x03R\x05dueOn\x88\x01\x01\x12\x1e\n" +
 	"\bdue_time\x18\x06 \x01(\tH\x04R\adueTime\x88\x01\x01\x124\n" +
-	"\tassignees\x18\a \x01(\v2\x16.tasks.v1.AssigneeListR\tassigneesB\b\n" +
+	"\tassignees\x18\a \x01(\v2\x16.tasks.v1.AssigneeListR\tassignees\x129\n" +
+	"\n" +
+	"difficulty\x18\b \x01(\x0e2\x14.tasks.v1.DifficultyH\x05R\n" +
+	"difficulty\x88\x01\x01B\b\n" +
 	"\x06_titleB\b\n" +
 	"\x06_notesB\v\n" +
 	"\t_priorityB\t\n" +
 	"\a_due_onB\v\n" +
-	"\t_due_time\"8\n" +
+	"\t_due_timeB\r\n" +
+	"\v_difficulty\"8\n" +
 	"\x12UpdateTaskResponse\x12\"\n" +
 	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\".\n" +
 	"\x13CompleteTaskRequest\x12\x17\n" +
@@ -3719,7 +3805,13 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\fPRIORITY_LOW\x10\x01\x12\x13\n" +
 	"\x0fPRIORITY_MEDIUM\x10\x02\x12\x11\n" +
 	"\rPRIORITY_HIGH\x10\x03\x12\x13\n" +
-	"\x0fPRIORITY_URGENT\x10\x04*U\n" +
+	"\x0fPRIORITY_URGENT\x10\x04*i\n" +
+	"\n" +
+	"Difficulty\x12\x1a\n" +
+	"\x16DIFFICULTY_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fDIFFICULTY_EASY\x10\x01\x12\x15\n" +
+	"\x11DIFFICULTY_MEDIUM\x10\x02\x12\x13\n" +
+	"\x0fDIFFICULTY_HARD\x10\x03*U\n" +
 	"\n" +
 	"TaskStatus\x12\x1b\n" +
 	"\x17TASK_STATUS_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -3784,171 +3876,175 @@ func file_tasks_v1_tasks_proto_rawDescGZIP() []byte {
 	return file_tasks_v1_tasks_proto_rawDescData
 }
 
-var file_tasks_v1_tasks_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_tasks_v1_tasks_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_tasks_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_tasks_v1_tasks_proto_goTypes = []any{
 	(Priority)(0),                       // 0: tasks.v1.Priority
-	(TaskStatus)(0),                     // 1: tasks.v1.TaskStatus
-	(TaskFilter)(0),                     // 2: tasks.v1.TaskFilter
-	(ReminderKind)(0),                   // 3: tasks.v1.ReminderKind
-	(SnoozeOption)(0),                   // 4: tasks.v1.SnoozeOption
-	(*Task)(nil),                        // 5: tasks.v1.Task
-	(*AssigneeList)(nil),                // 6: tasks.v1.AssigneeList
-	(*ListTasksRequest)(nil),            // 7: tasks.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),           // 8: tasks.v1.ListTasksResponse
-	(*GetTaskRequest)(nil),              // 9: tasks.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),             // 10: tasks.v1.GetTaskResponse
-	(*GetTasksRequest)(nil),             // 11: tasks.v1.GetTasksRequest
-	(*GetTasksResponse)(nil),            // 12: tasks.v1.GetTasksResponse
-	(*CreateTaskRequest)(nil),           // 13: tasks.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),          // 14: tasks.v1.CreateTaskResponse
-	(*UpdateTaskRequest)(nil),           // 15: tasks.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),          // 16: tasks.v1.UpdateTaskResponse
-	(*CompleteTaskRequest)(nil),         // 17: tasks.v1.CompleteTaskRequest
-	(*CompleteTaskResponse)(nil),        // 18: tasks.v1.CompleteTaskResponse
-	(*ReopenTaskRequest)(nil),           // 19: tasks.v1.ReopenTaskRequest
-	(*ReopenTaskResponse)(nil),          // 20: tasks.v1.ReopenTaskResponse
-	(*DeleteTaskRequest)(nil),           // 21: tasks.v1.DeleteTaskRequest
-	(*DeleteTaskResponse)(nil),          // 22: tasks.v1.DeleteTaskResponse
-	(*Birthday)(nil),                    // 23: tasks.v1.Birthday
-	(*ListBirthdaysRequest)(nil),        // 24: tasks.v1.ListBirthdaysRequest
-	(*ListBirthdaysResponse)(nil),       // 25: tasks.v1.ListBirthdaysResponse
-	(*CreateBirthdayRequest)(nil),       // 26: tasks.v1.CreateBirthdayRequest
-	(*CreateBirthdayResponse)(nil),      // 27: tasks.v1.CreateBirthdayResponse
-	(*UpdateBirthdayRequest)(nil),       // 28: tasks.v1.UpdateBirthdayRequest
-	(*UpdateBirthdayResponse)(nil),      // 29: tasks.v1.UpdateBirthdayResponse
-	(*DeleteBirthdayRequest)(nil),       // 30: tasks.v1.DeleteBirthdayRequest
-	(*DeleteBirthdayResponse)(nil),      // 31: tasks.v1.DeleteBirthdayResponse
-	(*FamilySettings)(nil),              // 32: tasks.v1.FamilySettings
-	(*GetFamilySettingsRequest)(nil),    // 33: tasks.v1.GetFamilySettingsRequest
-	(*GetFamilySettingsResponse)(nil),   // 34: tasks.v1.GetFamilySettingsResponse
-	(*SetFamilySettingsRequest)(nil),    // 35: tasks.v1.SetFamilySettingsRequest
-	(*SetFamilySettingsResponse)(nil),   // 36: tasks.v1.SetFamilySettingsResponse
-	(*GoogleConnection)(nil),            // 37: tasks.v1.GoogleConnection
-	(*GetGoogleConnectionRequest)(nil),  // 38: tasks.v1.GetGoogleConnectionRequest
-	(*GetGoogleConnectionResponse)(nil), // 39: tasks.v1.GetGoogleConnectionResponse
-	(*ConnectGoogleRequest)(nil),        // 40: tasks.v1.ConnectGoogleRequest
-	(*ConnectGoogleResponse)(nil),       // 41: tasks.v1.ConnectGoogleResponse
-	(*DisconnectGoogleRequest)(nil),     // 42: tasks.v1.DisconnectGoogleRequest
-	(*DisconnectGoogleResponse)(nil),    // 43: tasks.v1.DisconnectGoogleResponse
-	(*GoogleCalendar)(nil),              // 44: tasks.v1.GoogleCalendar
-	(*ListGoogleCalendarsRequest)(nil),  // 45: tasks.v1.ListGoogleCalendarsRequest
-	(*ListGoogleCalendarsResponse)(nil), // 46: tasks.v1.ListGoogleCalendarsResponse
-	(*SetGoogleCalendarRequest)(nil),    // 47: tasks.v1.SetGoogleCalendarRequest
-	(*SetGoogleCalendarResponse)(nil),   // 48: tasks.v1.SetGoogleCalendarResponse
-	(*Reminder)(nil),                    // 49: tasks.v1.Reminder
-	(*ListMyDueRemindersRequest)(nil),   // 50: tasks.v1.ListMyDueRemindersRequest
-	(*ListMyDueRemindersResponse)(nil),  // 51: tasks.v1.ListMyDueRemindersResponse
-	(*AckReminderRequest)(nil),          // 52: tasks.v1.AckReminderRequest
-	(*AckReminderResponse)(nil),         // 53: tasks.v1.AckReminderResponse
-	(*SnoozeReminderRequest)(nil),       // 54: tasks.v1.SnoozeReminderRequest
-	(*SnoozeReminderResponse)(nil),      // 55: tasks.v1.SnoozeReminderResponse
-	(*GetDigestRequest)(nil),            // 56: tasks.v1.GetDigestRequest
-	(*GetDigestResponse)(nil),           // 57: tasks.v1.GetDigestResponse
-	(*MarkDigestSentRequest)(nil),       // 58: tasks.v1.MarkDigestSentRequest
-	(*MarkDigestSentResponse)(nil),      // 59: tasks.v1.MarkDigestSentResponse
-	(*TaskAssignedEvent)(nil),           // 60: tasks.v1.TaskAssignedEvent
-	(*TaskDueEvent)(nil),                // 61: tasks.v1.TaskDueEvent
-	(*BirthdayUpcomingEvent)(nil),       // 62: tasks.v1.BirthdayUpcomingEvent
-	(*timestamppb.Timestamp)(nil),       // 63: google.protobuf.Timestamp
+	(Difficulty)(0),                     // 1: tasks.v1.Difficulty
+	(TaskStatus)(0),                     // 2: tasks.v1.TaskStatus
+	(TaskFilter)(0),                     // 3: tasks.v1.TaskFilter
+	(ReminderKind)(0),                   // 4: tasks.v1.ReminderKind
+	(SnoozeOption)(0),                   // 5: tasks.v1.SnoozeOption
+	(*Task)(nil),                        // 6: tasks.v1.Task
+	(*AssigneeList)(nil),                // 7: tasks.v1.AssigneeList
+	(*ListTasksRequest)(nil),            // 8: tasks.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),           // 9: tasks.v1.ListTasksResponse
+	(*GetTaskRequest)(nil),              // 10: tasks.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),             // 11: tasks.v1.GetTaskResponse
+	(*GetTasksRequest)(nil),             // 12: tasks.v1.GetTasksRequest
+	(*GetTasksResponse)(nil),            // 13: tasks.v1.GetTasksResponse
+	(*CreateTaskRequest)(nil),           // 14: tasks.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),          // 15: tasks.v1.CreateTaskResponse
+	(*UpdateTaskRequest)(nil),           // 16: tasks.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),          // 17: tasks.v1.UpdateTaskResponse
+	(*CompleteTaskRequest)(nil),         // 18: tasks.v1.CompleteTaskRequest
+	(*CompleteTaskResponse)(nil),        // 19: tasks.v1.CompleteTaskResponse
+	(*ReopenTaskRequest)(nil),           // 20: tasks.v1.ReopenTaskRequest
+	(*ReopenTaskResponse)(nil),          // 21: tasks.v1.ReopenTaskResponse
+	(*DeleteTaskRequest)(nil),           // 22: tasks.v1.DeleteTaskRequest
+	(*DeleteTaskResponse)(nil),          // 23: tasks.v1.DeleteTaskResponse
+	(*Birthday)(nil),                    // 24: tasks.v1.Birthday
+	(*ListBirthdaysRequest)(nil),        // 25: tasks.v1.ListBirthdaysRequest
+	(*ListBirthdaysResponse)(nil),       // 26: tasks.v1.ListBirthdaysResponse
+	(*CreateBirthdayRequest)(nil),       // 27: tasks.v1.CreateBirthdayRequest
+	(*CreateBirthdayResponse)(nil),      // 28: tasks.v1.CreateBirthdayResponse
+	(*UpdateBirthdayRequest)(nil),       // 29: tasks.v1.UpdateBirthdayRequest
+	(*UpdateBirthdayResponse)(nil),      // 30: tasks.v1.UpdateBirthdayResponse
+	(*DeleteBirthdayRequest)(nil),       // 31: tasks.v1.DeleteBirthdayRequest
+	(*DeleteBirthdayResponse)(nil),      // 32: tasks.v1.DeleteBirthdayResponse
+	(*FamilySettings)(nil),              // 33: tasks.v1.FamilySettings
+	(*GetFamilySettingsRequest)(nil),    // 34: tasks.v1.GetFamilySettingsRequest
+	(*GetFamilySettingsResponse)(nil),   // 35: tasks.v1.GetFamilySettingsResponse
+	(*SetFamilySettingsRequest)(nil),    // 36: tasks.v1.SetFamilySettingsRequest
+	(*SetFamilySettingsResponse)(nil),   // 37: tasks.v1.SetFamilySettingsResponse
+	(*GoogleConnection)(nil),            // 38: tasks.v1.GoogleConnection
+	(*GetGoogleConnectionRequest)(nil),  // 39: tasks.v1.GetGoogleConnectionRequest
+	(*GetGoogleConnectionResponse)(nil), // 40: tasks.v1.GetGoogleConnectionResponse
+	(*ConnectGoogleRequest)(nil),        // 41: tasks.v1.ConnectGoogleRequest
+	(*ConnectGoogleResponse)(nil),       // 42: tasks.v1.ConnectGoogleResponse
+	(*DisconnectGoogleRequest)(nil),     // 43: tasks.v1.DisconnectGoogleRequest
+	(*DisconnectGoogleResponse)(nil),    // 44: tasks.v1.DisconnectGoogleResponse
+	(*GoogleCalendar)(nil),              // 45: tasks.v1.GoogleCalendar
+	(*ListGoogleCalendarsRequest)(nil),  // 46: tasks.v1.ListGoogleCalendarsRequest
+	(*ListGoogleCalendarsResponse)(nil), // 47: tasks.v1.ListGoogleCalendarsResponse
+	(*SetGoogleCalendarRequest)(nil),    // 48: tasks.v1.SetGoogleCalendarRequest
+	(*SetGoogleCalendarResponse)(nil),   // 49: tasks.v1.SetGoogleCalendarResponse
+	(*Reminder)(nil),                    // 50: tasks.v1.Reminder
+	(*ListMyDueRemindersRequest)(nil),   // 51: tasks.v1.ListMyDueRemindersRequest
+	(*ListMyDueRemindersResponse)(nil),  // 52: tasks.v1.ListMyDueRemindersResponse
+	(*AckReminderRequest)(nil),          // 53: tasks.v1.AckReminderRequest
+	(*AckReminderResponse)(nil),         // 54: tasks.v1.AckReminderResponse
+	(*SnoozeReminderRequest)(nil),       // 55: tasks.v1.SnoozeReminderRequest
+	(*SnoozeReminderResponse)(nil),      // 56: tasks.v1.SnoozeReminderResponse
+	(*GetDigestRequest)(nil),            // 57: tasks.v1.GetDigestRequest
+	(*GetDigestResponse)(nil),           // 58: tasks.v1.GetDigestResponse
+	(*MarkDigestSentRequest)(nil),       // 59: tasks.v1.MarkDigestSentRequest
+	(*MarkDigestSentResponse)(nil),      // 60: tasks.v1.MarkDigestSentResponse
+	(*TaskAssignedEvent)(nil),           // 61: tasks.v1.TaskAssignedEvent
+	(*TaskDueEvent)(nil),                // 62: tasks.v1.TaskDueEvent
+	(*BirthdayUpcomingEvent)(nil),       // 63: tasks.v1.BirthdayUpcomingEvent
+	(*timestamppb.Timestamp)(nil),       // 64: google.protobuf.Timestamp
 }
 var file_tasks_v1_tasks_proto_depIdxs = []int32{
 	0,  // 0: tasks.v1.Task.priority:type_name -> tasks.v1.Priority
-	1,  // 1: tasks.v1.Task.status:type_name -> tasks.v1.TaskStatus
-	63, // 2: tasks.v1.Task.due_at:type_name -> google.protobuf.Timestamp
-	63, // 3: tasks.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
-	63, // 4: tasks.v1.Task.created_at:type_name -> google.protobuf.Timestamp
-	63, // 5: tasks.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 6: tasks.v1.ListTasksRequest.filter:type_name -> tasks.v1.TaskFilter
-	5,  // 7: tasks.v1.ListTasksResponse.tasks:type_name -> tasks.v1.Task
-	5,  // 8: tasks.v1.GetTaskResponse.task:type_name -> tasks.v1.Task
-	5,  // 9: tasks.v1.GetTasksResponse.tasks:type_name -> tasks.v1.Task
-	0,  // 10: tasks.v1.CreateTaskRequest.priority:type_name -> tasks.v1.Priority
-	5,  // 11: tasks.v1.CreateTaskResponse.task:type_name -> tasks.v1.Task
-	0,  // 12: tasks.v1.UpdateTaskRequest.priority:type_name -> tasks.v1.Priority
-	6,  // 13: tasks.v1.UpdateTaskRequest.assignees:type_name -> tasks.v1.AssigneeList
-	5,  // 14: tasks.v1.UpdateTaskResponse.task:type_name -> tasks.v1.Task
-	5,  // 15: tasks.v1.CompleteTaskResponse.task:type_name -> tasks.v1.Task
-	5,  // 16: tasks.v1.ReopenTaskResponse.task:type_name -> tasks.v1.Task
-	63, // 17: tasks.v1.Birthday.created_at:type_name -> google.protobuf.Timestamp
-	63, // 18: tasks.v1.Birthday.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 19: tasks.v1.ListBirthdaysResponse.birthdays:type_name -> tasks.v1.Birthday
-	23, // 20: tasks.v1.CreateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
-	23, // 21: tasks.v1.UpdateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
-	32, // 22: tasks.v1.GetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
-	32, // 23: tasks.v1.SetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
-	63, // 24: tasks.v1.GoogleConnection.last_synced_at:type_name -> google.protobuf.Timestamp
-	37, // 25: tasks.v1.GetGoogleConnectionResponse.connection:type_name -> tasks.v1.GoogleConnection
-	37, // 26: tasks.v1.ConnectGoogleResponse.connection:type_name -> tasks.v1.GoogleConnection
-	44, // 27: tasks.v1.ListGoogleCalendarsResponse.calendars:type_name -> tasks.v1.GoogleCalendar
-	37, // 28: tasks.v1.SetGoogleCalendarResponse.connection:type_name -> tasks.v1.GoogleConnection
-	3,  // 29: tasks.v1.Reminder.kind:type_name -> tasks.v1.ReminderKind
-	5,  // 30: tasks.v1.Reminder.task:type_name -> tasks.v1.Task
-	23, // 31: tasks.v1.Reminder.birthday:type_name -> tasks.v1.Birthday
-	63, // 32: tasks.v1.Reminder.remind_at:type_name -> google.protobuf.Timestamp
-	49, // 33: tasks.v1.ListMyDueRemindersResponse.reminders:type_name -> tasks.v1.Reminder
-	4,  // 34: tasks.v1.SnoozeReminderRequest.option:type_name -> tasks.v1.SnoozeOption
-	63, // 35: tasks.v1.SnoozeReminderResponse.remind_at:type_name -> google.protobuf.Timestamp
-	5,  // 36: tasks.v1.GetDigestResponse.today:type_name -> tasks.v1.Task
-	5,  // 37: tasks.v1.GetDigestResponse.overdue:type_name -> tasks.v1.Task
-	23, // 38: tasks.v1.GetDigestResponse.upcoming_birthdays:type_name -> tasks.v1.Birthday
-	63, // 39: tasks.v1.TaskAssignedEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	63, // 40: tasks.v1.TaskDueEvent.due_at:type_name -> google.protobuf.Timestamp
-	63, // 41: tasks.v1.TaskDueEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	63, // 42: tasks.v1.BirthdayUpcomingEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	7,  // 43: tasks.v1.TasksService.ListTasks:input_type -> tasks.v1.ListTasksRequest
-	9,  // 44: tasks.v1.TasksService.GetTask:input_type -> tasks.v1.GetTaskRequest
-	11, // 45: tasks.v1.TasksService.GetTasks:input_type -> tasks.v1.GetTasksRequest
-	13, // 46: tasks.v1.TasksService.CreateTask:input_type -> tasks.v1.CreateTaskRequest
-	15, // 47: tasks.v1.TasksService.UpdateTask:input_type -> tasks.v1.UpdateTaskRequest
-	17, // 48: tasks.v1.TasksService.CompleteTask:input_type -> tasks.v1.CompleteTaskRequest
-	19, // 49: tasks.v1.TasksService.ReopenTask:input_type -> tasks.v1.ReopenTaskRequest
-	21, // 50: tasks.v1.TasksService.DeleteTask:input_type -> tasks.v1.DeleteTaskRequest
-	24, // 51: tasks.v1.TasksService.ListBirthdays:input_type -> tasks.v1.ListBirthdaysRequest
-	26, // 52: tasks.v1.TasksService.CreateBirthday:input_type -> tasks.v1.CreateBirthdayRequest
-	28, // 53: tasks.v1.TasksService.UpdateBirthday:input_type -> tasks.v1.UpdateBirthdayRequest
-	30, // 54: tasks.v1.TasksService.DeleteBirthday:input_type -> tasks.v1.DeleteBirthdayRequest
-	33, // 55: tasks.v1.TasksService.GetFamilySettings:input_type -> tasks.v1.GetFamilySettingsRequest
-	35, // 56: tasks.v1.TasksService.SetFamilySettings:input_type -> tasks.v1.SetFamilySettingsRequest
-	38, // 57: tasks.v1.TasksService.GetGoogleConnection:input_type -> tasks.v1.GetGoogleConnectionRequest
-	40, // 58: tasks.v1.TasksService.ConnectGoogle:input_type -> tasks.v1.ConnectGoogleRequest
-	42, // 59: tasks.v1.TasksService.DisconnectGoogle:input_type -> tasks.v1.DisconnectGoogleRequest
-	45, // 60: tasks.v1.TasksService.ListGoogleCalendars:input_type -> tasks.v1.ListGoogleCalendarsRequest
-	47, // 61: tasks.v1.TasksService.SetGoogleCalendar:input_type -> tasks.v1.SetGoogleCalendarRequest
-	50, // 62: tasks.v1.TasksService.ListMyDueReminders:input_type -> tasks.v1.ListMyDueRemindersRequest
-	52, // 63: tasks.v1.TasksService.AckReminder:input_type -> tasks.v1.AckReminderRequest
-	54, // 64: tasks.v1.TasksService.SnoozeReminder:input_type -> tasks.v1.SnoozeReminderRequest
-	56, // 65: tasks.v1.TasksService.GetDigest:input_type -> tasks.v1.GetDigestRequest
-	58, // 66: tasks.v1.TasksService.MarkDigestSent:input_type -> tasks.v1.MarkDigestSentRequest
-	8,  // 67: tasks.v1.TasksService.ListTasks:output_type -> tasks.v1.ListTasksResponse
-	10, // 68: tasks.v1.TasksService.GetTask:output_type -> tasks.v1.GetTaskResponse
-	12, // 69: tasks.v1.TasksService.GetTasks:output_type -> tasks.v1.GetTasksResponse
-	14, // 70: tasks.v1.TasksService.CreateTask:output_type -> tasks.v1.CreateTaskResponse
-	16, // 71: tasks.v1.TasksService.UpdateTask:output_type -> tasks.v1.UpdateTaskResponse
-	18, // 72: tasks.v1.TasksService.CompleteTask:output_type -> tasks.v1.CompleteTaskResponse
-	20, // 73: tasks.v1.TasksService.ReopenTask:output_type -> tasks.v1.ReopenTaskResponse
-	22, // 74: tasks.v1.TasksService.DeleteTask:output_type -> tasks.v1.DeleteTaskResponse
-	25, // 75: tasks.v1.TasksService.ListBirthdays:output_type -> tasks.v1.ListBirthdaysResponse
-	27, // 76: tasks.v1.TasksService.CreateBirthday:output_type -> tasks.v1.CreateBirthdayResponse
-	29, // 77: tasks.v1.TasksService.UpdateBirthday:output_type -> tasks.v1.UpdateBirthdayResponse
-	31, // 78: tasks.v1.TasksService.DeleteBirthday:output_type -> tasks.v1.DeleteBirthdayResponse
-	34, // 79: tasks.v1.TasksService.GetFamilySettings:output_type -> tasks.v1.GetFamilySettingsResponse
-	36, // 80: tasks.v1.TasksService.SetFamilySettings:output_type -> tasks.v1.SetFamilySettingsResponse
-	39, // 81: tasks.v1.TasksService.GetGoogleConnection:output_type -> tasks.v1.GetGoogleConnectionResponse
-	41, // 82: tasks.v1.TasksService.ConnectGoogle:output_type -> tasks.v1.ConnectGoogleResponse
-	43, // 83: tasks.v1.TasksService.DisconnectGoogle:output_type -> tasks.v1.DisconnectGoogleResponse
-	46, // 84: tasks.v1.TasksService.ListGoogleCalendars:output_type -> tasks.v1.ListGoogleCalendarsResponse
-	48, // 85: tasks.v1.TasksService.SetGoogleCalendar:output_type -> tasks.v1.SetGoogleCalendarResponse
-	51, // 86: tasks.v1.TasksService.ListMyDueReminders:output_type -> tasks.v1.ListMyDueRemindersResponse
-	53, // 87: tasks.v1.TasksService.AckReminder:output_type -> tasks.v1.AckReminderResponse
-	55, // 88: tasks.v1.TasksService.SnoozeReminder:output_type -> tasks.v1.SnoozeReminderResponse
-	57, // 89: tasks.v1.TasksService.GetDigest:output_type -> tasks.v1.GetDigestResponse
-	59, // 90: tasks.v1.TasksService.MarkDigestSent:output_type -> tasks.v1.MarkDigestSentResponse
-	67, // [67:91] is the sub-list for method output_type
-	43, // [43:67] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	2,  // 1: tasks.v1.Task.status:type_name -> tasks.v1.TaskStatus
+	64, // 2: tasks.v1.Task.due_at:type_name -> google.protobuf.Timestamp
+	64, // 3: tasks.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
+	64, // 4: tasks.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	64, // 5: tasks.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
+	1,  // 6: tasks.v1.Task.difficulty:type_name -> tasks.v1.Difficulty
+	3,  // 7: tasks.v1.ListTasksRequest.filter:type_name -> tasks.v1.TaskFilter
+	6,  // 8: tasks.v1.ListTasksResponse.tasks:type_name -> tasks.v1.Task
+	6,  // 9: tasks.v1.GetTaskResponse.task:type_name -> tasks.v1.Task
+	6,  // 10: tasks.v1.GetTasksResponse.tasks:type_name -> tasks.v1.Task
+	0,  // 11: tasks.v1.CreateTaskRequest.priority:type_name -> tasks.v1.Priority
+	1,  // 12: tasks.v1.CreateTaskRequest.difficulty:type_name -> tasks.v1.Difficulty
+	6,  // 13: tasks.v1.CreateTaskResponse.task:type_name -> tasks.v1.Task
+	0,  // 14: tasks.v1.UpdateTaskRequest.priority:type_name -> tasks.v1.Priority
+	7,  // 15: tasks.v1.UpdateTaskRequest.assignees:type_name -> tasks.v1.AssigneeList
+	1,  // 16: tasks.v1.UpdateTaskRequest.difficulty:type_name -> tasks.v1.Difficulty
+	6,  // 17: tasks.v1.UpdateTaskResponse.task:type_name -> tasks.v1.Task
+	6,  // 18: tasks.v1.CompleteTaskResponse.task:type_name -> tasks.v1.Task
+	6,  // 19: tasks.v1.ReopenTaskResponse.task:type_name -> tasks.v1.Task
+	64, // 20: tasks.v1.Birthday.created_at:type_name -> google.protobuf.Timestamp
+	64, // 21: tasks.v1.Birthday.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 22: tasks.v1.ListBirthdaysResponse.birthdays:type_name -> tasks.v1.Birthday
+	24, // 23: tasks.v1.CreateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
+	24, // 24: tasks.v1.UpdateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
+	33, // 25: tasks.v1.GetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
+	33, // 26: tasks.v1.SetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
+	64, // 27: tasks.v1.GoogleConnection.last_synced_at:type_name -> google.protobuf.Timestamp
+	38, // 28: tasks.v1.GetGoogleConnectionResponse.connection:type_name -> tasks.v1.GoogleConnection
+	38, // 29: tasks.v1.ConnectGoogleResponse.connection:type_name -> tasks.v1.GoogleConnection
+	45, // 30: tasks.v1.ListGoogleCalendarsResponse.calendars:type_name -> tasks.v1.GoogleCalendar
+	38, // 31: tasks.v1.SetGoogleCalendarResponse.connection:type_name -> tasks.v1.GoogleConnection
+	4,  // 32: tasks.v1.Reminder.kind:type_name -> tasks.v1.ReminderKind
+	6,  // 33: tasks.v1.Reminder.task:type_name -> tasks.v1.Task
+	24, // 34: tasks.v1.Reminder.birthday:type_name -> tasks.v1.Birthday
+	64, // 35: tasks.v1.Reminder.remind_at:type_name -> google.protobuf.Timestamp
+	50, // 36: tasks.v1.ListMyDueRemindersResponse.reminders:type_name -> tasks.v1.Reminder
+	5,  // 37: tasks.v1.SnoozeReminderRequest.option:type_name -> tasks.v1.SnoozeOption
+	64, // 38: tasks.v1.SnoozeReminderResponse.remind_at:type_name -> google.protobuf.Timestamp
+	6,  // 39: tasks.v1.GetDigestResponse.today:type_name -> tasks.v1.Task
+	6,  // 40: tasks.v1.GetDigestResponse.overdue:type_name -> tasks.v1.Task
+	24, // 41: tasks.v1.GetDigestResponse.upcoming_birthdays:type_name -> tasks.v1.Birthday
+	64, // 42: tasks.v1.TaskAssignedEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	64, // 43: tasks.v1.TaskDueEvent.due_at:type_name -> google.protobuf.Timestamp
+	64, // 44: tasks.v1.TaskDueEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	64, // 45: tasks.v1.BirthdayUpcomingEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	8,  // 46: tasks.v1.TasksService.ListTasks:input_type -> tasks.v1.ListTasksRequest
+	10, // 47: tasks.v1.TasksService.GetTask:input_type -> tasks.v1.GetTaskRequest
+	12, // 48: tasks.v1.TasksService.GetTasks:input_type -> tasks.v1.GetTasksRequest
+	14, // 49: tasks.v1.TasksService.CreateTask:input_type -> tasks.v1.CreateTaskRequest
+	16, // 50: tasks.v1.TasksService.UpdateTask:input_type -> tasks.v1.UpdateTaskRequest
+	18, // 51: tasks.v1.TasksService.CompleteTask:input_type -> tasks.v1.CompleteTaskRequest
+	20, // 52: tasks.v1.TasksService.ReopenTask:input_type -> tasks.v1.ReopenTaskRequest
+	22, // 53: tasks.v1.TasksService.DeleteTask:input_type -> tasks.v1.DeleteTaskRequest
+	25, // 54: tasks.v1.TasksService.ListBirthdays:input_type -> tasks.v1.ListBirthdaysRequest
+	27, // 55: tasks.v1.TasksService.CreateBirthday:input_type -> tasks.v1.CreateBirthdayRequest
+	29, // 56: tasks.v1.TasksService.UpdateBirthday:input_type -> tasks.v1.UpdateBirthdayRequest
+	31, // 57: tasks.v1.TasksService.DeleteBirthday:input_type -> tasks.v1.DeleteBirthdayRequest
+	34, // 58: tasks.v1.TasksService.GetFamilySettings:input_type -> tasks.v1.GetFamilySettingsRequest
+	36, // 59: tasks.v1.TasksService.SetFamilySettings:input_type -> tasks.v1.SetFamilySettingsRequest
+	39, // 60: tasks.v1.TasksService.GetGoogleConnection:input_type -> tasks.v1.GetGoogleConnectionRequest
+	41, // 61: tasks.v1.TasksService.ConnectGoogle:input_type -> tasks.v1.ConnectGoogleRequest
+	43, // 62: tasks.v1.TasksService.DisconnectGoogle:input_type -> tasks.v1.DisconnectGoogleRequest
+	46, // 63: tasks.v1.TasksService.ListGoogleCalendars:input_type -> tasks.v1.ListGoogleCalendarsRequest
+	48, // 64: tasks.v1.TasksService.SetGoogleCalendar:input_type -> tasks.v1.SetGoogleCalendarRequest
+	51, // 65: tasks.v1.TasksService.ListMyDueReminders:input_type -> tasks.v1.ListMyDueRemindersRequest
+	53, // 66: tasks.v1.TasksService.AckReminder:input_type -> tasks.v1.AckReminderRequest
+	55, // 67: tasks.v1.TasksService.SnoozeReminder:input_type -> tasks.v1.SnoozeReminderRequest
+	57, // 68: tasks.v1.TasksService.GetDigest:input_type -> tasks.v1.GetDigestRequest
+	59, // 69: tasks.v1.TasksService.MarkDigestSent:input_type -> tasks.v1.MarkDigestSentRequest
+	9,  // 70: tasks.v1.TasksService.ListTasks:output_type -> tasks.v1.ListTasksResponse
+	11, // 71: tasks.v1.TasksService.GetTask:output_type -> tasks.v1.GetTaskResponse
+	13, // 72: tasks.v1.TasksService.GetTasks:output_type -> tasks.v1.GetTasksResponse
+	15, // 73: tasks.v1.TasksService.CreateTask:output_type -> tasks.v1.CreateTaskResponse
+	17, // 74: tasks.v1.TasksService.UpdateTask:output_type -> tasks.v1.UpdateTaskResponse
+	19, // 75: tasks.v1.TasksService.CompleteTask:output_type -> tasks.v1.CompleteTaskResponse
+	21, // 76: tasks.v1.TasksService.ReopenTask:output_type -> tasks.v1.ReopenTaskResponse
+	23, // 77: tasks.v1.TasksService.DeleteTask:output_type -> tasks.v1.DeleteTaskResponse
+	26, // 78: tasks.v1.TasksService.ListBirthdays:output_type -> tasks.v1.ListBirthdaysResponse
+	28, // 79: tasks.v1.TasksService.CreateBirthday:output_type -> tasks.v1.CreateBirthdayResponse
+	30, // 80: tasks.v1.TasksService.UpdateBirthday:output_type -> tasks.v1.UpdateBirthdayResponse
+	32, // 81: tasks.v1.TasksService.DeleteBirthday:output_type -> tasks.v1.DeleteBirthdayResponse
+	35, // 82: tasks.v1.TasksService.GetFamilySettings:output_type -> tasks.v1.GetFamilySettingsResponse
+	37, // 83: tasks.v1.TasksService.SetFamilySettings:output_type -> tasks.v1.SetFamilySettingsResponse
+	40, // 84: tasks.v1.TasksService.GetGoogleConnection:output_type -> tasks.v1.GetGoogleConnectionResponse
+	42, // 85: tasks.v1.TasksService.ConnectGoogle:output_type -> tasks.v1.ConnectGoogleResponse
+	44, // 86: tasks.v1.TasksService.DisconnectGoogle:output_type -> tasks.v1.DisconnectGoogleResponse
+	47, // 87: tasks.v1.TasksService.ListGoogleCalendars:output_type -> tasks.v1.ListGoogleCalendarsResponse
+	49, // 88: tasks.v1.TasksService.SetGoogleCalendar:output_type -> tasks.v1.SetGoogleCalendarResponse
+	52, // 89: tasks.v1.TasksService.ListMyDueReminders:output_type -> tasks.v1.ListMyDueRemindersResponse
+	54, // 90: tasks.v1.TasksService.AckReminder:output_type -> tasks.v1.AckReminderResponse
+	56, // 91: tasks.v1.TasksService.SnoozeReminder:output_type -> tasks.v1.SnoozeReminderResponse
+	58, // 92: tasks.v1.TasksService.GetDigest:output_type -> tasks.v1.GetDigestResponse
+	60, // 93: tasks.v1.TasksService.MarkDigestSent:output_type -> tasks.v1.MarkDigestSentResponse
+	70, // [70:94] is the sub-list for method output_type
+	46, // [46:70] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_tasks_v1_tasks_proto_init() }
@@ -3964,7 +4060,7 @@ func file_tasks_v1_tasks_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_v1_tasks_proto_rawDesc), len(file_tasks_v1_tasks_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      6,
 			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
