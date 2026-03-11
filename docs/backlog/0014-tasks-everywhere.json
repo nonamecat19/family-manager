@@ -1,6 +1,6 @@
 {
   "brief": "0014-tasks-everywhere",
-  "base": null,
+  "base": "e9d814d5007c89df2b5327f81aee4d5ef6831848",
   "created_at": "2026-12-08T20:05:15.533Z",
   "units": [
     {
@@ -13,7 +13,7 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -99,7 +99,7 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -147,7 +147,7 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -280,7 +280,7 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-08T20:05:17.667Z"
+  "updated_at": "2026-12-10T22:52:42.855Z"
 }
