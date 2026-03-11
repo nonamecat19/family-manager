@@ -6,11 +6,11 @@ import {
   useGoogleConnection,
   useSetGoogleCalendar,
 } from "@fm/api/tasks";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import Constants from "expo-constants";
 import { useState } from "react";
 
 import { useI18n } from "../i18n/index.tsx";
+import { canConnectGoogleHere, requestGoogleServerAuthCode, signOutGoogle } from "./googleSignIn";
 import type { GoogleCalendarSectionProps } from "@fm/ui/tasks";
 
 export function useGoogleCalendar(): GoogleCalendarSectionProps {
@@ -34,22 +34,18 @@ export function useGoogleCalendar(): GoogleCalendarSectionProps {
 
   const handleConnect = async () => {
     setError(undefined);
+    if (!canConnectGoogleHere) {
+      setError(t("settings.googleConnectOnPhone"));
+      return;
+    }
     if (typeof webClientId !== "string" || webClientId === "") {
       setError(t("settings.calendarNotConfigured"));
       return;
     }
 
     try {
-      GoogleSignin.configure({
-        webClientId,
-        offlineAccess: true,
-        forceCodeForRefreshToken: true,
-        scopes: ["email", "https://www.googleapis.com/auth/calendar"],
-      });
-      await GoogleSignin.hasPlayServices();
-      const result = await GoogleSignin.signIn();
-      if (result.type !== "success") return;
-      const serverAuthCode = result.data.serverAuthCode;
+      const serverAuthCode = await requestGoogleServerAuthCode(webClientId);
+      if (serverAuthCode === undefined) return;
       if (!serverAuthCode) {
         setError(t("settings.googleConnectError"));
         return;
@@ -70,7 +66,7 @@ export function useGoogleCalendar(): GoogleCalendarSectionProps {
     setError(undefined);
     try {
       await disconnectGoogle.mutateAsync();
-      await GoogleSignin.signOut().catch(() => null);
+      await signOutGoogle();
       await Promise.all([connectionQuery.refetch(), calendarsQuery.refetch()]);
     } catch (caught) {
       setError(messageForError(caught));
@@ -88,16 +84,18 @@ export function useGoogleCalendar(): GoogleCalendarSectionProps {
     }
   };
 
-  const status = connectionQuery.isPending ? "loading" : isConnected ? "connected" : isConfigured ? "notConnected" : "notConfigured";
+  const connectableHere = isConfigured && canConnectGoogleHere;
+  const status = connectionQuery.isPending ? "loading" : isConnected ? "connected" : connectableHere ? "notConnected" : "notConfigured";
+  const notConfiguredText = isConfigured ? t("settings.googleConnectOnPhone") : t("settings.calendarNotConfigured");
   const calendarsError = calendarsQuery.isError && isConnected ? messageForError(calendarsQuery.error) : undefined;
 
   return {
     status,
     strings: {
       title: t("settings.googleCalendar"),
-      hint: t("settings.googleCalendarHint"),
+      hint: canConnectGoogleHere ? t("settings.googleCalendarHint") : t("settings.googleCalendarHintOtherDevice"),
       loading: t("common.loadingEllipsis"),
-      notConfigured: t("settings.calendarNotConfigured"),
+      notConfigured: notConfiguredText,
       notConnected: t("settings.googleNotConnected"),
       connected: t("settings.googleConnected", { email: connection?.email ?? "" }),
       selectedCalendar: connection?.calendarName ? t("settings.calendarSelected", { name: connection.calendarName }) : undefined,
