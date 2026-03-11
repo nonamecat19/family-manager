@@ -42,6 +42,18 @@ test("android widget sizes become picker dimensions and resize mode", () => {
   assert.equal(widget.updatePeriodMillis, 0);
 });
 
+test("a widget resizable up to 4x4 reaches four rows", () => {
+  const widget = withWidgets.androidWidget({
+    name: "TasksList",
+    sizes: ["2x1", "2x2", "4x1", "4x2", "4x3", "4x4"],
+  });
+  assert.equal(widget.minWidth, "110dp");
+  assert.equal(widget.minHeight, "40dp");
+  assert.equal(widget.maxResizeWidth, "250dp");
+  assert.equal(widget.maxResizeHeight, "250dp");
+  assert.equal(widget.resizeMode, "horizontal|vertical");
+});
+
 test("a fixed-size widget is not resizable and bad sizes throw", () => {
   const widget = withWidgets.androidWidget({
     name: "A",

@@ -4,7 +4,9 @@ import { test } from "node:test";
 import {
   androidCellsFor,
   androidSizes,
+  cellsForSize,
   declareWidgets,
+  dpForCells,
   iosFamilies,
   iosFamilyFor,
   platformSizes,
@@ -27,6 +29,26 @@ test("size map follows the brief default", () => {
   assert.equal(iosFamilyFor("2x2"), "systemSmall");
   assert.equal(iosFamilyFor("2x1"), "systemSmall");
   assert.equal(iosFamilyFor("4x3"), "systemLarge");
+  assert.equal(iosFamilyFor("4x4"), "systemLarge");
+});
+
+test("4x4 is a declarable size", () => {
+  assert.deepEqual(androidCellsFor("4x4"), { cols: 4, rows: 4 });
+  const set = declareWidgets({
+    scheme: "fmtest",
+    widgets: [{ id: "a", kind: "list", sizes: ["2x1", "4x4"], deepLink: "" }],
+  });
+  assert.deepEqual(set.widgets[0]?.sizes, ["2x1", "4x4"]);
+});
+
+test("real dimensions map back to launcher cells", () => {
+  for (const size of ["2x1", "2x2", "4x1", "4x2", "4x3", "4x4"]) {
+    const cells = androidCellsFor(size);
+    assert.ok(cells);
+    assert.deepEqual(cellsForSize(dpForCells(cells.cols), dpForCells(cells.rows)), cells);
+    assert.deepEqual(cellsForSize(dpForCells(cells.cols) + 69, dpForCells(cells.rows) + 69), cells);
+  }
+  assert.deepEqual(cellsForSize(0, Number.NaN), { cols: 1, rows: 1 });
 });
 
 test("a size the platform cannot render is dropped", () => {
