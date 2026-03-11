@@ -37,7 +37,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/api/src/money.ts",
-        "$TURBO_ROOT$/packages/ui/src/labels.tsx"
+        "$TURBO_ROOT$/packages/ui/src/**",
+        "$TURBO_ROOT$/services/notifications/internal/topics/topics.go"
       ],
       "outputs": ["coverage/**"]
     },
