@@ -6,6 +6,7 @@ import { useUiTranslate } from "../labels.tsx";
 import { SettingsChoiceRow, SettingsLinkRow, SettingsList, SettingsSection, SettingsToggleRow } from "../settings/Settings.tsx";
 import { Text } from "../text/Text.tsx";
 import { LanguageChips, LANGUAGES, type LanguageValue } from "./LanguageChips.tsx";
+import { topicLabel } from "./topicLabel.ts";
 
 export interface LanguageSectionProps {
   value: LanguageValue;
@@ -115,11 +116,7 @@ export interface NotificationsSectionProps {
 
 export function NotificationsSection({ title, failedText, isError, topics, muted, onChange }: NotificationsSectionProps) {
   const tLabel = useUiTranslate();
-  const labelOf = (key: string) => {
-    const id = `notifications.topic.${key}`;
-    const label = tLabel(id);
-    return label === id ? tLabel("notifications.topic.other") : label;
-  };
+  const labelOf = (key: string) => topicLabel(tLabel, key);
   const domains = [...new Set(topics.map((topic) => topic.domain))];
   const toggle = (key: string, muteIt: boolean) => {
     const next = new Set(muted);

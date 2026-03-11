@@ -21,7 +21,7 @@ export const en = {
   "notifications.topic.notes": "Notes",
   "notifications.topic.notes.note.shared": "A note or notebook is shared with you",
   "notifications.topic.notes.comment.added": "Someone comments on your note",
-  "notifications.topic.other": "Other notifications",
+  "notifications.topic.other": "Other notifications ({topic})",
   "ui.decrease": "Decrease {label}",
   "ui.increase": "Increase {label}",
   "ui.clearSearch": "Clear search",
