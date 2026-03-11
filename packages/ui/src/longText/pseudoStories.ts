@@ -53,8 +53,8 @@ export async function expectPseudoFits(canvasElement: HTMLElement, parameters: P
   await nextFrame();
   await nextFrame();
   const used = new Set<string>();
-  const problems = layoutProblems(canvasElement, "any", { ellipsis: true, scrolled: true, initials: true }).filter((problem) => {
-    const matched = exemptions.filter(([text]) => problem.text.startsWith(text));
+  const problems = layoutProblems(canvasElement, "any", { ellipsis: true, scrolled: true, initials: true, wrapped: true }).filter((problem) => {
+    const matched = exemptions.filter(([text]) => problem.text === text);
     for (const [text] of matched) used.add(text);
     return matched.length === 0;
   });
