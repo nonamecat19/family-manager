@@ -105,6 +105,8 @@ export const uk = {
   "settings.googleNotConnected": "Не підключено",
   "settings.googleConnectError": "Не вдалося підключити Google Calendar",
   "settings.calendarNotConfigured": "Google Calendar не налаштовано на сервері",
+  "settings.googleConnectOnPhone": "Підключіть Google Calendar у застосунку завдань на телефоні",
+  "settings.googleCalendarHintOtherDevice": "Синхронізація завдань і днів народження з Google Calendar. Підключення робиться на телефоні; тут можна побачити стан, обрати календар або відключити.",
   "settings.calendarSelected": "Календар: {name}",
   "settings.syncFailed": "Остання синхронізація з Google Calendar не завершилася. Якщо це повторюється, відключіть і підключіть знову.",
   "settings.timezone": "Часовий пояс",

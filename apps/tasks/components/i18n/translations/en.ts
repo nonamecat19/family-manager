@@ -94,6 +94,8 @@ export const en = {
   "settings.googleNotConnected": "Not connected",
   "settings.googleConnectError": "Failed to connect Google Calendar",
   "settings.calendarNotConfigured": "Google Calendar not configured on the server",
+  "settings.googleConnectOnPhone": "Connect Google Calendar from the Tasks app on your phone",
+  "settings.googleCalendarHintOtherDevice": "Sync tasks and birthdays with Google Calendar. Connecting is done on the phone; here you can see the status, choose the calendar or disconnect.",
   "settings.calendarSelected": "Calendar: {name}",
   "settings.syncFailed": "The last sync with Google Calendar did not finish. Disconnect and connect again if it keeps happening.",
   "settings.timezone": "Timezone",
