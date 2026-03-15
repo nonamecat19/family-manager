@@ -151,7 +151,7 @@ export default function SubscriptionsScreen() {
               },
             ]}
             status={subscriptionStatus(t, selected)}
-            action={selectedSub.status === SubscriptionStatus.ACTIVE ? { label: t("subscriptions.payNow"), onPress: detail.payNow } : undefined}
+            action={selectedSub.status === SubscriptionStatus.ACTIVE ? { label: t("subscriptions.payNow"), onPress: detail.payNow, disabled: detail.busy } : undefined}
             footer={[
               ...(selectedSub.status === SubscriptionStatus.ACTIVE ? [{ label: t("subscriptions.cancel"), onPress: detail.cancelPlan }] : []),
               { label: t("common.delete"), onPress: detail.remove, tone: "danger" as const },

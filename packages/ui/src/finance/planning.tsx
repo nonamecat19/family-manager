@@ -113,6 +113,7 @@ export interface PlanAction {
   label: string;
   onPress: () => void;
   tone?: ButtonTone;
+  disabled?: boolean;
 }
 
 export interface PlanDetailProps {
@@ -134,7 +135,7 @@ export function PlanDetail({ figures, status, action, children, footer, busy = f
           {status}
         </Text>
       ) : null}
-      {action ? <Button title={action.label} tone={action.tone ?? "quiet"} onPress={action.onPress} disabled={busy} /> : null}
+      {action ? <Button title={action.label} tone={action.tone ?? "quiet"} onPress={action.onPress} disabled={action.disabled} /> : null}
       {children}
       {footer.length > 0 ? (
         <View style={{ marginTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: t.divider, paddingTop: 12 }}>
