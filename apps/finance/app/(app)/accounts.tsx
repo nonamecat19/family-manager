@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { AccountForm, AccountRow, TransferForm } from "@fm/ui/finance";
 import { Button, EmptyState, Fab, GateMessage, Icon, Inline, Label, Loading, Money, Screen, ScreenHeader, ScrollArea, Sheet, Stack, Text, useTheme } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 import { accountIcon, useNewAccountForm, useTransferForm } from "@/hooks/accounts.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 

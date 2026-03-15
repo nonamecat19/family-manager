@@ -42,10 +42,10 @@ import {
   showAlert,
 } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { dayHeading } from "@/components/kit/format.ts";
-import { formatMoney } from "@/components/kit/money.ts";
-import { periodLabel } from "@/components/screens/transactions/periodLabel.ts";
+import { useI18n } from "@/i18n";
+import { dayHeading } from "@/lib/format.ts";
+import { formatMoney } from "@/lib/money.ts";
+import { periodLabel } from "@/lib/periodLabel.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 
 type Kind = "expense" | "income";

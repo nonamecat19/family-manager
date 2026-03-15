@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import { Tabs } from "expo-router";
 import { hiddenTabOptions, tabIcon } from "@fm/ui";
 
-import { I18nProvider } from "../../components/i18n/index.tsx";
+import { I18nProvider } from "../../i18n/index.tsx";
 import { AppGate } from "../../providers/appGate.tsx";
 
 const extra = Constants.expoConfig?.extra as

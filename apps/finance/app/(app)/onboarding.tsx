@@ -6,7 +6,7 @@ import { getCalendars } from "expo-localization";
 import { useState } from "react";
 import { Avatar, Badge, Button, Card, CreateFamilyForm, Icon, KeyboardArea, ListRow, Label, Screen, ScrollArea, Sheet, Stack, TextField, useTheme } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 
 const BASE_CURRENCY = "UAH";
 const FALLBACK_TIMEZONE = "Europe/Kyiv";

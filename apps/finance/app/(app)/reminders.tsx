@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PlanRow, PlanSection, ReminderForm } from "@fm/ui/finance";
 import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, Sheet, Text, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 import { useLoadError } from "@/hooks/loadError.ts";
 import { reminderKindIcon, reminderKindKey, useNewReminder } from "@/hooks/recurring.ts";
 

@@ -16,9 +16,9 @@ import {
 import type { IconName } from "@fm/ui";
 import { useMemo, useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import type { Translate } from "@/components/kit/format.ts";
-import { amountInput } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import type { Translate } from "@/lib/format.ts";
+import { amountInput } from "@/lib/money.ts";
 
 export function cadenceLabel(t: Translate, payment: RecurringPayment): string {
   const interval = payment.cadence?.interval ?? 1;

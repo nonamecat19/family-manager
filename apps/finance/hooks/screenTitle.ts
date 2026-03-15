@@ -1,7 +1,7 @@
 import { usePathname } from "expo-router";
 import { pageTitle, titleKeyFor, useDocumentTitle, type TitleRoute } from "@fm/ui";
 
-import { useI18n, type StaticTranslationKey } from "@/components/i18n";
+import { useI18n, type StaticTranslationKey } from "@/i18n";
 
 const ROUTES: readonly TitleRoute<StaticTranslationKey>[] = [
   [/^\/$/, "titles.home"],

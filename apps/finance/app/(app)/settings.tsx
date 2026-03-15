@@ -20,10 +20,10 @@ import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import { weekdayName } from "@/components/kit/format.ts";
-import { formatMoney } from "@/components/kit/money.ts";
-import { clockTime, currentMember } from "@/components/screens/settings/currentMember.ts";
+import { useI18n } from "@/i18n";
+import { weekdayName } from "@/lib/format.ts";
+import { formatMoney } from "@/lib/money.ts";
+import { clockTime, currentMember } from "@/lib/currentMember.ts";
 import {
   Avatar,
   DangerLink,

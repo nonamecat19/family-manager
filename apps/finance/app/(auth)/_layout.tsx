@@ -1,6 +1,6 @@
 import { Slot } from "expo-router";
 
-import { I18nProvider } from "../../components/i18n/index.tsx";
+import { I18nProvider } from "../../i18n/index.tsx";
 
 export default function AuthLayout() {
   return (

@@ -14,9 +14,9 @@ import { useState } from "react";
 import { OptionList, PlanRow, PlanSection, RecurringForm } from "@fm/ui/finance";
 import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { shortDate } from "@/components/kit/format.ts";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { shortDate } from "@/lib/format.ts";
+import { formatMoney } from "@/lib/money.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 import { accountSections, categorySections } from "@/hooks/pickers.ts";
 import { cadenceLabel, useNewRecurring } from "@/hooks/recurring.ts";

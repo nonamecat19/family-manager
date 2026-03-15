@@ -14,8 +14,8 @@ import { useRouter } from "expo-router";
 import { CategoryForm, GroupCard, GroupForm, type GridItem } from "@fm/ui/finance";
 import { Button, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Sheet, Stack, Text, TextField } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 import { GROUP_ICONS, useCategoryForm, useGroupForm, useNameDraft } from "@/hooks/categories.ts";
 
 type Kind = "expense" | "income";

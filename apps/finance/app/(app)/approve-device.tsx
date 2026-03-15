@@ -3,7 +3,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
 import { ApproveDeviceForm, ScreenHeader, ScrollBody, Screen } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 
 export default function ApproveDeviceScreen() {
   const router = useRouter();

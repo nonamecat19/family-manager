@@ -5,8 +5,8 @@ import { useState } from "react";
 import { OptionList, PlanRow, PlanSection, TemplateForm } from "@fm/ui/finance";
 import { Button, EmptyState, Fab, GateMessage, iconOr, Loading, Screen, ScreenHeader, ScrollBody, Sheet, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 import { accountSections, categorySections } from "@/hooks/pickers.ts";
 import { useTemplateForm } from "@/hooks/recurring.ts";

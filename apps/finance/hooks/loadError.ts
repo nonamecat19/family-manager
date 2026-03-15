@@ -1,6 +1,6 @@
 import { toDisplayError } from "@fm/api";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 
 export function useLoadError() {
   const { t } = useI18n();

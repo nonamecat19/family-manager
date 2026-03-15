@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ConnectedAccounts, Screen, ScreenHeader, ScrollBody, type ConnectedAccountView } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 
 function keyOf(identity: Identity): string {
   return `${identity.provider}:${identity.externalId}`;

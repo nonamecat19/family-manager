@@ -1,7 +1,7 @@
 import type { Account, GroupNode } from "@fm/api/finance";
 import type { OptionSection } from "@fm/ui/finance";
 
-import type { Translate } from "@/components/kit/format.ts";
+import type { Translate } from "@/lib/format.ts";
 
 export function accountSections(t: Translate, shared: readonly Account[], privateOwn: readonly Account[]): OptionSection[] {
   const option = (account: Account) => ({ id: account.id, label: account.name, icon: account.icon, colorStep: account.colorStep });

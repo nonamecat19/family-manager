@@ -5,9 +5,9 @@ import { useMemo, useState } from "react";
 import { GroupSplitCard, InsightCard, MonthStepper, SplitCard } from "@fm/ui/finance";
 import { Button, EmptyState, GateMessage, Inline, Label, Loading, Screen, ScreenHeader, ScrollArea, Sheet, Stack } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { monthName, monthNameInline, monthTitle, parseISO, type Translate } from "@/components/kit/format.ts";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { monthName, monthNameInline, monthTitle, parseISO, type Translate } from "@/lib/format.ts";
+import { formatMoney } from "@/lib/money.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 
 interface MemberSlice {

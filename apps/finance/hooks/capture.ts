@@ -3,7 +3,7 @@ import { TransactionKind, type Account, type GroupNode } from "@fm/api/finance";
 import { Direction, type Suggestion } from "@fm/api/capture";
 import { useEffect, useMemo, useState } from "react";
 
-import { amountInput } from "@/components/kit/money.ts";
+import { amountInput } from "@/lib/money.ts";
 
 export interface ConfirmInput {
   suggestion: Suggestion;

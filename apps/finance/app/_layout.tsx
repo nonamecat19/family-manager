@@ -11,7 +11,7 @@ import Constants from "expo-constants";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useEffect } from "react";
 
-import { useBootT } from "../components/i18n/index.tsx";
+import { useBootT } from "../i18n/index.tsx";
 import { SessionGate } from "../providers/session.tsx";
 
 const extra = Constants.expoConfig?.extra as
@@ -38,7 +38,6 @@ async function revoke(refreshToken: string): Promise<void> {
   await refreshClient.logout({ refreshToken });
 }
 
-const theme = { ...appTheme, fieldStyle: "underline" as const };
 
 export default function RootLayout() {
   const fontsLoaded = useAppFonts();
@@ -50,7 +49,7 @@ export default function RootLayout() {
 
   if (!fontsLoaded) {
     return (
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={appTheme}>
         <BootSplash title={bootT("gate.appName")} label={bootT("gate.restoringSession")} />
       </ThemeProvider>
     );
@@ -62,7 +61,7 @@ export default function RootLayout() {
       retryLabel={bootT("common.tryAgain")}
       onError={(error) => console.error("[finance] unhandled render error", error)}
     >
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={appTheme}>
         <AuthProvider
           store={secureTokenStore}
           refresh={refresh}

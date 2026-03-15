@@ -5,8 +5,8 @@ import { useMemo } from "react";
 import { CapturedRow } from "@fm/ui/finance";
 import { Button, EmptyState, Inline, List, Loading, Screen, ScreenHeader, Stack, Text, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 
 export default function CapturedNotificationsScreen() {
   const { t, format } = useI18n();

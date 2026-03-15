@@ -4,9 +4,9 @@ import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileButto
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
-import { headlessI18n } from "../i18n/index.tsx";
-import { parseISO } from "../kit/format.ts";
-import { formatMoney } from "../kit/money.ts";
+import { headlessI18n } from "../../i18n/index.tsx";
+import { parseISO } from "../../lib/format.ts";
+import { formatMoney } from "../../lib/money.ts";
 import { financeWidgets } from "./declarations.ts";
 import type { FinanceTileData } from "./snapshot.ts";
 

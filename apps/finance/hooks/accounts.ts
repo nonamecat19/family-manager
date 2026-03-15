@@ -2,8 +2,8 @@ import { fromWire, money, parseAmount, toErrorText, toISODate } from "@fm/api";
 import { AccountKind, AccountVisibility, useCreateAccount, useTransferBetweenAccounts, type Account } from "@fm/api/finance";
 import { useMemo, useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 
 export function useNewAccountForm(currencyCode: string, onClose: () => void) {
   const { t } = useI18n();

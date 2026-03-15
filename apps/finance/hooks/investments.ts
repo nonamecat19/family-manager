@@ -10,9 +10,9 @@ import {
 import { showAlert } from "@fm/ui";
 import { useEffect, useState } from "react";
 
-import { useI18n, type TranslationKey } from "@/components/i18n";
-import type { Translate } from "@/components/kit/format.ts";
-import { amountInput } from "@/components/kit/money.ts";
+import { useI18n, type TranslationKey } from "@/i18n";
+import type { Translate } from "@/lib/format.ts";
+import { amountInput } from "@/lib/money.ts";
 
 export const INVESTMENT_KINDS: readonly { kind: InvestmentKind; icon: string; key: TranslationKey }[] = [
   { kind: InvestmentKind.DEPOSIT, icon: "piggy-bank", key: "investments.kindDeposit" },
