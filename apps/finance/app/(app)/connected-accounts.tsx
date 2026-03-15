@@ -1,21 +1,13 @@
 import { TELEGRAM_PROVIDER, toErrorText, useIdentities, useUnlinkIdentity } from "@fm/api";
-import type { Formatters } from "@fm/i18n";
 import type { Identity } from "@fm/sdk/auth/v1/auth_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { ErrorText, Icon, organic, ScreenHeader, ScrollBody, Screen, Sheet } from "@fm/ui";
+import { ConnectedAccounts, Screen, ScreenHeader, ScrollBody, type ConnectedAccountView } from "@fm/ui";
 
-import { useI18n, type TranslationKey } from "@/components/i18n";
+import { useI18n } from "@/components/i18n";
 
-function providerLabel(provider: string, t: (key: TranslationKey) => string): string {
-  if (provider === TELEGRAM_PROVIDER) return t("connectedAccounts.providerTelegram");
-  return provider;
-}
-
-function linkedDate(linkedAt: Identity["linkedAt"], format: Formatters): string {
-  if (!linkedAt) return "";
-  return format.date(Number(linkedAt.seconds) * 1000 + Math.floor(linkedAt.nanos / 1e6));
+function keyOf(identity: Identity): string {
+  return `${identity.provider}:${identity.externalId}`;
 }
 
 export default function ConnectedAccountsScreen() {
@@ -26,99 +18,45 @@ export default function ConnectedAccountsScreen() {
   const [unlinking, setUnlinking] = useState<Identity | null>(null);
 
   const rows = identities.data ?? [];
-  const unlinkError = unlink.isError
-    ? toErrorText(unlink.error, t("connectedAccounts.unlinkFailed"))
-    : null;
+  const views: ConnectedAccountView[] = rows.map((identity) => ({
+    id: keyOf(identity),
+    provider: identity.provider === TELEGRAM_PROVIDER ? t("connectedAccounts.providerTelegram") : identity.provider,
+    account: identity.externalId,
+    linked: identity.linkedAt
+      ? t("connectedAccounts.linked", {
+          date: format.date(Number(identity.linkedAt.seconds) * 1000 + Math.floor(identity.linkedAt.nanos / 1e6)),
+        })
+      : undefined,
+  }));
+  const confirming = unlinking ? (views.find((view) => view.id === keyOf(unlinking)) ?? null) : null;
 
   return (
     <Screen>
       <ScrollBody>
-        <ScreenHeader
-          title={t("connectedAccounts.title")}
-          onBack={() => router.back()}
-          backLabel={t("common.back")}
+        <ScreenHeader title={t("connectedAccounts.title")} onBack={() => router.back()} backLabel={t("common.back")} />
+        <ConnectedAccounts
+          strings={{
+            emptyTitle: t("connectedAccounts.emptyTitle"),
+            emptyBody: t("connectedAccounts.emptyBody"),
+            loadFailed: t("connectedAccounts.loadFailed"),
+            unlink: t("connectedAccounts.unlink"),
+            unlinkConfirm: t("connectedAccounts.unlinkConfirm"),
+            cancel: t("common.cancel"),
+          }}
+          status={identities.isPending ? "loading" : identities.isError ? "error" : rows.length === 0 ? "empty" : "ready"}
+          rows={views}
+          confirming={confirming}
+          onAsk={(view) => setUnlinking(rows.find((identity) => keyOf(identity) === view.id) ?? null)}
+          onDismiss={() => setUnlinking(null)}
+          onConfirm={() => {
+            if (!unlinking) return;
+            unlink.mutate({ provider: unlinking.provider, externalId: unlinking.externalId }, { onSuccess: () => setUnlinking(null) });
+          }}
+          loadError={identities.isError ? toErrorText(identities.error, t("connectedAccounts.loadFailed")) : null}
+          unlinkError={unlink.isError ? toErrorText(unlink.error, t("connectedAccounts.unlinkFailed")) : null}
+          unlinkBusy={unlink.isPending}
         />
-
-        {unlinkError ? <ErrorText>{unlinkError}</ErrorText> : null}
-
-        {identities.isPending ? (
-          <View className="items-center py-7">
-            <ActivityIndicator color={organic.accent.DEFAULT} />
-          </View>
-        ) : identities.isError ? (
-          <Text className="text-14 leading-[21px] text-neutral-600">
-            {toErrorText(identities.error, t("connectedAccounts.loadFailed"))}
-          </Text>
-        ) : rows.length === 0 ? (
-          <View className="gap-sm py-4.5">
-            <Text className="text-15.5 font-fig-bold text-fg">{t("connectedAccounts.emptyTitle")}</Text>
-            <Text className="text-14 leading-[21px] text-neutral-600">
-              {t("connectedAccounts.emptyBody")}
-            </Text>
-          </View>
-        ) : (
-          <View className="gap-2.5">
-            {rows.map((identity) => (
-              <View
-                key={`${identity.provider}:${identity.externalId}`}
-                className="flex-row items-center gap-3 rounded-2xl bg-neutral-100 px-lg py-3.5"
-              >
-                <View className="flex-1 gap-0.75">
-                  <Text className="text-15.5 font-fig-bold text-fg">
-                    {providerLabel(identity.provider, t)}
-                  </Text>
-                  <Text className="text-12.5 text-neutral-600">{identity.externalId}</Text>
-                  {identity.linkedAt ? (
-                    <Text className="text-12 text-neutral-600">
-                      {t("connectedAccounts.linked", { date: linkedDate(identity.linkedAt, format) })}
-                    </Text>
-                  ) : null}
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("connectedAccounts.unlink")}
-                  disabled={unlink.isPending}
-                  onPress={() => setUnlinking(identity)}
-                  className="h-[36px] w-[36px] items-center justify-center rounded-full bg-neutral-200"
-                >
-                  <Icon name="trash" size={16} color={organic.neutral[700]} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
       </ScrollBody>
-
-      <Sheet
-        visible={unlinking !== null}
-        onClose={() => setUnlinking(null)}
-        title={t("connectedAccounts.unlinkConfirm")}
-      >
-        <View className="flex-row gap-2.5 pt-sm">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("common.cancel")}
-            onPress={() => setUnlinking(null)}
-            className="flex-1 items-center justify-center rounded-full border border-divider py-3"
-          >
-            <Text className="text-14 font-fig-bold text-fg">{t("common.cancel")}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("connectedAccounts.unlink")}
-            onPress={() => {
-              if (!unlinking) return;
-              unlink.mutate(
-                { provider: unlinking.provider, externalId: unlinking.externalId },
-                { onSuccess: () => setUnlinking(null) },
-              );
-            }}
-            className="flex-1 items-center justify-center rounded-full bg-error py-3"
-          >
-            <Text className="text-14 font-fig-bold text-white">{t("connectedAccounts.unlink")}</Text>
-          </Pressable>
-        </View>
-      </Sheet>
     </Screen>
   );
 }
