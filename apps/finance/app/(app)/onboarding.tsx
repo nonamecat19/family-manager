@@ -4,11 +4,9 @@ import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
 import { getCalendars } from "expo-localization";
 import { useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
+import { Avatar, Badge, Button, Card, CreateFamilyForm, Icon, KeyboardArea, ListRow, Label, Screen, ScrollArea, Sheet, Stack, TextField, useTheme } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { Card, Row } from "@/components/kit";
-import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection, pressA11y } from "@fm/ui";
 
 const BASE_CURRENCY = "UAH";
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
@@ -16,6 +14,7 @@ const FALLBACK_TIMEZONE = "Europe/Kyiv";
 export default function OnboardingScreen() {
   const { t, locale, setLocale } = useI18n();
   const router = useRouter();
+  const theme = useTheme();
   const { refreshNow } = useAuth();
 
   const family = useFamily();
@@ -92,91 +91,60 @@ export default function OnboardingScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView className="flex-1" behavior="padding">
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22.4, paddingTop: 40, paddingBottom: 16.8 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="mb-5.6 h-[44px] w-[44px] items-center justify-center rounded-md border border-accent">
-            <Icon name="users-three" size={22} color={organic.accent[600]} />
-          </View>
-
-          <Text className="text-27 font-fig-med leading-[31px] text-fg">{t("onboarding.title")}</Text>
-          <Text className="mb-5.6 mt-2.1 text-13.5 leading-[21px] text-neutral-600">
-            {t("onboarding.body")}
-          </Text>
-
-          <Field
-            testID="onboarding-name"
-            label={t("onboarding.nameLabel")}
-            placeholder={t("onboarding.namePlaceholder")}
-            value={name}
-            onChangeText={(next) => {
+      <KeyboardArea>
+        <ScrollArea padding="xl" gap="lg">
+          <CreateFamilyForm
+            strings={{
+              title: t("onboarding.title"),
+              body: t("onboarding.body"),
+              nameLabel: t("onboarding.nameLabel"),
+              namePlaceholder: t("onboarding.namePlaceholder"),
+              submit: t("onboarding.next"),
+              submitting: t("common.loadingEllipsis"),
+            }}
+            name={name}
+            onChangeName={(next) => {
               setName(next);
               if (nameError) setNameError(null);
             }}
-            editable={!existing && !busy}
-            error={nameError ?? undefined}
-          />
-
-          <Kicker className="mb-2.1 mt-5.6">{t("onboarding.members")}</Kicker>
-          <View className="gap-2.1">
-            {members.map((member, index) => (
-              <Card key={member.userId} padded={false}>
-                <Row
-                  title={member.displayName}
-                  subtitle={member.email}
-                  leading={<Avatar name={member.displayName} index={index} size={32} />}
-                  trailing={
-                    existing && member.userId === existing.ownerUserId ? (
-                      <Badge label={t("onboarding.owner")} tone="accent" />
-                    ) : undefined
-                  }
-                  divider={false}
-                />
-              </Card>
-            ))}
-
-            {invites.map((email, index) => (
-              <Card key={email} padded={false}>
-                <Row
-                  title={email}
-                  subtitle={t("onboarding.pending")}
-                  leading={<Avatar name={email} index={members.length + index} size={32} />}
-                  trailing={<Icon name="clock" size={15} color={organic.neutral[600]} />}
-                  divider={false}
-                />
-              </Card>
-            ))}
-          </View>
-
-          <InviteAction label={t("onboarding.inviteByLink")} onPress={() => setInviteOpen(true)} disabled={busy} />
-
-          <View className="flex-1" />
-
-          {error ? (
-            <Text className="mb-2.1 text-12.5 leading-[19px] text-error">{error}</Text>
-          ) : null}
-          {errorRef ? (
-            <Text className="mb-2.1 text-12 text-neutral-600">
-              {t("common.errorReference", { ref: errorRef })}
-            </Text>
-          ) : null}
-
-          <Button
-            testID="onboarding-submit"
-            title={busy ? t("common.loadingEllipsis") : t("onboarding.next")}
-            tone="quiet"
-            disabled={busy}
-            onPress={() => void submit()}
-          />
-
-          <StepDots count={3} active={0} />
-
-          <LanguageSection compact value={locale} onChange={setLocale} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+            nameEditable={!existing}
+            nameError={nameError}
+            busy={busy}
+            canSubmit={!busy}
+            onSubmit={() => void submit()}
+            error={error}
+            reference={errorRef ? t("common.errorReference", { ref: errorRef }) : null}
+            mark="users-three"
+            submitTone="quiet"
+            language={{ value: locale, onChange: setLocale }}
+          >
+            <Stack gap="sm">
+              <Label>{t("onboarding.members")}</Label>
+              {members.map((member, index) => (
+                <Card key={member.userId}>
+                  <ListRow
+                    title={member.displayName}
+                    subtitle={member.email}
+                    leading={<Avatar name={member.displayName} index={index} size={32} />}
+                    trailing={existing && member.userId === existing.ownerUserId ? <Badge label={t("onboarding.owner")} tone="accent" /> : undefined}
+                  />
+                </Card>
+              ))}
+              {invites.map((email, index) => (
+                <Card key={email}>
+                  <ListRow
+                    title={email}
+                    subtitle={t("onboarding.pending")}
+                    leading={<Avatar name={email} index={members.length + index} size={32} />}
+                    trailing={<Icon name="clock" size={15} color={theme.muted} />}
+                  />
+                </Card>
+              ))}
+              <Button title={t("onboarding.inviteByLink")} tone="dashed" onPress={() => setInviteOpen(true)} disabled={busy} />
+            </Stack>
+          </CreateFamilyForm>
+        </ScrollArea>
+      </KeyboardArea>
 
       <Sheet
         visible={inviteOpen}
@@ -186,54 +154,19 @@ export default function OnboardingScreen() {
         }}
         title={t("onboarding.inviteByLink")}
       >
-        <Field
-          label={t("auth.email")}
-          value={inviteEmail}
-          onChangeText={setInviteEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          error={inviteError ?? undefined}
-        />
-        <View className="mt-4.2"><Button
-          title={t("common.add")}
-          disabled={inviteEmail.trim() === "" || inviteMember.isPending}
-          onPress={() => void addInvite()}
-        /></View>
+        <Stack gap="lg">
+          <TextField
+            label={t("auth.email")}
+            value={inviteEmail}
+            onChangeText={setInviteEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            error={inviteError ?? undefined}
+          />
+          <Button title={t("common.add")} disabled={inviteEmail.trim() === "" || inviteMember.isPending} onPress={() => void addInvite()} />
+        </Stack>
       </Sheet>
     </Screen>
-  );
-}
-
-function InviteAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
-  return (
-    <Pressable
-      {...pressA11y("button", { disabled })}
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      className="mt-2.8 flex-row items-center justify-center gap-1.4 rounded-md border border-dashed border-neutral-400 px-4.2 py-2.8"
-      style={({ pressed }) => (pressed ? { opacity: 0.75 } : null)}
-    >
-      <Icon name="user-plus" size={17} color={organic.neutral[600]} />
-      <Text className="text-13 font-fig-med text-neutral-600">{label}</Text>
-    </Pressable>
-  );
-}
-
-function StepDots({ count, active }: { count: number; active: number }) {
-  return (
-    <View className="mt-2.8 flex-row justify-center gap-1.25" pointerEvents="none">
-      {Array.from({ length: count }, (_, index) => (
-        <View
-          key={index}
-          className="h-[3px] rounded-sm"
-          style={{
-            width: index === active ? 18 : 6,
-            backgroundColor: index === active ? organic.accent.DEFAULT : organic.neutral[800],
-          }}
-        />
-      ))}
-    </View>
   );
 }
