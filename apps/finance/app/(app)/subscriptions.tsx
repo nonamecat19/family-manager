@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Figures, OptionList, PlanDetail, PlanRow, PlanSection, SubscriptionForm } from "@fm/ui/finance";
 import { EmptyState, ErrorText, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 import { accountSections } from "@/hooks/pickers.ts";
 import { frequencyChoices, subscriptionStatus, useNewSubscription, useSubscriptionDetail } from "@/hooks/subscriptions.ts";

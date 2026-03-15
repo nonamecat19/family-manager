@@ -5,8 +5,8 @@ import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardArea, Screen, ScrollArea, SignInForm } from "@fm/ui";
 
-import { useI18n } from "../../components/i18n/index.tsx";
-import { useScreenTitle } from "../../components/screenTitle.ts";
+import { useI18n } from "../../i18n/index.tsx";
+import { useScreenTitle } from "../../hooks/screenTitle.ts";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 

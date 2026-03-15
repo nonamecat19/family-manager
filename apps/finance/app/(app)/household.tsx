@@ -26,9 +26,9 @@ import { Figures, MemberCard, PlanSection } from "@fm/ui/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import { monthNameInline, parseISO } from "@/components/kit/format.ts";
-import { formatMoney, formatPercent } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { monthNameInline, parseISO } from "@/lib/format.ts";
+import { formatMoney, formatPercent } from "@/lib/money.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 
 export default function HouseholdScreen() {

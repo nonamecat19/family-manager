@@ -21,7 +21,7 @@ import {
 } from "@fm/api/finance";
 import { useMemo } from "react";
 
-import { parseISO } from "@/components/kit";
+import { parseISO } from "@/lib/format.ts";
 
 export interface BudgetLine {
   id: string;

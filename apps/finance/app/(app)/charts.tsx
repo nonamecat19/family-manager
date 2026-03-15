@@ -13,8 +13,8 @@ import { useMemo, useState } from "react";
 import { SpendingBars } from "@fm/ui/finance";
 import { BudgetBar, Card, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Stack, Text, type BarPoint } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { monthNameInline } from "@/components/kit/format.ts";
+import { useI18n } from "@/i18n";
+import { monthNameInline } from "@/lib/format.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 
 type BarSeries = { id: string; label: string; colorStep: number };

@@ -1,6 +1,6 @@
 import type { DateRange, PeriodInput } from "@fm/api";
 
-import { dayHeading, dayMonth, monthTitle, parseISO, type Translate } from "@/components/kit";
+import { dayHeading, dayMonth, monthTitle, parseISO, type Translate } from "@/lib/format.ts";
 
 export function periodLabel(t: Translate, period: PeriodInput, window: DateRange): string {
   switch (period.granularity) {

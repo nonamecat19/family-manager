@@ -3,7 +3,7 @@ import { getInstallId, useAuth } from "@fm/auth";
 import { AppState } from "react-native";
 import { useCallback, useEffect, useRef } from "react";
 
-import { flushNativeCaptureQueue } from "../components/capture/uploader.ts";
+import { flushNativeCaptureQueue } from "./capture/uploader.ts";
 
 export function useCaptureUploadOnForeground(baseUrl: string, serviceUrls: Record<string, string> | undefined) {
   const { claims, getAccessToken } = useAuth();

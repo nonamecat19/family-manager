@@ -29,9 +29,9 @@ import { useMemo, useState } from "react";
 import { AmountRow, CategoryIconGrid, DateStrip, OptionList, TemplateStrip, type GridItem } from "@fm/ui/finance";
 import { Button, ErrorText, GateMessage, iconOr, Inline, Label, Loading, PickerButton, Screen, ScreenHeader, ScrollArea, SegTabs, Sheet, Stack, Text, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { relativeDay, shortDate, dayHeading } from "@/components/kit/format.ts";
-import { amountInput, formatMoney, zeroLike } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { relativeDay, shortDate, dayHeading } from "@/lib/format.ts";
+import { amountInput, formatMoney, zeroLike } from "@/lib/money.ts";
 
 type Kind = "expense" | "income";
 

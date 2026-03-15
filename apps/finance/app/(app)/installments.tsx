@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Figures, InstallmentEditForm, InstallmentForm, OptionList, PlanDetail, PlanRow, PlanSection } from "@fm/ui/finance";
 import { EmptyState, ErrorText, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { formatMoney } from "@/lib/money.ts";
 import { installmentStatus, MONTH_PRESETS, ratioPaid, useInstallmentDetail, useNewInstallment } from "@/hooks/installments.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 import { accountSections } from "@/hooks/pickers.ts";

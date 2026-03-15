@@ -12,9 +12,9 @@ import { useMemo, useState } from "react";
 import { ConfirmForm, OptionList, SuggestionRow } from "@fm/ui/finance";
 import { Box, Button, EmptyState, Inline, List, Loading, Screen, ScreenHeader, Sheet, Stack, Text, showAlert } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { suggestionConfirmationStore } from "@/components/capture/confirmationStore.ts";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { suggestionConfirmationStore } from "@/providers/capture/confirmationStore.ts";
+import { formatMoney } from "@/lib/money.ts";
 import { useConfirmForm, type ConfirmInput } from "@/hooks/capture.ts";
 import { accountSections, categorySections } from "@/hooks/pickers.ts";
 

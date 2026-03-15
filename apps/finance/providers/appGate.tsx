@@ -5,8 +5,8 @@ import { GateMessage, Screen, useTabScreenOptions } from "@fm/ui";
 import { useRouter, useSegments } from "expo-router";
 import type { ReactNode } from "react";
 
-import { useI18n, type TranslationKey } from "../components/i18n/index.tsx";
-import { useScreenTitle } from "../components/screenTitle.ts";
+import { useI18n, type TranslationKey } from "../i18n/index.tsx";
+import { useScreenTitle } from "../hooks/screenTitle.ts";
 import { useCaptureUploadOnForeground } from "./captureUpload.ts";
 
 export interface AppGateView {

@@ -14,9 +14,9 @@ import {
 import { showAlert } from "@fm/ui";
 import { useEffect, useMemo, useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import { shortDate, type Translate } from "@/components/kit/format.ts";
-import { amountInput } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { shortDate, type Translate } from "@/lib/format.ts";
+import { amountInput } from "@/lib/money.ts";
 import { addMonthsISO } from "@/hooks/installments.ts";
 
 type Frequency = "week" | "month" | "nmonth" | "year";

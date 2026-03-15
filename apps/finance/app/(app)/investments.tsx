@@ -5,9 +5,9 @@ import { useState } from "react";
 import { Figures, InvestmentForm, PlanDetail, PlanRow, PlanSection, type FigureTone } from "@fm/ui/finance";
 import { EmptyState, Fab, GateMessage, Loading, Screen, ScreenHeader, ScrollBody, SettingsList, SettingsToggleRow, Sheet, Text } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { shortDate } from "@/components/kit/format.ts";
-import { formatMoney, formatPercent } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { shortDate } from "@/lib/format.ts";
+import { formatMoney, formatPercent } from "@/lib/money.ts";
 import { kindChoices, kindLabel, kindMeta, useInvestmentDetail, useNewInvestment } from "@/hooks/investments.ts";
 import { useLoadError } from "@/hooks/loadError.ts";
 

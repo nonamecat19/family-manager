@@ -15,8 +15,8 @@ import {
 import { showAlert, type IconName } from "@fm/ui";
 import { useEffect, useState } from "react";
 
-import { useI18n } from "@/components/i18n";
-import { amountInput } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { amountInput } from "@/lib/money.ts";
 
 export const GROUP_ICONS: readonly IconName[] = [
   "fork-knife",

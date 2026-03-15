@@ -20,9 +20,9 @@ import { useMemo, useState } from "react";
 import { HomeGroupCard, PeriodStepper, ScopeSwitcher, SpendingDonut, TemplateStrip, type SpendingSlice } from "@fm/ui/finance";
 import { Card, EmptyState, Fab, GateMessage, IconButton, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Spacer, Stack } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { dayHeading, monthTitle, shortDate, type Translate } from "@/components/kit/format.ts";
-import { formatMoney } from "@/components/kit/money.ts";
+import { useI18n } from "@/i18n";
+import { dayHeading, monthTitle, shortDate, type Translate } from "@/lib/format.ts";
+import { formatMoney } from "@/lib/money.ts";
 
 type Scope = { kind: "family" } | { kind: "member"; id: string } | { kind: "account"; id: string };
 type PeriodTab = "day" | "week" | "month" | "year" | "custom";

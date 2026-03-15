@@ -4,10 +4,10 @@ import { useCallback } from "react";
 import { AccountsPreview, BudgetsAndFamilyPreview, CategoryPreview, GalleryItem, MonthPreview, QuickAddPreview, RecentPreview } from "@fm/ui/finance";
 import { Button, Loading, Screen, ScreenHeader, ScrollBody, Stack, Text } from "@fm/ui";
 
-import { useI18n } from "@/components/i18n";
-import { monthName } from "@/components/kit/format.ts";
-import { formatCompact, formatMoney } from "@/components/kit/money.ts";
-import { useWidgetPreviews } from "@/components/screens/widgets/data.ts";
+import { useI18n } from "@/i18n";
+import { monthName } from "@/lib/format.ts";
+import { formatCompact, formatMoney } from "@/lib/money.ts";
+import { useWidgetPreviews } from "@/hooks/widgetPreviews.ts";
 
 const COMPACT_FROM = 10_000;
 

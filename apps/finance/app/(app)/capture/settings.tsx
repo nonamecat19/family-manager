@@ -9,7 +9,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-import { useI18n } from "@/components/i18n";
+import { useI18n } from "@/i18n";
 import {
   getInstalledNotificationApps,
   getNotificationAccessStatus,

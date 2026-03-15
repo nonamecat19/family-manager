@@ -5,7 +5,7 @@ import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { useCallback, useEffect, type ReactNode } from "react";
 
-import { useBootT } from "../components/i18n/index.tsx";
+import { useBootT } from "../i18n/index.tsx";
 import { financeWidgetController } from "../components/widgets/runtime.ts";
 
 function PushProvider({ children }: { children: ReactNode }) {
