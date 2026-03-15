@@ -8,12 +8,6 @@
     "style": 3,
     "visual-import": 5
   },
-  "app/(auth)/login.tsx": {
-    "class-name": 5,
-    "component": 1,
-    "style": 1,
-    "visual-import": 2
-  },
   "app/_layout.tsx": {
     "component": 1,
     "style": 1
