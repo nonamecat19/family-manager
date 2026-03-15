@@ -12,10 +12,6 @@
     "style": 3,
     "visual-import": 5
   },
-  "app/(app)/settings.tsx": {
-    "class-name": 9,
-    "visual-import": 2
-  },
   "app/(auth)/login.tsx": {
     "class-name": 5,
     "component": 1,
@@ -66,11 +62,6 @@
     "class-name": 6,
     "component": 4,
     "visual-import": 1
-  },
-  "components/screens/settings/sheets.tsx": {
-    "class-name": 8,
-    "component": 4,
-    "visual-import": 2
   },
   "index.js": {
     "visual-import": 1
