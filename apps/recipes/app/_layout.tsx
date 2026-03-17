@@ -21,6 +21,8 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect } from "react";
 
+import { basketKey, dropOtherBaskets } from "../components/basketState.ts";
+import { nativeBasketStore } from "../components/basketStorage.ts";
 import { recipesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
@@ -110,6 +112,7 @@ function ApiGate() {
   return (
     <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
       <PushRegistration />
+      <BasketCleanup status={status} userId={memberId} familyId={familyId} />
       <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
     </ApiProvider>
@@ -123,5 +126,13 @@ function PushRegistration() {
 
 function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
   useWidgetSync(recipesWidgetController, status, identity);
+  return null;
+}
+
+function BasketCleanup({ status, userId, familyId }: { status: string; userId: string; familyId: string }) {
+  useEffect(() => {
+    if (status === "loading") return;
+    dropOtherBaskets(nativeBasketStore, status === "authenticated" ? basketKey(userId, familyId) : null);
+  }, [status, userId, familyId]);
   return null;
 }

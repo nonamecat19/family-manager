@@ -10,7 +10,7 @@
     "build": "expo export --platform all",
     "lint": "eslint app components",
     "typecheck": "tsc --noEmit",
-    "test": "node --test components/organic/*.test.mjs"
+    "test": "node --test components/organic/*.test.mjs components/*.test.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.14.0",
