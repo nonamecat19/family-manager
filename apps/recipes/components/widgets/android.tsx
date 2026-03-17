@@ -2,11 +2,15 @@ import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileConte
 import { Tile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
+import { loadBasket } from "../basketState.ts";
+import { nativeBasketStore } from "../basketStorage.ts";
 import { recipeLink, recipesWidgets } from "./declarations.ts";
-import type { MealPlanTileData } from "./snapshot.ts";
-import { widgetTranslator } from "./strings.ts";
+import type { BasketTileData, MealPlanTileData } from "./snapshot.ts";
+import { widgetTranslator, type WidgetTranslate } from "./strings.ts";
 
-function content(data: MealPlanTileData): TileContent {
+export const TICK_ACTION = "FM_TICK_INGREDIENT";
+
+function mealPlanContent(data: MealPlanTileData): TileContent {
   return {
     rows: data.entries.map((entry) => ({
       key: entry.entryId,
@@ -16,10 +20,28 @@ function content(data: MealPlanTileData): TileContent {
   };
 }
 
+function basketContent(data: BasketTileData, t: WidgetTranslate): TileContent {
+  const checked = loadBasket(nativeBasketStore, data.basketKey)?.checked ?? {};
+  const ordered = [...data.items].sort((a, b) => Number(checked[a.key] ?? false) - Number(checked[b.key] ?? false));
+  return {
+    rows: ordered.map((item) => ({
+      key: item.key,
+      title: checked[item.key] ? `✓ ${item.name}` : item.name,
+      detail: item.amount || undefined,
+      button: {
+        label: checked[item.key] ? "↺" : t("widgets.tickOff"),
+        action: TICK_ACTION,
+        data: { itemKey: item.key },
+      },
+    })),
+  };
+}
+
 export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
   const t = await widgetTranslator();
+  const basket = widgetId === "RecipesBasket";
   const model = buildTile({
-    title: t("widgets.todaysMeals"),
+    title: t(basket ? "widgets.basket" : "widgets.todaysMeals"),
     uri: widgetRoute(recipesWidgets, widgetId) ?? `${recipesWidgets.scheme}://`,
     snapshot: readSnapshot(widgetId),
     labels: {
@@ -30,7 +52,10 @@ export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
       emptyBody: t("widgets.emptyBody"),
       updatedAt: (time) => t("widgets.updatedAt", { time }),
     },
-    content: (data: SnapshotJson) => content(data as unknown as MealPlanTileData),
+    content: (data: SnapshotJson) =>
+      basket
+        ? basketContent(data as unknown as BasketTileData, t)
+        : mealPlanContent(data as unknown as MealPlanTileData),
   });
   return <Tile model={model} height={info.height} />;
 }

@@ -1,7 +1,7 @@
-import type { BasketItem } from "@fm/api";
+import { useClients, type BasketItem } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import {
   basketKey,
@@ -12,6 +12,7 @@ import {
   type BasketState,
 } from "./basketState.ts";
 import { nativeBasketStore } from "./basketStorage.ts";
+import { recipesWidgetController } from "./widgets/runtime.ts";
 
 interface BasketContextValue {
   items: BasketItem[];
@@ -37,6 +38,15 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     setHeld({ key, basket: loadBasket(nativeBasketStore, key) ?? EMPTY_BASKET });
   }
   const { items, checked } = held.basket;
+  const clients = useClients();
+
+  useEffect(() => {
+    if (Platform.OS !== "android" && Platform.OS !== "ios") return;
+    const timer = setTimeout(() => {
+      void recipesWidgetController.refreshAll(async () => clients).catch(() => undefined);
+    }, 750);
+    return () => clearTimeout(timer);
+  }, [held.basket, clients]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
