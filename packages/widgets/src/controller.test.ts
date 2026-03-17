@@ -65,3 +65,27 @@ test("act performs and then republishes the widget", async () => {
   assert.equal(performed, 1);
   assert.equal(published.at(-1)?.data, 2);
 });
+
+test("a refresh that was in flight at sign-out cannot republish data", async () => {
+  const published: WidgetSnapshot[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const controller = createWidgetController({
+    widgetIds: ["a", "b"],
+    getClients: async () => clients,
+    load: async () => {
+      await gate;
+      return { a: 1, b: 2 };
+    },
+    publish: (snapshot) => {
+      published.push(snapshot);
+    },
+  });
+  const refreshing = controller.refreshAll();
+  await controller.signOut();
+  release();
+  await refreshing;
+  assert.deepEqual(published.map((s) => s.state), ["signedOut", "signedOut"]);
+});

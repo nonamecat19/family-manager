@@ -34,13 +34,26 @@ function once<T>(factory: () => Promise<T>): () => Promise<T> {
 }
 
 export function createWidgetController(options: WidgetControllerOptions): WidgetController {
-  const { widgetIds, publish, now } = options;
+  const { widgetIds, now } = options;
+  let epoch = 0;
+
+  function guardedPublish() {
+    const startedAt = epoch;
+    return async (snapshot: WidgetSnapshot) => {
+      if (startedAt === epoch) await options.publish(snapshot);
+    };
+  }
 
   function pick(data: Record<string, SnapshotJson>, widgetId: string): SnapshotJson {
     return data[widgetId] ?? null;
   }
 
-  function run(widgetId: string, getClients: ClientsProvider, load: WidgetLoader) {
+  function run(
+    widgetId: string,
+    getClients: ClientsProvider,
+    load: WidgetLoader,
+    publish = guardedPublish(),
+  ) {
     return {
       widgetId,
       getClients,
@@ -61,8 +74,9 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
       const clientsOnce = once(getClients);
       let loaded: Promise<Record<string, SnapshotJson>> | null = null;
       const load: WidgetLoader = (clients, ids) => (loaded ??= options.load(clients, ids));
+      const publish = guardedPublish();
       for (const widgetId of widgetIds) {
-        await refreshWidget(run(widgetId, clientsOnce, load));
+        await refreshWidget(run(widgetId, clientsOnce, load, publish));
       }
     },
 
@@ -71,10 +85,11 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     },
 
     async signOut() {
+      epoch++;
       const at = now?.() ?? new Date();
       for (const widgetId of widgetIds) {
         try {
-          await publish(signedOutSnapshot(widgetId, at));
+          await options.publish(signedOutSnapshot(widgetId, at));
         } catch {
           continue;
         }
