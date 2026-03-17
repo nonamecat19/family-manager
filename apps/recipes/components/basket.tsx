@@ -1,5 +1,17 @@
 import type { BasketItem } from "@fm/api";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useAuth } from "@fm/auth";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+
+import {
+  basketKey,
+  EMPTY_BASKET,
+  loadBasket,
+  toggleIngredient,
+  updateBasket,
+  type BasketState,
+} from "./basketState.ts";
+import { nativeBasketStore } from "./basketStorage.ts";
 
 interface BasketContextValue {
   items: BasketItem[];
@@ -15,26 +27,65 @@ interface BasketContextValue {
 const BasketContext = createContext<BasketContextValue | null>(null);
 
 export function BasketProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<BasketItem[]>([]);
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const { claims } = useAuth();
+  const key = basketKey(claims?.userId, claims?.familyId);
+  const [held, setHeld] = useState(() => ({
+    key,
+    basket: loadBasket(nativeBasketStore, key) ?? EMPTY_BASKET,
+  }));
+  if (held.key !== key) {
+    setHeld({ key, basket: loadBasket(nativeBasketStore, key) ?? EMPTY_BASKET });
+  }
+  const { items, checked } = held.basket;
 
-  const add = useCallback((recipeId: string) => {
-    setItems((prev) =>
-      prev.some((i) => i.recipeId === recipeId) ? prev : [...prev, { recipeId, servings: 0 }],
-    );
-  }, []);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status !== "active") return;
+      const stored = loadBasket(nativeBasketStore, key);
+      if (stored) setHeld({ key, basket: stored });
+    });
+    return () => subscription.remove();
+  }, [key]);
 
-  const remove = useCallback((recipeId: string) => {
-    setItems((prev) => prev.filter((i) => i.recipeId !== recipeId));
-  }, []);
+  const change = useCallback(
+    (apply: (state: BasketState) => BasketState) => {
+      setHeld((prev) => ({ key, basket: updateBasket(nativeBasketStore, key, prev.basket, apply) }));
+    },
+    [key],
+  );
 
-  const setBatches = useCallback((recipeId: string, batches: number) => {
-    setItems((prev) =>
-      batches <= 0
-        ? prev.filter((i) => i.recipeId !== recipeId)
-        : prev.map((i) => (i.recipeId === recipeId ? { ...i, servings: batches === 1 ? 0 : batches } : i)),
-    );
-  }, []);
+  const add = useCallback(
+    (recipeId: string) => {
+      change((state) =>
+        state.items.some((i) => i.recipeId === recipeId)
+          ? state
+          : { ...state, items: [...state.items, { recipeId, servings: 0 }] },
+      );
+    },
+    [change],
+  );
+
+  const remove = useCallback(
+    (recipeId: string) => {
+      change((state) => ({ ...state, items: state.items.filter((i) => i.recipeId !== recipeId) }));
+    },
+    [change],
+  );
+
+  const setBatches = useCallback(
+    (recipeId: string, batches: number) => {
+      change((state) => ({
+        ...state,
+        items:
+          batches <= 0
+            ? state.items.filter((i) => i.recipeId !== recipeId)
+            : state.items.map((i) =>
+                i.recipeId === recipeId ? { ...i, servings: batches === 1 ? 0 : batches } : i,
+              ),
+      }));
+    },
+    [change],
+  );
 
   const batchesOf = useCallback(
     (recipeId: string) => {
@@ -45,11 +96,14 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
-  const toggleChecked = useCallback((key: string) => {
-    setChecked((prev) => ({ ...prev, [key]: !prev[key] }));
-  }, []);
+  const toggleChecked = useCallback(
+    (ingredient: string) => {
+      change((state) => toggleIngredient(state, ingredient));
+    },
+    [change],
+  );
 
-  const clearChecked = useCallback(() => setChecked({}), []);
+  const clearChecked = useCallback(() => change((state) => ({ ...state, checked: {} })), [change]);
 
   const value = useMemo(
     () => ({ items, checked, add, remove, setBatches, batchesOf, toggleChecked, clearChecked }),

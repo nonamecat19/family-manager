@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { CheckIcon, organic, DashedButton, Display, Screen } from "@fm/ui";
 
 import { useBasket } from "../../components/basket.tsx";
+import { ingredientKey } from "../../components/basketState.ts";
 import { useI18n } from "../../components/i18n/index.tsx";
 import { groupByAisle } from "../../components/organic/aisles.ts";
 import { weekRange } from "../../components/organic/week.ts";
@@ -26,7 +27,7 @@ export default function ShoppingListScreen() {
     : new Set((weekPlan.data ?? []).map((e) => e.recipeId)).size;
 
   const groups = groupByAisle(totals);
-  const bought = totals.filter((t) => basket.checked[keyOf(t)]).length;
+  const bought = totals.filter((t) => basket.checked[ingredientKey(t)]).length;
 
   return (
     <Screen>
@@ -62,7 +63,7 @@ export default function ShoppingListScreen() {
             </View>
             <View className="rounded-2xl bg-neutral-100 px-lg py-xs">
               {group.items.map((item, i) => {
-                const key = keyOf(item);
+                const key = ingredientKey(item);
                 const on = basket.checked[key] === true;
                 return (
                   <Pressable
@@ -115,8 +116,4 @@ export default function ShoppingListScreen() {
       </ScrollView>
     </Screen>
   );
-}
-
-function keyOf(total: IngredientTotal): string {
-  return `${total.name}|${total.unit}`;
 }
