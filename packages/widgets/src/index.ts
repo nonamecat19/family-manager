@@ -7,3 +7,4 @@ export * from "./mutationRefresh.ts";
 export * from "./refresh.ts";
 export * from "./tile.ts";
 export * from "./controller.ts";
+export * from "./useWidgetSync.ts";
