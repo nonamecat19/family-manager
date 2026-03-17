@@ -401,7 +401,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "widgets.todaysMealsDescription": "Заплановані страви на сьогодні.",
   "widgets.basket": "Кошик",
   "widgets.basketDescription": "Ваш кошик покупок — відмічайте куплене прямо з головного екрана.",
-  "widgets.tickOff": "Відмітити",
+  "widgets.tickOff": "Позначити",
   "widgets.signIn": "Відкрийте застосунок, щоб увійти",
   "widgets.errorTitle": "Віджет не завантажився",
   "widgets.retry": "Повторити",
