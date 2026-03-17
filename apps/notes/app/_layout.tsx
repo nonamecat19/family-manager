@@ -2,6 +2,7 @@ import "../global.css";
 
 import { ApiProvider, createQueryClient, isRefreshRejection, usePushRegistration } from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
+import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui";
 import { Alegreya_800ExtraBold } from "@expo-google-fonts/alegreya/800ExtraBold";
 import { NunitoSans_400Regular } from "@expo-google-fonts/nunito-sans/400Regular";
@@ -20,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { strings } from "../components/i18n/index.ts";
 import { resetCaptureQueue } from "../components/offline/index.ts";
+import { notesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
   | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
@@ -138,6 +140,7 @@ function ApiGate() {
       memberId={memberId}
     >
       <PushRegistration />
+      <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
     </ApiProvider>
   );
@@ -145,5 +148,10 @@ function ApiGate() {
 
 function PushRegistration() {
   usePushRegistration({ app: "notes" });
+  return null;
+}
+
+function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
+  useWidgetSync(notesWidgetController, status, identity);
   return null;
 }
