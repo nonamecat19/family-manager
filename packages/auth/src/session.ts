@@ -43,6 +43,28 @@ export function tokensFromResponse(
   };
 }
 
+const refreshQueues = new WeakMap<TokenStore, Map<string, Promise<unknown>>>();
+
+function exclusively<T>(
+  store: TokenStore,
+  refreshToken: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const queues = refreshQueues.get(store) ?? new Map<string, Promise<unknown>>();
+  refreshQueues.set(store, queues);
+  const run = (queues.get(refreshToken) ?? Promise.resolve()).then(operation);
+  const settled: Promise<void> = run
+    .then(
+      () => {},
+      () => {},
+    )
+    .then(() => {
+      if (queues.get(refreshToken) === settled) queues.delete(refreshToken);
+    });
+  queues.set(refreshToken, settled);
+  return run;
+}
+
 export class SessionManager {
   private tokens: Tokens | null = null;
   private inFlight: Promise<Tokens | null> | null = null;
@@ -181,7 +203,7 @@ export class SessionManager {
     if (!tokens) return null;
     if (!needsRefresh(tokens, this.now())) return tokens;
 
-    return this.refresh(tokens.refreshToken, genAtStart);
+    return this.refresh(tokens.refreshToken, genAtStart, false);
   }
 
   async forceRefresh(): Promise<Tokens | null> {
@@ -190,12 +212,16 @@ export class SessionManager {
     const genAtStart = this.generation;
     if (!tokens) return null;
 
-    return this.refresh(tokens.refreshToken, genAtStart);
+    return this.refresh(tokens.refreshToken, genAtStart, true);
   }
 
-  private refresh(refreshToken: string, expectedGeneration: number): Promise<Tokens | null> {
+  private refresh(
+    refreshToken: string,
+    expectedGeneration: number,
+    force: boolean,
+  ): Promise<Tokens | null> {
     if (!this.inFlight) {
-      const pending = this.doRefresh(refreshToken, expectedGeneration).finally(() => {
+      const pending = this.lockedRefresh(refreshToken, expectedGeneration, force).finally(() => {
         if (this.inFlight === pending) this.inFlight = null;
       });
       this.inFlight = pending;
@@ -203,19 +229,80 @@ export class SessionManager {
     return this.inFlight;
   }
 
-  private async doRefresh(refreshToken: string, expectedGeneration: number): Promise<Tokens | null> {
+  private lockedRefresh(
+    refreshToken: string,
+    expectedGeneration: number,
+    force: boolean,
+  ): Promise<Tokens | null> {
+    return exclusively(this.store, refreshToken, () =>
+      this.doRefresh(refreshToken, expectedGeneration, force),
+    );
+  }
+
+  private async doRefresh(
+    refreshToken: string,
+    expectedGeneration: number,
+    force: boolean,
+  ): Promise<Tokens | null> {
+    if (this.generation !== expectedGeneration) return null;
+    const before = await this.readStored();
+    if (this.generation !== expectedGeneration) return null;
+    if (before && this.supersedes(before)) {
+      this.adopt(before);
+      if (!force && !needsRefresh(before, this.now())) return this.tokens;
+      return this.lockedRefresh(before.refreshToken, this.generation, force);
+    }
+
     try {
       const fresh = await this.refreshFn(refreshToken);
-      if (this.generation !== expectedGeneration) {
-        return null;
+      if (this.generation !== expectedGeneration) return null;
+      const after = await this.readStored();
+      if (this.generation !== expectedGeneration) return null;
+      if (before !== undefined && after !== undefined && before?.refreshToken !== after?.refreshToken) {
+        if (after) this.adopt(after);
+        else this.forget();
+        return this.tokens;
       }
       await this.saveTokens(fresh);
       return this.generation === expectedGeneration + 1 ? this.tokens : null;
     } catch (error) {
-      if (this.generation === expectedGeneration && this.isRejection(error)) {
-        await this.clear();
+      if (this.generation !== expectedGeneration || !this.isRejection(error)) return null;
+      const after = await this.readStored();
+      if (this.generation !== expectedGeneration) return null;
+      if (after && this.supersedes(after)) {
+        this.adopt(after);
+        return this.tokens;
       }
+      await this.clear();
       return null;
     }
+  }
+
+  private async readStored(): Promise<Tokens | null | undefined> {
+    await this.persistence;
+    try {
+      return await this.store.read();
+    } catch {
+      return undefined;
+    }
+  }
+
+  private supersedes(stored: Tokens): boolean {
+    const mine = this.tokens;
+    if (!mine) return false;
+    return stored.refreshToken !== mine.refreshToken && stored.expiresAt > mine.expiresAt;
+  }
+
+  private adopt(stored: Tokens): void {
+    this.generation++;
+    this.tokens = { ...stored, generation: this.generation };
+    this.loaded = true;
+  }
+
+  private forget(): void {
+    this.sessionEpoch++;
+    this.generation++;
+    this.tokens = null;
+    this.loaded = true;
   }
 }
