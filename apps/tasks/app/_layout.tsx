@@ -2,6 +2,7 @@ import "../global.css";
 
 import { ApiProvider, isRefreshRejection, usePushRegistration } from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
+import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, BootSplash, ErrorBoundary, ThemeProvider } from "@fm/ui";
 import { Alegreya_800ExtraBold } from "@expo-google-fonts/alegreya/800ExtraBold";
 import { NunitoSans_400Regular } from "@expo-google-fonts/nunito-sans/400Regular";
@@ -19,6 +20,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect } from "react";
 
 import { bootT } from "../components/i18n/index.tsx";
+import { tasksWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
   | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
@@ -111,6 +113,7 @@ function ApiGate() {
   return (
     <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
       <PushRegistration />
+      <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
     </ApiProvider>
   );
@@ -118,5 +121,10 @@ function ApiGate() {
 
 function PushRegistration() {
   usePushRegistration({ app: "tasks" });
+  return null;
+}
+
+function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
+  useWidgetSync(tasksWidgetController, status, identity);
   return null;
 }
