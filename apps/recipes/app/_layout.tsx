@@ -2,6 +2,7 @@ import "../global.css";
 
 import { ApiProvider, isRefreshRejection, usePushRegistration } from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
+import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui";
 import { Alegreya_800ExtraBold } from "@expo-google-fonts/alegreya/800ExtraBold";
 import { NunitoSans_400Regular } from "@expo-google-fonts/nunito-sans/400Regular";
@@ -19,6 +20,8 @@ import Constants from "expo-constants";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect } from "react";
+
+import { recipesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
   | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
@@ -107,6 +110,7 @@ function ApiGate() {
   return (
     <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
       <PushRegistration />
+      <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
     </ApiProvider>
   );
@@ -114,5 +118,10 @@ function ApiGate() {
 
 function PushRegistration() {
   usePushRegistration({ app: "recipes" });
+  return null;
+}
+
+function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
+  useWidgetSync(recipesWidgetController, status, identity);
   return null;
 }
