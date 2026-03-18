@@ -24,8 +24,8 @@ export function FileList({ title, items }: FileListProps) {
   const t = useTheme();
   if (items.length === 0) return null;
   return (
-    <View accessibilityRole="list" accessibilityLabel={title} className="gap-1.5">
-      <Text className="text-11.5 uppercase tracking-[1.2px]" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
+    <View className="gap-1.5">
+      <Text accessibilityRole="header" className="text-11.5 uppercase tracking-[1.2px]" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
         {title}
       </Text>
       {items.map((item) => (
@@ -33,7 +33,6 @@ export function FileList({ title, items }: FileListProps) {
           <Icon name={item.failed ? "cloud-slash" : "file-text"} size={16} color={item.failed ? t.danger : t.neutral[700]} />
           <Pressable
             accessibilityRole={item.onOpen ? "link" : "text"}
-            accessibilityLabel={`${item.name}, ${item.detail}`}
             disabled={!item.onOpen}
             onPress={item.onOpen}
             className="flex-1"
