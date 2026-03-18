@@ -118,7 +118,7 @@ export default function TaskListScreen() {
         data={tasks}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 28 }}
+        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 112 }}
         refreshing={tasksQuery.isRefetching}
         onRefresh={() => void tasksQuery.refetch()}
         onEndReached={() => {
@@ -127,7 +127,7 @@ export default function TaskListScreen() {
         onEndReachedThreshold={0.4}
         ListHeaderComponent={
           <View className="gap-5 pt-sm pb-1">
-            <ScreenHeader title={t("tasks.title")} actions={<View testID="tasks-add"><Fab label={t("tasks.add")} onPress={() => router.push("/tasks/new")} /></View>} />
+            <ScreenHeader title={t("tasks.title")} />
             <TaskFilters filter={filter} onChange={setFilter} labels={filterLabels} />
           </View>
         }
@@ -138,6 +138,7 @@ export default function TaskListScreen() {
         }
         ListFooterComponent={tasksQuery.isFetchingNextPage ? <ActivityIndicator /> : undefined}
       />
+      <Fab testID="tasks-add" label={t("tasks.add")} onPress={() => router.push("/tasks/new")} />
     </Screen>
   );
 }

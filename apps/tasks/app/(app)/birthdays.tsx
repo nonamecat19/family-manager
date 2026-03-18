@@ -66,10 +66,10 @@ export default function BirthdaysScreen() {
         data={birthdays}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 28, paddingTop: 16, flexGrow: 1 }}
+        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 112, paddingTop: 16, flexGrow: 1 }}
         ListHeaderComponent={
           <View className="mb-5">
-            <ScreenHeader title={t("birthdays.title")} actions={<Fab label={t("birthdays.add")} onPress={() => router.push("/birthdays/new")} />} />
+            <ScreenHeader title={t("birthdays.title")} />
           </View>
         }
         ListEmptyComponent={
@@ -79,6 +79,9 @@ export default function BirthdaysScreen() {
         }
         showsVerticalScrollIndicator={false}
       />
+      {showDeleteConfirm ? null : (
+        <Fab testID="birthdays-add" label={t("birthdays.add")} onPress={() => router.push("/birthdays/new")} />
+      )}
 
       {showDeleteConfirm ? (
         <View className="absolute inset-0 items-center justify-center p-4">

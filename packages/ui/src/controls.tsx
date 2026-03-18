@@ -282,18 +282,20 @@ export interface FabProps {
   onPress: () => void;
   icon?: IconName;
   disabled?: boolean;
+  testID?: string;
 }
 
-export function Fab({ label, onPress, icon = "plus", disabled = false }: FabProps) {
+export function Fab({ label, onPress, icon = "plus", disabled = false, testID }: FabProps) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`fixed bottom-6 right-6 items-center gap-2 rounded-full px-5 py-3.5 shadow-lg ${disabled ? "opacity-50" : ""}`}
+      className={`absolute bottom-6 right-6 items-center gap-2 rounded-full px-5 py-3.5 shadow-lg ${disabled ? "opacity-50" : ""}`}
       style={{ backgroundColor: t.accent.DEFAULT }}
     >
       {icon && <Icon name={icon} size={20} color={t.accentFg} />}
