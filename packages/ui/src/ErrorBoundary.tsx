@@ -55,6 +55,7 @@ function ErrorState({
   const retry = retryLabel ?? tLabel("common.tryAgain");
   return (
     <View
+      testID="error-boundary"
       style={{
         flex: 1,
         alignItems: "center",

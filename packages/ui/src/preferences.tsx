@@ -34,6 +34,7 @@ export function LanguageSection({
         {LANGUAGES.map((option, i) => (
           <SettingsChoiceRow
             key={option.value}
+            testID={`language-${option.value}`}
             label={tLabel(option.labelKey)}
             selected={option.value === value}
             divider={i < LANGUAGES.length - 1}
@@ -144,7 +145,7 @@ export function NotificationsSection({
   return (
     <SettingsSection title={title}>
       {isError ? (
-        <Text className="text-13" style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}>
+        <Text testID="notifications-failed" className="text-13" style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}>
           {failedText}
         </Text>
       ) : (

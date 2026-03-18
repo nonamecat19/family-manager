@@ -89,7 +89,7 @@ export function GateMessage({
 }) {
   const t = useTheme();
   return (
-    <View className="flex-1 justify-center gap-4.5 px-5.5">
+    <View testID="gate-message" className="flex-1 justify-center gap-4.5 px-5.5">
       {title ? <Display size={30}>{title}</Display> : null}
       <Text className="text-15.5 leading-[23px]" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
         {body}
@@ -99,7 +99,7 @@ export function GateMessage({
           {reference}
         </Text>
       ) : null}
-      {actionTitle && onAction ? <PrimaryButton title={actionTitle} onPress={onAction} /> : null}
+      {actionTitle && onAction ? <PrimaryButton testID="gate-action" title={actionTitle} onPress={onAction} /> : null}
     </View>
   );
 }
@@ -118,10 +118,11 @@ export function StatTile({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function PillButton({ title, onPress }: { title: string; onPress: () => void }) {
+export function PillButton({ title, onPress, testID }: { title: string; onPress: () => void; testID?: string }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}

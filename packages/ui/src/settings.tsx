@@ -95,15 +95,18 @@ export function SettingsChoiceRow({
   selected,
   onPress,
   divider = false,
+  testID,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   divider?: boolean;
+  testID?: string;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
