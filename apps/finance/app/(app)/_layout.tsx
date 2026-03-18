@@ -75,20 +75,21 @@ function Gate() {
 
   return (
     <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
-      <Tabs.Screen name="index" options={{ title: t("tabs.home"), tabBarIcon: tabIcon("squares-four") }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.home"), tabBarIcon: tabIcon("squares-four") }} />
       <Tabs.Screen
         name="transactions"
-        options={{ title: t("tabs.transactions"), tabBarIcon: tabIcon("receipt") }}
+        options={{ tabBarButtonTestID: "tab-transactions", title: t("tabs.transactions"), tabBarIcon: tabIcon("receipt") }}
         listeners={freshOnTabPress("transactions")}
       />
       <Tabs.Screen
         name="add"
-        options={{ title: t("tabs.add"), tabBarIcon: tabIcon("plus") }}
+        options={{ tabBarButtonTestID: "tab-add", title: t("tabs.add"), tabBarIcon: tabIcon("plus") }}
         listeners={freshOnTabPress("add")}
       />
       <Tabs.Screen
         name="inbox"
         options={{
+          tabBarButtonTestID: "tab-inbox",
           title: pendingSuggestions.data
             ? `${t("capture.title")} (${pendingSuggestions.data})`
             : t("capture.title"),
@@ -98,9 +99,9 @@ function Gate() {
       />
       <Tabs.Screen
         name="accounts"
-        options={{ title: t("tabs.accounts"), tabBarIcon: tabIcon("wallet") }}
+        options={{ tabBarButtonTestID: "tab-accounts", title: t("tabs.accounts"), tabBarIcon: tabIcon("wallet") }}
       />
-      <Tabs.Screen name="settings" options={{ title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
+      <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
       <Tabs.Screen name="charts" options={hiddenTabOptions} />
       <Tabs.Screen name="categories" options={hiddenTabOptions} />
       <Tabs.Screen name="household" options={hiddenTabOptions} />

@@ -63,10 +63,11 @@ export default function LoginScreen() {
         </View>
 
         {mode === "register" ? (
-          <Field label={t("auth.name")} value={name} onChangeText={setName} autoComplete="name" />
+          <Field testID="auth-name" label={t("auth.name")} value={name} onChangeText={setName} autoComplete="name" />
         ) : null}
 
         <Field
+          testID="auth-email"
           label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
@@ -75,6 +76,7 @@ export default function LoginScreen() {
           autoComplete="email"
         />
         <Field
+          testID="auth-password"
           label={t("auth.password")}
           value={password}
           onChangeText={setPassword}
@@ -86,6 +88,7 @@ export default function LoginScreen() {
         {errorRef ? <Caption>{t("common.errorReference", { ref: errorRef })}</Caption> : null}
 
         <Button
+          testID={mode === "login" ? "auth-sign-in" : "auth-register"}
           title={mode === "login" ? t("auth.signIn") : t("auth.createAccount")}
           disabled={!canSubmit}
           busy={busy}
@@ -93,6 +96,7 @@ export default function LoginScreen() {
         />
 
         <TextLink
+          testID="auth-switch-mode"
           label={mode === "login" ? t("auth.switchToRegister") : t("auth.switchToLogin")}
           onPress={() => {
             setMode(mode === "login" ? "register" : "login");

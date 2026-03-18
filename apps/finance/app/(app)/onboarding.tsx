@@ -107,6 +107,7 @@ export default function OnboardingScreen() {
           </Text>
 
           <Field
+            testID="onboarding-name"
             label={t("onboarding.nameLabel")}
             placeholder={t("onboarding.namePlaceholder")}
             value={name}
@@ -163,6 +164,7 @@ export default function OnboardingScreen() {
           ) : null}
 
           <Button
+            testID="onboarding-submit"
             title={busy ? t("common.loadingEllipsis") : t("onboarding.next")}
             tone="quiet"
             disabled={busy}
