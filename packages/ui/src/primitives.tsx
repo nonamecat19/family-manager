@@ -168,9 +168,10 @@ export interface ButtonProps {
   tone?: ButtonTone;
   disabled?: boolean;
   busy?: boolean;
+  testID?: string;
 }
 
-export function Button({ title, onPress, tone = "primary", disabled = false, busy = false }: ButtonProps) {
+export function Button({ title, onPress, tone = "primary", disabled = false, busy = false, testID }: ButtonProps) {
   const t = useTheme();
   const inert = disabled || busy;
   const bg = tone === "primary" ? t.accent.DEFAULT : tone === "danger" ? t.danger : "transparent";
@@ -179,6 +180,7 @@ export function Button({ title, onPress, tone = "primary", disabled = false, bus
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      testID={testID}
       accessibilityState={{ disabled: inert, busy }}
       disabled={inert}
       onPress={onPress}
@@ -315,10 +317,10 @@ function inputTreatment(t: Theme, invalid: boolean) {
   }
 }
 
-export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+export function TextLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       <Text style={{ color: t.accent[700], fontSize: 13.5, fontWeight: "500", textAlign: "center", fontFamily: t.fonts?.medium }}>
         {label}
       </Text>

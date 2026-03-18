@@ -14,6 +14,7 @@ export function RoundButton({
   tone = "neutral",
   disabled = false,
   children,
+  testID,
 }: {
   icon?: IconName;
   label: string;
@@ -21,10 +22,12 @@ export function RoundButton({
   tone?: "neutral" | "translucent";
   disabled?: boolean;
   children?: ReactNode;
+  testID?: string;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
@@ -74,6 +77,7 @@ export function SegTabs<T extends string>({
         return (
           <Pressable
             key={option}
+            testID={`segment-${option.toLowerCase()}`}
             accessibilityRole="button"
             accessibilityLabel={labels[option]}
             accessibilityState={{ selected: active }}
@@ -99,15 +103,18 @@ export function PrimaryButton({
   onPress,
   disabled = false,
   className = "",
+  testID,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   className?: string;
+  testID?: string;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled }}
@@ -315,6 +322,7 @@ export interface IconButtonProps {
   weight?: "regular" | "fill";
   badge?: boolean;
   disabled?: boolean;
+  testID?: string;
 }
 
 export function IconButton({
@@ -326,6 +334,7 @@ export function IconButton({
   weight = "regular",
   badge = false,
   disabled = false,
+  testID,
 }: IconButtonProps) {
   const t = useTheme();
   return (
@@ -335,6 +344,7 @@ export function IconButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      testID={testID}
       hitSlop={8}
       className={`h-9 w-9 flex-none items-center justify-center rounded-xl ${disabled ? "opacity-40" : ""}`}
     >
