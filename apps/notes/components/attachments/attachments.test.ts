@@ -181,6 +181,7 @@ test("a refusal from the server is returned so the upload is kept as refused", a
 
 function memoryStore() {
   const files = new Map<string, string>();
+  const removed: string[] = [];
   const key = (path: readonly string[]) => path.join("/");
   const store: ThumbStore = {
     find: (path) => files.get(key(path)) ?? null,
@@ -189,11 +190,16 @@ function memoryStore() {
       return files.get(key(path)) ?? "";
     },
     remove: (path) => {
-      for (const name of [...files.keys()]) if (name === key(path) || name.startsWith(`${key(path)}/`)) files.delete(name);
+      removed.push(key(path));
+      if (path.length >= 3) {
+        files.delete(key(path));
+        return;
+      }
+      for (const name of [...files.keys()]) if (name.startsWith(`${key(path)}/`)) files.delete(name);
     },
     owners: () => [...new Set([...files.keys()].map((name) => name.split("/")[0] ?? ""))],
   };
-  return { files, store };
+  return { files, store, removed };
 }
 
 test("cached photos go away when access to the note ends, when the person changes and on sign-out", async () => {
@@ -219,7 +225,7 @@ test("cached photos go away when access to the note ends, when the person change
 });
 
 test("a photo that finishes loading after access ended is not kept", async () => {
-  const { files, store } = memoryStore();
+  const { files, store, removed } = memoryStore();
   const cache = new ThumbCache(store);
   cache.keepOnly("f1:ann");
   let release: (url: string) => void = () => undefined;
@@ -229,6 +235,7 @@ test("a photo that finishes loading after access ended is not kept", async () =>
   release("signed");
   await assert.rejects(loading, /access to this file ended/);
   assert.equal(files.size, 0);
+  assert.equal(removed.at(-1)?.split("/").length, 3);
 
   const other = cache.get("f1:ann", "n2", "a2", () => new Promise<string>((done) => (release = done)));
   await Promise.resolve();

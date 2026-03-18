@@ -8,7 +8,7 @@ import { refusalText } from "../offline/queue.ts";
 import { CAN_TAKE_PHOTO, pickFiles, type PickSource, type Picked } from "./device";
 import { usePasteAndDrop } from "./paste";
 import { useAttachmentLink, useNoteUploads } from "./useAttachments.ts";
-import { TOO_LARGE, UNSUPPORTED } from "./uploads.ts";
+import { TOO_LARGE, UNREADABLE, UNSUPPORTED } from "./uploads.ts";
 
 const SOURCES = [
   { source: "camera", icon: "camera", label: "files.camera" },
@@ -37,6 +37,7 @@ export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: str
       .then((refused) => {
         if (refused.includes(TOO_LARGE)) setProblem(t("files.tooLarge"));
         else if (refused.includes(UNSUPPORTED)) setProblem(t("files.unsupported"));
+        else if (refused.includes(UNREADABLE)) setProblem(t("files.unreadable"));
       })
       .catch((error: unknown) => {
         console.warn("[notes] a picked file was not added", error);

@@ -6,6 +6,7 @@ export const PHOTO_QUALITY = 0.8;
 export const ATTACHMENT_PREFIX = "attachment:";
 export const TOO_LARGE = "too_large";
 export const UNSUPPORTED = "unsupported_type";
+export const UNREADABLE = "unreadable";
 
 const PHOTO_FORMATS: Record<string, PhotoFormat> = {
   "image/jpeg": "jpeg",

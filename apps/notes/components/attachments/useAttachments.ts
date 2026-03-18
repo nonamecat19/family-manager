@@ -9,9 +9,9 @@ import { useOffline, useOfflineSnapshot } from "../offline/context.ts";
 import { terminalRefusal } from "../offline/queue.ts";
 import { useOnline } from "../offline/useOnline";
 import { putBytes } from "./bytes.ts";
-import { prepareFile, type Picked } from "./device";
+import { prepareFile, releasePicked, type Picked } from "./device";
 import { thumbs } from "./thumbs";
-import { attachmentIdOf, base64Size, deliverUpload, fileRefusal, type QueuedUpload } from "./uploads.ts";
+import { UNREADABLE, attachmentIdOf, base64Size, deliverUpload, fileRefusal, type QueuedUpload } from "./uploads.ts";
 
 const RETRY_MS = 15_000;
 
@@ -35,16 +35,24 @@ export function useNoteUploads(noteId: string) {
         const early = fileRefusal(file.type, file.size);
         if (early) {
           refused.push(early);
+          releasePicked(file);
           continue;
         }
-        const prepared = await prepareFile(file);
-        const size = base64Size(prepared.data);
-        const late = fileRefusal(prepared.contentType, size);
-        if (late) {
-          refused.push(late);
-          continue;
+        try {
+          const prepared = await prepareFile(file);
+          const size = base64Size(prepared.data);
+          const late = fileRefusal(prepared.contentType, size);
+          if (late) {
+            refused.push(late);
+            releasePicked(file);
+            continue;
+          }
+          await session.queueUpload({ ...prepared, id: newUploadId(), noteId, size, afterBlockId, queuedAt: Date.now() });
+          releasePicked(file);
+        } catch (error) {
+          console.warn("[notes] a picked file was not added and its copy is kept", error);
+          refused.push(UNREADABLE);
         }
-        await session.queueUpload({ ...prepared, id: newUploadId(), noteId, size, afterBlockId, queuedAt: Date.now() });
       }
       return refused;
     },
