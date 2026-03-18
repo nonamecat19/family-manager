@@ -846,3 +846,22 @@ before the flag is turned on; iOS is untested; native code grows the APK in ways
 n18, notes has about 50 KB of Android room and 25–30 KB of web room for later units. Rebasing the
 baseline is the owner's call. The licences of TipTap and dompurify were stated from memory, not
 read from the package files.
+
+## E45 — 0013/n15: photo and file pickers in the lockfile (agent decision, landed)
+
+Delegated decision by a separate agent, not the owner. Local master only. n15 landed as
+`85979b65..ae324225`.
+
+- The `pnpm-lock.yaml` STOP is covered by E31 ("n15 … yes"; n15's file list names the lockfile),
+  with E36 as the precedent. Added to `apps/notes` only: `expo-image-picker` ~58.0.10,
+  `expo-image-manipulator` ~58.0.16, `expo-document-picker` ~58.0.5, matching Expo 58's bundled
+  module versions. The one transitive package, `expo-image-loader` 58.0.3, was already locked.
+- Side effect: react-native-worklets' lockfile snapshot now points `@babel/generator`, `traverse`
+  and `types` at 7.29.17 instead of 7.29.8. Both were already locked; nothing new is downloaded.
+- The picker's config plugin turns camera and photo permissions on and the microphone off.
+
+**Owner follow-ups:** nothing ran on a phone or in a browser (permissions, photo orientation after
+metadata stripping, PUT uploads, paste and drop). Uploads wait as queued or refused until the
+owner's bucket exists (n14), and web uploads also need CORS on that bucket. Only JPEG and PNG lose
+their metadata; videos and PDFs keep it. The client caps files at 10 MB and the server at 25 MB.
+Notes is at Android +4.45% and web +4.41% of the +5% budget.
