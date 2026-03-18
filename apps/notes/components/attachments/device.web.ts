@@ -46,6 +46,8 @@ async function encode(blob: Blob, format: "jpeg" | "png"): Promise<Uint8Array> {
   return new Uint8Array(await drawn.arrayBuffer());
 }
 
+export function releasePicked(_picked: Picked): void {}
+
 export async function prepareFile(picked: Picked): Promise<PreparedFile> {
   const blob = picked.blob ?? (await (await fetch(picked.uri)).blob());
   const format = photoFormat(picked.type);

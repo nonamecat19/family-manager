@@ -21,6 +21,11 @@ export const thumbs = new ThumbCache({
     return (await File.downloadFileAsync(url, file)).uri;
   },
   remove: (path) => {
+    if (path.length >= 3) {
+      const file = new File(at(path), path[path.length - 1] ?? "");
+      if (file.exists) file.delete();
+      return;
+    }
     const folder = new Directory(root(), ...path);
     if (folder.exists) folder.delete();
   },

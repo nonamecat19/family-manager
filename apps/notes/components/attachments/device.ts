@@ -64,34 +64,34 @@ function dropCopy(uri: string): void {
   }
 }
 
+export function releasePicked(picked: Picked): void {
+  dropCopy(picked.uri);
+}
+
 export async function prepareFile(picked: Picked): Promise<PreparedFile> {
-  try {
-    const format = photoFormat(picked.type);
-    if (!format) {
-      return { fileName: picked.name, contentType: picked.type, data: await new File(picked.uri).base64(), photo: false };
-    }
-    const loaded = await ImageManipulator.manipulate(picked.uri).renderAsync();
-    const longest = Math.max(loaded.width, loaded.height);
-    const image =
-      longest > PHOTO_EDGE
-        ? await ImageManipulator.manipulate(loaded)
-            .resize(loaded.width >= loaded.height ? { width: PHOTO_EDGE, height: null } : { width: null, height: PHOTO_EDGE })
-            .renderAsync()
-        : loaded;
-    const saved = await image.saveAsync({
-      base64: true,
-      compress: PHOTO_QUALITY,
-      format: format === "png" ? SaveFormat.PNG : SaveFormat.JPEG,
-    });
-    dropCopy(saved.uri);
-    const data = toBase64(withoutMetadata(fromBase64(saved.base64 ?? "")));
-    return {
-      fileName: photoFileName(picked.name, format),
-      contentType: format === "png" ? "image/png" : "image/jpeg",
-      data,
-      photo: true,
-    };
-  } finally {
-    dropCopy(picked.uri);
+  const format = photoFormat(picked.type);
+  if (!format) {
+    return { fileName: picked.name, contentType: picked.type, data: await new File(picked.uri).base64(), photo: false };
   }
+  const loaded = await ImageManipulator.manipulate(picked.uri).renderAsync();
+  const longest = Math.max(loaded.width, loaded.height);
+  const image =
+    longest > PHOTO_EDGE
+      ? await ImageManipulator.manipulate(loaded)
+          .resize(loaded.width >= loaded.height ? { width: PHOTO_EDGE, height: null } : { width: null, height: PHOTO_EDGE })
+          .renderAsync()
+      : loaded;
+  const saved = await image.saveAsync({
+    base64: true,
+    compress: PHOTO_QUALITY,
+    format: format === "png" ? SaveFormat.PNG : SaveFormat.JPEG,
+  });
+  dropCopy(saved.uri);
+  const data = toBase64(withoutMetadata(fromBase64(saved.base64 ?? "")));
+  return {
+    fileName: photoFileName(picked.name, format),
+    contentType: format === "png" ? "image/png" : "image/jpeg",
+    data,
+    photo: true,
+  };
 }
