@@ -210,9 +210,9 @@ function CaptureSuggestionCard({
   const { format } = useI18n();
   const amount = formatAmount(suggestion.amount, currency);
   const directionLabel = getDirectionLabel(suggestion.direction, t);
-  const merchant = suggestion.merchant ?? t("capture.unknownMerchant");
+  const merchant = suggestion.merchant || t("capture.unknownMerchant");
   const cardHint = suggestion.cardHint ?? "";
-  const parserLabel = suggestion.parserId ?? t("capture.unknownParser");
+  const parserLabel = suggestion.parserId || t("capture.unknownParser");
 
   const statusBadge = getStatusBadge(suggestion.status);
 

@@ -37,6 +37,8 @@ const BANK_PRESETS = [
   { packageName: "com.raiffeisenbank.mobile", name: "Raiffeisen Bank", verified: false },
 ];
 
+const PACKAGE_EXAMPLE = "com.example.app";
+
 export default function CaptureSettingsScreen() {
   const { t } = useI18n();
   const router = useRouter();
@@ -141,7 +143,7 @@ export default function CaptureSettingsScreen() {
   const confirmDeletePrefillRule = (rule: NonNullable<typeof prefillRules.data>[number]) => {
     Alert.alert(
       t("capture.deletePrefillRule"),
-      t("capture.prefillRuleDeleted"),
+      t("capture.deletePrefillRuleBody", { value: rule.matchValue }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -296,7 +298,7 @@ export default function CaptureSettingsScreen() {
                       <View className="flex-1">
                         <TextInput
                           className="w-full rounded-[12px] border border-neutral-300 bg-white px-2.8 py-1.4 text-13.5"
-                          placeholder="com.example.app"
+                          placeholder={PACKAGE_EXAMPLE}
                           value={customPackage}
                           onChangeText={setCustomPackage}
                           editable={!settingsSaving}

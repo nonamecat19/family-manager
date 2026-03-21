@@ -1,7 +1,5 @@
 {
   "finance": [
-    "typed-text apps/finance/app/(app)/capture/settings.tsx com.example.app",
-    "typed-text apps/finance/components/capture/ConfirmSheet.tsx YYYY-MM-DD",
     "unused-key apps/finance/components/i18n/translations/en.ts add.logged",
     "unused-key apps/finance/components/i18n/translations/en.ts add.note",
     "unused-key apps/finance/components/i18n/translations/en.ts capture.allowListTitle",
