@@ -261,14 +261,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "aisles.pantry": "Бакалія",
   "aisles.other": "Інше",
 
-  "weekdays.sun": "Нд",
-  "weekdays.mon": "Пн",
-  "weekdays.tue": "Вт",
-  "weekdays.wed": "Ср",
-  "weekdays.thu": "Чт",
-  "weekdays.fri": "Пт",
-  "weekdays.sat": "Сб",
-
   "duration.minutes": "{count} хв",
   "duration.hours": "{count} год",
   "duration.hoursAndMinutes": "{hours} год {minutes} хв",
