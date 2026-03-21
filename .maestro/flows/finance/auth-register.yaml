@@ -8,7 +8,7 @@ tags:
 - extendedWaitUntil:
     visible: "Family Money"
     timeout: 20000
-- tapOn: "I don't have an account yet"
+- tapOn: "I don.t have an account yet"
 - tapOn: "Name"
 - inputText: "Money Tester"
 - tapOn: "Email"
@@ -20,7 +20,7 @@ tags:
 - extendedWaitUntil:
     visible: "No family\\syet|Сім'ї ще\\sнемає"
     timeout: 20000
-- tapOn: "Create a family|Створити сім'ю"
+- tapOn: "Create a family|Створити родину"
 - tapOn: "NAME|Назва"
 - inputText: "The Savers"
 - hideKeyboard
