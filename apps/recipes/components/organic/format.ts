@@ -22,6 +22,9 @@ export function metaLine(parts: (string | undefined)[]): string {
   return parts.filter((p) => p !== undefined && p !== "").join(" · ");
 }
 
-export function formatMacro(grams: number): string {
-  return Number.isInteger(grams) ? String(grams) : grams.toFixed(1);
+export function formatMacro(
+  grams: number,
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string,
+): string {
+  return formatNumber(grams, { maximumFractionDigits: 1, useGrouping: false });
 }
