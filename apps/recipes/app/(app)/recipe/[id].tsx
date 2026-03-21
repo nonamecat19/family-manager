@@ -191,7 +191,7 @@ export default function RecipeDetailScreen() {
                     >
                       <Text className="font-fig-semi text-15.5 text-fg">{ing.name}</Text>
                       <Text className="font-fig-x text-14 text-accent-700">
-                        {`${scaleAmount(ing.amount, batch)} ${ing.unit}`.trim()}
+                        {`${scaleAmount(ing.amount, batch, format.number)} ${ing.unit}`.trim()}
                       </Text>
                     </View>
                   ))

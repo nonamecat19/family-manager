@@ -26,7 +26,7 @@ export default function RecipeEditScreen() {
 
 function RecipeEditForm({ id }: { id: string }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const isNew = id === "new";
   const recipe = useRecipe(isNew ? "" : id);
   const categories = useRecipeCategories();
@@ -77,9 +77,9 @@ function RecipeEditForm({ id }: { id: string }) {
     setNotes(r.notes);
     setRating(r.rating);
     setKcal(r.nutrition?.kcal ? `${r.nutrition.kcal}` : "");
-    setProteinG(r.nutrition?.proteinG ? formatMacro(r.nutrition.proteinG) : "");
-    setFatG(r.nutrition?.fatG ? formatMacro(r.nutrition.fatG) : "");
-    setCarbsG(r.nutrition?.carbsG ? formatMacro(r.nutrition.carbsG) : "");
+    setProteinG(r.nutrition?.proteinG ? formatMacro(r.nutrition.proteinG, format.number) : "");
+    setFatG(r.nutrition?.fatG ? formatMacro(r.nutrition.fatG, format.number) : "");
+    setCarbsG(r.nutrition?.carbsG ? formatMacro(r.nutrition.carbsG, format.number) : "");
     setIngredients(
       r.ingredients.length > 0
         ? r.ingredients.map((i) => ({ name: i.name, amount: i.amount, unit: i.unit }))
