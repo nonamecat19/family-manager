@@ -29,6 +29,8 @@ test("month and weekday names take the case the language needs", () => {
   assert.equal(uk.monthName(1), "січень");
   assert.equal(en.weekdayShort(instant), "Mon");
   assert.equal(uk.weekdayShort(instant), "пн");
+  assert.match(spaces(en.weekdayDate(instant)), /^Monday,? 7 December$/);
+  assert.equal(spaces(uk.weekdayDate(instant)), "понеділок, 7 грудня");
 });
 
 test("the time zone decides the day and the hour", () => {

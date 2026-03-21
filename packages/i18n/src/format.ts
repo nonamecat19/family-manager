@@ -51,6 +51,7 @@ export interface Formatters {
   shortDate: (value: DateInput) => string;
   dayMonth: (value: DateInput) => string;
   weekdayShort: (value: DateInput) => string;
+  weekdayDate: (value: DateInput) => string;
   monthName: (month: number) => string;
   time: (value: DateInput) => string;
   dateTime: (value: DateInput) => string;
@@ -114,6 +115,7 @@ export function createFormatters(locale: Locale, timeZone: string): Formatters {
     shortDate: dates({ day: "numeric", month: "short" }),
     dayMonth: dates({ day: "numeric", month: "long" }),
     weekdayShort: dates({ weekday: "short" }),
+    weekdayDate: dates({ weekday: "long", day: "numeric", month: "long" }),
     monthName,
     time: dates({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
     dateTime: dates({
