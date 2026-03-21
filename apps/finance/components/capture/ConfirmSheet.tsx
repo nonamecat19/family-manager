@@ -165,7 +165,7 @@ export function ConfirmSheet({
               editable={!busy}
             />
             <Field
-              label={t("common.edit")}
+              label={t("capture.merchant")}
               value={merchant}
               onChangeText={setMerchant}
               placeholder={t("capture.unknownMerchant")}
@@ -173,14 +173,14 @@ export function ConfirmSheet({
               autoCapitalize="sentences"
             />
             <Field
-              label="YYYY-MM-DD"
+              label={t("capture.dateFormat")}
               value={occurredOn}
               onChangeText={setOccurredOn}
               editable={!busy}
               autoCapitalize="none"
             />
             <View className="gap-1.4">
-              <Text className="text-12 text-neutral-600">{t("common.accountCount", { count: 1 })}</Text>
+              <Text className="text-12 text-neutral-600">{t("add.account")}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={account?.name ?? t("capture.noAccountOrCategory")}
@@ -194,7 +194,7 @@ export function ConfirmSheet({
               </Pressable>
             </View>
             <View className="gap-1.4">
-              <Text className="text-12 text-neutral-600">{t("common.categoryCount", { count: 1 })}</Text>
+              <Text className="text-12 text-neutral-600">{t("add.category")}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={category?.name ?? t("capture.noAccountOrCategory")}
@@ -220,11 +220,11 @@ export function ConfirmSheet({
       <AccountSheet
         visible={accountSheet}
         onClose={() => setAccountSheet(false)}
-        title={t("common.accountCount", { count: accounts.length })}
+        title={t("add.account")}
         shared={sharedAccounts}
         privateOwn={privateAccounts}
-        sharedLabel={t("common.accountCount", { count: 1 })}
-        privateLabel={t("common.accountCount", { count: accounts.length })}
+        sharedLabel={t("accounts.sharedSection")}
+        privateLabel={t("accounts.privateSection", { name: "" })}
         selectedId={account?.id ?? ""}
         onSelect={(id) => {
           setAccountId(id);
@@ -234,7 +234,7 @@ export function ConfirmSheet({
       <CategorySheet
         visible={categorySheet}
         onClose={() => setCategorySheet(false)}
-        title={t("common.categoryCount", { count: 1 })}
+        title={t("add.category")}
         groups={categoryGroups}
         selectedCategoryId={visibleCategoryId}
         onSelect={(_, id) => {
