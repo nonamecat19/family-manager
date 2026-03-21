@@ -24,7 +24,7 @@ type Tab = (typeof TABS)[number];
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, format } = useI18n();
   const recipe = useRecipe(id);
   const comments = useComments(id);
   const categories = useRecipeCategories();
@@ -237,7 +237,7 @@ export default function RecipeDetailScreen() {
                   <View key={c.id} className="rounded-2xl bg-accent2-100 px-4.5 py-lg">
                     <Kicker className="text-accent2-700">
                       {c.createdAt
-                        ? new Date(Number(c.createdAt.seconds) * 1000).toLocaleDateString(locale)
+                        ? format.date(Number(c.createdAt.seconds) * 1000)
                         : t("recipeDetail.family")}
                     </Kicker>
                     <Text className="mt-1.75 font-fig text-15 leading-[22px] text-fg">{c.body}</Text>

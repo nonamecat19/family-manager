@@ -11,7 +11,7 @@ import { weekRange } from "../../components/organic/week.ts";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, format } = useI18n();
   const all = useRecipes();
   const { claims } = useAuth();
   const members = useMembers(claims?.familyId ?? "");
@@ -31,7 +31,7 @@ export default function HomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-5.5 px-5.5 pb-xl pt-sm">
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1">
-            <Kicker>{today(locale)}</Kicker>
+            <Kicker>{format.weekdayDate(Date.now())}</Kicker>
             <Display size={33} className="mt-1.75">
               {t("home.title")}
             </Display>
@@ -217,12 +217,4 @@ function TopRatedCard({
       </View>
     </Pressable>
   );
-}
-
-function today(locale: string): string {
-  return new Date().toLocaleDateString(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
 }
