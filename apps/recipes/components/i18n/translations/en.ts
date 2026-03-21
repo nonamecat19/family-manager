@@ -257,14 +257,6 @@ export const en = {
   "aisles.pantry": "Pantry",
   "aisles.other": "Other",
 
-  "weekdays.sun": "Sun",
-  "weekdays.mon": "Mon",
-  "weekdays.tue": "Tue",
-  "weekdays.wed": "Wed",
-  "weekdays.thu": "Thu",
-  "weekdays.fri": "Fri",
-  "weekdays.sat": "Sat",
-
   "duration.minutes": "{count} min",
   "duration.hours": "{count} h",
   "duration.hoursAndMinutes": "{hours} h {minutes} min",

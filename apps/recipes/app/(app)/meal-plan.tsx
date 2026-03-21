@@ -150,7 +150,7 @@ function BasketRow({ recipeId, index }: { recipeId: string; index: number }) {
 }
 
 function WeekTab() {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const { from, to } = weekRange(new Date());
   const plan = useMealPlan(from, to);
   const recipes = useRecipes();
@@ -160,7 +160,7 @@ function WeekTab() {
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [slot, setSlot] = useState<MealSlot>(MealSlot.DINNER);
 
-  const days = buildWeek(new Date());
+  const days = buildWeek(new Date(), format.weekdayShort);
   const entries = plan.data ?? [];
 
   return (
@@ -174,7 +174,7 @@ function WeekTab() {
                 {day.num}
               </Text>
               <Text className="mt-0.25 font-fig-x text-11 uppercase tracking-[1px] text-neutral-600">
-                {t(day.dayKey)}
+                {day.name}
               </Text>
             </View>
             <View className="min-w-0 flex-1 gap-1.75">
@@ -187,7 +187,7 @@ function WeekTab() {
                     accessibilityRole="button"
                     accessibilityLabel={t("mealPlan.removeMealFromDay", {
                       title: recipe?.title ?? t("mealPlan.unknownRecipe"),
-                      day: t(day.dayKey),
+                      day: day.name,
                     })}
                     onPress={() =>
                       Alert.alert(t("mealPlan.removeFromWeekTitle"), recipe?.title ?? t("mealPlan.thisMeal"), [
@@ -220,7 +220,7 @@ function WeekTab() {
               })}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t("mealPlan.planAMealForDay", { day: t(day.dayKey), num: day.num })}
+                accessibilityLabel={t("mealPlan.planAMealForDay", { day: day.name, num: day.num })}
                 onPress={() => setAddingTo(day.iso)}
                 className="flex-row items-center justify-between rounded-xl border-[1.5px] border-dashed border-neutral-400 px-3.75 py-2.75"
               >
