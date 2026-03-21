@@ -54,13 +54,13 @@ export const en = {
   "gate.renderError": "The app could not draw this screen. Reopening it usually clears it.",
 
   "home.setupRequiredTitle": "Almost\nthere",
-  "home.setupRequiredBody": "Finish setting up your household's finances to see your overview.",
+  "home.setupRequiredBody": "Finish setting up your family’s finances to see your overview.",
   "home.setupRequiredAction": "Finish setup",
 
   "auth.title": "Family Money",
   "auth.signInBody": "One shared budget. Private accounts stay private.",
   "auth.registerBody": "Create an account, then a family — or accept an invitation.",
-  "auth.switchToRegister": "I don't have an account yet",
+  "auth.switchToRegister": "I don’t have an account yet",
   "auth.loginError": "Could not sign in. Check the email and password and try again.",
   "auth.registerError": "Could not create the account. Try again.",
 
@@ -126,7 +126,7 @@ export const en = {
   "household.overspendNotifications": "Overspend notifications",
     "household.inviteError": "Could not send the invitation. Try again.",
 
-  "family.leave.body": "You will lose access to this household's accounts, budgets and history.",
+  "family.leave.body": "You will lose access to this family’s accounts, budgets and history.",
 
   "member.title": "Who spends what",
   "member.split": "Split",
@@ -223,7 +223,7 @@ export const en = {
 "subscriptions.emptyTitle": "No subscriptions",
 "subscriptions.emptyBody": "Netflix, Spotify, gym — add them here and the app will remind you when payments are due.",
 "subscriptions.saveError": "Could not save the subscription.",
-"subscriptions.hint": "Each payment is an expense in the subscription's category, recorded automatically on the due day.",
+"subscriptions.hint": "Each payment is an expense in the subscription’s category, recorded automatically on the due day.",
 "subscriptions.cancelled": "cancelled",
 "subscriptions.dueOn": "next {date}",
 "reminders.title": "Reminders",
@@ -281,7 +281,7 @@ export const en = {
   "widgets.accounts": "Accounts",
 
   "homeWidgets.signInTitle": "Open app to sign in",
-  "homeWidgets.errorTitle": "Couldn't load this widget",
+  "homeWidgets.errorTitle": "Couldn’t load this widget",
   "homeWidgets.retry": "Retry",
   "homeWidgets.emptyTitle": "Nothing to show yet",
   "homeWidgets.emptyBody": "Log a transaction in the app and it will show up here.",
@@ -418,7 +418,7 @@ export const en = {
   "investments.archive": "Archive",
   "investments.unarchive": "Unarchive",
   "investments.showArchived": "Show archived",
-  "investments.hint": "Contributions are expenses in the investment's category. Update the value whenever you check it.",
+  "investments.hint": "Contributions are expenses in the investment’s category. Update the value whenever you check it.",
   "investments.emptyTitle": "No investments yet",
   "investments.emptyBody": "Deposits, stocks, crypto — track what went in and what it is worth now.",
   "investments.deleteTitle": "Delete investment?",
@@ -450,7 +450,7 @@ export const en = {
   "installments.activeSection": "Active",
   "installments.closedSection": "Finished",
   "installments.showClosed": "Show finished",
-  "installments.hint": "Each payment is an expense in the installment's category, recorded automatically on the due day.",
+  "installments.hint": "Each payment is an expense in the installment’s category, recorded automatically on the due day.",
   "installments.payExtra": "Pay extra now",
   "installments.cancel": "Stop payments",
   "installments.cancelTitle": "Stop payments?",
