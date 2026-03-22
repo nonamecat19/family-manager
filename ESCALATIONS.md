@@ -623,3 +623,16 @@ not cover it. Proposed:
 To unblock: the owner writes "d42: approved" (or "approved, closer values") here and runs
 /escalations. The approval would cover the two generated presets in packages/config for d42 only,
 with no push or deploy.
+
+## E34 — auth disclosures found during 0012 localization (open)
+
+Present before 0012; none were changed.
+- Login: the busy password-hash gate returns "busy" only for existing accounts, so under load it
+  can reveal that an account exists.
+- Register discloses a taken email through its code and message.
+- Login lockout and device rate-limit messages state the remaining wait.
+- callerChain passes signer error text to the client.
+
+0012 also left these open: errors raised by the libs/go/auth interceptor carry no reason (editing
+that package is a STOP), and the l19 catalog lives in services/notifications because a new libs/go
+module needs a go.work edit (STOP), so locale and date logic is duplicated with telegram.
