@@ -2,7 +2,6 @@ import {
   fromWire,
   parseAmount,
   toDisplayError,
-  toInput,
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -20,7 +19,7 @@ import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { Fab, formatMoney, IconCircle, ListSection, MoneyText, Row, ScrollSheet, SegmentedTabs } from "@/components/kit";
+import { amountInput, Fab, formatMoney, IconCircle, ListSection, MoneyText, Row, ScrollSheet, SegmentedTabs } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import {
   AccountSheet,
@@ -164,7 +163,7 @@ function TemplateSheet({
   if (openKey !== seededFor) {
     setSeededFor(openKey);
     setLabel(template?.label ?? "");
-    setAmountText(template?.amount ? toInput(fromWire(template.amount, currency)) : "");
+    setAmountText(template?.amount ? amountInput(fromWire(template.amount, currency)) : "");
     setKind(template?.type === TransactionType.INCOME ? "income" : "expense");
     setAccountId(template?.accountId ?? "");
     setCategoryId(template?.categoryId ?? "");

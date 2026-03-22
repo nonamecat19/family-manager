@@ -1,7 +1,6 @@
 import {
   Direction,
   parseAmount,
-  toInput,
   TransactionKind,
   type Account,
   type GroupNode,
@@ -11,6 +10,7 @@ import { Badge, Button, Field, Sheet } from "@fm/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { amountInput } from "@/components/kit";
 import { AccountSheet, CategorySheet } from "@/components/screens/add-transaction/pickers";
 import type { Translate } from "@/components/kit";
 
@@ -54,7 +54,7 @@ export function ConfirmSheet({
     const currency = suggestion.amount?.currencyCode || "UAH";
     setAmount(
       suggestion.amount
-        ? toInput({ amountMinor: Number(suggestion.amount.amountMinor), currencyCode: currency })
+        ? amountInput({ amountMinor: Number(suggestion.amount.amountMinor), currencyCode: currency })
         : "",
     );
     setMerchant(suggestion.merchant);

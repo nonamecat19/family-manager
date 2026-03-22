@@ -3,7 +3,6 @@ import {
   fromWire,
   parseAmount,
   toDisplayError,
-  toInput,
   toISODate,
   useCreateBudget,
   useDeleteBudget,
@@ -16,7 +15,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { IconCircle, ScrollSheet, tintFor } from "@/components/kit";
+import { amountInput, IconCircle, ScrollSheet, tintFor } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { Button, Chip, Field, Kicker, type IconName } from "@fm/ui";
 
@@ -74,7 +73,7 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
     setName(group.name);
     setIcon(group.icon);
     setColorStep(group.colorStep);
-    setLimitText(budget?.limit ? toInput(fromWire(budget.limit, currency)) : "");
+    setLimitText(budget?.limit ? amountInput(fromWire(budget.limit, currency)) : "");
     setTargetGroupId("");
     setError(null);
   }, [group, budget, currency]);

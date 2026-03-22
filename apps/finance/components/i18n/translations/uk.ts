@@ -2,6 +2,8 @@ import type { en } from "./en.ts";
 import type { PluralForms } from "@fm/i18n";
 
 export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? string : PluralForms } = {
+  "money.compact.thousand": "{value} тис.",
+  "money.compact.million": "{value} млн",
   "common.more": "Ще",
   "common.loadingEllipsis": "…",
   "common.dismiss": "Відхилити",

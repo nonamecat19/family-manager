@@ -1,4 +1,5 @@
 import { minorUnits, type Money } from "@fm/api";
+import type { Locale } from "@fm/i18n";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileButton, type TileContent } from "@fm/widgets";
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
@@ -6,7 +7,7 @@ import type { WidgetInfo } from "react-native-android-widget";
 import { formatMoney } from "../kit/money.ts";
 import { financeWidgets } from "./declarations.ts";
 import type { FinanceTileData } from "./snapshot.ts";
-import { widgetTranslator, type WidgetTranslate } from "./strings.ts";
+import { widgetLocale, widgetTranslator, type WidgetTranslate } from "./strings.ts";
 
 export const LOG_TEMPLATE_ACTION = "FM_LOG_TEMPLATE";
 
@@ -19,11 +20,10 @@ const TITLES = {
   FinanceAccounts: "widgets.accounts",
 } as const;
 
-function amount(value: Money): string {
-  return formatMoney(value, { decimals: minorUnits(value.currencyCode) > 0 });
-}
+function content(data: FinanceTileData, t: WidgetTranslate, locale: Locale): TileContent | null {
+  const amount = (value: Money): string =>
+    formatMoney(value, { decimals: minorUnits(value.currencyCode) > 0, locale });
 
-function content(data: FinanceTileData, t: WidgetTranslate): TileContent | null {
   switch (data.kind) {
     case "quickAdd":
       return {
@@ -92,7 +92,7 @@ function content(data: FinanceTileData, t: WidgetTranslate): TileContent | null 
 }
 
 export async function renderFinanceWidget(widgetId: string, info: WidgetInfo) {
-  const t = await widgetTranslator();
+  const [t, locale] = await Promise.all([widgetTranslator(), widgetLocale()]);
   const uri = widgetRoute(financeWidgets, widgetId) ?? `${financeWidgets.scheme}://`;
   const buttons: TileButton[] =
     widgetId === "FinanceQuickAdd"
@@ -112,7 +112,7 @@ export async function renderFinanceWidget(widgetId: string, info: WidgetInfo) {
       updatedAt: (time) => t("homeWidgets.updatedAt", { time }),
     },
     buttons,
-    content: (data: SnapshotJson) => content(data as unknown as FinanceTileData, t),
+    content: (data: SnapshotJson) => content(data as unknown as FinanceTileData, t, locale),
   });
   return renderTile(model, info);
 }

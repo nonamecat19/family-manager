@@ -15,6 +15,7 @@ export {
   formatMinor,
   formatMoney,
   formatCompact,
+  amountInput,
   formatPercent,
   zeroLike,
   MINUS,

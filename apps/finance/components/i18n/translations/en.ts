@@ -1,4 +1,6 @@
 export const en = {
+  "money.compact.thousand": "{value}K",
+  "money.compact.million": "{value}M",
   "common.more": "More",
   "common.loadingEllipsis": "…",
   "common.dismiss": "Dismiss",

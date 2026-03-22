@@ -4,7 +4,6 @@ import {
   isISODate,
   parseAmount,
   toDisplayError,
-  toInput,
   toISODate,
   useAccounts,
   useCancelInstallment,
@@ -32,6 +31,7 @@ import {
   shortDate,
   Stat,
   type Translate,
+  amountInput,
 } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { AccountSheet } from "@/components/screens/add-transaction/pickers";
@@ -300,7 +300,7 @@ function NewInstallmentSheet({
             onChangeText={setMonthlyText}
             keyboardType="decimal-pad"
             inputMode="decimal"
-            placeholder={suggested ? toInput(suggested) : "0"}
+            placeholder={suggested ? amountInput(suggested) : "0"}
           />
 
           <Field label={t("installments.purchasedOn")} value={purchasedOn} onChangeText={setPurchasedOn} />
@@ -358,7 +358,7 @@ function InstallmentSheet({
   useEffect(() => {
     if (!installment) return;
     setName(installment.name);
-    setMonthlyText(toInput(fromWire(installment.monthly, code)));
+    setMonthlyText(amountInput(fromWire(installment.monthly, code)));
     setNextDueOn(installment.nextDueOn);
     setError(null);
   }, [installment, code]);
