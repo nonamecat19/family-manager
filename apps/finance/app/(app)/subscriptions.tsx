@@ -6,7 +6,6 @@ import {
   SubscriptionStatus,
   TransactionType,
   toDisplayError,
-  toInput,
   toISODate,
   useAccounts,
   useCancelSubscription,
@@ -35,6 +34,7 @@ import {
   shortDate,
   Stat,
   type Translate,
+  amountInput,
 } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { AccountSheet } from "@/components/screens/add-transaction/pickers";
@@ -388,7 +388,7 @@ function SubscriptionSheet({
   useEffect(() => {
     if (!sub) return;
     setName(sub.name);
-    setAmountText(toInput(fromWire(sub.amount, code)));
+    setAmountText(amountInput(fromWire(sub.amount, code)));
     const cadence = sub.cadence;
     if (cadence) {
       if (cadence.unit === RecurrenceUnit.WEEK) {

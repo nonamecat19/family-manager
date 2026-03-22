@@ -3,7 +3,6 @@ import {
   InvestmentKind,
   parseAmount,
   toDisplayError,
-  toInput,
   useCreateInvestment,
   useDeleteInvestment,
   useFinanceSettings,
@@ -30,6 +29,7 @@ import {
   shortDate,
   Stat,
   type Translate,
+  amountInput,
 } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow } from "@fm/ui";
@@ -257,7 +257,7 @@ function InvestmentSheet({
 
   useEffect(() => {
     if (!investment) return;
-    setValueText(toInput(fromWire(investment.currentValue, code)));
+    setValueText(amountInput(fromWire(investment.currentValue, code)));
     setName(investment.name);
     setKind(investment.kind);
     setError(null);

@@ -4,7 +4,6 @@ import {
   MemberStatus,
   parseAmount,
   toDisplayError,
-  toInput,
   toISODate,
   TransactionKind,
   TransactionType,
@@ -26,7 +25,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { CategoryIconGrid, formatMoney, SegmentedTabs, zeroLike, type CategoryGridItem } from "@/components/kit";
+import { amountInput, CategoryIconGrid, formatMoney, SegmentedTabs, zeroLike, type CategoryGridItem } from "@/components/kit";
 
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { DateStrip } from "@/components/screens/add-transaction/DateStrip";
@@ -88,7 +87,7 @@ export default function AddTransactionScreen() {
       templateId: string,
     ) => ({
       kind: (type === TransactionType.INCOME ? "income" : "expense") as Kind,
-      amountText: amount ? toInput(fromWire(amount, baseCurrency)) : "",
+      amountText: amount ? amountInput(fromWire(amount, baseCurrency)) : "",
       accountId,
       memberId,
       categoryId,
@@ -189,7 +188,7 @@ export default function AddTransactionScreen() {
     setPickedTemplateId(template.id);
     setPickedKind(template.type === TransactionType.INCOME ? "income" : "expense");
     const templateAmount = fromWire(template.amount, currencyCode);
-    setTypedAmount(toInput(templateAmount));
+    setTypedAmount(amountInput(templateAmount));
     if (template.accountId !== "") setPickedAccountId(template.accountId);
     if (template.memberId !== "") setPickedMemberId(template.memberId);
     setPickedCategoryId(template.categoryId);

@@ -6,7 +6,7 @@ import { uk } from "../i18n/translations/uk.ts";
 
 const dictionaries = { en, uk };
 
-async function widgetLocale(): Promise<keyof typeof dictionaries> {
+export async function widgetLocale(): Promise<keyof typeof dictionaries> {
   try {
     return (await savedLocale()) ?? deviceLocale();
   } catch {
