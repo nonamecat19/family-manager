@@ -30,7 +30,7 @@ import { useI18n } from "@/components/i18n";
 import { Card, formatPercent, ListSection, MoneyText, monthNameLower, parseISO, Row, Stat } from "@/components/kit";
 
 export default function HouseholdScreen() {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const router = useRouter();
 
   const period = useMemo(() => currentPeriod("month"), []);
@@ -81,11 +81,11 @@ export default function HouseholdScreen() {
         pending: invitation.status === InvitationStatus.PENDING,
         expiresLabel: invitation.expiresAt
           ? t("family.invitations.expires", {
-              date: new Date(Number(invitation.expiresAt.seconds) * 1000).toLocaleDateString(),
+              date: format.date(Number(invitation.expiresAt.seconds) * 1000),
             })
           : undefined,
       })),
-    [invitations.data, t],
+    [invitations.data, t, format],
   );
 
   const submitRename = async (name: string) => {

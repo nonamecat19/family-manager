@@ -1,4 +1,5 @@
 import { TELEGRAM_PROVIDER, toDisplayError, useIdentities, useUnlinkIdentity } from "@fm/api";
+import type { Formatters } from "@fm/i18n";
 import type { Identity } from "@fm/sdk/auth/v1/auth_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -12,15 +13,14 @@ function providerLabel(provider: string, t: (key: TranslationKey) => string): st
   return provider;
 }
 
-function linkedDate(linkedAt: Identity["linkedAt"], locale: string): string {
+function linkedDate(linkedAt: Identity["linkedAt"], format: Formatters): string {
   if (!linkedAt) return "";
-  const date = new Date(Number(linkedAt.seconds) * 1000 + Math.floor(linkedAt.nanos / 1e6));
-  return date.toLocaleDateString(locale);
+  return format.date(Number(linkedAt.seconds) * 1000 + Math.floor(linkedAt.nanos / 1e6));
 }
 
 export default function ConnectedAccountsScreen() {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, format } = useI18n();
   const identities = useIdentities();
   const unlink = useUnlinkIdentity();
   const [unlinking, setUnlinking] = useState<Identity | null>(null);
@@ -70,7 +70,7 @@ export default function ConnectedAccountsScreen() {
                   <Text className="text-12.5 text-neutral-600">{identity.externalId}</Text>
                   {identity.linkedAt ? (
                     <Text className="text-12 text-neutral-600">
-                      {t("connectedAccounts.linked", { date: linkedDate(identity.linkedAt, locale) })}
+                      {t("connectedAccounts.linked", { date: linkedDate(identity.linkedAt, format) })}
                     </Text>
                   ) : null}
                 </View>

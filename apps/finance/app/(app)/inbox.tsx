@@ -19,7 +19,7 @@ import { Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
 import { suggestionConfirmationStore } from "./capture/confirmationStore.ts";
 
 export default function CaptureInboxScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [selectedSuggestion, setSelectedSuggestion] = useState<Suggestion | null>(null);
   const suggestions = useSuggestions(SuggestionStatus.PENDING);
   const pendingCount = usePendingSuggestionsCount();
@@ -46,11 +46,11 @@ export default function CaptureInboxScreen() {
       occurredAt.getMonth(),
       occurredAt.getDate(),
     );
-    const merchant = suggestion.merchant.trim().toLocaleLowerCase();
+    const merchant = suggestion.merchant.trim().toLocaleLowerCase(locale);
     return transactionRows.some((transaction) => {
       const [year, month, day] = transaction.occurredOn.split("-").map(Number);
       const transactionDay = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
-      const transactionMerchant = (transaction.merchant || "").trim().toLocaleLowerCase();
+      const transactionMerchant = (transaction.merchant || "").trim().toLocaleLowerCase(locale);
       return transaction.amount?.amountMinor === suggestion.amount?.amountMinor
         && Math.abs(transactionDay - suggestionDay) <= 86_400_000
         && merchant !== ""

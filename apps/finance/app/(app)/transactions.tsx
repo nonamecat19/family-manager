@@ -292,7 +292,7 @@ export default function TransactionsScreen() {
             <View className="mb-2.8">
               <Kicker className="mb-2.1 ml-1.4">
                 {t("transactions.dayHeading", {
-                  date: day.weekdayLabel || dayHeading(t, day.date),
+                  date: dayHeading(t, day.date),
                   amount: formatMoney(fromWire(day.dayTotal, currency)),
                 })}
               </Kicker>
