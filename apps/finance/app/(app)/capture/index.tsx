@@ -207,6 +207,7 @@ function CaptureSuggestionCard({
   confirming,
   dismissing,
 }: CaptureSuggestionCardProps) {
+  const { format } = useI18n();
   const amount = formatAmount(suggestion.amount, currency);
   const directionLabel = getDirectionLabel(suggestion.direction, t);
   const merchant = suggestion.merchant ?? t("capture.unknownMerchant");
@@ -237,7 +238,7 @@ function CaptureSuggestionCard({
         {cardHint && <Text>• {cardHint}</Text>}
         {suggestion.occurredAt && (
           <Text>
-            • {new Date(Number(suggestion.occurredAt.seconds) * 1000).toLocaleDateString()}
+            • {format.date(Number(suggestion.occurredAt.seconds) * 1000)}
           </Text>
         )}
       </View>

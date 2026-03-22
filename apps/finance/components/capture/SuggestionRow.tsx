@@ -2,6 +2,7 @@ import type { Suggestion } from "@fm/api";
 import { Badge, Button, Card } from "@fm/ui";
 import { Text, View } from "react-native";
 
+import { useI18n } from "@/components/i18n";
 import { formatMoney, type Translate } from "@/components/kit";
 import { Direction } from "@fm/api";
 
@@ -15,6 +16,7 @@ interface SuggestionRowProps {
 }
 
 export function SuggestionRow({ suggestion, duplicate, busy, onEdit, onDismiss, t }: SuggestionRowProps) {
+  const { format } = useI18n();
   const money = suggestion.amount
     ? {
         amountMinor: Number(suggestion.amount.amountMinor),
@@ -22,7 +24,7 @@ export function SuggestionRow({ suggestion, duplicate, busy, onEdit, onDismiss, 
       }
     : null;
   const occurredOn = suggestion.occurredAt
-    ? new Date(Number(suggestion.occurredAt.seconds) * 1000).toLocaleDateString()
+    ? format.date(Number(suggestion.occurredAt.seconds) * 1000)
     : "";
 
   return (

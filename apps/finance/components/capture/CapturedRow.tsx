@@ -2,6 +2,7 @@ import type { StoredNotification } from "@fm/sdk/capture/v1/capture_pb";
 import { Text, View } from "react-native";
 
 import { Direction } from "@fm/api";
+import { useI18n } from "@/components/i18n";
 import { Card, formatMoney, type Translate } from "@/components/kit";
 import { Badge, IconButton } from "@fm/ui";
 
@@ -13,6 +14,7 @@ interface CapturedRowProps {
 }
 
 export function CapturedRow({ notification, onDelete, deleting, t }: CapturedRowProps) {
+  const { format } = useI18n();
   const suggestion = notification.suggestion;
   const merchant = suggestion?.merchant || notification.title || notification.packageName;
   const amount = suggestion?.amount
@@ -23,7 +25,7 @@ export function CapturedRow({ notification, onDelete, deleting, t }: CapturedRow
     : "";
   const occurredAt = suggestion?.occurredAt ?? notification.postedAt ?? notification.receivedAt;
   const occurredAtLabel = occurredAt
-    ? new Date(Number(occurredAt.seconds) * 1000).toLocaleString()
+    ? format.dateTime(Number(occurredAt.seconds) * 1000)
     : "";
   const directionSign = suggestion?.direction === Direction.DEBIT
     ? "-"

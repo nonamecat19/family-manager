@@ -1,11 +1,5 @@
 {
   "finance": [
-    "no-locale apps/finance/app/(app)/capture/index.tsx toLocaleDateString",
-    "no-locale apps/finance/app/(app)/household.tsx toLocaleDateString",
-    "no-locale apps/finance/app/(app)/inbox.tsx toLocaleLowerCase",
-    "no-locale apps/finance/app/(app)/inbox.tsx toLocaleLowerCase",
-    "no-locale apps/finance/components/capture/CapturedRow.tsx toLocaleString",
-    "no-locale apps/finance/components/capture/SuggestionRow.tsx toLocaleDateString",
     "typed-text apps/finance/app/(app)/capture/settings.tsx com.example.app",
     "typed-text apps/finance/components/capture/ConfirmSheet.tsx YYYY-MM-DD",
     "unused-key apps/finance/components/i18n/translations/en.ts add.logged",
