@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { Card, formatMoney, memberColor, MoneyText, monthName, monthNameLower, MonthStepper, parseISO, SplitBar, type SplitPart, type Translate } from "@/components/kit";
+import { Card, formatMoney, memberColor, MoneyText, monthName, monthNameInline, MonthStepper, parseISO, SplitBar, type SplitPart, type Translate } from "@/components/kit";
 import { EmptyState, Icon, iconOr, Kicker, organic, Screen, ScreenHeader, Sheet, Loading } from "@fm/ui";
 
 interface MemberSlice {
@@ -72,7 +72,7 @@ export default function PerMemberSpendingScreen() {
           onBack={() => router.back()}
           backLabel={t("common.back")}
         />
-        <MonthButton label={monthName(t, month)} onPress={() => setPickerOpen(true)} />
+        <MonthButton label={monthName(month)} onPress={() => setPickerOpen(true)} />
       </View>
 
       {breakdown.isPending ? (
@@ -246,7 +246,7 @@ function composeBody(insight: Insight, currency: string, month: number, t: Trans
       t("member.insightComparison", {
         current: formatMoney(fromWire(insight.current, currency)),
         previous: formatMoney(fromWire(insight.previous, currency)),
-        month: monthNameLower(t, previousMonth),
+        month: monthNameInline(previousMonth),
       }),
     );
   }

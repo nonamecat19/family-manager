@@ -137,14 +137,14 @@ export interface MonthStepperProps {
 }
 
 export function MonthStepper({ year, month, onChange, ...rest }: MonthStepperProps) {
-  const { t } = useI18n();
+  useI18n();
   const step = (delta: number) => {
     const zero = year * 12 + (month - 1) + delta;
     onChange(Math.floor(zero / 12), (zero % 12) + 1);
   };
   return (
     <PeriodStepper
-      label={monthTitle(t, year, month)}
+      label={monthTitle(year, month)}
       onPrev={() => step(-1)}
       onNext={() => step(1)}
       {...rest}

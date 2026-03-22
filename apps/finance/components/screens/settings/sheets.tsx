@@ -1,8 +1,8 @@
 import { fromWire, type Account, type HouseholdFinanceSettings } from "@fm/api";
 import { Text, View } from "react-native";
 
-import { useI18n, type TranslationKey } from "@/components/i18n";
-import { MoneyText, Row, ScrollSheet } from "@/components/kit";
+import { useI18n } from "@/components/i18n";
+import { MoneyText, Row, ScrollSheet, weekdayName } from "@/components/kit";
 import { SettingsToggleRow } from "@fm/ui";
 
 export function PrivacySheet({
@@ -71,7 +71,7 @@ export function DataSheet({
 }) {
   const { t } = useI18n();
   const weekday = settings?.weekStartsOn
-    ? t(`common.weekdayShort.${settings.weekStartsOn}` as TranslationKey)
+    ? weekdayName(settings.weekStartsOn)
     : "";
   const facts = settings
     ? [settings.baseCurrencyCode, settings.timezone, weekday].filter((fact) => fact !== "").join(" · ")

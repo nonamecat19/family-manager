@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { type BarPoint, type BarSeries, BudgetBar, Card, ChartLegend, memberColor, monthNameLower, SegmentedTabs, StackedBarSeries } from "@/components/kit";
+import { type BarPoint, type BarSeries, BudgetBar, Card, ChartLegend, memberColor, monthNameInline, SegmentedTabs, StackedBarSeries } from "@/components/kit";
 import { EmptyState, IconButton, organic, Screen, ScreenHeader } from "@fm/ui";
 
 const GRANULARITIES = ["year", "month", "week", "day"] as const;
@@ -138,7 +138,7 @@ export default function ChartsScreen() {
             <Card>
               <View className="mb-2.8 flex-row items-baseline justify-between">
                 <Text className="text-13 font-fig-med text-fg">
-                  {t("charts.groupBudgets", { month: monthNameLower(t, month) })}
+                  {t("charts.groupBudgets", { month: monthNameInline(month) })}
                 </Text>
                 <Text className="text-11 text-neutral-600">
                   {t("common.xOfY", {

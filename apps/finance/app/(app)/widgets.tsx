@@ -20,7 +20,7 @@ import { Button, Screen, ScreenHeader, ScrollBody } from "@fm/ui";
 export default function WidgetsScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const monthLabel = useCallback((month: number) => monthName(t, month), [t]);
+  const monthLabel = useCallback((month: number) => monthName(month), [t]);
   const { previews, isPending, error, refetch } = useWidgetPreviews(monthLabel);
 
   const size = (cols: number, rows: number) => t("widgets.size", { cols, rows });

@@ -1,4 +1,5 @@
 import type { TranslationKey } from "../i18n/index.tsx";
+import { calendarFormat, kitLocale } from "./locale.ts";
 
 
 export type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
@@ -8,55 +9,46 @@ export function parseISO(iso: string): { year: number; month: number; day: numbe
   return { year: Number(y), month: Number(m), day: Number(d) };
 }
 
-export function isoWeekday(iso: string): number {
+function utc(iso: string): number {
   const { year, month, day } = parseISO(iso);
-  const js = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return js === 0 ? 7 : js;
+  return Date.UTC(year, month - 1, day);
 }
 
-function key(prefix: string, n: number): TranslationKey {
-  return `${prefix}.${n}` as TranslationKey;
+export function weekdayName(isoDay: number): string {
+  return calendarFormat().weekdayShort(Date.UTC(2001, 0, isoDay));
 }
 
-export function monthName(t: Translate, month: number): string {
-  return t(key("common.month", month));
+export function monthNameInline(month: number): string {
+  return calendarFormat().monthName(month);
 }
 
-export function monthNameLower(t: Translate, month: number): string {
-  return t(key("common.monthLower", month));
+export function monthName(month: number): string {
+  const name = monthNameInline(month);
+  return name.charAt(0).toLocaleUpperCase(kitLocale()) + name.slice(1);
 }
 
-export function monthNameGenitive(t: Translate, month: number): string {
-  return t(key("common.monthGen", month));
+export function monthTitle(year: number, month: number): string {
+  return `${monthName(month)} ${year}`;
 }
 
-export function monthNameShort(t: Translate, month: number): string {
-  return t(key("common.monthShort", month));
-}
-
-export function monthTitle(t: Translate, year: number, month: number): string {
-  return `${monthName(t, month)} ${year}`;
+export function dayMonth(iso: string): string {
+  return calendarFormat().dayMonth(utc(iso));
 }
 
 export function dayHeading(t: Translate, iso: string): string {
-  const { month, day } = parseISO(iso);
   return t("common.dayHeading", {
-    day,
-    month: monthNameGenitive(t, month),
-    weekday: t(key("common.weekdayShort", isoWeekday(iso))),
+    date: dayMonth(iso),
+    weekday: calendarFormat().weekdayShort(utc(iso)),
   });
 }
 
 export function relativeDay(t: Translate, iso: string, today: string): string {
-  const a = Date.UTC(parseISO(iso).year, parseISO(iso).month - 1, parseISO(iso).day);
-  const b = Date.UTC(parseISO(today).year, parseISO(today).month - 1, parseISO(today).day);
-  const days = Math.round((b - a) / 86_400_000);
+  const days = Math.round((utc(today) - utc(iso)) / 86_400_000);
   if (days === 0) return t("common.today");
   if (days === 1) return t("common.yesterday");
   return t("common.daysAgo", { count: days });
 }
 
 export function shortDate(iso: string): string {
-  const { month, day } = parseISO(iso);
-  return `${month}/${day}`;
+  return calendarFormat().shortDate(utc(iso));
 }

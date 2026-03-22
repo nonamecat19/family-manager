@@ -23,12 +23,11 @@ export {
 
 export {
   parseISO,
-  isoWeekday,
+  weekdayName,
   monthName,
-  monthNameLower,
-  monthNameGenitive,
-  monthNameShort,
+  monthNameInline,
   monthTitle,
+  dayMonth,
   dayHeading,
   relativeDay,
   shortDate,

@@ -27,7 +27,7 @@ import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { Card, formatPercent, ListSection, MoneyText, monthNameLower, parseISO, Row, Stat } from "@/components/kit";
+import { Card, formatPercent, ListSection, MoneyText, monthNameInline, parseISO, Row, Stat } from "@/components/kit";
 
 export default function HouseholdScreen() {
   const { t, format } = useI18n();
@@ -190,7 +190,7 @@ export default function HouseholdScreen() {
           </View>
           <View className="w-[1px]" style={{ backgroundColor: organic.divider }} />
           <View>
-            <Kicker>{t("household.spendingIn", { month: monthNameLower(t, anchorMonth) })}</Kicker>
+            <Kicker>{t("household.spendingIn", { month: monthNameInline(anchorMonth) })}</Kicker>
             <MoneyText value={periodExpense} size={22} className="mt-0.5" />
           </View>
         </View>

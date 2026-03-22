@@ -307,7 +307,7 @@ function periodLabel(t: Translate, period: PeriodInput): string {
     }
     case "month": {
       const [year, month] = period.anchor.split("-");
-      return monthTitle(t, Number(year), Number(month));
+      return monthTitle(Number(year), Number(month));
     }
     case "year":
       return period.anchor.slice(0, 4);
