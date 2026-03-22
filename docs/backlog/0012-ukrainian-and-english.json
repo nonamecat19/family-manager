@@ -410,9 +410,9 @@
         "l03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6c470a0",
       "blocked_reason": null,
       "id": "l21",
       "title": "Audit the Telegram bots",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:18:40.904Z"
+  "updated_at": "2026-12-08T09:18:41.053Z"
 }
