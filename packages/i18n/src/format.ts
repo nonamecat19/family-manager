@@ -49,6 +49,9 @@ export interface MoneyOptions {
 export interface Formatters {
   date: (value: DateInput) => string;
   shortDate: (value: DateInput) => string;
+  dayMonth: (value: DateInput) => string;
+  weekdayShort: (value: DateInput) => string;
+  monthName: (month: number) => string;
   time: (value: DateInput) => string;
   dateTime: (value: DateInput) => string;
   relativeTime: (value: DateInput, now?: DateInput) => string;
@@ -67,6 +70,12 @@ export function createFormatters(locale: Locale, timeZone: string): Formatters {
       formatter ??= new Intl.DateTimeFormat(tag, { ...options, timeZone });
       return formatter.format(value);
     };
+  };
+
+  let months: Intl.DateTimeFormat | undefined;
+  const monthName = (month: number): string => {
+    months ??= new Intl.DateTimeFormat(tag, { month: "long", timeZone: "UTC" });
+    return months.format(Date.UTC(2001, month - 1, 15));
   };
 
   const calendarDay = (value: DateInput): number => {
@@ -103,6 +112,9 @@ export function createFormatters(locale: Locale, timeZone: string): Formatters {
   return {
     date: dates({ day: "numeric", month: "long", year: "numeric" }),
     shortDate: dates({ day: "numeric", month: "short" }),
+    dayMonth: dates({ day: "numeric", month: "long" }),
+    weekdayShort: dates({ weekday: "short" }),
+    monthName,
     time: dates({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
     dateTime: dates({
       day: "numeric",

@@ -21,6 +21,16 @@ test("dates put the day first and use a 24-hour clock", () => {
   assert.equal(uk.time(instant), "14:05");
 });
 
+test("month and weekday names take the case the language needs", () => {
+  assert.equal(en.dayMonth(instant), "7 December");
+  assert.equal(spaces(uk.dayMonth(instant)), "7 грудня");
+  assert.equal(en.monthName(12), "December");
+  assert.equal(uk.monthName(12), "грудень");
+  assert.equal(uk.monthName(1), "січень");
+  assert.equal(en.weekdayShort(instant), "Mon");
+  assert.equal(uk.weekdayShort(instant), "пн");
+});
+
 test("the time zone decides the day and the hour", () => {
   const lateEvening = Date.UTC(2026, 11, 7, 23, 30);
   assert.equal(en.date(lateEvening), "8 December 2026");
