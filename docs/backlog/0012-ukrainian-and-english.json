@@ -391,9 +391,9 @@
         "l01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "19b014e",
       "blocked_reason": null,
       "id": "l20",
       "title": "Create default finance categories in the user's language",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:18:40.803Z"
+  "updated_at": "2026-12-08T09:18:40.904Z"
 }
