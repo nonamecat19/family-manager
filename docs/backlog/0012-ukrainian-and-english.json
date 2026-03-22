@@ -352,9 +352,9 @@
         "l14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "71cf7fb",
       "blocked_reason": null,
       "id": "l18",
       "title": "Return error reasons from notes",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:18:41.053Z"
+  "updated_at": "2026-12-08T09:18:41.170Z"
 }
