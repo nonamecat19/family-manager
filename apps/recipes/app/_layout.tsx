@@ -89,6 +89,7 @@ function ApiGate() {
 
   const getToken = useCallback(() => getAccessToken(), [getAccessToken]);
   const familyId = claims?.familyId ?? "";
+  const memberId = claims?.userId ?? "";
 
   useEffect(() => {
     if (status === "loading") return;
@@ -104,7 +105,7 @@ function ApiGate() {
   if (status === "loading") return <Loading label={bootT("kitchen.restoringSession")} />;
 
   return (
-    <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId}>
+    <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
       <PushRegistration />
       <Slot />
     </ApiProvider>

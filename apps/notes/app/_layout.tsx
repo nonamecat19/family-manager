@@ -90,6 +90,7 @@ function ApiGate() {
 
   const getToken = useCallback(() => getAccessToken(), [getAccessToken]);
   const familyId = claims?.familyId ?? "";
+  const memberId = claims?.userId ?? "";
 
   const queryClient = useMemo(() => createQueryClient(), []);
   const wasAuthenticated = useRef(false);
@@ -134,6 +135,7 @@ function ApiGate() {
       queryClient={queryClient}
       sessionGeneration={sessionGeneration}
       familyId={familyId}
+      memberId={memberId}
     >
       <PushRegistration />
       <Slot />
