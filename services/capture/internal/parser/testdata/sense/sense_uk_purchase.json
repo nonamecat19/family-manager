@@ -1,0 +1,9 @@
+{
+  "amount": {"money": {"amount_minor": 12550, "currency_code": "UAH"}, "direction": "debit", "confidence": 0.8},
+  "merchant": "АТБ",
+  "card_hint": "1234",
+  "balance": {"amount_minor": 120000, "currency_code": "UAH"},
+  "occurred_at": "",
+  "parser_id": "sense_alfa",
+  "raw_text": "Sense SuperApp\nПокупка в АТБ на 125,50 грн\nКартка *1234\nДоступно: 1 200,00 грн\n"
+}

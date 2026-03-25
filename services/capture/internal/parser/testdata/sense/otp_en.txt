@@ -1,0 +1,3 @@
+Sense SuperApp
+Payment purchase for UAH 18.40
+Your authorization code: 654321

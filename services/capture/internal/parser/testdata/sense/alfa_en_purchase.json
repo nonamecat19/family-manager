@@ -1,0 +1,9 @@
+{
+  "amount": {"money": {"amount_minor": 4275, "currency_code": "UAH"}, "direction": "debit", "confidence": 0.8},
+  "merchant": "Northwind Market",
+  "card_hint": "9876",
+  "balance": {"amount_minor": 80000, "currency_code": "UAH"},
+  "occurred_at": "",
+  "parser_id": "sense_alfa",
+  "raw_text": "Alfa-Bank Ukraine\nCard purchase at Northwind Market for UAH 42.75\nCard ****9876\nAvailable balance: UAH 800.00\n"
+}

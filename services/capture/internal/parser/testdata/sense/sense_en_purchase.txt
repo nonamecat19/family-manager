@@ -1,0 +1,4 @@
+Sense SuperApp
+Payment at Coffee House for USD 25.90
+Card ****5678
+Available balance: USD 300.00
