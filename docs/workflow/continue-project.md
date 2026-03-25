@@ -46,9 +46,9 @@ Refresh this snapshot with `just backlog status <brief>` before acting. The CLI 
 | 0002-test-workflow | 1/1 done | Placeholder acceptance `echo hello` completed; no corresponding brief exists |
 | 0003-tasks-app | 52 done, 6 blocked, no runnable units | Await u26/h3 review and credentials for h1/h2; t7 and p9 already have acceptance evidence |
 | 0004-home-screen-widgets | 7 done, 33 todo, 7 blocked | d01 ADR/stack/index (`195df5d`) and u11 widget API actions (`881614f`) are committed; u01/u08 remain human gates |
-| 0005-bank-notification-capture | 15 done, 0 doing, 27 todo, 6 blocked | h1 (`0cb4ee8`) and m1 (`293d038`) passed focused verification; pr1 Monobank (`122258b`) and pr2 PrivatBank (`dad8785`) are committed; pr3 is next; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
+| 0005-bank-notification-capture | 16 done, 2 doing, 24 todo, 6 blocked | h1 (`0cb4ee8`), m1 (`293d038`), pr1 (`122258b`), pr2 (`dad8785`), and pr3 (`88c5025`) are verified; pr4 Sense and a1 API client are underway; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
 | 0006-architecture-audit | 8 done, 0 doing, 6 todo | a01 REST-vs-Connect notebook permission parity (`1394ca8`) passed fresh review; a03 cache isolation is committed as `8644d1a`; a05 and a07/a12 remain candidates; a04, a06, and a13 have human gates |
-| 0007-performance-optimization | 1 done, 14 todo | p01 harness committed as `45746de`; baseline is illustrative pending real measurements; later device measurements must run headlessly |
+| 0007-performance-optimization | 1 done, 1 doing, 13 todo | p01 harness committed as `45746de`; p03 notes telemetry is underway; baseline is illustrative pending real measurements; later device measurements must run headlessly |
 
 The `0002` backlog was a test placeholder (`echo hello`), not a product brief. Its stated acceptance is complete. Do not treat its completion as product work.
 
@@ -69,9 +69,9 @@ verifiers passed these units. Parser fixtures cover Ukrainian and English amount
 promotion, and date negatives. The h1 handler and m1 member-removal cleanup are committed as
 `0cb4ee8` and `293d038`, each with a fresh verifier pass. m1 uses a single transaction with family
 and user scoping. Capture main wiring remains separate, so do not describe that consumer as active
-until s6 is complete. Monobank and PrivatBank parsers pr1 (`122258b`) and pr2 (`dad8785`) are
-committed with synthetic fixtures; pr3 is in progress. Their package IDs and recorded samples remain
-unverified until human gate hr2.
+until s6 is complete. Monobank, PrivatBank, and PUMB parsers pr1 (`122258b`), pr2 (`dad8785`), and
+pr3 (`88c5025`) are committed with synthetic fixtures; Sense pr4 and capture API unit a1 are in
+progress. Bank package IDs and recorded samples remain unverified until human gate hr2.
 
 The API cache isolation work a03 is committed as `8644d1a` and passed its independent review.
 The package's 136 focused tests, lint, and typecheck passed; the full app TypeScript check in the
