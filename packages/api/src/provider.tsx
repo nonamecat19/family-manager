@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
+import { queryCacheScope, queryClientForScope, retireQueryClient } from "./providerCache.ts";
 import { shouldRetryQuery } from "./retry.ts";
 
 const ClientsContext = createContext<Clients | null>(null);
@@ -9,6 +10,7 @@ const ClientsContext = createContext<Clients | null>(null);
 interface SessionScopeContextValue {
   sessionGeneration: number;
   familyId: string;
+  memberId: string;
 }
 
 const SessionScopeContext = createContext<SessionScopeContextValue | null>(null);
@@ -17,6 +19,7 @@ export interface ApiProviderProps extends ClientsOptions {
   queryClient?: QueryClient;
   sessionGeneration: number;
   familyId: string;
+  memberId: string;
   children: ReactNode;
 }
 
@@ -43,32 +46,29 @@ export function ApiProvider({
   queryClient,
   sessionGeneration,
   familyId,
+  memberId,
   children,
 }: ApiProviderProps) {
   const clients = useMemo(
     () => createClients({ baseUrl, serviceUrls, getAccessToken }),
     [baseUrl, serviceUrls, getAccessToken],
   );
-  const cacheScope = JSON.stringify([sessionGeneration, familyId]);
+  const cacheScope = queryCacheScope(sessionGeneration, familyId, memberId);
   const initialCacheScope = useRef(cacheScope);
   const qc = useMemo(
-    () => cacheScope === initialCacheScope.current && queryClient ? queryClient : createQueryClient(),
+    () => queryClientForScope(cacheScope, initialCacheScope.current, queryClient, createQueryClient),
     [queryClient, cacheScope],
   );
   const previousClient = useRef<QueryClient | null>(null);
 
   useEffect(() => {
-    const previous = previousClient.current;
-    if (previous && previous !== qc) {
-      void previous.cancelQueries();
-      previous.clear();
-    }
+    retireQueryClient(previousClient.current, qc);
     previousClient.current = qc;
   }, [qc]);
 
   const sessionScope = useMemo<SessionScopeContextValue>(
-    () => ({ sessionGeneration, familyId }),
-    [sessionGeneration, familyId],
+    () => ({ sessionGeneration, familyId, memberId }),
+    [sessionGeneration, familyId, memberId],
   );
 
   return (
