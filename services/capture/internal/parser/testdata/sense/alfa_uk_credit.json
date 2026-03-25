@@ -1,0 +1,9 @@
+{
+  "amount": {"money": {"amount_minor": 500000, "currency_code": "UAH"}, "direction": "credit", "confidence": 0.8},
+  "merchant": "Роботодавця",
+  "card_hint": "3456",
+  "balance": {"amount_minor": 2500000, "currency_code": "UAH"},
+  "occurred_at": "",
+  "parser_id": "sense_alfa",
+  "raw_text": "Альфа-Банк України\nЗараховано 5 000,00 грн від Роботодавця\nКартка *3456\nЗалишок: 25 000,00 грн\n"
+}

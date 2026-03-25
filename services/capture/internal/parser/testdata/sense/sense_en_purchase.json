@@ -1,0 +1,9 @@
+{
+  "amount": {"money": {"amount_minor": 2590, "currency_code": "USD"}, "direction": "debit", "confidence": 0.8},
+  "merchant": "Coffee House",
+  "card_hint": "5678",
+  "balance": {"amount_minor": 30000, "currency_code": "USD"},
+  "occurred_at": "",
+  "parser_id": "sense_alfa",
+  "raw_text": "Sense SuperApp\nPayment at Coffee House for USD 25.90\nCard ****5678\nAvailable balance: USD 300.00\n"
+}
