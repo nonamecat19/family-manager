@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Badge, Icon, useTheme } from "@fm/ui";
 import { seriesColor } from "../kit/tokens.ts";
-import { useI18n, type TranslationKey } from "../i18n/index.tsx";
+import { useI18n } from "../i18n/index.tsx";
 import { daysUntilBirthday, isBirthdayToday } from "../task/utils.tsx";
 
 interface BirthdayItemProps {
@@ -14,14 +14,13 @@ interface BirthdayItemProps {
 }
 
 export function BirthdayItem({ birthday, onPress, onEdit, onDelete }: BirthdayItemProps) {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const theme = useTheme();
   const today = isBirthdayToday(birthday.day, birthday.month);
   const daysUntil = daysUntilBirthday(birthday.day, birthday.month);
   const age = birthdayAge(birthday);
   const displayAge = shouldDisplayBirthdayAge(birthday) && age !== undefined;
   const color = seriesColor(birthday.id.charCodeAt(0) % 6);
-  const monthGenKey = `common.monthGen.${birthday.month}` as TranslationKey;
 
   return (
     <View className="flex-row items-center gap-3">
@@ -48,7 +47,7 @@ export function BirthdayItem({ birthday, onPress, onEdit, onDelete }: BirthdayIt
             <View className="flex-row items-center gap-1">
               <Text className="text-neutral-400">📅</Text>
               <Text className="text-13 text-neutral-600">
-                {birthday.day} {t(monthGenKey)}
+                {format.dayMonth(new Date(2000, birthday.month - 1, birthday.day, 12))}
                 {displayAge ? ` ${t("birthdays.turning", { age })}` : ""}
               </Text>
             </View>
