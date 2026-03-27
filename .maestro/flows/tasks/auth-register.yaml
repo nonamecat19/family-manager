@@ -8,7 +8,7 @@ tags:
 - extendedWaitUntil:
     visible: "Sign in to Family Tasks|Увійдіть у Сімейні завдання"
     timeout: 20000
-- tapOn: 'New here\? Create an account|Ще не маєте акаунту\? Створіть його'
+- tapOn: 'New here\? Create an account|Ще не маєте акаунта\? Створіть його'
 - tapOn: "Name|Ім.я"
 - inputText: "Task Tester"
 - tapOn: "Email|Електронна пошта"
@@ -17,11 +17,11 @@ tags:
 - inputText: "testpass123"
 - hideKeyboard
 - tapOn: "Create account|Створити акаунт"
-- tapOn: "Create family|Створити сім'ю"
+- tapOn: "Create family|Створити родину"
 - extendedWaitUntil:
-    visible: "Family name|Назва сім'ї"
+    visible: "Family name|Назва родини"
     timeout: 30000
-- tapOn: "Family name|Назва сім'ї"
+- tapOn: "Family name|Назва родини"
 - inputText: "Task Test Family"
 - hideKeyboard
 - tapOn: "Continue|Продовжити"
