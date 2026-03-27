@@ -10,9 +10,9 @@ tags:
     timeout: 15000
 - tapOn: "Add birthday|Додати день народження"
 - extendedWaitUntil:
-    visible: "Name|Ім'я"
+    visible: "Name|Ім.я"
     timeout: 15000
-- tapOn: "Name|Ім'я"
+- tapOn: "Name|Ім.я"
 - inputText: "Birthday Tester"
 - tapOn: "Pick a date|Обрати дату"
 - eraseText: 1
