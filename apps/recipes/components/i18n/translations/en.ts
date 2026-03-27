@@ -1,6 +1,5 @@
 export const en = {
   "common.keep": "Keep",
-  "common.any": "Any",
   "common.loadingEllipsis": "…",
 
   "tabs.home": "Home",
@@ -30,7 +29,6 @@ export const en = {
   "profile.cook": "Cook",
   "profile.justYouSoFar": "Just you so far.",
   "profile.inviteSomeone": "Invite someone to the cookbook",
-  "profile.favorites": "Favorites",
   "profile.yourFavourites": "Your favourites",
   "profile.preferences": "Preferences",
   "profile.inviteACook": "Invite a cook",
@@ -296,9 +294,7 @@ export const en = {
   },
 
   "widgets.todaysMeals": "Today's meals",
-  "widgets.todaysMealsDescription": "What's planned on the menu for today.",
   "widgets.basket": "Basket",
-  "widgets.basketDescription": "Your shopping basket, ready to tick off as you shop.",
   "widgets.tickOff": "Tick off",
   "widgets.signIn": "Open app to sign in",
   "widgets.errorTitle": "Couldn't load this widget",

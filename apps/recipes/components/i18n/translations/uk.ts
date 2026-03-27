@@ -3,7 +3,6 @@ import type { PluralForms } from "@fm/i18n";
 
 export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? string : PluralForms } = {
   "common.keep": "Залишити",
-  "common.any": "Будь-який",
   "common.loadingEllipsis": "…",
 
   "tabs.home": "Дім",
@@ -34,7 +33,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "profile.cook": "Кухар",
   "profile.justYouSoFar": "Поки що тільки ви.",
   "profile.inviteSomeone": "Запросити когось до кулінарної книги",
-  "profile.favorites": "Улюблені",
   "profile.yourFavourites": "Ваші улюблені",
   "profile.preferences": "Налаштування",
   "profile.inviteACook": "Запросити кухаря",
@@ -300,9 +298,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   },
 
   "widgets.todaysMeals": "Сьогоднішнє меню",
-  "widgets.todaysMealsDescription": "Заплановані страви на сьогодні.",
   "widgets.basket": "Кошик",
-  "widgets.basketDescription": "Ваш кошик покупок — відмічайте куплене прямо з головного екрана.",
   "widgets.tickOff": "Позначити",
   "widgets.signIn": "Відкрийте застосунок, щоб увійти",
   "widgets.errorTitle": "Віджет не завантажився",
