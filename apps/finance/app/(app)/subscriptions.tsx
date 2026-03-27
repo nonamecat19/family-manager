@@ -5,7 +5,7 @@ import {
   RecurrenceUnit,
   SubscriptionStatus,
   TransactionType,
-  toDisplayError,
+  toErrorText,
   toISODate,
   useAccounts,
   useCancelSubscription,
@@ -114,7 +114,7 @@ export default function SubscriptionsScreen() {
         ) : subscriptions.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(subscriptions.error, t("common.loadFailed")).message}
+              {toErrorText(subscriptions.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void subscriptions.refetch()} />
           </View>
@@ -265,7 +265,7 @@ function NewSubscriptionSheet({
       });
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("subscriptions.saveError")).message);
+      setError(toErrorText(e, t("subscriptions.saveError")));
     }
   };
 
@@ -457,7 +457,7 @@ function SubscriptionSheet({
       });
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("subscriptions.saveError")).message);
+      setError(toErrorText(e, t("subscriptions.saveError")));
     }
   };
 
@@ -483,7 +483,7 @@ function SubscriptionSheet({
               disabled={busy}
               onPress={() => post.mutate(
                 { subscriptionId: sub.id, dueOn: sub.nextDueOn },
-                { onSuccess: onClose, onError: (e) => setError(toDisplayError(e, t("subscriptions.saveError")).message) },
+                { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) },
               )}
             />
             <Field label={t("subscriptions.name")} value={name} onChangeText={setName} />
@@ -557,7 +557,7 @@ function SubscriptionSheet({
               disabled={busy}
               onPress={() =>
                 confirm(t("subscriptions.cancelTitle"), t("subscriptions.cancelBody", { name: sub.name }), () =>
-                  cancel.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toDisplayError(e, t("subscriptions.saveError")).message) }),
+                  cancel.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) }),
                 )
               }
             />
@@ -568,7 +568,7 @@ function SubscriptionSheet({
             disabled={busy}
             onPress={() =>
               confirm(t("subscriptions.deleteTitle"), t("subscriptions.deleteBody", { name: sub.name }), () =>
-                remove.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toDisplayError(e, t("subscriptions.saveError")).message) }),
+                remove.mutate(sub.id, { onSuccess: onClose, onError: (e) => setError(toErrorText(e, t("subscriptions.saveError"))) }),
               )
             }
           />

@@ -1,4 +1,4 @@
-import { TELEGRAM_PROVIDER, toDisplayError, useIdentities, useUnlinkIdentity } from "@fm/api";
+import { TELEGRAM_PROVIDER, toErrorText, useIdentities, useUnlinkIdentity } from "@fm/api";
 import type { Formatters } from "@fm/i18n";
 import type { Identity } from "@fm/sdk/auth/v1/auth_pb";
 import { useRouter } from "expo-router";
@@ -27,7 +27,7 @@ export default function ConnectedAccountsScreen() {
 
   const rows = identities.data ?? [];
   const unlinkError = unlink.isError
-    ? toDisplayError(unlink.error, t("connectedAccounts.unlinkFailed")).message
+    ? toErrorText(unlink.error, t("connectedAccounts.unlinkFailed"))
     : null;
 
   return (
@@ -47,7 +47,7 @@ export default function ConnectedAccountsScreen() {
           </View>
         ) : identities.isError ? (
           <Text className="text-14 leading-[21px] text-neutral-600">
-            {toDisplayError(identities.error, t("connectedAccounts.loadFailed")).message}
+            {toErrorText(identities.error, t("connectedAccounts.loadFailed"))}
           </Text>
         ) : rows.length === 0 ? (
           <View className="gap-sm py-4.5">

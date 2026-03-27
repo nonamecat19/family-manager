@@ -2,7 +2,7 @@ import {
   fromWire,
   InvestmentKind,
   parseAmount,
-  toDisplayError,
+  toErrorText,
   useCreateInvestment,
   useDeleteInvestment,
   useFinanceSettings,
@@ -84,7 +84,7 @@ export default function InvestmentsScreen() {
         ) : investments.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(investments.error, t("common.loadFailed")).message}
+              {toErrorText(investments.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void investments.refetch()} />
           </View>
@@ -212,7 +212,7 @@ function NewInvestmentSheet({ visible, onClose }: { visible: boolean; onClose: (
       await create.mutateAsync({ name: name.trim(), kind });
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("investments.saveError")).message);
+      setError(toErrorText(e, t("investments.saveError")));
     }
   };
 
@@ -268,7 +268,7 @@ function InvestmentSheet({
   }
 
   const busy = setValue.isPending || update.isPending || remove.isPending;
-  const fail = (e: unknown) => setError(toDisplayError(e, t("investments.saveError")).message);
+  const fail = (e: unknown) => setError(toErrorText(e, t("investments.saveError")));
 
   const save = async () => {
     setError(null);

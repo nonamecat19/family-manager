@@ -3,7 +3,7 @@ import {
   InstallmentStatus,
   isISODate,
   parseAmount,
-  toDisplayError,
+  toErrorText,
   toISODate,
   useAccounts,
   useCancelInstallment,
@@ -115,7 +115,7 @@ export default function InstallmentsScreen() {
         ) : installments.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(installments.error, t("common.loadFailed")).message}
+              {toErrorText(installments.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void installments.refetch()} />
           </View>
@@ -264,7 +264,7 @@ function NewInstallmentSheet({
       });
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("installments.saveError")).message);
+      setError(toErrorText(e, t("installments.saveError")));
     }
   };
 
@@ -369,7 +369,7 @@ function InstallmentSheet({
 
   const isActive = installment.status === InstallmentStatus.ACTIVE;
   const busy = update.isPending || cancel.isPending || remove.isPending;
-  const fail = (e: unknown) => setError(toDisplayError(e, t("installments.saveError")).message);
+  const fail = (e: unknown) => setError(toErrorText(e, t("installments.saveError")));
 
   const save = async () => {
     setError(null);

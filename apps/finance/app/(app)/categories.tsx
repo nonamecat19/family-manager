@@ -2,6 +2,7 @@ import {
   CategoryGroupRole,
   fromWire,
   toDisplayError,
+  toErrorText,
   TransactionKind,
   useCategoryTree,
   useCreateCategory,
@@ -87,7 +88,7 @@ export default function CategoriesScreen() {
     if (!draft) return;
     setSaveError(null);
     const done = () => setDraft(null);
-    const failed = (error: unknown) => setSaveError(toDisplayError(error, t("common.loadFailed")).message);
+    const failed = (error: unknown) => setSaveError(toErrorText(error, t("common.loadFailed")));
     if (draft.kind === "group") {
       createGroup.mutate({ name, kind: WIRE_KIND[kind] }, { onSuccess: done, onError: failed });
       return;

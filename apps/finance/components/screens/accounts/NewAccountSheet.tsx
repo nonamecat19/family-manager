@@ -1,4 +1,4 @@
-import { AccountKind, AccountVisibility, money, toDisplayError, useCreateAccount } from "@fm/api";
+import { AccountKind, AccountVisibility, money, toErrorText, useCreateAccount } from "@fm/api";
 import { Button, Field, SettingsToggleRow } from "@fm/ui";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -43,7 +43,7 @@ export function NewAccountSheet({ visible, onClose, currencyCode }: NewAccountSh
       });
       close();
     } catch (e) {
-      setError(toDisplayError(e, t("add.saveError")).message);
+      setError(toErrorText(e, t("add.saveError")));
     }
   };
 

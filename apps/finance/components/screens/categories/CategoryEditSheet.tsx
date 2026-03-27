@@ -1,5 +1,5 @@
 import {
-  toDisplayError,
+  toErrorText,
   useDeleteCategory,
   useMoveCategory,
   useUpdateCategory,
@@ -61,7 +61,7 @@ export function CategoryEditSheet({ category, groups, onClose }: CategoryEditShe
       }
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("categories.saveError")).message);
+      setError(toErrorText(e, t("categories.saveError")));
     }
   };
 
@@ -77,7 +77,7 @@ export function CategoryEditSheet({ category, groups, onClose }: CategoryEditShe
             { categoryId: category.id, reassignToCategoryId: targetCategoryId },
             {
               onSuccess: onClose,
-              onError: (e) => setError(toDisplayError(e, t("categories.saveError")).message),
+              onError: (e) => setError(toErrorText(e, t("categories.saveError"))),
             },
           ),
       },

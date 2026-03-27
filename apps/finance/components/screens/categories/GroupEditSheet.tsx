@@ -2,7 +2,7 @@ import {
   BudgetPeriod,
   fromWire,
   parseAmount,
-  toDisplayError,
+  toErrorText,
   toISODate,
   useCreateBudget,
   useDeleteBudget,
@@ -115,7 +115,7 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
       }
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("categories.saveError")).message);
+      setError(toErrorText(e, t("categories.saveError")));
     }
   };
 
@@ -135,7 +135,7 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
             { groupId: group.id, reassignToGroupId: targetGroupId },
             {
               onSuccess: onClose,
-              onError: (e) => setError(toDisplayError(e, t("categories.saveError")).message),
+              onError: (e) => setError(toErrorText(e, t("categories.saveError"))),
             },
           ),
       },

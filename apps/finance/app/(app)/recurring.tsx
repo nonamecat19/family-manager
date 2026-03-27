@@ -3,7 +3,7 @@ import {
   isISODate,
   parseAmount,
   RecurrenceUnit,
-  toDisplayError,
+  toErrorText,
   toISODate,
   TransactionKind,
   TransactionType,
@@ -94,7 +94,7 @@ export default function RecurringScreen() {
         ) : payments.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(payments.error, t("common.loadFailed")).message}
+              {toErrorText(payments.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void payments.refetch()} />
           </View>
@@ -262,7 +262,7 @@ function NewRecurringSheet({
       setAmountText("");
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("recurring.saveError")).message);
+      setError(toErrorText(e, t("recurring.saveError")));
     }
   };
 
