@@ -37,12 +37,6 @@
   "notes": [
     "missing-catalog apps/notes notes"
   ],
-  "recipes": [
-    "unused-key apps/recipes/components/i18n/translations/en.ts common.any",
-    "unused-key apps/recipes/components/i18n/translations/en.ts profile.favorites",
-    "unused-key apps/recipes/components/i18n/translations/en.ts widgets.basketDescription",
-    "unused-key apps/recipes/components/i18n/translations/en.ts widgets.todaysMealsDescription"
-  ],
   "tasks": [
     "english-in-uk apps/tasks/components/i18n/translations/uk.ts common.month.1",
     "english-in-uk apps/tasks/components/i18n/translations/uk.ts common.month.10",
