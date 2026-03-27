@@ -120,7 +120,7 @@ export function GoogleCalendarSection() {
               ) : null}
               {connection.lastError ? (
                 <Text className="mt-2 text-13 text-error">
-                  {t("settings.lastError", { error: connection.lastError })}
+                  {t("settings.syncFailed")}
                 </Text>
               ) : null}
             </>

@@ -112,7 +112,7 @@ export const en = {
   "settings.googleConnectError": "Failed to connect Google Calendar",
   "settings.calendarNotConfigured": "Google Calendar not configured on the server",
   "settings.calendarSelected": "Calendar: {name}",
-  "settings.lastError": "Last error: {error}",
+  "settings.syncFailed": "The last sync with Google Calendar did not finish. Disconnect and connect again if it keeps happening.",
   "settings.changeTimezone": "Change timezone",
   "settings.timezone": "Timezone",
   "settings.timezoneHint": "Tasks and reminders use this timezone",
