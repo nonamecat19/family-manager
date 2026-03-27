@@ -25,7 +25,7 @@ interface TaskFormProps {
 }
 
 export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProps) {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const theme = useTheme();
   const [title, setTitle] = useState(initialData.title);
   const [notes, setNotes] = useState(initialData.notes ?? "");
@@ -101,7 +101,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         >
           <Icon name="calendar-dots" size={20} color={theme.accent[600]} />
           <Text className="flex-1 text-15.5 text-fg" style={{ fontFamily: theme.fonts?.bold }}>
-            {dueOn ? dueOn : t("date.pickDate")}
+            {dueOn ? format.date(dateValue) : t("date.pickDate")}
           </Text>
           {dueOn ? <Pressable accessibilityRole="button" accessibilityLabel={t("common.none")} onPress={(event) => { event.stopPropagation(); setDueOn(""); setDueTime(""); }} hitSlop={10}><Icon name="x" size={18} color={theme.muted} /></Pressable> : null}
           <Icon name="forward" size={16} color={theme.muted} />

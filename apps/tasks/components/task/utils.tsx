@@ -30,7 +30,7 @@ export function statusLabel(status: TaskStatus): string {
 }
 
 export function dueLabel(dueOn: string, dueTime: string, isOverdue: boolean): string {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   if (!dueOn) return t("tasks.due.noDeadline");
 
   const today = new Date();
@@ -46,7 +46,7 @@ export function dueLabel(dueOn: string, dueTime: string, isOverdue: boolean): st
   } else if (diffDays === 1) {
     label = t("tasks.due.tomorrow");
   } else {
-    label = dueOn;
+    label = due.getFullYear() === today.getFullYear() ? format.shortDate(due) : format.date(due);
   }
 
   if (dueTime) {
