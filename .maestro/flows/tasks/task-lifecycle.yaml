@@ -32,6 +32,6 @@ tags:
 - tapOn: "Mine|Мої"
 - assertVisible: "Shared family task"
 - tapOn:
-    text: "Mark done"
+    text: "Mark done|Позначити виконаним"
 - tapOn: "Done|Виконані"
 - assertVisible: "Shared family task"

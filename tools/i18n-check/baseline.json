@@ -38,8 +38,6 @@
     "missing-catalog apps/notes notes"
   ],
   "tasks": [
-    "typed-text apps/tasks/components/task/TaskItem.tsx Mark done",
-    "typed-text apps/tasks/components/task/TaskItem.tsx Reopen task",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.emailInvalid",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.emailRequired",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.forgotPassword",
