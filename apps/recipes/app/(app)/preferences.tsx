@@ -1,4 +1,4 @@
-import { toDisplayError, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
+import { toErrorText, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
@@ -21,7 +21,7 @@ export default function PreferencesScreen() {
   const { t, locale, setLocale } = useI18n();
   const telegram = useTelegramLink({ bot: telegramBot, open: Linking.openURL });
   const telegramError = telegram.error
-    ? toDisplayError(telegram.error, t("settings.telegramFailed")).message
+    ? toErrorText(telegram.error, t("settings.telegramFailed"))
     : null;
   const notificationPrefs = useNotificationPreferences();
   const setNotificationPrefs = useSetNotificationPreferences();
