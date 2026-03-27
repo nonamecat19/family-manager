@@ -13,6 +13,7 @@ import { View } from "react-native";
 import { createFormatters, type Formatters } from "./format.ts";
 import { matchLocale, type Locale } from "./languages.ts";
 import { deviceLocale, deviceTimeZone } from "./locale.ts";
+import { lookup } from "./lookup.ts";
 import { interpolate, selectPlural } from "./plural.ts";
 import { savedLocale, saveLocale } from "./savedLocale.ts";
 import type { Leaf, StaticKey, Translations } from "./schema.ts";
@@ -38,6 +39,9 @@ export interface AppI18nConfig<D extends Translations> {
     }) => ReactNode;
     fallback: (key: string, params?: TranslateParams) => string;
   };
+  errors: (
+    translate: (key: string, params?: TranslateParams) => string | undefined,
+  ) => void;
 }
 
 export interface AppI18n<D extends Translations> {
@@ -124,6 +128,13 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
       (key: string, params?: TranslateParams): string =>
         Object.hasOwn(dictionaries.en, key) ? t(key as keyof M, params) : labels.fallback(key, params),
       [t],
+    );
+
+    config.errors(
+      useCallback(
+        (key: string, params?: TranslateParams) => lookup(dictionaries[locale], locale, key, params),
+        [locale],
+      ),
     );
 
     const timeZone = deviceTimeZone();
