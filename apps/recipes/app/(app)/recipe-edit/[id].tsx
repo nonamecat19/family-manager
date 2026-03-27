@@ -1,4 +1,4 @@
-import { toDisplayError, useCreateRecipe, useRecipe, useRecipeCategories, useRecipeSubcategories, useUpdateRecipe, useUploadRecipeImage } from "@fm/api";
+import { toErrorText, useCreateRecipe, useRecipe, useRecipeCategories, useRecipeSubcategories, useUpdateRecipe, useUploadRecipeImage } from "@fm/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
@@ -62,7 +62,7 @@ function RecipeEditForm({ id }: { id: string }) {
 
   if (!isNew && recipe.isPending) return <Placeholder label={t("recipeEdit.openingRecipe")} />;
   if (!isNew && recipe.isError) {
-    return <Placeholder label={toDisplayError(recipe.error, t("common.loadFailed")).message} />;
+    return <Placeholder label={toErrorText(recipe.error, t("common.loadFailed"))} />;
   }
   if (!isNew && recipe.data && !initialized) {
     setInitialized(true);
@@ -160,7 +160,7 @@ function RecipeEditForm({ id }: { id: string }) {
       }
       router.replace(`/(app)/recipe/${recipeId}`);
     } catch (error) {
-      setSaveError(toDisplayError(error, t("recipeEdit.saveFailed")).message);
+      setSaveError(toErrorText(error, t("recipeEdit.saveFailed")));
     } finally {
       savingRef.current = false;
       setSaving(false);
