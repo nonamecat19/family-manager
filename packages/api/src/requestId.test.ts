@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { Code, ConnectError } from "@connectrpc/connect";
+
 import { REQUEST_ID_HEADER, newRequestId, requestIdInterceptor } from "./requestId.ts";
 
 test("ids are hex, short, and distinct", () => {
@@ -55,4 +57,22 @@ test("an id already present is left alone", async () => {
   )(req as any);
 
   assert.equal(seen, "abc123");
+});
+
+test("a failed call carries the id it was sent with", async () => {
+  const req = fakeRequest({ [REQUEST_ID_HEADER]: "abc123" });
+  const failure = new ConnectError("no", Code.NotFound);
+
+  await assert.rejects(
+    requestIdInterceptor(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (async () => {
+        throw failure;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    )(req as any),
+  );
+
+  assert.equal(failure.metadata.get(REQUEST_ID_HEADER), "abc123");
 });

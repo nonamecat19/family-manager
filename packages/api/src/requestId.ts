@@ -1,4 +1,4 @@
-import type { Interceptor } from "@connectrpc/connect";
+import { ConnectError, type Interceptor } from "@connectrpc/connect";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
@@ -16,8 +16,14 @@ export function newRequestId(): string {
 }
 
 export const requestIdInterceptor: Interceptor = (next) => async (req) => {
-  if (!req.header.get(REQUEST_ID_HEADER)) {
-    req.header.set(REQUEST_ID_HEADER, newRequestId());
+  const id = req.header.get(REQUEST_ID_HEADER) || newRequestId();
+  req.header.set(REQUEST_ID_HEADER, id);
+  try {
+    return await next(req);
+  } catch (error) {
+    if (error instanceof ConnectError && !error.metadata.has(REQUEST_ID_HEADER)) {
+      error.metadata.set(REQUEST_ID_HEADER, id);
+    }
+    throw error;
   }
-  return next(req);
 };
