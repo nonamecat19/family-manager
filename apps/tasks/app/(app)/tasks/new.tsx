@@ -1,4 +1,4 @@
-import { toDisplayError, useMembers, useCreateTask } from "@fm/api";
+import { toDisplayError, toErrorText, useMembers, useCreateTask } from "@fm/api";
 import { useRouter } from "expo-router";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -62,7 +62,7 @@ export default function NewTaskScreen() {
             onSave={handleSave}
             onClose={() => router.back()}
           />
-          {createTask.isError ? <Text className="text-13 text-error">{toDisplayError(createTask.error, t("common.loadFailed")).message}</Text> : null}
+          {createTask.isError ? <Text className="text-13 text-error">{toErrorText(createTask.error, t("common.loadFailed"))}</Text> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

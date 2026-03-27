@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
-  toDisplayError,
+  toErrorText,
   useConnectGoogle,
   useDisconnectGoogle,
   useGoogleCalendars,
@@ -43,7 +43,7 @@ export function GoogleCalendarSection() {
     if (caught instanceof ConnectError && caught.code === Code.FailedPrecondition) {
       return t("settings.calendarNotConfigured");
     }
-    return toDisplayError(caught, t("settings.googleConnectError")).message;
+    return toErrorText(caught, t("settings.googleConnectError"));
   };
 
   const handleConnect = async () => {

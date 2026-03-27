@@ -1,4 +1,4 @@
-import { toDisplayError, useMembers, useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api";
+import { toDisplayError, toErrorText, useMembers, useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -234,7 +234,7 @@ export default function TaskDetailScreen() {
         members={memberList}
         initialData={editData}
         onSave={handleSave}
-        errorMessage={updateTask.isError ? toDisplayError(updateTask.error, t("common.loadFailed")).message : undefined}
+        errorMessage={updateTask.isError ? toErrorText(updateTask.error, t("common.loadFailed")) : undefined}
       />
     </Screen>
   );
