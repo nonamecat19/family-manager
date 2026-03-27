@@ -1,7 +1,7 @@
 import {
   fromWire,
   parseAmount,
-  toDisplayError,
+  toErrorText,
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -70,7 +70,7 @@ export default function TemplatesScreen() {
         ) : templates.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(templates.error, t("common.loadFailed")).message}
+              {toErrorText(templates.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void templates.refetch()} />
           </View>
@@ -211,7 +211,7 @@ function TemplateSheet({
       }
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("templates.saveError")).message);
+      setError(toErrorText(e, t("templates.saveError")));
     }
   };
 

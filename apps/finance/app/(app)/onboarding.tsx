@@ -1,5 +1,6 @@
 import {
   toDisplayError,
+  toErrorText,
   useBootstrapHousehold,
   useCreateFamily,
   useFamily,
@@ -51,7 +52,7 @@ export default function OnboardingScreen() {
       try {
         await inviteMember.mutateAsync({ familyId: existing.id, email });
       } catch (e) {
-        setInviteError(toDisplayError(e, t("household.inviteError")).message);
+        setInviteError(toErrorText(e, t("household.inviteError")));
         return;
       }
     }

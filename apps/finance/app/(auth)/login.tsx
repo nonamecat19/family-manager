@@ -1,4 +1,4 @@
-import { toDisplayError, useClients, useTelegramLogin } from "@fm/api";
+import { toDisplayError, toErrorText, useClients, useTelegramLogin } from "@fm/api";
 import { tokensFromResponse, useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
@@ -127,7 +127,7 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
       : telegram.phase === "expired"
         ? t("auth.telegramExpired")
         : telegram.phase === "error"
-          ? toDisplayError(telegram.error, t("auth.telegramError")).message
+          ? toErrorText(telegram.error, t("auth.telegramError"))
           : null;
 
   if (failure) {

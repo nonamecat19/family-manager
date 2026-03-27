@@ -1,4 +1,4 @@
-import { toDisplayError } from "@fm/api";
+import { toErrorText } from "@fm/api";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
@@ -36,7 +36,7 @@ export default function WidgetsScreen() {
         <Text className="-mt-sm text-14 leading-[21px] text-neutral-600">{t("widgets.body")}</Text>
 
         {error ? (
-          <Failure message={toDisplayError(error, t("common.loadFailed")).message} onRetry={refetch} />
+          <Failure message={toErrorText(error, t("common.loadFailed"))} onRetry={refetch} />
         ) : !previews ? (
           <View className="items-center py-7">
             <Text className="text-15 text-neutral-600">

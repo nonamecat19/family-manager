@@ -4,6 +4,7 @@ import {
   MemberStatus,
   parseAmount,
   toDisplayError,
+  toErrorText,
   toISODate,
   TransactionKind,
   TransactionType,
@@ -284,7 +285,7 @@ export default function AddTransactionScreen() {
       {failed ? (
         <View className="flex-1 justify-center gap-2.1 px-4.2">
           <Text className="text-13.5 leading-[21px] text-neutral-600">
-            {toDisplayError(failed.error, t("common.loadFailed")).message}
+            {toErrorText(failed.error, t("common.loadFailed"))}
           </Text>
           <Button
             title={t("common.tryAgain")}

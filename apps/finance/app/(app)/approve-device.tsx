@@ -1,4 +1,4 @@
-import { toDisplayError, useApproveDeviceLogin, useDenyDeviceLogin } from "@fm/api";
+import { toErrorText, useApproveDeviceLogin, useDenyDeviceLogin } from "@fm/api";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
 import { ApproveDeviceForm, ScreenHeader, ScrollBody, Screen } from "@fm/ui";
@@ -15,7 +15,7 @@ export default function ApproveDeviceScreen() {
     const errCode = error instanceof ConnectError ? error.code : undefined;
     if (errCode === Code.NotFound) return t("approveDevice.notFound");
     if (errCode === Code.ResourceExhausted) return t("approveDevice.tooManyAttempts");
-    return toDisplayError(error, t("approveDevice.failed")).message;
+    return toErrorText(error, t("approveDevice.failed"));
   };
 
   const busy = approve.isPending || deny.isPending;

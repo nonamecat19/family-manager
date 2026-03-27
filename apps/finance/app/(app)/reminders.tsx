@@ -1,6 +1,6 @@
 import {
   ReminderKind,
-  toDisplayError,
+  toErrorText,
   useDeleteReminder,
   useReminders,
   useUpsertReminder,
@@ -49,7 +49,7 @@ export default function RemindersScreen() {
         ) : reminders.isError ? (
           <View className="gap-3 py-4.5">
             <Text className="text-13.5 leading-[21px] text-neutral-600">
-              {toDisplayError(reminders.error, t("common.loadFailed")).message}
+              {toErrorText(reminders.error, t("common.loadFailed"))}
             </Text>
             <Button title={t("common.tryAgain")} onPress={() => void reminders.refetch()} />
           </View>
@@ -142,7 +142,7 @@ function NewReminderSheet({ visible, onClose }: { visible: boolean; onClose: () 
       setTitle("");
       onClose();
     } catch (e) {
-      setError(toDisplayError(e, t("reminders.saveError")).message);
+      setError(toErrorText(e, t("reminders.saveError")));
     }
   };
 

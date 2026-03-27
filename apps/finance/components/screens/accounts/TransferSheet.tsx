@@ -1,7 +1,7 @@
 import {
   fromWire,
   parseAmount,
-  toDisplayError,
+  toErrorText,
   toISODate,
   useTransferBetweenAccounts,
   type Account,
@@ -59,7 +59,7 @@ export function TransferSheet({ visible, onClose, accounts }: TransferSheetProps
       });
       close();
     } catch (e) {
-      setError(toDisplayError(e, t("add.saveError")).message);
+      setError(toErrorText(e, t("add.saveError")));
     }
   };
 

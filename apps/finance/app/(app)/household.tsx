@@ -7,7 +7,7 @@ import {
   InvitationStatus,
   MemberRole,
   MemberStatus,
-  toDisplayError,
+  toErrorText,
   useFamily,
   useFinanceSettings,
   useHouseholdOverview,
@@ -93,7 +93,7 @@ export default function HouseholdScreen() {
     try {
       await renameFamily.mutateAsync({ familyId, name });
     } catch (error) {
-      setFamilyError(toDisplayError(error, t("family.name.error")).message);
+      setFamilyError(toErrorText(error, t("family.name.error")));
     }
   };
 
@@ -104,7 +104,7 @@ export default function HouseholdScreen() {
       { familyId, userId: member.userId },
       {
         onError: (error) =>
-          setFamilyError(toDisplayError(error, t("family.members.removeError")).message),
+          setFamilyError(toErrorText(error, t("family.members.removeError"))),
         onSettled: () => setRemovingUserId(null),
       },
     );
@@ -115,7 +115,7 @@ export default function HouseholdScreen() {
     setRevokingId(invitation.id);
     revokeInvitation.mutate(invitation.id, {
       onError: (error) =>
-        setFamilyError(toDisplayError(error, t("family.invitations.revokeError")).message),
+        setFamilyError(toErrorText(error, t("family.invitations.revokeError"))),
       onSettled: () => setRevokingId(null),
     });
   };
@@ -124,7 +124,7 @@ export default function HouseholdScreen() {
     setFamilyError(null);
     leaveFamily.mutate(familyId, {
       onSuccess: () => void refreshNow().then(() => router.replace("/(app)/onboarding")),
-      onError: (error) => setFamilyError(toDisplayError(error, t("family.leave.error")).message),
+      onError: (error) => setFamilyError(toErrorText(error, t("family.leave.error"))),
     });
   };
 
@@ -156,7 +156,7 @@ export default function HouseholdScreen() {
       await invite.mutateAsync({ familyId, email: inviteEmail.trim() });
       setInviteOpen(false);
     } catch (error) {
-      setInviteError(toDisplayError(error, t("household.inviteError")).message);
+      setInviteError(toErrorText(error, t("household.inviteError")));
     }
   };
 
