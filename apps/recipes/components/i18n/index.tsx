@@ -1,4 +1,4 @@
-import { useUpdateUserSettings, useUserSettings } from "@fm/api";
+import { setErrorTranslator, useUpdateUserSettings, useUserSettings } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { createAppI18n, type SharedKey, type StaticKey, type WithShared } from "@fm/i18n";
 import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui";
@@ -16,6 +16,7 @@ export const { I18nProvider, useI18n, bootT, deviceLocale, savedLocale } = creat
   bootBackground: organic.bg,
   account: { useAuth, useUserSettings, useUpdateUserSettings },
   labels: { Provider: UiLabelsProvider, fallback: defaultUiTranslate },
+  errors: setErrorTranslator,
 });
 
 export { DEFAULT_LOCALE, LOCALES, type Locale } from "@fm/i18n";
