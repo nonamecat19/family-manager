@@ -55,7 +55,7 @@ export function BirthdayItem({ birthday, onPress, onEdit, onDelete }: BirthdayIt
             {daysUntil > 0 ? (
               <View className="flex-row items-center gap-1">
                 <Text className="text-neutral-400">⏳</Text>
-                <Text className="text-13 text-neutral-600">{t("birthdays.upcoming", { name: birthday.name, days: daysUntil })}</Text>
+                <Text className="text-13 text-neutral-600">{t("birthdays.upcoming", { name: birthday.name, count: daysUntil })}</Text>
               </View>
             ) : null}
           </View>

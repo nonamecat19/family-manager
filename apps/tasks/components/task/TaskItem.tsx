@@ -3,6 +3,7 @@ import { Priority, TaskStatus, type Task } from "@fm/api";
 
 import { useTheme } from "@fm/ui";
 
+import { useI18n } from "../i18n/index.tsx";
 import { priorityLabel, dueLabel, memberInitials } from "./utils.tsx";
 
 interface TaskItemProps {
@@ -15,6 +16,7 @@ interface TaskItemProps {
 
 export function TaskItem({ task, memberColors, onPress, onToggle, disabled = false }: TaskItemProps) {
   const t = useTheme();
+  const { t: tr } = useI18n();
   const isDone = task.status === TaskStatus.DONE;
   const isOverdue = task.overdue;
   const assignees = task.assigneeUserIds.slice(0, 3);
@@ -51,7 +53,7 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
       <Pressable
         testID={`task-toggle-${task.id}`}
         accessibilityRole="button"
-        accessibilityLabel={isDone ? "Reopen task" : "Mark done"}
+        accessibilityLabel={isDone ? tr("tasks.markOpen") : tr("tasks.markDone")}
         accessibilityState={{ selected: isDone }}
         disabled={disabled}
         onPress={(event) => {
