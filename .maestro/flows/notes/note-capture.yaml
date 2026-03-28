@@ -40,7 +40,7 @@ tags:
     timeout: 15000
 - extendedWaitUntil:
     visible:
-      id: "sync-state"
+      id: "sync-note.saved"
     timeout: 20000
 - tapOn:
     id: "note-back"

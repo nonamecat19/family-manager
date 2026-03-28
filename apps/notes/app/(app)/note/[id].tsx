@@ -443,7 +443,7 @@ export default function NoteScreen() {
               </View>
             ) : null}
 
-            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
+            <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
 
             <IconButton
               icon="star"
@@ -585,7 +585,7 @@ export default function NoteScreen() {
 
         <ScrollView contentContainerClassName="px-5 pb-xl">
           <View className="flex-row items-center gap-sm pb-2.5">
-            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
+            <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
