@@ -196,18 +196,19 @@ test-telegram:
 test-capture-e2e:
     cd services/capture && go test -tags e2e -count=1 -v ./e2e/
 
-test-android app flow="":
+test-android app flow="" lang=env("TEST_LANG", "en"):
     #!/usr/bin/env bash
     set -euo pipefail
     export PATH="$PATH:$HOME/.maestro/bin"
     adb=${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb
-    for port in 8081 8082 8083 8084 8085 8086 8087; do "$adb" reverse tcp:$port tcp:$port >/dev/null; done
+    bash .maestro/device-language.sh "{{lang}}"
+    for port in 8081 8082 8083 8084 8085 8086 8087 8088 8089; do "$adb" reverse tcp:$port tcp:$port >/dev/null; done
     email="e2e-$(date +%s)@example.test"
     partner_email="${email%@*}+partner@${email#*@}"
     if [ -z "{{flow}}" ]; then
-      maestro test -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/"
+      maestro test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/"
     else
-      maestro test -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/{{flow}}.yaml"
+      maestro test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/{{flow}}.yaml"
     fi
 
 
