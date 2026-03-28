@@ -70,7 +70,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
 
   return (
     <View className="gap-4">
-      <Field label={t("tasks.titleLabel")} value={title} onChangeText={setTitle} placeholder={t("tasks.titleLabel")} autoFocus />
+      <Field testID="task-title" label={t("tasks.titleLabel")} value={title} onChangeText={setTitle} placeholder={t("tasks.titleLabel")} autoFocus />
 
       <Field label={t("tasks.notesLabel")} value={notes} onChangeText={setNotes} placeholder={t("tasks.notesLabel")} multiline />
 
@@ -96,6 +96,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         <Kicker>{t("tasks.dueDateLabel")}</Kicker>
         <Pressable
           accessibilityRole="button"
+          testID="task-due-date"
           accessibilityLabel={t("tasks.dueDateLabel")}
           onPress={() => { setPickerDate(dateValue); setShowDatePicker(true); }}
           className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5"
@@ -131,6 +132,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         <Kicker>{t("tasks.assigneesLabel")}</Kicker>
         <Pressable
           accessibilityRole="button"
+          testID="task-assignees"
           accessibilityLabel={t("tasks.assigneesLabel")}
           onPress={() => setShowAssigneePicker(true)}
           className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5"
@@ -161,7 +163,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
 
       <View className="mt-2 flex-row gap-3">
         <Button title={t("common.cancel")} tone="quiet" onPress={onClose} disabled={busy} />
-        <Button title={t("common.save")} onPress={handleSave} disabled={busy || !title.trim()} busy={busy} />
+        <Button testID="task-save" title={t("common.save")} onPress={handleSave} disabled={busy || !title.trim()} busy={busy} />
       </View>
 
       <DatePicker visible={showDatePicker} value={pickerDate} onClose={() => setShowDatePicker(false)} onDone={() => { setDueOn(toISODate(pickerDate)); setShowDatePicker(false); }} onChange={(event, date) => {
@@ -275,7 +277,7 @@ function AssigneePicker({ visible, onClose, members, selected, onChange }: {
             })}
           </ScrollView>
           <View className="mt-4">
-            <Button title={t("common.done")} onPress={onClose} />
+            <Button testID="assignees-done" title={t("common.done")} onPress={onClose} />
           </View>
         </View>
       </View>

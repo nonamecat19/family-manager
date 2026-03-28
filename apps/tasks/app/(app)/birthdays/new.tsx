@@ -109,19 +109,19 @@ export default function BirthdayEditScreen() {
             <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
           ) : null}
 
-          <Field label={t("birthdays.nameLabel")} value={name} onChangeText={setName} placeholder={t("birthdays.nameLabel")} autoFocus={!isEditing} />
+          <Field testID="birthday-name" label={t("birthdays.nameLabel")} value={name} onChangeText={setName} placeholder={t("birthdays.nameLabel")} autoFocus={!isEditing} />
 
           <View className="gap-2">
             <Kicker>{t("birthdays.dateLabel")}</Kicker>
             <View className="flex-row gap-3">
               <View className="flex-1">
-                <Field label={t("date.pickDate")} value={String(day)} onChangeText={(value) => setDay(Math.max(1, Math.min(31, Number(value) || 1)))} keyboardType="numeric" />
+                <Field testID="birthday-day" label={t("date.pickDate")} value={String(day)} onChangeText={(value) => setDay(Math.max(1, Math.min(31, Number(value) || 1)))} keyboardType="numeric" />
               </View>
               <View className="flex-1">
-                <Field label={t("date.pickMonth")} value={String(month)} onChangeText={(value) => setMonth(Math.max(1, Math.min(12, Number(value) || 1)))} keyboardType="numeric" />
+                <Field testID="birthday-month" label={t("date.pickMonth")} value={String(month)} onChangeText={(value) => setMonth(Math.max(1, Math.min(12, Number(value) || 1)))} keyboardType="numeric" />
               </View>
               <View className="flex-1">
-                <Field label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
+                <Field testID="birthday-year" label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
               </View>
             </View>
           </View>
@@ -146,7 +146,7 @@ export default function BirthdayEditScreen() {
 
           <View className="mt-4 flex-row gap-3">
             <Button title={t("common.cancel")} tone="quiet" onPress={() => router.back()} disabled={busy} />
-            <Button title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || (isEditing && !existingBirthday)} busy={busy} />
+            <Button testID="birthday-save" title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || (isEditing && !existingBirthday)} busy={busy} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
