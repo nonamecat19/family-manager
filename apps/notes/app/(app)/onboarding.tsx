@@ -37,12 +37,14 @@ export default function OnboardingScreen() {
           </Text>
         </View>
         <Field
+          testID="onboarding-name"
           label={t("onboarding.familyName")}
           value={name}
           onChangeText={setName}
           placeholder={t("onboarding.familyNamePlaceholder")}
         />
         <PrimaryButton
+          testID="onboarding-submit"
           title={createFamily.isPending ? t("onboarding.creating") : t("onboarding.create")}
           disabled={name.trim() === "" || createFamily.isPending}
           onPress={() => void create()}

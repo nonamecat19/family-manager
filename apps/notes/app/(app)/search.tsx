@@ -40,6 +40,7 @@ export default function SearchScreen() {
             onChangeText={setQuery}
             placeholder={t("search.placeholder")}
             placeholderTextColor={organic.neutral[600]}
+            testID="search-input"
             accessibilityLabel={t("search.placeholder")}
             className="flex-1 font-fig text-14 text-fg"
           />

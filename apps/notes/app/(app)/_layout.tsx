@@ -1200,18 +1200,18 @@ function MobileTabs() {
   const tabScreenOptions = useTabScreenOptions();
   return (
     <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="index" options={{ title: t("tabs.notes"), tabBarIcon: tabIcon("notebook") }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.notes"), tabBarIcon: tabIcon("notebook") }} />
       <Tabs.Screen
         name="search"
-        options={{ title: t("tabs.search"), tabBarIcon: tabIcon("magnifying-glass") }}
+        options={{ tabBarButtonTestID: "tab-search", title: t("tabs.search"), tabBarIcon: tabIcon("magnifying-glass") }}
       />
       <Tabs.Screen
         name="shared"
-        options={{ title: t("tabs.shared"), tabBarIcon: tabIcon("users-three") }}
+        options={{ tabBarButtonTestID: "tab-shared", title: t("tabs.shared"), tabBarIcon: tabIcon("users-three") }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: t("tabs.settings"), tabBarIcon: tabIcon("gear-six") }}
+        options={{ tabBarButtonTestID: "tab-settings", title: t("tabs.settings"), tabBarIcon: tabIcon("gear-six") }}
       />
       <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
       <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
@@ -1283,6 +1283,7 @@ export function CaptureFab() {
   return (
     <Pressable
       accessibilityRole="button"
+      testID="capture-open"
       accessibilityLabel={t("capture.open")}
       onPress={shell.openCapture}
       className="absolute bottom-[22px] right-[20px] h-[54px] w-[54px] items-center justify-center rounded-full bg-accent shadow-fab"
