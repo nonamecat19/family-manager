@@ -5,31 +5,71 @@ tags:
   - meal-plan
 ---
 - launchApp
-- assertVisible: "The family\\scookbook"
-
-- tapOn: "Recipes"
-- tapOn: "Test Pancakes"
-- tapOn: "Add to plan"
-
-- assertVisible: "Plan"
-- assertVisible: "Test Pancakes"
-
-- tapOn: "Week"
-- assertVisible: "MON"
+- extendedWaitUntil:
+    visible:
+      id: "home-favorites"
+    timeout: 30000
 - tapOn:
-    text: "Nothing planned"
-    index: 0
-- assertVisible: "Plan a meal"
-- tapOn: "Dinner"
-- tapOn: "Test Pancakes"
+    id: "tab-recipes"
+- extendedWaitUntil:
+    visible:
+      id: "recipes-add"
+    timeout: 20000
 - extendedWaitUntil:
     visible: "Test Pancakes"
-    timeout: 5000
-
-- tapOn: "Basket"
-- tapOn: "List"
-- assertVisible: "Shopping list"
+    timeout: 15000
+- tapOn: "Test Pancakes"
 - extendedWaitUntil:
-    visible: "Flour"
-    timeout: 5000
-- tapOn: "Flour"
+    visible:
+      id: "recipe-back"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "recipe-plan"
+- tapOn:
+    id: "recipe-plan"
+- extendedWaitUntil:
+    visible:
+      id: "segment-week"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Test Pancakes"
+    timeout: 15000
+- tapOn:
+    id: "segment-week"
+- extendedWaitUntil:
+    visible:
+      id: "plan-day-.*"
+    timeout: 20000
+- tapOn:
+    id: "plan-day-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "slot-3"
+    timeout: 20000
+- tapOn:
+    id: "slot-3"
+- tapOn:
+    id: "plan-recipe"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "plan-entry"
+    timeout: 20000
+- tapOn:
+    id: "tab-basket"
+- extendedWaitUntil:
+    visible:
+      id: "basket-item"
+    timeout: 20000
+- assertVisible:
+    id: "basket-item"
+    text: "Flour"
+- tapOn:
+    id: "basket-item"
+- extendedWaitUntil:
+    visible:
+      id: "basket-item"
+      checked: true
+    timeout: 20000

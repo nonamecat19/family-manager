@@ -3,21 +3,44 @@ name: "Widgets: tasks Mark done completes a task"
 tags:
   - widgets
 ---
+- runScript: labels.js
 - clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../tasks/auth-register.yaml
     env:
       TEST_EMAIL: widgets-tasks-${TEST_EMAIL}
-- tapOn: "Add task|Додати завдання"
 - extendedWaitUntil:
-    visible: "Title|Назва"
-    timeout: 15000
-- tapOn: "Title|Назва"
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- tapOn:
+    id: "tasks-add"
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
 - inputText: "Widget chore"
 - hideKeyboard
-- tapOn: "Pick a date|Обрати дату"
-- tapOn: "OK|ОК"
-- tapOn: "Save|Зберегти"
+- tapOn:
+    id: "task-due-date"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 20000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    notVisible:
+      id: "android:id/button1"
+    timeout: 10000
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
 - extendedWaitUntil:
     visible: "Widget chore"
     timeout: 15000
@@ -25,12 +48,12 @@ tags:
     file: subflows/add-widget.yaml
     env:
       APP_ID: dev.familymanager.tasks
-      APP_LABEL: "Family Tasks"
-      WIDGET_LABEL: "Today and overdue"
+      APP_LABEL: ${output.labels.tasks.app}
+      WIDGET_LABEL: ${output.labels.tasks.picker}
 - extendedWaitUntil:
     visible: "Widget chore.*"
     timeout: 60000
-- tapOn: "Mark done|Виконано"
+- tapOn: ${output.labels.tasks.done}
 - extendedWaitUntil:
     notVisible: "Widget chore.*"
     timeout: 60000

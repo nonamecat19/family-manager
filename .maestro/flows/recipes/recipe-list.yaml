@@ -4,17 +4,26 @@ tags:
   - recipes
 ---
 - launchApp
-- assertVisible: "The family\\scookbook"
-
-- tapOn: "Recipes"
-- assertVisible: "All recipes"
-
-- tapOn: "Filter"
-- assertVisible: "MAX TIME|Max time"
+- extendedWaitUntil:
+    visible:
+      id: "home-favorites"
+    timeout: 30000
+- tapOn:
+    id: "tab-recipes"
+- extendedWaitUntil:
+    visible:
+      id: "recipes-add"
+    timeout: 20000
+- tapOn:
+    id: "recipes-filter"
+- extendedWaitUntil:
+    visible:
+      id: "filter-ingredient"
+    timeout: 20000
 - back
 - extendedWaitUntil:
-    notVisible: "MAX TIME"
-    timeout: 5000
-
+    notVisible:
+      id: "filter-ingredient"
+    timeout: 10000
 - assertVisible:
-    text: "Add recipe"
+    id: "recipes-add"

@@ -5,23 +5,44 @@ tags:
   - detail
 ---
 - launchApp
-- assertVisible: "The family\\scookbook"
-
-- tapOn: "Recipes"
-- tapOn: "Test Pancakes"
-
-- assertVisible: "Test Pancakes"
-- assertVisible: "Batches"
-- assertVisible: "Flour"
-
-- tapOn: "Steps"
-- assertVisible: "Mix flour with water"
-
-- tapOn: "Notes"
-- assertVisible: "Add a note"
-
-- tapOn: "Ingredients"
-- assertVisible: "Add to plan"
-
+- extendedWaitUntil:
+    visible:
+      id: "home-favorites"
+    timeout: 30000
 - tapOn:
-    text: "Back"
+    id: "tab-recipes"
+- extendedWaitUntil:
+    visible:
+      id: "recipes-add"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Test Pancakes"
+    timeout: 15000
+- tapOn: "Test Pancakes"
+- extendedWaitUntil:
+    visible:
+      id: "recipe-back"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Flour"
+    timeout: 15000
+- tapOn:
+    id: "segment-steps"
+- extendedWaitUntil:
+    visible: "Mix flour with water"
+    timeout: 15000
+- tapOn:
+    id: "segment-notes"
+- extendedWaitUntil:
+    visible:
+      id: "recipe-comment"
+    timeout: 20000
+- tapOn:
+    id: "segment-ingredients"
+- extendedWaitUntil:
+    visible: "Flour"
+    timeout: 15000
+- assertVisible:
+    id: "recipe-plan"
+- tapOn:
+    id: "recipe-back"

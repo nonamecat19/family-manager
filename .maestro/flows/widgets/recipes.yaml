@@ -3,6 +3,7 @@ name: "Widgets: recipes today widget is added"
 tags:
   - widgets
 ---
+- runScript: labels.js
 - clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../recipes/auth-register.yaml
@@ -12,9 +13,9 @@ tags:
     file: subflows/add-widget.yaml
     env:
       APP_ID: dev.familymanager.recipes
-      APP_LABEL: "Family Recipes"
-      WIDGET_LABEL: "Today's meals"
+      APP_LABEL: ${output.labels.recipes.app}
+      WIDGET_LABEL: ${output.labels.recipes.picker}
 - extendedWaitUntil:
-    visible: "Today.s meals, .*Updated.*|.*Оновлено.*"
+    visible: "${output.labels.recipes.tile}, .*${output.labels.updated}.*"
     timeout: 60000
-- assertNotVisible: "Today.s meals, (Open app to sign in|Couldn.t load this widget).*"
+- assertNotVisible: "${output.labels.recipes.tile}, (${output.labels.broken}).*"

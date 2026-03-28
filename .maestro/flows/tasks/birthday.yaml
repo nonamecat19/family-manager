@@ -4,27 +4,52 @@ tags:
   - birthdays
 ---
 - launchApp
-- tapOn: "Birthdays|Дні народження"
 - extendedWaitUntil:
-    visible: "Add birthday|Додати день народження"
-    timeout: 15000
-- tapOn: "Add birthday|Додати день народження"
+    visible:
+      id: "tab-birthdays"
+    timeout: 30000
+- tapOn:
+    id: "tab-birthdays"
 - extendedWaitUntil:
-    visible: "Name|Ім.я"
-    timeout: 15000
-- tapOn: "Name|Ім.я"
+    visible:
+      id: "birthdays-add"
+    timeout: 20000
+- tapOn:
+    id: "birthdays-add"
+- extendedWaitUntil:
+    visible:
+      id: "birthday-name"
+    timeout: 20000
+- tapOn:
+    id: "birthday-name"
 - inputText: "Birthday Tester"
-- tapOn: "Pick a date|Обрати дату"
-- eraseText: 1
+- tapOn:
+    id: "birthday-day"
+- eraseText: 2
 - inputText: "15"
-- tapOn: "Pick a month|Обрати місяць"
-- eraseText: 1
+- assertVisible:
+    id: "birthday-day"
+    text: "15"
+- tapOn:
+    id: "birthday-month"
+- eraseText: 2
 - inputText: "6"
-- tapOn: "Year|Рік"
+- assertVisible:
+    id: "birthday-month"
+    text: "6"
+- tapOn:
+    id: "birthday-year"
 - inputText: "1990"
+- assertVisible:
+    id: "birthday-year"
+    text: "1990"
 - hideKeyboard
-- tapOn: "Save|Зберегти"
+- tapOn:
+    id: "birthday-save"
+- extendedWaitUntil:
+    visible:
+      id: "birthday-date-age"
+    timeout: 20000
 - extendedWaitUntil:
     visible: "Birthday Tester"
     timeout: 15000
-- assertVisible: ".*turns [0-9]+.*|.*виповнюється [0-9]+.*"

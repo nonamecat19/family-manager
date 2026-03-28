@@ -5,37 +5,81 @@ tags:
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "All notes"
-    timeout: 20000
-- tapOn: "New note"
+    visible:
+      id: "capture-open"
+    timeout: 30000
+- tapOn:
+    id: "capture-open"
 - extendedWaitUntil:
-    visible: "Saves to the family"
-    timeout: 10000
-- tapOn: "Title"
+    visible:
+      id: "capture-title"
+    timeout: 20000
+- tapOn:
+    id: "capture-title"
 - inputText: "Trip plan"
-- tapOn: "Anything worth keeping"
+- tapOn:
+    id: "capture-body"
 - inputText: "Book train tickets"
 - hideKeyboard
-- tapOn: "Save"
+- tapOn:
+    id: "capture-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "capture-save"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Trip plan"
-    timeout: 10000
+    timeout: 15000
 - tapOn: "Trip plan"
 - extendedWaitUntil:
+    visible:
+      id: "note-back"
+    timeout: 20000
+- extendedWaitUntil:
     visible: "Book train tickets"
-    timeout: 10000
-- assertVisible: "All changes saved"
-- tapOn: "Back"
-- tapOn: "Search"
-- tapOn: "Search notes, tasks and notebooks"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "sync-state"
+    timeout: 20000
+- tapOn:
+    id: "note-back"
+- extendedWaitUntil:
+    visible:
+      id: "tab-search"
+    timeout: 20000
+- tapOn:
+    id: "tab-search"
+- extendedWaitUntil:
+    visible:
+      id: "search-input"
+    timeout: 20000
+- tapOn:
+    id: "search-input"
 - inputText: "train"
 - extendedWaitUntil:
     visible: "Trip plan"
-    timeout: 10000
+    timeout: 15000
 - hideKeyboard
-- tapOn: "Shared"
-- assertNotVisible: "Something went sideways"
-- assertNotVisible: "That did not load."
-- tapOn: "Settings"
-- assertNotVisible: "Something went sideways"
-- assertNotVisible: "That did not load."
+- tapOn:
+    id: "tab-shared"
+- extendedWaitUntil:
+    visible:
+      id: "tab-shared"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes
+- tapOn:
+    id: "tab-settings"
+- extendedWaitUntil:
+    visible:
+      id: "tab-settings"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

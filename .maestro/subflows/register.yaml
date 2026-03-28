@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+---
+- runFlow:
+    file: open-signed-out.yaml
+- tapOn:
+    id: "auth-switch-mode"
+- extendedWaitUntil:
+    visible:
+      id: "auth-name"
+    timeout: 20000
+- tapOn:
+    id: "auth-name"
+- inputText: ${NAME}
+- tapOn:
+    id: "auth-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "auth-password"
+- inputText: ${TEST_PASSWORD || 'testpass123'}
+- hideKeyboard
+- tapOn:
+    id: "auth-register"
+- extendedWaitUntil:
+    visible:
+      id: "gate-action"
+    timeout: 30000
+- tapOn:
+    id: "gate-action"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-name"
+    timeout: 20000
+- assertVisible:
+    id: "language-${APP_LANG || 'en'}"
+    selected: true
+- tapOn:
+    id: "onboarding-name"
+- inputText: ${FAMILY}
+- hideKeyboard
+- tapOn:
+    id: "onboarding-submit"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000

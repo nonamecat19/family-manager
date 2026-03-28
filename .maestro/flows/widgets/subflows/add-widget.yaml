@@ -1,14 +1,27 @@
 appId: ${APP_ID}
 ---
 - pressKey: home
+- waitForAnimationToEnd:
+    timeout: 5000
 - longPressOn:
     point: "50%,60%"
-- tapOn: "Widgets"
+- extendedWaitUntil:
+    visible: ${output.labels.widgets}
+    timeout: 10000
+- tapOn: ${output.labels.widgets}
 - scrollUntilVisible:
     element: ${APP_LABEL}
+    timeout: 60000
 - tapOn: ${APP_LABEL}
 - scrollUntilVisible:
     element: ${WIDGET_LABEL}
 - tapOn: ${WIDGET_LABEL}
-- tapOn: "Add"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_add_button"
+    timeout: 10000
+- tapOn:
+    id: ".*widget_add_button"
+- waitForAnimationToEnd:
+    timeout: 5000
 - pressKey: home

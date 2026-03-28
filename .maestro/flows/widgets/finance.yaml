@@ -3,6 +3,7 @@ name: "Widgets: finance month widget opens the app"
 tags:
   - widgets
 ---
+- runScript: labels.js
 - clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../finance/auth-register.yaml
@@ -12,13 +13,15 @@ tags:
     file: subflows/add-widget.yaml
     env:
       APP_ID: dev.familymanager.finance
-      APP_LABEL: "Family Money"
-      WIDGET_LABEL: "Month"
+      APP_LABEL: ${output.labels.finance.app}
+      WIDGET_LABEL: ${output.labels.finance.picker}
 - extendedWaitUntil:
-    visible: "(Month|Місяць), .*(Updated|Оновлено).*"
+    visible: "${output.labels.finance.tile}, .*${output.labels.updated}.*"
     timeout: 60000
-- assertNotVisible: "(Month|Місяць), (Open app to sign in|Couldn.t load this widget).*"
-- tapOn: "(Month|Місяць), .*(Updated|Оновлено).*"
+- assertNotVisible: "${output.labels.finance.tile}, (${output.labels.broken}).*"
+- tapOn: "${output.labels.finance.tile}, .*${output.labels.updated}.*"
 - extendedWaitUntil:
-    visible: "Home|Головна|Transactions.*"
-    timeout: 20000
+    visible:
+      id: "tab-transactions"
+      selected: true
+    timeout: 30000

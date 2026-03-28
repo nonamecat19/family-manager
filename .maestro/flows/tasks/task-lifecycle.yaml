@@ -3,35 +3,82 @@ name: "Tasks: create, assign to family members, filter and complete"
 tags:
   - tasks
 ---
-- launchApp
 - runScript:
     file: setup-second-member.js
     env:
       testEmail: ${TEST_EMAIL || 'tasks-tester@example.com'}
       testPassword: testpass123
-- tapOn: "Add task|Додати завдання"
+- launchApp
 - extendedWaitUntil:
-    visible: "Title|Назва"
-    timeout: 15000
-- tapOn: "Title|Назва"
+    visible:
+      id: "tasks-add"
+    timeout: 30000
+- tapOn:
+    id: "tasks-add"
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
 - inputText: "Shared family task"
 - hideKeyboard
-- tapOn: "Assignees|Виконавці"
+- tapOn:
+    id: "task-assignees"
 - extendedWaitUntil:
-    visible: "${TEST_EMAIL}|${TEST_PARTNER_EMAIL}"
+    visible: "${TEST_PARTNER_EMAIL}"
     timeout: 15000
 - tapOn: ${TEST_EMAIL}
 - tapOn: ${TEST_PARTNER_EMAIL}
-- tapOn: "Done|Готово"
-- tapOn: "Save|Зберегти"
+- tapOn:
+    id: "assignees-done"
+- extendedWaitUntil:
+    notVisible:
+      id: "assignees-done"
+    timeout: 10000
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-mine"
+    timeout: 20000
 - extendedWaitUntil:
     visible: "Shared family task"
     timeout: 15000
-- tapOn: "All|Усі"
-- assertVisible: "Shared family task"
-- tapOn: "Mine|Мої"
-- assertVisible: "Shared family task"
 - tapOn:
-    text: "Mark done|Позначити виконаним"
-- tapOn: "Done|Виконані"
-- assertVisible: "Shared family task"
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Shared family task"
+    timeout: 15000
+- tapOn:
+    id: "tasks-filter-mine"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-mine"
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Shared family task"
+    timeout: 15000
+- tapOn:
+    id: "task-toggle-.*"
+- extendedWaitUntil:
+    visible:
+      id: "task-toggle-.*"
+      selected: true
+    timeout: 20000
+- tapOn:
+    id: "tasks-filter-done"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-done"
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Shared family task"
+    timeout: 15000

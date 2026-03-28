@@ -5,22 +5,47 @@ tags:
   - favorites
 ---
 - launchApp
-- assertVisible: "The family\\scookbook"
-
-- tapOn: "Recipes"
-- tapOn: "Test Pancakes"
-- assertVisible: "Test Pancakes"
-
-- tapOn:
-    text: "Add to favourites"
 - extendedWaitUntil:
     visible:
-      text: "Remove from favourites"
-    timeout: 5000
-
+      id: "home-favorites"
+    timeout: 30000
 - tapOn:
-    text: "Back"
-- tapOn: "Home"
-- tapOn: "The ones you keep coming back to"
-- assertVisible: "Favourites"
-- assertVisible: "Test Pancakes"
+    id: "tab-recipes"
+- extendedWaitUntil:
+    visible:
+      id: "recipes-add"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Test Pancakes"
+    timeout: 15000
+- tapOn: "Test Pancakes"
+- extendedWaitUntil:
+    visible:
+      id: "recipe-back"
+    timeout: 20000
+- tapOn:
+    id: "favorite-add"
+- extendedWaitUntil:
+    visible:
+      id: "favorite-remove"
+    timeout: 20000
+- tapOn:
+    id: "recipe-back"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 20000
+- tapOn:
+    id: "tab-home"
+- scrollUntilVisible:
+    element:
+      id: "home-favorites"
+- tapOn:
+    id: "home-favorites"
+- extendedWaitUntil:
+    notVisible:
+      id: "home-favorites"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Test Pancakes"
+    timeout: 15000

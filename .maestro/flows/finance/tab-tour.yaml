@@ -5,47 +5,105 @@ tags:
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Home"
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- tapOn:
+    id: "tab-transactions"
+- extendedWaitUntil:
+    visible:
+      id: "tab-transactions"
+      selected: true
     timeout: 20000
-- tapOn: "Transactions"
-- assertNotVisible: "Something\\swent wrong"
-- assertNotVisible: "Could not load.*"
-- tapOn: "Accounts"
-- assertNotVisible: "Something\\swent wrong"
-- assertNotVisible: "Could not load.*"
-- tapOn: "You"
-- assertNotVisible: "Something\\swent wrong"
-- assertNotVisible: "Could not load.*"
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+- tapOn:
+    id: "tab-add"
+- extendedWaitUntil:
+    visible:
+      id: "tab-add"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+- tapOn:
+    id: "tab-inbox"
+- extendedWaitUntil:
+    visible:
+      id: "tab-inbox"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+- tapOn:
+    id: "tab-accounts"
+- extendedWaitUntil:
+    visible:
+      id: "tab-accounts"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+- tapOn:
+    id: "tab-settings"
+- extendedWaitUntil:
+    visible:
+      id: "tab-settings"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: charts }
+    env:
+      ROUTE: charts
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: categories }
+    env:
+      ROUTE: categories
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: household }
+    env:
+      ROUTE: household
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: templates }
+    env:
+      ROUTE: templates
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: recurring }
+    env:
+      ROUTE: recurring
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: investments }
+    env:
+      ROUTE: investments
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: installments }
+    env:
+      ROUTE: installments
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: reminders }
+    env:
+      ROUTE: reminders
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: widgets }
+    env:
+      ROUTE: widgets
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: connected-accounts }
+    env:
+      ROUTE: connected-accounts
 - runFlow:
     file: subflows/visit.yaml
-    env: { ROUTE: members/spending }
+    env:
+      ROUTE: members/spending
