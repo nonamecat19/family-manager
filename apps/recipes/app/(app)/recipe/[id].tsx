@@ -97,7 +97,7 @@ export default function RecipeDetailScreen() {
             style={{ backgroundColor: tint.bg }}
           >
             <View className="flex-row justify-between">
-              <RoundButton icon="back" label={t("common.back")} onPress={() => router.back()} tone="translucent" />
+              <RoundButton testID="recipe-back" icon="back" label={t("common.back")} onPress={() => router.back()} tone="translucent" />
               <View className="flex-row gap-2.5">
                 <RoundButton
                   label={t("recipeDetail.editRecipe")}
@@ -107,6 +107,7 @@ export default function RecipeDetailScreen() {
                   <Icon name="pencil" size={19} color={organic.accent[700]} />
                 </RoundButton>
                 <RoundButton
+                  testID={r.favoriteCount > 0 ? "favorite-remove" : "favorite-add"}
                   label={r.favoriteCount > 0 ? t("recipeDetail.removeFromFavourites") : t("recipeDetail.addToFavourites")}
                   onPress={() => toggleFavorite.mutate(r.id)}
                   tone="translucent"
@@ -262,6 +263,7 @@ export default function RecipeDetailScreen() {
                 <View className="gap-2.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
                   <Kicker>{t("recipeDetail.addANote")}</Kicker>
                   <TextInput
+                    testID="recipe-comment"
                     accessibilityLabel={t("recipeDetail.addAComment")}
                     value={commentBody}
                     onChangeText={setCommentBody}
@@ -294,6 +296,7 @@ export default function RecipeDetailScreen() {
 
             <View className="mt-0.5 flex-row gap-2.5">
               <PrimaryButton
+                testID="recipe-plan"
                 title={inBasket ? t("recipeDetail.inThePlan") : t("recipeDetail.addToPlan")}
                 onPress={() => {
                   basket.add(r.id);

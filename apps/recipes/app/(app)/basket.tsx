@@ -68,6 +68,7 @@ export default function ShoppingListScreen() {
                 return (
                   <Pressable
                     key={key}
+                    testID="basket-item"
                     accessibilityRole="checkbox"
                     accessibilityLabel={item.name}
                     accessibilityState={{ checked: on }}
