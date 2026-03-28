@@ -46,7 +46,7 @@ export function BirthdayItem({ birthday, onPress, onEdit, onDelete }: BirthdayIt
           <View className="mt-1 flex-row flex-wrap items-center gap-3">
             <View className="flex-row items-center gap-1">
               <Text className="text-neutral-400">📅</Text>
-              <Text className="text-13 text-neutral-600">
+              <Text testID={displayAge ? "birthday-date-age" : "birthday-date"} className="text-13 text-neutral-600">
                 {format.dayMonth(new Date(2000, birthday.month - 1, birthday.day, 12))}
                 {displayAge ? ` ${t("birthdays.turning", { age })}` : ""}
               </Text>

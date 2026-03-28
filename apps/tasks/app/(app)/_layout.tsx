@@ -60,9 +60,9 @@ function Gate() {
 
   return (
     <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
-      <Tabs.Screen name="index" options={{ title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
-      <Tabs.Screen name="birthdays" options={{ title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
-      <Tabs.Screen name="settings" options={{ title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
+      <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
+      <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
       <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
       <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
       <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />

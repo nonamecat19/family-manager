@@ -102,6 +102,7 @@ export default function OnboardingScreen() {
           </View>
 
           <Field
+            testID="onboarding-name"
             label={t("onboarding.familyName")}
             placeholder={t("onboarding.familyNamePlaceholder")}
             value={name}
@@ -166,7 +167,7 @@ export default function OnboardingScreen() {
             <Text className="mb-2.1 text-12 text-neutral-600">{t("common.errorReference", { ref: errorRef })}</Text>
           ) : null}
 
-          <Button title={busy ? t("common.loadingEllipsis") : t("onboarding.next")} tone="quiet" disabled={busy} onPress={() => void submit()} />
+          <Button testID="onboarding-submit" title={busy ? t("common.loadingEllipsis") : t("onboarding.next")} tone="quiet" disabled={busy} onPress={() => void submit()} />
 
           <View className="mt-2.8 flex-row justify-center gap-1.25" pointerEvents="none">
             {Array.from({ length: 3 }, (_, index) => (
