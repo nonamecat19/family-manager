@@ -27,7 +27,7 @@ current() {
 "$adb" shell "setprop persist.sys.locale $tag; setprop sys.boot_completed 0; setprop ctl.restart zygote"
 for _ in $(seq 90); do
   if [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] &&
-    "$adb" shell dumpsys window 2>/dev/null | grep -q 'mCurrentFocus=.*[Ll]auncher'; then
+    [[ "$("$adb" shell dumpsys window 2>/dev/null | grep mCurrentFocus=)" == *[Ll]auncher* ]]; then
     exit 0
   fi
   sleep 2
