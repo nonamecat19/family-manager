@@ -212,8 +212,9 @@ function RecipeEditForm({ id }: { id: string }) {
             </Text>
           </View>
 
-          <Field label={t("recipeEdit.name")} value={title} onChangeText={setTitle} placeholder={t("recipeEdit.namePlaceholder")} />
+          <Field testID="recipe-name" label={t("recipeEdit.name")} value={title} onChangeText={setTitle} placeholder={t("recipeEdit.namePlaceholder")} />
           <Field
+            testID="recipe-description"
             label={t("recipeEdit.description")}
             value={description}
             onChangeText={setDescription}
@@ -273,6 +274,7 @@ function RecipeEditForm({ id }: { id: string }) {
           <View className="flex-row gap-3">
             <Field
               className="flex-1"
+              testID="recipe-servings"
               label={t("recipeEdit.servings")}
               value={servings}
               onChangeText={setServings}
@@ -340,6 +342,7 @@ function RecipeEditForm({ id }: { id: string }) {
                 <View key={idx} className="flex-row items-end gap-sm">
                   <Field
                     className="flex-1"
+                    testID={`ingredient-name-${idx}`}
                     label={idx === 0 ? t("recipeEdit.ingredientName") : ""}
                     value={ing.name}
                     onChangeText={(v) => updateRow(ingredients, setIngredients, idx, { name: v })}
@@ -347,6 +350,7 @@ function RecipeEditForm({ id }: { id: string }) {
                   />
                   <Field
                     className="w-[76px]"
+                    testID={`ingredient-amount-${idx}`}
                     label={idx === 0 ? t("recipeEdit.amount") : ""}
                     value={ing.amount}
                     onChangeText={(v) => updateRow(ingredients, setIngredients, idx, { amount: v })}
@@ -354,6 +358,7 @@ function RecipeEditForm({ id }: { id: string }) {
                   />
                   <Field
                     className="w-[64px]"
+                    testID={`ingredient-unit-${idx}`}
                     label={idx === 0 ? t("recipeEdit.unit") : ""}
                     value={ing.unit}
                     onChangeText={(v) => updateRow(ingredients, setIngredients, idx, { unit: v })}
@@ -382,6 +387,7 @@ function RecipeEditForm({ id }: { id: string }) {
                     </Text>
                   </View>
                   <Field
+                    testID={`step-${idx}`}
                     label={t("recipeEdit.instruction")}
                     value={step.instruction}
                     onChangeText={(v) => updateRow(steps, setSteps, idx, { instruction: v })}
@@ -414,6 +420,7 @@ function RecipeEditForm({ id }: { id: string }) {
 
           {saveError ? <ErrorText>{saveError}</ErrorText> : null}
           <PrimaryButton
+            testID="recipe-save"
             title={
               saving
                 ? t("recipeEdit.saving")

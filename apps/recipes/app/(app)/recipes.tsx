@@ -108,6 +108,7 @@ export default function RecipeListScreen() {
               </View>
               <Pressable
                 accessibilityRole="button"
+                testID="recipes-filter"
                 accessibilityLabel={t("recipesList.filter")}
                 onPress={() => setFilterOpen(true)}
                 className="flex-none flex-row items-center gap-sm rounded-full bg-accent px-4.25 py-2.75"
@@ -200,6 +201,7 @@ export default function RecipeListScreen() {
 
       <Pressable
         accessibilityRole="button"
+        testID="recipes-add"
         accessibilityLabel={t("recipesList.addRecipe")}
         onPress={() => router.push("/(app)/recipe-edit/new")}
         className="absolute bottom-[24px] right-[22px] h-[58px] w-[58px] items-center justify-center rounded-full bg-accent shadow-fab"
@@ -265,6 +267,7 @@ export default function RecipeListScreen() {
 
         <Kicker className="mb-2.5">{t("recipesList.whatCanICookWith")}</Kicker>
         <TextInput
+          testID="filter-ingredient"
           accessibilityLabel={t("recipesList.ingredient")}
           value={ingredient}
           onChangeText={setIngredient}

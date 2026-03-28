@@ -184,6 +184,7 @@ function WeekTab() {
                 return (
                   <Pressable
                     key={entry.id}
+                    testID="plan-entry"
                     accessibilityRole="button"
                     accessibilityLabel={t("mealPlan.removeMealFromDay", {
                       title: recipe?.title ?? t("mealPlan.unknownRecipe"),
@@ -220,6 +221,7 @@ function WeekTab() {
               })}
               <Pressable
                 accessibilityRole="button"
+                testID={`plan-day-${day.iso}`}
                 accessibilityLabel={t("mealPlan.planAMealForDay", { day: day.name, num: day.num })}
                 onPress={() => setAddingTo(day.iso)}
                 className="flex-row items-center justify-between rounded-xl border-[1.5px] border-dashed border-neutral-400 px-3.75 py-2.75"
@@ -238,7 +240,7 @@ function WeekTab() {
         <Kicker className="mb-2.5">{t("mealPlan.slot")}</Kicker>
         <View className="mb-5 flex-row flex-wrap gap-sm">
           {SLOTS.map((s) => (
-            <Chip key={s.labelKey} label={t(s.labelKey)} active={s.value === slot} onPress={() => setSlot(s.value)} />
+            <Chip key={s.labelKey} testID={`slot-${s.value}`} label={t(s.labelKey)} active={s.value === slot} onPress={() => setSlot(s.value)} />
           ))}
         </View>
 
@@ -249,6 +251,7 @@ function WeekTab() {
               <Pressable
                 key={r.id}
                 accessibilityRole="button"
+                testID="plan-recipe"
                 accessibilityLabel={r.title}
                 onPress={() => {
                   if (addingTo === null) return;

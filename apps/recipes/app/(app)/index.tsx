@@ -125,6 +125,7 @@ export default function HomeScreen() {
 
         <Pressable
           accessibilityRole="button"
+          testID="home-favorites"
           accessibilityLabel={t("home.favorites")}
           onPress={() => router.push("/(app)/favorites")}
           className="flex-row items-center justify-between rounded-2xl border-2 border-dashed border-neutral-400 px-5 py-3.75"

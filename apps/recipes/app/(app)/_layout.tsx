@@ -52,11 +52,11 @@ function Gate() {
   return (
     <BasketProvider>
       <Tabs screenOptions={tabScreenOptions}>
-        <Tabs.Screen name="index" options={{ title: t("tabs.home"), tabBarIcon: tabIcon("home") }} />
-        <Tabs.Screen name="recipes" options={{ title: t("tabs.recipes"), tabBarIcon: tabIcon("book") }} />
-        <Tabs.Screen name="meal-plan" options={{ title: t("tabs.plan"), tabBarIcon: tabIcon("plan") }} />
-        <Tabs.Screen name="basket" options={{ title: t("tabs.list"), tabBarIcon: tabIcon("cart") }} />
-        <Tabs.Screen name="settings" options={{ title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
+        <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.home"), tabBarIcon: tabIcon("home") }} />
+        <Tabs.Screen name="recipes" options={{ tabBarButtonTestID: "tab-recipes", title: t("tabs.recipes"), tabBarIcon: tabIcon("book") }} />
+        <Tabs.Screen name="meal-plan" options={{ tabBarButtonTestID: "tab-meal-plan", title: t("tabs.plan"), tabBarIcon: tabIcon("plan") }} />
+        <Tabs.Screen name="basket" options={{ tabBarButtonTestID: "tab-basket", title: t("tabs.list"), tabBarIcon: tabIcon("cart") }} />
+        <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
         <Tabs.Screen name="favorites" options={hiddenTabOptions} />
         <Tabs.Screen name="preferences" options={hiddenTabOptions} />
         <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
