@@ -550,6 +550,7 @@ export default function NoteScreen() {
         <View className="flex-row items-center gap-2.5 px-lg pb-2.5 pt-1.5">
           <IconButton
             icon="caret-left"
+            testID="note-back"
             label={t("common.back")}
             size={20}
             color={organic.accent.DEFAULT}

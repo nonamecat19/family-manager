@@ -113,6 +113,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
               onChangeText={setTitle}
               placeholder={t("capture.titlePlaceholder")}
               placeholderTextColor={organic.neutral[600]}
+              testID="capture-title"
               accessibilityLabel={t("capture.titlePlaceholder")}
               className="font-fig-med text-19 text-fg"
             />
@@ -121,6 +122,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
               onChangeText={setBody}
               placeholder={t("capture.bodyPlaceholder")}
               placeholderTextColor={organic.neutral[600]}
+              testID="capture-body"
               accessibilityLabel={t("capture.bodyPlaceholder")}
               multiline
               className="min-h-[64px] font-fig text-15.5 leading-[25px] text-fg"
@@ -177,6 +179,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
             </Text>
             <View className="ml-auto">
               <PrimaryButton
+                testID="capture-save"
                 className="px-xl"
                 title={t("common.save")}
                 onPress={() => void save()}
