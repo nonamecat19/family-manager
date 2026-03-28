@@ -1,47 +1,38 @@
 # Maestro mobile testing
 
-[Maestro](https://maestro.mobile.dev) flows for the Family Recipes app (`dev.familymanager.recipes`).
+[Maestro](https://maestro.mobile.dev) flows for the finance, notes, recipes and tasks apps and
+their home-screen widgets, in English and Ukrainian.
 
 ## Prerequisites
 
-1. **Android emulator** running (or a physical device with USB debugging)
-2. **Recipes APK installed** — `just build-apk && just install-apk`
-3. **Backend running** — `just up` (auth + family + recipes services)
+1. **Android emulator** running. Use a `google_apis` image: the language switch needs `adb root`,
+   and the widget flows drive the Pixel launcher.
+2. **Release APKs of the local variant** installed: `just build-apk-release local tasks`, then
+   `just install-apk-release tasks`, and the same for the other apps.
+3. **Backend running**: `just up-all`. The recipe forwards ports 8081-8089 to the device.
 
 ## Run tests
 
 ```sh
-# All flows
-just test-mobile
-
-# A specific flow (without the .yaml extension)
-just test-mobile smoke-launch
-just test-mobile auth-register
-just test-mobile recipe-create
+just test-android tasks                      # every tasks flow, in English
+TEST_LANG=uk just test-android tasks         # the same in Ukrainian
+just test-android tasks smoke-launch uk      # one flow
+for a in finance notes recipes tasks widgets; do just test-android $a; done
 ```
 
-## Flow structure
+`device-language.sh` switches the whole device, because a new account, the app name and the
+launcher's widget picker all follow the device language. On a device without `adb root`, set the
+language by hand first. Every flow that starts signed out asserts that the app opened in the
+requested language.
 
-| flow | what it tests |
-|---|---|
-| `smoke-launch` | app launches, shows the login screen (no backend needed) |
-| `auth-register` | register a new account, verify onboarding |
-| `auth-login` | sign in with an existing account |
-| `recipe-list` | recipes tab shows list or empty state |
-| `recipe-create` | create a recipe via the form, verify it appears |
-| `recipe-detail` | tap a recipe, verify ingredients/steps/stats |
-| `recipe-favorites` | toggle favorite, verify in favorites tab |
-| `meal-plan` | navigate to meal plan, quick-add a meal, check ingredients |
+Each run registers a fresh account. Flows other than `smoke-launch` and `auth-register` use the
+session left by `auth-register`, so run the whole app folder unless the device is already signed in.
 
-## Adding a flow
+## Writing a flow
 
-1. Create `.maestro/flows/recipes/<name>.yaml`
-2. Set `appId: dev.familymanager.recipes`
-3. Write commands — see the [Maestro command reference](https://docs.maestro.mobile.dev/api-reference)
-4. Run `just test-mobile <name>`
-
-## Configuration
-
-The `appId` is set in each flow file (not in a shared config) so flows are self-contained
-and can be run individually. The Android package is `dev.familymanager.recipes` (from
-`apps/recipes/app.json`).
+- Find elements by `testID` (`id:`), never by translated text. Text is only for data the flow
+  typed itself, such as a task title. The home-screen widgets have no ids, so their wording per
+  language is in `flows/widgets/labels.js`.
+- Wait for the next screen with `extendedWaitUntil` before touching it. Do not retry.
+- Shared steps are in `subflows/`: `open-signed-out`, `register` and `no-errors`.
+- Add the flow's `name` to `flowsOrder` in the app's `config.yaml`.

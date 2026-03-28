@@ -3,29 +3,18 @@ name: "Auth: register, create a family, land on tasks"
 tags:
   - auth
 ---
-- launchApp:
-    clearState: true
+- runFlow:
+    file: ../../subflows/register.yaml
+    env:
+      APP_ID: dev.familymanager.tasks
+      NAME: "Task Tester"
+      FAMILY: "Task Test Family"
+      EMAIL: ${TEST_EMAIL || 'tasks-tester@example.com'}
 - extendedWaitUntil:
-    visible: "Sign in to Family Tasks|Увійдіть у Сімейні завдання"
+    visible:
+      id: "tasks-empty"
     timeout: 20000
-- tapOn: 'New here\? Create an account|Ще не маєте акаунта\? Створіть його'
-- tapOn: "Name|Ім.я"
-- inputText: "Task Tester"
-- tapOn: "Email|Електронна пошта"
-- inputText: ${TEST_EMAIL || 'tasks-tester@example.com'}
-- tapOn: "Password|Пароль"
-- inputText: "testpass123"
-- hideKeyboard
-- tapOn: "Create account|Створити акаунт"
-- tapOn: "Create family|Створити родину"
-- extendedWaitUntil:
-    visible: "Family name|Назва родини"
-    timeout: 30000
-- tapOn: "Family name|Назва родини"
-- inputText: "Task Test Family"
-- hideKeyboard
-- tapOn: "Continue|Продовжити"
-- extendedWaitUntil:
-    visible: "Tasks|Завдання"
-    timeout: 30000
-- assertVisible: "No tasks yet.*|Завдань поки немає.*"
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.tasks

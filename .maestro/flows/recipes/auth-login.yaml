@@ -3,18 +3,20 @@ name: "Auth: login"
 tags:
   - auth
 ---
-- launchApp:
-    clearState: true
-- assertVisible: "Family Recipes"
-
-- tapOn: "Email"
+- runFlow:
+    file: ../../subflows/open-signed-out.yaml
+    env:
+      APP_ID: dev.familymanager.recipes
+- tapOn:
+    id: "auth-email"
 - inputText: ${TEST_EMAIL || 'testchef@example.com'}
-- tapOn: "Password"
+- tapOn:
+    id: "auth-password"
 - inputText: ${TEST_PASSWORD || 'testpass123'}
-
 - hideKeyboard
-- tapOn: "Sign in"
-
+- tapOn:
+    id: "auth-sign-in"
 - extendedWaitUntil:
-    visible: "The family\\scookbook"
-    timeout: 10000
+    visible:
+      id: "home-favorites"
+    timeout: 30000

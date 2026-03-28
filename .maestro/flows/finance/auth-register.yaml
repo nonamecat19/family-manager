@@ -3,39 +3,33 @@ name: "Auth: register, create a family, land on home"
 tags:
   - auth
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "Family Money"
-    timeout: 20000
-- tapOn: "I don.t have an account yet"
-- tapOn: "Name"
-- inputText: "Money Tester"
-- tapOn: "Email"
-- inputText: ${TEST_EMAIL || 'money-tester@example.com'}
-- tapOn: "Password"
-- inputText: ${TEST_PASSWORD || 'testpass123'}
-- hideKeyboard
-- tapOn: "Create account"
-- extendedWaitUntil:
-    visible: "No family\\syet|Родини ще\\sнемає"
-    timeout: 20000
-- tapOn: "Create a family|Створити родину"
-- tapOn: "NAME|Назва"
-- inputText: "The Savers"
-- hideKeyboard
-- tapOn: "Next|Далі"
-- extendedWaitUntil:
-    visible: "Home|Головна"
-    timeout: 30000
-
-- tapOn: "You|Ви"
+- runFlow:
+    file: ../../subflows/register.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+      NAME: "Money Tester"
+      FAMILY: "The Savers"
+      EMAIL: ${TEST_EMAIL || 'money-tester@example.com'}
+- tapOn:
+    id: "tab-settings"
 - scrollUntilVisible:
-    element: "English|Англійська"
-- tapOn: "English|Англійська"
+    element:
+      id: "language-${APP_LANG || 'en'}"
+- assertVisible:
+    id: "language-${APP_LANG || 'en'}"
+    selected: true
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+- tapOn:
+    id: "tab-home"
 - extendedWaitUntil:
-    visible: "Language"
-    timeout: 10000
-- tapOn: "Home"
-- assertNotVisible: "Something\\swent wrong"
-- assertNotVisible: "Notification settings did not load.*"
+    visible:
+      id: "tab-home"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.finance

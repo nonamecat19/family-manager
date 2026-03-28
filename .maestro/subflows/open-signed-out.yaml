@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "auth-sign-in"
+    timeout: 60000
+- assertVisible:
+    id: "language-${APP_LANG || 'en'}"
+    selected: true

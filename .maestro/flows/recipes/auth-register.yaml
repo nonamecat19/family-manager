@@ -3,45 +3,37 @@ name: "Auth: register, create a family, land on home"
 tags:
   - auth
 ---
-- launchApp:
-    clearState: true
-- assertVisible: "Family Recipes"
-
-- tapOn: "Create an account"
-
-- tapOn: "Name"
-- inputText: "Test Chef"
-- tapOn: "Email"
-- inputText: ${TEST_EMAIL || 'testchef@example.com'}
-- tapOn: "Password"
-- inputText: ${TEST_PASSWORD || 'testpass123'}
-- hideKeyboard
-
-- tapOn: "Create account"
-
+- runFlow:
+    file: ../../subflows/register.yaml
+    env:
+      APP_ID: dev.familymanager.recipes
+      NAME: "Test Chef"
+      FAMILY: "The Testers"
+      EMAIL: ${TEST_EMAIL || 'testchef@example.com'}
 - extendedWaitUntil:
-    visible: "No family\\syet|Поки що немає\\sродини"
+    visible:
+      id: "home-favorites"
     timeout: 20000
-- tapOn: "Create a family|Створити родину"
+- tapOn:
+    id: "tab-settings"
 - extendedWaitUntil:
-    visible: "Start your\\scookbook|Почніть свою\\sкулінарну книгу"
-    timeout: 10000
-- tapOn: "Family name|Назва родини"
-- inputText: "The Testers"
-- hideKeyboard
-- tapOn: "Create|Створити"
-- extendedWaitUntil:
-    visible: "The family\\scookbook|Сімейна\\sкулінарна книга"
+    visible:
+      id: "open-preferences"
     timeout: 20000
-
-- tapOn: "You|Ви"
-- tapOn: "Preferences|Налаштування"
-- tapOn: "English"
+- tapOn:
+    id: "open-preferences"
 - extendedWaitUntil:
-    visible: "LANGUAGE|Language"
-    timeout: 10000
-- assertNotVisible: "Notification settings did not load."
-- tapOn: "Home"
+    visible:
+      id: "language-${APP_LANG || 'en'}"
+      selected: true
+    timeout: 20000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.recipes
+- tapOn:
+    id: "tab-home"
 - extendedWaitUntil:
-    visible: "The family\\scookbook"
-    timeout: 10000
+    visible:
+      id: "home-favorites"
+    timeout: 20000

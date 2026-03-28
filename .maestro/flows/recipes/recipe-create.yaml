@@ -5,44 +5,68 @@ tags:
   - create
 ---
 - launchApp
-- assertVisible: "The family\\scookbook"
-
-- tapOn: "Recipes"
-- tapOn:
-    text: "Add recipe"
 - extendedWaitUntil:
-    visible: "New recipe"
-    timeout: 10000
-
-- tapOn: "Name"
+    visible:
+      id: "home-favorites"
+    timeout: 30000
+- tapOn:
+    id: "tab-recipes"
+- extendedWaitUntil:
+    visible:
+      id: "recipes-add"
+    timeout: 20000
+- tapOn:
+    id: "recipes-add"
+- extendedWaitUntil:
+    visible:
+      id: "recipe-name"
+    timeout: 20000
+- tapOn:
+    id: "recipe-name"
 - inputText: "Test Pancakes"
-
-- tapOn: "Description"
+- tapOn:
+    id: "recipe-description"
 - inputText: "Fluffy test pancakes"
-
-- tapOn: "Servings"
-- eraseText
-- inputText: "4"
-
 - hideKeyboard
 - scrollUntilVisible:
-    element: "Chestnut mushrooms"
-- tapOn: "Chestnut mushrooms"
+    element:
+      id: "recipe-servings"
+- tapOn:
+    id: "recipe-servings"
+- eraseText
+- inputText: "4"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "ingredient-name-0"
+    centerElement: true
+- tapOn:
+    id: "ingredient-name-0"
 - inputText: "Flour"
-- tapOn: "300"
+- tapOn:
+    id: "ingredient-amount-0"
 - inputText: "200"
-- tapOn: "^g$"
+- tapOn:
+    id: "ingredient-unit-0"
 - inputText: "g"
 - hideKeyboard
 - scrollUntilVisible:
-    element: "Sweat the onion and carrot in butter until soft."
-- tapOn: "Sweat the onion and carrot in butter until soft."
+    element:
+      id: "step-0"
+    centerElement: true
+- tapOn:
+    id: "step-0"
 - inputText: "Mix flour with water"
 - hideKeyboard
 - scrollUntilVisible:
-    element: "Save recipe"
-- tapOn: "Save recipe"
-
+    element:
+      id: "recipe-save"
+- tapOn:
+    id: "recipe-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "recipe-save"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Test Pancakes"
-    timeout: 5000
+    timeout: 15000

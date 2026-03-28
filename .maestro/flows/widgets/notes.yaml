@@ -3,6 +3,7 @@ name: "Widgets: notes New note action creates a note"
 tags:
   - widgets
 ---
+- runScript: labels.js
 - clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../notes/auth-register.yaml
@@ -12,24 +13,24 @@ tags:
     file: subflows/add-widget.yaml
     env:
       APP_ID: dev.familymanager.notes
-      APP_LABEL: "Commonplace"
-      WIDGET_LABEL: "Recent notes"
+      APP_LABEL: ${output.labels.notes.app}
+      WIDGET_LABEL: ${output.labels.notes.picker}
 - extendedWaitUntil:
-    visible: "Recent notes, Nothing here yet.*"
+    visible: "${output.labels.notes.tile}, ${output.labels.notes.empty}.*"
     timeout: 60000
 - runFlow:
     file: subflows/add-widget.yaml
     env:
       APP_ID: dev.familymanager.notes
-      APP_LABEL: "Commonplace"
-      WIDGET_LABEL: "New note"
+      APP_LABEL: ${output.labels.notes.app}
+      WIDGET_LABEL: ${output.labels.notes.newPicker}
 - extendedWaitUntil:
-    visible: "Start a note straight from your home screen."
+    visible: "${output.labels.notes.newBody}"
     timeout: 60000
 - tapOn:
-    text: "New note"
-    below: "Start a note straight from your home screen."
+    text: ${output.labels.notes.newAction}
+    below: ${output.labels.notes.newBody}
 - pressKey: home
 - extendedWaitUntil:
-    notVisible: "Recent notes, Nothing here yet.*"
+    notVisible: "${output.labels.notes.tile}, ${output.labels.notes.empty}.*"
     timeout: 60000
