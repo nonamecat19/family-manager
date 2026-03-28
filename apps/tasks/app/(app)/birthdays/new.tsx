@@ -19,8 +19,8 @@ export default function BirthdayEditScreen() {
   const updateBirthday = useUpdateBirthday();
 
   const [name, setName] = useState("");
-  const [day, setDay] = useState(1);
-  const [month, setMonth] = useState(1);
+  const [day, setDay] = useState("1");
+  const [month, setMonth] = useState("1");
   const [year, setYear] = useState<number | "">("");
   const [remindDaysBefore, setRemindDaysBefore] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -31,8 +31,8 @@ export default function BirthdayEditScreen() {
     const existing = birthdaysQuery.data.find((birthday) => birthday.id === birthdayId);
     if (!existing) return;
     setName(existing.name);
-    setDay(existing.day);
-    setMonth(existing.month);
+    setDay(String(existing.day));
+    setMonth(String(existing.month));
     setYear(existing.year > 0 ? existing.year : "");
     setRemindDaysBefore(existing.remindDaysBefore);
   }, [birthdayId, birthdaysQuery.data, isEditing]);
@@ -66,8 +66,10 @@ export default function BirthdayEditScreen() {
 
   const existingBirthday = isEditing ? birthdaysQuery.data?.find((birthday) => birthday.id === birthdayId) : undefined;
 
+  const validDate = inRange(day, 31) && inRange(month, 12);
+
   const handleSave = async () => {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || !validDate || busy) return;
     setBusy(true);
     setSaveError(null);
     try {
@@ -75,16 +77,16 @@ export default function BirthdayEditScreen() {
         await updateBirthday.mutateAsync({
           id: birthdayId,
           name: name.trim(),
-          day,
-          month,
+          day: Number(day),
+          month: Number(month),
           year: year === "" ? 0 : year,
           remindDaysBefore,
         });
       } else {
         await createBirthday.mutateAsync({
           name: name.trim(),
-          day,
-          month,
+          day: Number(day),
+          month: Number(month),
           year: year === "" ? 0 : year,
           remindDaysBefore,
         });
@@ -115,10 +117,10 @@ export default function BirthdayEditScreen() {
             <Kicker>{t("birthdays.dateLabel")}</Kicker>
             <View className="flex-row gap-3">
               <View className="flex-1">
-                <Field testID="birthday-day" label={t("date.pickDate")} value={String(day)} onChangeText={(value) => setDay(Math.max(1, Math.min(31, Number(value) || 1)))} keyboardType="numeric" />
+                <Field testID="birthday-day" label={t("date.pickDate")} value={day} onChangeText={setDay} maxLength={2} keyboardType="numeric" />
               </View>
               <View className="flex-1">
-                <Field testID="birthday-month" label={t("date.pickMonth")} value={String(month)} onChangeText={(value) => setMonth(Math.max(1, Math.min(12, Number(value) || 1)))} keyboardType="numeric" />
+                <Field testID="birthday-month" label={t("date.pickMonth")} value={month} onChangeText={setMonth} maxLength={2} keyboardType="numeric" />
               </View>
               <View className="flex-1">
                 <Field testID="birthday-year" label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
@@ -146,10 +148,14 @@ export default function BirthdayEditScreen() {
 
           <View className="mt-4 flex-row gap-3">
             <Button title={t("common.cancel")} tone="quiet" onPress={() => router.back()} disabled={busy} />
-            <Button testID="birthday-save" title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || (isEditing && !existingBirthday)} busy={busy} />
+            <Button testID="birthday-save" title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || !validDate || (isEditing && !existingBirthday)} busy={busy} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
+}
+
+function inRange(text: string, max: number): boolean {
+  return /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= max;
 }
