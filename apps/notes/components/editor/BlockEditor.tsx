@@ -347,6 +347,7 @@ function BlockRow({
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: block.checked, disabled: !editable || locked }}
+          aria-checked={block.checked}
           accessibilityLabel={block.text || t("blockBar.todo")}
           disabled={!editable || locked}
           onPress={onToggle}
