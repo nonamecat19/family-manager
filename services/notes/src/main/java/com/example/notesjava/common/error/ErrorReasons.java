@@ -5,6 +5,7 @@ import java.util.Map;
 public final class ErrorReasons {
 
     public static final String NO_FAMILY = "no_family";
+    public static final String MEMBERSHIP_STALE = "membership_stale";
     public static final String NOTE_NOT_FOUND = "note_not_found";
     public static final String NOTEBOOK_NOT_FOUND = "notebook_not_found";
     public static final String NOTE_VERSION_NOT_FOUND = "note_version_not_found";

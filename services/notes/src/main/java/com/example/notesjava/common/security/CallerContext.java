@@ -2,6 +2,7 @@ package com.example.notesjava.common.security;
 
 import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.common.error.MissingFamilyException;
+import com.example.notesjava.member.MemberRevisions;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -13,13 +14,27 @@ import java.util.UUID;
 @Component
 public class CallerContext {
 
+    static final String MEMBERSHIP_GENERATION = "membership_generation";
+
+    private final MemberRevisions revisions;
+
+    public CallerContext(MemberRevisions revisions) {
+        this.revisions = revisions;
+    }
+
     public Caller require() {
         Jwt jwt = token();
         String userId = jwt.getSubject();
         if (userId == null || userId.isBlank()) {
             throw new MissingFamilyException("The access token carries no subject.");
         }
-        return new Caller(userId, familyId(jwt), jwt.getClaimAsString("email"));
+        UUID familyId = familyId(jwt);
+        UUID user = uuidOrNull(userId);
+        if (user != null && revisions.ended(familyId, user, generation(jwt))) {
+            throw new MissingFamilyException("This family membership has ended; sign in again.",
+                    ErrorReasons.MEMBERSHIP_STALE);
+        }
+        return new Caller(userId, familyId, jwt.getClaimAsString("email"));
     }
 
     public UUID requireFamilyId() {
@@ -28,6 +43,25 @@ public class CallerContext {
 
     public String locale() {
         return token().getClaimAsString("locale");
+    }
+
+    static long generation(Jwt jwt) {
+        if (jwt.getClaims().get(MEMBERSHIP_GENERATION) instanceof Number number) {
+            double value = number.doubleValue();
+            long whole = number.longValue();
+            if (value >= 0 && value == (double) whole) {
+                return whole;
+            }
+        }
+        return 0;
+    }
+
+    private static UUID uuidOrNull(String value) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private static Jwt token() {
