@@ -1,4 +1,5 @@
 import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
+import { useFamilySettings } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
@@ -59,14 +60,22 @@ function Gate() {
   }
 
   return (
-    <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
-      <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
-      <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
-      <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
-      <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
-      <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
-      <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />
-      <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
-    </Tabs>
+    <>
+      {family.status === "success" ? <FamilySettingsWarmup /> : null}
+      <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
+        <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
+        <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
+        <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
+        <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
+        <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
+        <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />
+        <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
+      </Tabs>
+    </>
   );
+}
+
+function FamilySettingsWarmup() {
+  useFamilySettings();
+  return null;
 }
