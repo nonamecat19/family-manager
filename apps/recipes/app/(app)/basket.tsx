@@ -72,6 +72,7 @@ export default function ShoppingListScreen() {
                     accessibilityRole="checkbox"
                     accessibilityLabel={item.name}
                     accessibilityState={{ checked: on }}
+                    aria-checked={on}
                     onPress={() => basket.toggleChecked(key)}
                     className={`flex-row items-center gap-3.25 py-3 ${
                       i === group.items.length - 1 ? "" : "border-b border-divider"
