@@ -587,7 +587,7 @@ export default function NoteScreen() {
           <View className="flex-row items-center gap-sm pb-2.5">
             <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
             {editorName !== "" ? (
-              <Text className="font-fig text-11.5 text-neutral-600">
+              <Text numberOfLines={1} className="shrink font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
               </Text>
             ) : null}
@@ -782,7 +782,7 @@ function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: strin
       </View>
       <Text className="font-fig text-12.5 leading-[19px] text-neutral-900">{comment.body}</Text>
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole="checkbox"
         accessibilityLabel={comment.resolved ? t("note.resolved") : t("note.resolve")}
         accessibilityState={{ checked: comment.resolved }}
         aria-checked={comment.resolved}
