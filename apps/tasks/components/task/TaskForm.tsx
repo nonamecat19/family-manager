@@ -261,6 +261,7 @@ function AssigneePicker({ visible, onClose, members, selected, onChange }: {
                   key={member.userId}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: isSelected }}
+                  aria-checked={isSelected}
                   onPress={() => onChange(isSelected ? selected.filter((id) => id !== member.userId) : [...selected, member.userId])}
                   className="flex-row items-center gap-3 px-4 py-3.5"
                 >

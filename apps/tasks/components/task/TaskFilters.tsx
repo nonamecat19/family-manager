@@ -16,16 +16,17 @@ export function TaskFilters({ filter, onChange, labels }: TaskFiltersProps) {
   const options: TaskFilter[] = ["mine", "all", "done"];
 
   return (
-    <View className="flex-row gap-1.5 rounded-full bg-neutral-200 p-1.25">
+    <View accessibilityRole="tablist" className="flex-row gap-1.5 rounded-full bg-neutral-200 p-1.25">
       {options.map((option) => {
         const active = option === filter;
         return (
           <Pressable
             key={option}
             testID={`tasks-filter-${option}`}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={labels[option]}
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onChange(option)}
             className={`flex-1 items-center rounded-full py-2.25 ${active ? "bg-neutral-100" : ""}`}
           >
