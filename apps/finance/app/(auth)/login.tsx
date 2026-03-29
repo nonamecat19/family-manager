@@ -83,6 +83,10 @@ export default function LoginScreen() {
           secureTextEntry
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           error={error ?? undefined}
+          returnKeyType="go"
+          onSubmitEditing={() => {
+            if (canSubmit) void submit();
+          }}
         />
 
         {errorRef ? <Caption>{t("common.errorReference", { ref: errorRef })}</Caption> : null}
