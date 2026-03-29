@@ -782,10 +782,9 @@ function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: strin
       </View>
       <Text className="font-fig text-12.5 leading-[19px] text-neutral-900">{comment.body}</Text>
       <Pressable
-        accessibilityRole="checkbox"
+        accessibilityRole="button"
         accessibilityLabel={comment.resolved ? t("note.resolved") : t("note.resolve")}
         accessibilityState={{ checked: comment.resolved }}
-        aria-checked={comment.resolved}
         onPress={() => resolve.mutate({ commentId: comment.id, resolved: !comment.resolved })}
       >
         <Text
