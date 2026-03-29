@@ -785,6 +785,7 @@ function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: strin
         accessibilityRole="button"
         accessibilityLabel={comment.resolved ? t("note.resolved") : t("note.resolve")}
         accessibilityState={{ checked: comment.resolved }}
+        aria-checked={comment.resolved}
         onPress={() => resolve.mutate({ commentId: comment.id, resolved: !comment.resolved })}
       >
         <Text
