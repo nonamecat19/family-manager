@@ -36,7 +36,7 @@
     "class-name": 30,
     "component": 3,
     "style": 3,
-    "visual-import": 5
+    "visual-import": 4
   },
   "app/(app)/onboarding.tsx": {
     "class-name": 2,
@@ -51,7 +51,7 @@
     "class-name": 48,
     "component": 1,
     "style": 3,
-    "visual-import": 8
+    "visual-import": 7
   },
   "app/(app)/recipes.tsx": {
     "class-name": 35,

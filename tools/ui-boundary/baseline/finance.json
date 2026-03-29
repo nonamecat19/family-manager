@@ -14,12 +14,12 @@
   "app/(app)/capture/settings.tsx": {
     "class-name": 27,
     "style": 2,
-    "visual-import": 5
+    "visual-import": 4
   },
   "app/(app)/captured.tsx": {
     "class-name": 12,
     "style": 1,
-    "visual-import": 5
+    "visual-import": 4
   },
   "app/(app)/categories.tsx": {
     "class-name": 7,
@@ -45,7 +45,7 @@
   "app/(app)/inbox.tsx": {
     "class-name": 12,
     "style": 1,
-    "visual-import": 5
+    "visual-import": 4
   },
   "app/(app)/index.tsx": {
     "class-name": 10,
@@ -56,12 +56,12 @@
     "class-name": 22,
     "component": 4,
     "style": 1,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/investments.tsx": {
     "class-name": 17,
     "component": 3,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/members/spending.tsx": {
     "class-name": 22,
@@ -78,12 +78,12 @@
   "app/(app)/recurring.tsx": {
     "class-name": 11,
     "component": 2,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/reminders.tsx": {
     "class-name": 8,
     "component": 1,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/settings.tsx": {
     "class-name": 9,
@@ -92,17 +92,17 @@
   "app/(app)/subscriptions.tsx": {
     "class-name": 30,
     "component": 3,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/templates.tsx": {
     "class-name": 7,
     "component": 1,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/(app)/transactions.tsx": {
     "class-name": 19,
     "component": 1,
-    "visual-import": 4
+    "visual-import": 3
   },
   "app/(app)/widgets.tsx": {
     "class-name": 8,
@@ -212,7 +212,7 @@
     "class-name": 9,
     "component": 1,
     "style": 1,
-    "visual-import": 4
+    "visual-import": 3
   },
   "components/screens/categories/DashedAction.tsx": {
     "class-name": 2,
@@ -230,7 +230,7 @@
     "class-name": 11,
     "component": 1,
     "style": 2,
-    "visual-import": 4
+    "visual-import": 3
   },
   "components/screens/categories/NameSheet.tsx": {
     "class-name": 2,
