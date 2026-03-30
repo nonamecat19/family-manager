@@ -125,6 +125,8 @@ export interface TouchableProps {
   nativeID?: string;
   hostRef?: (node: HostNode | null) => void;
   onKeyDown?: (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => void;
+  onHoverChange?: (hovered: boolean) => void;
+  onFocusChange?: (focused: boolean) => void;
   focusable?: boolean;
   minSlop?: number;
   children: ReactNode | ((state: InteractionState) => ReactNode);
@@ -154,6 +156,8 @@ export function Touchable({
   nativeID,
   hostRef,
   onKeyDown,
+  onHoverChange,
+  onFocusChange,
   focusable,
   minSlop = 0,
   children,
@@ -205,11 +209,22 @@ export function Touchable({
       hitSlop={{ top: vertical, bottom: vertical, left: horizontal, right: horizontal }}
       className={className}
       onHoverIn={(event) => {
-        if (trusted(event)) setHovered(true);
+        if (!trusted(event)) return;
+        setHovered(true);
+        onHoverChange?.(true);
       }}
-      onHoverOut={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onHoverOut={() => {
+        setHovered(false);
+        onHoverChange?.(false);
+      }}
+      onFocus={() => {
+        setFocused(true);
+        onFocusChange?.(true);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        onFocusChange?.(false);
+      }}
       style={[style, focusRing(t, focused && keyboard)]}
       {...webProps}
     >
