@@ -41,6 +41,7 @@ export function Image({ uri, alt, width, aspectRatio = 1, radius = "md", fit = "
   return (
     <View
       testID={testID}
+      accessible={!(decorative && !failed)}
       role={decorative && !failed ? "none" : "img"}
       aria-label={decorative && !failed ? undefined : name}
       aria-busy={!empty && phase === "loading" ? true : undefined}

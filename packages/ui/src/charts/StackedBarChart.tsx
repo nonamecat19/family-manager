@@ -6,6 +6,7 @@ import { useUiTranslate } from "../labels.tsx";
 import { Text } from "../text/Text.tsx";
 import { useTheme } from "../theme.tsx";
 import { ChartLegend } from "./Legend.tsx";
+import { Mark } from "./Mark.tsx";
 import { joinParts, markShape, seriesColor } from "./series.ts";
 import { ChartTooltip } from "./Tooltip.tsx";
 
@@ -34,6 +35,8 @@ export interface StackedBarChartProps {
 
 const SEGMENT_GAP = 2;
 
+const MARK_ROOM = 14;
+
 export function StackedBarChart({
   label,
   points,
@@ -51,7 +54,10 @@ export function StackedBarChart({
   const [hovered, setHovered] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   const totals = points.map((point) => point.values.reduce((sum, value) => sum + Math.max(value, 0), 0));
-  const peak = Math.max(...totals, 1);
+  const peak = Math.max(...totals, 0) || 1;
+  const [hoveredSeries, setHoveredSeries] = useState<string | null>(null);
+  const [pinnedSeries, setPinnedSeries] = useState<string | null>(null);
+  const series_ = hoveredSeries ?? pinnedSeries;
   const shown = hovered ?? pinned;
   const dimmedBesides = shown ?? activeIndex ?? null;
 
@@ -106,7 +112,23 @@ export function StackedBarChart({
                     ? series.map((s, si) => {
                         const value = Math.max(point.values[si] ?? 0, 0);
                         if (value === 0) return null;
-                        return <View key={s.id} style={{ flexGrow: value, flexBasis: 0, minHeight: 1, backgroundColor: seriesColor(t, si, s.color) }} />;
+                        const tall = (barHeight(index) * value) / total >= MARK_ROOM;
+                        return (
+                          <View
+                            key={s.id}
+                            style={{
+                              flexGrow: value,
+                              flexBasis: 0,
+                              minHeight: 1,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              backgroundColor: seriesColor(t, si, s.color),
+                              opacity: series_ !== null && series_ !== s.id ? 0.3 : 1,
+                            }}
+                          >
+                            {tall ? <Mark shape={markShape(si)} color={t.surface} size={8} /> : null}
+                          </View>
+                        );
                       })
                     : null}
                 </View>
@@ -142,7 +164,15 @@ export function StackedBarChart({
           </View>
         ))}
       </View>
-      {legend ? <ChartLegend testID={testID ? `${testID}-legend` : undefined} items={series.map((s) => ({ id: s.id, label: s.label, color: s.color }))} /> : null}
+      {legend ? (
+        <ChartLegend
+          testID={testID ? `${testID}-legend` : undefined}
+          items={series.map((s) => ({ id: s.id, label: s.label, color: s.color }))}
+          selectedId={pinnedSeries}
+          onSelect={(id) => setPinnedSeries((current) => (current === id ? null : id))}
+          onActive={setHoveredSeries}
+        />
+      ) : null}
     </View>
   );
 }

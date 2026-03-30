@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View } from "react-native";
 
 import { Touchable } from "../actions/Touchable.tsx";
@@ -25,6 +26,13 @@ export interface ChartLegendProps {
 export function ChartLegend({ items, layout = "wrap", selectedId, onSelect, onActive, testID }: ChartLegendProps) {
   const t = useTheme();
   const list = layout === "list";
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const report = (nextHovered: string | null, nextFocused: string | null) => {
+    setHovered(nextHovered);
+    setFocused(nextFocused);
+    onActive?.(nextHovered ?? nextFocused);
+  };
   return (
     <View
       testID={testID}
@@ -68,8 +76,8 @@ export function ChartLegend({ items, layout = "wrap", selectedId, onSelect, onAc
                 selected={selectedId === item.id}
                 radius={8}
                 onPress={() => onSelect(item.id)}
-                onHoverChange={(hovered) => onActive?.(hovered ? item.id : null)}
-                onFocusChange={(focused) => onActive?.(focused ? item.id : null)}
+                onHoverChange={(on) => report(on ? item.id : hovered === item.id ? null : hovered, focused)}
+                onFocusChange={(on) => report(hovered, on ? item.id : focused === item.id ? null : focused)}
               >
                 {body}
               </Touchable>

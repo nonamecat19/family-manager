@@ -75,6 +75,7 @@ export function BudgetBar({ label, spent, limit, valueText, height = 6, testID }
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ zIndex: 1 }}>
         <View
           testID={testID ? `${testID}-bar` : undefined}
+          accessible
           role="progressbar"
           aria-label={label}
           aria-valuemin={0}

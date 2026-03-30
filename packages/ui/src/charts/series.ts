@@ -36,7 +36,7 @@ export interface PointerHost {
 }
 
 export interface PointerEventLike {
-  nativeEvent: { locationX?: number; locationY?: number; clientX?: number; clientY?: number };
+  nativeEvent: { locationX?: number; locationY?: number; clientX?: number; clientY?: number; pointerType?: string };
   currentTarget?: unknown;
 }
 
@@ -68,14 +68,22 @@ export function angleIndex(x: number, y: number, size: number, inner: number, sh
   return null;
 }
 
-export function spanIndex(x: number, width: number, shares: readonly number[]): number | null {
-  if (width <= 0 || x < 0 || x > width) return null;
-  const at = x / width;
+export function hoverOnly(event: PointerEventLike): boolean {
+  return event.nativeEvent.pointerType !== "touch" && event.nativeEvent.pointerType !== "pen";
+}
+
+export function spanIndex(x: number, width: number, shares: readonly number[], gap = 0): number | null {
+  const drawn = shares.filter((share) => share > 0).length;
+  const usable = width - gap * Math.max(drawn - 1, 0);
+  if (usable <= 0 || x < 0 || x > width) return null;
   let start = 0;
+  let last: number | null = null;
   for (let index = 0; index < shares.length; index += 1) {
-    const end = start + (shares[index] ?? 0);
-    if (shares[index]! > 0 && at >= start && at <= end) return index;
-    start = end;
+    if (!(shares[index]! > 0)) continue;
+    const end = start + shares[index]! * usable;
+    if (x <= end + gap / 2) return index;
+    start = end + gap;
+    last = index;
   }
-  return null;
+  return last;
 }

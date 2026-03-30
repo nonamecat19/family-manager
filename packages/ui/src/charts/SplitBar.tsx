@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { useUiTranslate } from "../labels.tsx";
 import { useTheme } from "../theme.tsx";
 import { ChartLegend } from "./Legend.tsx";
-import { joinParts, markShape, percentText, pointerIn, seriesColor, shareOf, spanIndex, type PointerHost } from "./series.ts";
+import { hoverOnly, joinParts, markShape, percentText, pointerIn, seriesColor, shareOf, spanIndex, type PointerHost } from "./series.ts";
 import { ChartTooltip } from "./Tooltip.tsx";
 
 export interface SplitPart {
@@ -39,7 +39,7 @@ export function SplitBar({ label, parts, height = 10, legend = true, testID }: S
   const summary = `${label}: ${joinParts(parts.map((part, index) => `${part.label} ${valueOf(index)}`))}`;
   const pickAt = (event: unknown) => {
     const point = pointerIn(event as never, host.current);
-    return point ? spanIndex(point.x, point.width ?? width, shares) : null;
+    return point ? spanIndex(point.x, point.width ?? width, shares, PART_GAP) : null;
   };
   const middleOf = (index: number) => (shares.slice(0, index).reduce((sum, share) => sum + share, 0) + shares[index]! / 2) * width;
 
@@ -47,6 +47,7 @@ export function SplitBar({ label, parts, height = 10, legend = true, testID }: S
     <View testID={testID} role="group" aria-label={label} style={{ gap: 10 }}>
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ zIndex: 1 }}>
         <View
+          accessible
           role="img"
           aria-label={summary}
           accessibilityLabel={summary}
@@ -78,10 +79,12 @@ export function SplitBar({ label, parts, height = 10, legend = true, testID }: S
           onPress={(event) => {
             const index = pickAt(event);
             if (index === null) return;
-            if (pinned === index) setHovered(null);
+            setHovered(null);
             setPinned(pinned === index ? null : index);
           }}
-          onPointerMove={(event) => setHovered(pickAt(event))}
+          onPointerMove={(event) => {
+            if (hoverOnly(event as never)) setHovered(pickAt(event));
+          }}
           onHoverOut={() => setHovered(null)}
           hitSlop={{ top: 12, bottom: 12 }}
           style={{ position: "absolute", top: 0, left: 0, right: 0, height }}
