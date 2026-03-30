@@ -23,15 +23,6 @@
   "ErrorText": {
     "no-story": 1
   },
-  "FamilyInvitationsCard": {
-    "no-story": 1
-  },
-  "FamilyMembersCard": {
-    "no-story": 1
-  },
-  "FamilyNameCard": {
-    "no-story": 1
-  },
   "Field": {
     "undocumented-prop:className": 1
   },
@@ -48,9 +39,6 @@
     "no-story": 1
   },
   "LanguageSection": {
-    "no-story": 1
-  },
-  "LeaveFamilyCard": {
     "no-story": 1
   },
   "LinkSection": {
