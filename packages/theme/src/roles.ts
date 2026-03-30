@@ -1,4 +1,4 @@
-import { accent, accent2, alpha, brick, charcoal, cream, graphite, ink, neutral, ochre, paper, slate, white } from "./palette.ts";
+import { accent, accent2, alpha, brick, charcoal, coral, cream, graphite, honey, ink, mist, neutral, ochre, paper, slate, white } from "./palette.ts";
 
 export const colors = {
   primary: accent[700],
@@ -36,6 +36,17 @@ export const chartSeries = [
   brick,
   ochre,
   slate,
+] as const;
+
+export const chartSeriesDark = [
+  accent[400],
+  accent2[400],
+  accent[300],
+  accent2[200],
+  neutral[400],
+  coral,
+  honey,
+  mist,
 ] as const;
 
 export const crashColors = {

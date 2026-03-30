@@ -43,6 +43,7 @@ export const ink = "#201e1d";
 export const white = "#ffffff";
 export const brick = "#a5341f";
 export const ochre = "#9a6b1f";
+export const honey = "#deb362";
 export const slate = "#3f5d6e";
 export const coral = "#f08a73";
 export const mist = "#a9c3d1";

@@ -1,5 +1,5 @@
 import { accent, accent2, neutral } from "./palette.ts";
-import { colors, surfaceRadius } from "./roles.ts";
+import { chartSeries, colors, surfaceRadius } from "./roles.ts";
 import type { Theme } from "./theme.ts";
 
 export const organicTheme: Theme = {
@@ -21,6 +21,8 @@ export const organicTheme: Theme = {
   income: colors.income,
   expense: colors.expense,
   transfer: colors.transfer,
+
+  series: chartSeries,
 
   danger: colors.danger,
   accentFg: colors.primaryFg,
