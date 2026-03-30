@@ -58,7 +58,7 @@ export {
 
 export { ErrorBoundary, type ErrorBoundaryProps } from "./ErrorBoundary.tsx";
 
-export { PieChart, type PieChartProps, type PieSlice } from "./PieChart.tsx";
+export * from "./charts/index.ts";
 
 export {
   FamilyNameCard,
