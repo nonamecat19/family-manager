@@ -46,7 +46,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | deployment | Docker Compose on a VPS + Caddy | `infra/` | [0004](adr/0004-compose-vps.md) |
 | second deployment target | Kubernetes: Kustomize base with k3d and k3s overlays, Caddy ingress, SOPS + age secrets (decided, not built) | `infra/` | [0020](adr/0020-kubernetes.md) |
 | notes service | Go with connect-go and sqlc on the schema Flyway left, like the other services; the Spring tree stays beside it until 0015/g48 deletes it | `services/notes/go.mod`, `services/notes/Dockerfile` | [0026](adr/0026-notes-in-go.md) |
-| notes sync | block operations, keep-both conflicts, polling every two seconds, a change-feed cursor, a local copy in expo-sqlite (Android) or IndexedDB (web, Tauri) | `packages/api/src/notes*.ts`, `apps/notes/components/offline/` | [0023](adr/0023-notes-sync.md) |
+| notes sync | block operations, keep-both conflicts, polling every two seconds, a change-feed cursor, a local copy in expo-sqlite (Android) or IndexedDB (web, Tauri) | `packages/api/src/note*.ts`, `apps/notes/components/offline/`, `apps/notes/components/editor/usePollWhileVisible.ts` | [0023](adr/0023-notes-sync.md) |
 | component tests | Storybook 11 stories as Vitest browser tests (Chromium, WebKit) and Playwright screenshots in a pinned container | `packages/ui/vitest.config.ts`, `packages/ui/visual/container.sh` | [0021](adr/0021-design-system.md) |
 | language versions | Go 1.27.4 · Node 22.18+ or 24.3+ (CI uses 24) · pnpm 12 | `go.work`, `package.json` | — |
 | Go module paths | `github.com/nnc/family-manager/{services,libs/go,sdk/go}/<name>` | each `go.mod` | — |

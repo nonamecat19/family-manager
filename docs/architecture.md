@@ -96,8 +96,9 @@ is private until its owner shares it. Notes therefore uses a second, private buc
 - **Clean-up:** unconfirmed uploads are removed after 24 hours. A purged note takes its
   attachments with it.
 
-The clients strip JPEG and PNG metadata before upload and cap files at 10 MB; the server caps them
-at 25 MB. The production bucket (R2) and its credentials are the owner's (0013/n14). Until it
+The clients strip JPEG and PNG metadata before upload and cap files at 10 MB; the server caps
+presigned uploads at 25 MB. `UploadNoteImage`, which the Telegram bot uses, sends an image through
+the server into the same bucket. It is capped at 8 MB, and its metadata is not stripped. The production bucket (R2) and its credentials are the owner's (0013/n14). Until it
 exists, uploads wait on the device as queued or refused.
 
 ## Notes sync, offline work and retention
@@ -114,14 +115,17 @@ Notes merges edits block by block ([ADR 0023](adr/0023-notes-sync.md)):
 - **Offline.** Each client keeps a local copy behind `NoteStore` (expo-sqlite on Android, IndexedDB
   on web and in the Tauri shell; E36) and an outbox of unsent operations, captures and uploads. It
   catches up through the `ListNoteChanges` cursor. A cursor older than the removal records is
-  refused, and the client then syncs from the start. The local copy is erased on sign-out and when
-  the user or family changes. Unsent typed text is held, not silently dropped.
+  refused, and the client then syncs from the start. The local copy is erased when the session
+  ends, when the user or family changes, and when the family service says the person is no longer
+  a member. Losing access to one note erases its copy and keeps its unsent edits as refused. A
+  confirmed sign-out deletes unsent edits. After a forced sign-out or a family change, typed text
+  is held until its owner discards it.
 - **Retention.**
   - Deleted notes stay in the owner's trash for 30 days.
   - Versions are kept for 90 days, and the newest 20 of a note are kept whatever their age.
   - Removal records for the change feed are kept for 90 days.
   - Unconfirmed uploads are removed after 24 hours.
-  - Only the owner and members with edit permission can read history.
+- **History.** Only the owner and members with edit permission can read versions.
 
 ### Release order: server first, then the apps
 
@@ -131,14 +135,18 @@ are ordinary blocks to them. The reverse does not hold. A new app calls procedur
 old server does not know, such as `ApplyNoteOps`, `ListNoteChanges`, trash, versions and
 attachments. Release in this order:
 
-1. Deploy the notes service and let its migrations finish (the Go image's baseline is a no-op on
-   the existing database; ADR 0026 and `docs/runbooks/notes-go-cutover.md`).
-2. Check that `ApplyNoteOps` and `ListNoteChanges` answer on production.
-3. Then publish the web export and the desktop shell, and only then the Android build. An
+1. Production's notes database must be at Flyway V17 first. The brief's schema changes exist only
+   as the Java migrations V6 to V17. If production is lower, deploy the last Java-only commit
+   `3c7951b1` so Flyway applies them, then smoke test.
+2. Cut over to the Go image by following `docs/runbooks/notes-go-cutover.md`. Its baseline checks
+   for a clean V17 and creates nothing; any other version stops the service (ADR 0026).
+3. Check that `ApplyNoteOps` and `ListNoteChanges` answer on production.
+4. Then publish the web export and the desktop shell, and only then the Android build. An
    installed app cannot be recalled, so it ships last.
 
-Rolling back the server while new apps are installed breaks their sync. Roll the apps back
-first, or fix forward.
+Roll the server back only to an image that serves the 0013 procedures: the Java image at
+`3c7951b1` or later. Rolling back further breaks sync for apps already installed, and an Android
+build cannot be recalled, so fix forward instead.
 
 ## Codegen
 
