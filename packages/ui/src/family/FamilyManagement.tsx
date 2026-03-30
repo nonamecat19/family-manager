@@ -1,19 +1,27 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
-import { InlineAction } from "../actions/deprecated.tsx";
-import { Field } from "../forms/TextField.tsx";
+import { ErrorText } from "../base.tsx";
+import { TextField } from "../forms/TextField.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import { Avatar } from "../data/Avatar.tsx";
 import { Badge } from "../data/Badge.tsx";
 import { Card, CardHeader } from "../data/Card.tsx";
-import { Row } from "../data/deprecated.tsx";
-import { Muted, Title } from "../text/deprecated.tsx";
+import { Text } from "../text/Text.tsx";
 import type { FamilyInvitationView, FamilyMemberView } from "./types.ts";
-import { useTheme } from "../theme.tsx";
 
+function Row({ children, testID }: { children: ReactNode; testID?: string }) {
+  return <View testID={testID} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>{children}</View>;
+}
 
+function Muted({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="note" tone="muted">
+      {children}
+    </Text>
+  );
+}
 
 export interface FamilyNameCardStrings {
   heading: string;
@@ -69,12 +77,12 @@ export function FamilyNameCard({
     <Card>
       <CardHeader
         title={strings.heading}
-        action={isAdmin && !editing ? <InlineAction label={strings.rename} onPress={start} /> : undefined}
+        action={isAdmin && !editing ? <Button title={strings.rename} tone="link" size="sm" onPress={start} /> : undefined}
       />
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 12 }}>
         {editing ? (
           <>
-            <Field
+            <TextField
               label={strings.nameLabel}
               value={draft}
               onChangeText={(text) => {
@@ -94,13 +102,12 @@ export function FamilyNameCard({
             </View>
           </>
         ) : (
-          <Title>{name}</Title>
+          <Text variant="title">{name}</Text>
         )}
       </View>
     </Card>
   );
 }
-
 
 export interface FamilyMembersCardStrings {
   heading: string;
@@ -136,26 +143,25 @@ export function FamilyMembersCard({
         members.map((member, index) => (
           <View key={member.userId}>
             {index > 0 ? <Divider /> : null}
-            <Row>
+            <Row testID={`member-${member.userId}`}>
               <Avatar name={member.displayName || member.email} index={index} />
               <View style={{ flex: 1, gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Title>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                  <Text variant="title">
                     {member.displayName || member.email}
                     {member.isSelf ? ` ${strings.you}` : ""}
-                  </Title>
+                  </Text>
                   {member.role === "admin" ? <Badge label={strings.admin} tone="accent" /> : null}
                 </View>
                 <Muted>{member.email}</Muted>
               </View>
-              {
-}
               {isAdmin && !member.isSelf ? (
-                <InlineAction
-                  label={strings.remove}
-                  tone="danger"
+                <Button
+                  title={strings.remove}
+                  tone="dangerLink"
+                  size="sm"
                   onPress={() => onRemove(member)}
-                  disabled={removingUserId === member.userId}
+                  busy={removingUserId === member.userId}
                 />
               ) : null}
             </Row>
@@ -165,7 +171,6 @@ export function FamilyMembersCard({
     </Card>
   );
 }
-
 
 export interface FamilyInvitationsCardStrings {
   heading: string;
@@ -200,17 +205,16 @@ export function FamilyInvitationsCard({
             {index > 0 ? <Divider /> : null}
             <Row>
               <View style={{ flex: 1, gap: 2 }}>
-                <Title>{invitation.email}</Title>
+                <Text variant="title">{invitation.email}</Text>
                 {invitation.expiresLabel ? <Muted>{invitation.expiresLabel}</Muted> : null}
               </View>
-              {
-}
               {invitation.pending ? (
-                <InlineAction
-                  label={strings.revoke}
-                  tone="danger"
+                <Button
+                  title={strings.revoke}
+                  tone="dangerLink"
+                  size="sm"
                   onPress={() => onRevoke(invitation)}
-                  disabled={revokingId === invitation.id}
+                  busy={revokingId === invitation.id}
                 />
               ) : (
                 <Badge label={strings.expired} />
@@ -222,7 +226,6 @@ export function FamilyInvitationsCard({
     </Card>
   );
 }
-
 
 export interface LeaveFamilyCardStrings {
   heading: string;
@@ -255,7 +258,7 @@ export function LeaveFamilyCard({
       <CardHeader title={strings.heading} />
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
         <Muted>{canLeave ? strings.body : strings.lastAdmin}</Muted>
-        {error ? <ErrorLine text={error} /> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         {confirming ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}>
@@ -271,9 +274,4 @@ export function LeaveFamilyCard({
       </View>
     </Card>
   );
-}
-
-function ErrorLine({ text }: { text: string }) {
-  const t = useTheme();
-  return <Text style={{ color: t.danger, fontSize: 13 }}>{text}</Text>;
 }
