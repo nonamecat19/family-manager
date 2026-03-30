@@ -53,6 +53,8 @@ export const Default: Story = {
     await expect(canvas.getByRole("group", { name: words.label })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Dec: Olena ₴6,100, Taras ₴4,500, Shared ₴9,800, total ₴20,400" })).toBeInTheDocument();
     await expect(canvas.getByRole("list")).toHaveTextContent("OlenaTarasShared");
+    await userEvent.click(canvas.getByTestId("bars-legend-taras"));
+    await expect(canvas.getByTestId("bars-legend-taras")).toHaveAttribute("aria-pressed", "true");
   },
 };
 

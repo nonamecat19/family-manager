@@ -6,7 +6,7 @@ import { useUiTranslate } from "../labels.tsx";
 import { Text } from "../text/Text.tsx";
 import { useTheme } from "../theme.tsx";
 import { ChartLegend } from "./Legend.tsx";
-import { angleIndex, joinParts, markShape, percentText, pointerIn, seriesColor, shareOf, type PointerHost } from "./series.ts";
+import { angleIndex, hoverOnly, joinParts, markShape, percentText, pointerIn, seriesColor, shareOf, type PointerHost } from "./series.ts";
 import { ChartTooltip } from "./Tooltip.tsx";
 
 export interface DonutSegment {
@@ -80,7 +80,7 @@ export function DonutChart({
     }
     const segment = segments[index]!;
     if (press) {
-      if (pinned === segment.id) setHovered(null);
+      setHovered(null);
       setPinned(pinned === segment.id ? null : segment.id);
       onSelect?.(segment);
     } else {
@@ -124,7 +124,7 @@ export function DonutChart({
   return (
     <View testID={testID} role="group" aria-label={label} style={{ gap: 16, alignItems: "center" }}>
       <View style={{ width: size, height: size, zIndex: 1 }}>
-        <View role="img" aria-label={summary} accessibilityLabel={summary} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+        <View accessible role="img" aria-label={summary} accessibilityLabel={summary} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
           <Svg width={size} height={size} aria-hidden>
             <Circle cx={center} cy={center} r={(outer + inner) / 2} stroke={t.neutral[200]} strokeWidth={outer - inner} fill="none" />
             {total > 0 ? paths : null}
@@ -156,6 +156,7 @@ export function DonutChart({
             pick(point ? angleIndex(point.x, point.y, size, inner, shares) : null, true);
           }}
           onPointerMove={(event) => {
+            if (!hoverOnly(event as never)) return;
             const point = pointerIn(event as never, host.current);
             pick(point ? angleIndex(point.x, point.y, size, inner, shares) : null, false);
           }}
@@ -164,7 +165,7 @@ export function DonutChart({
         />
         {tooltip}
       </View>
-      {legend ? (
+      {legend || onSelect ? (
         <View style={{ alignSelf: "stretch" }}>
         <ChartLegend
           testID={testID ? `${testID}-legend` : undefined}

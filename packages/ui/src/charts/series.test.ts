@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { organicDarkTheme, organicTheme } from "@fm/theme";
 
 import { defaultUiTranslate } from "../labels.tsx";
-import { angleIndex, joinParts, markShape, MARK_SHAPES, percentText, pointerIn, seriesColor, shareOf, spanIndex } from "./series.ts";
+import { angleIndex, hoverOnly, joinParts, markShape, MARK_SHAPES, percentText, pointerIn, seriesColor, shareOf, spanIndex } from "./series.ts";
 
 test("series colours come from the theme, wrap around and yield to a colour the data owns", () => {
   expect(seriesColor(organicTheme, 0)).toBe(organicTheme.series[0]);
@@ -44,6 +44,8 @@ test("a point along a bar picks the part under it and skips empty parts", () => 
   expect(spanIndex(51, 100, [0.5, 0, 0.5])).toBe(2);
   expect(spanIndex(120, 100, [0.5, 0.5])).toBeNull();
   expect(spanIndex(10, 0, [1])).toBeNull();
+  expect(spanIndex(51, 102, [0.5, 0.5], 2)).toBe(0);
+  expect(spanIndex(53, 102, [0.5, 0.5], 2)).toBe(1);
 });
 
 test("pointer position comes from the host box on the web and from the location on native", () => {
@@ -51,4 +53,10 @@ test("pointer position comes from the host box on the web and from the location 
   expect(pointerIn({ nativeEvent: { clientX: 40, clientY: 25 } }, host)).toEqual({ x: 30, y: 5, width: 300 });
   expect(pointerIn({ nativeEvent: { locationX: 4, locationY: 6 } }, null)).toEqual({ x: 4, y: 6 });
   expect(pointerIn({ nativeEvent: {} }, null)).toBeNull();
+});
+
+test("only a mouse hover moves the tooltip; a finger has to press", () => {
+  expect(hoverOnly({ nativeEvent: { pointerType: "mouse" } })).toBe(true);
+  expect(hoverOnly({ nativeEvent: {} })).toBe(true);
+  expect(hoverOnly({ nativeEvent: { pointerType: "touch" } })).toBe(false);
 });
