@@ -107,6 +107,13 @@ export function controlPairs(theme: Theme): TextPair[] {
   ];
 }
 
+export function seriesPairs(theme: Theme): TextPair[] {
+  const grounds = { bg: theme.bg, surface: theme.surface, "neutral 100": theme.neutral[100] };
+  return theme.series.flatMap((fg, index) =>
+    Object.entries(grounds).map(([ground, bg]) => ({ name: `series ${index} on ${ground}`, fg, bg })),
+  );
+}
+
 export function fieldTextPairs(theme: Theme): TextPair[] {
   return [
     { name: "neutral 700 on surface", fg: theme.neutral[700], bg: theme.surface },

@@ -36,6 +36,8 @@ export interface Theme {
   expense: string;
   transfer: string;
 
+  series: readonly string[];
+
   danger: string;
   accentFg: string;
   dangerFg: string;

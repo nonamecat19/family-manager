@@ -10,6 +10,7 @@ export {
 
 export {
   chartSeries,
+  chartSeriesDark,
   crashColors,
   fontFaces,
   typography,

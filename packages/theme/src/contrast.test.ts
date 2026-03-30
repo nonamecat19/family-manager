@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { AA_NON_TEXT_CONTRAST, AA_TEXT_CONTRAST, actionPairs, controlPairs, fieldTextPairs, contrastRatio, over, ringPairs, textPairs } from "./contrast.ts";
+import { AA_NON_TEXT_CONTRAST, AA_TEXT_CONTRAST, actionPairs, controlPairs, fieldTextPairs, contrastRatio, over, ringPairs, seriesPairs, textPairs } from "./contrast.ts";
 import { organicDarkTheme } from "./dark.ts";
 import { chartSeries } from "./roles.ts";
 import { darkScheme, lightScheme } from "./scheme.ts";
@@ -78,6 +78,13 @@ for (const [scheme, theme] of [["light", organicTheme], ["dark", organicDarkThem
     const marks = controlPairs(theme).filter((pair) => contrastRatio(pair.fg, pair.bg) < AA_NON_TEXT_CONTRAST);
     const words = fieldTextPairs(theme).filter((pair) => contrastRatio(pair.fg, pair.bg) < AA_TEXT_CONTRAST);
     assert.deepEqual([...marks, ...words].map((pair) => `${pair.name} ${contrastRatio(pair.fg, pair.bg).toFixed(2)}`), []);
+  });
+
+  test(`${scheme}: every chart series colour stands out 3:1 from every ground and the colours differ`, () => {
+    const failing = seriesPairs(theme).filter((pair) => contrastRatio(pair.fg, pair.bg) < AA_NON_TEXT_CONTRAST);
+    assert.deepEqual(failing.map((pair) => `${pair.name} ${contrastRatio(pair.fg, pair.bg).toFixed(2)}`), []);
+    assert.equal(theme.series.length, 8);
+    assert.equal(new Set(theme.series).size, theme.series.length);
   });
 
   test(`${scheme}: the focus ring stands out 3:1 from every ground`, () => {
