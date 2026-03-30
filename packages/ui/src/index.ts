@@ -59,6 +59,7 @@ export {
 export { ErrorBoundary, type ErrorBoundaryProps } from "./ErrorBoundary.tsx";
 
 export * from "./charts/index.ts";
+export * from "./media/index.ts";
 
 export {
   FamilyNameCard,
