@@ -12,7 +12,7 @@ import {
   SettingsLinkRow,
   SettingsSection,
   SettingsToggleRow,
-} from "./settings.tsx";
+} from "./settings/index.ts";
 import { useTheme } from "./theme.tsx";
 
 export function LanguageSection({
