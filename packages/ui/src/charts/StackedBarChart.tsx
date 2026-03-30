@@ -57,7 +57,7 @@ export function StackedBarChart({
   const peak = Math.max(...totals, 0) || 1;
   const [hoveredSeries, setHoveredSeries] = useState<string | null>(null);
   const [pinnedSeries, setPinnedSeries] = useState<string | null>(null);
-  const series_ = hoveredSeries ?? pinnedSeries;
+  const focusSeries = hoveredSeries ?? pinnedSeries;
   const shown = hovered ?? pinned;
   const dimmedBesides = shown ?? activeIndex ?? null;
 
@@ -123,7 +123,7 @@ export function StackedBarChart({
                               alignItems: "center",
                               justifyContent: "center",
                               backgroundColor: seriesColor(t, si, s.color),
-                              opacity: series_ !== null && series_ !== s.id ? 0.3 : 1,
+                              opacity: focusSeries !== null && focusSeries !== s.id ? 0.3 : 1,
                             }}
                           >
                             {tall ? <Mark shape={markShape(si)} color={t.surface} size={8} /> : null}
