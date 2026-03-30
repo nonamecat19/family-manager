@@ -55,7 +55,8 @@ commit with `docker build -f services/notes/Dockerfile.jvm .` until g48 deletes 
    - write the time the Go service took to become ready. That is the switch's downtime.
 5. **Schema check.** On the server, Flyway is at V17 and nothing is pending:
    `psql-notes -Atc "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1"`
-   prints `17|t`. If the Java service gained a V18, stop: the baseline must follow it first.
+   prints `17|t`. If the Java service gained a V18, stop: the baseline must follow it first. If it prints a
+   lower version, deploy the last Java-only commit `3c7951b1` first so Flyway reaches V17.
    `psql-notes -Atc "SELECT to_regclass('schema_migrations') IS NULL"` prints `t`: the migrator
    skips a version already recorded there, so a leftover `schema_migrations` with a version 1 row
    would bypass the baseline's Flyway check. If it prints `f`, stop and find out who created it.
