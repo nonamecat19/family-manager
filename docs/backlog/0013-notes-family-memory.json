@@ -470,9 +470,9 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "05887e7e",
       "blocked_reason": null,
       "id": "n23",
       "title": "Build the new phone home screen and quick capture",
@@ -491,9 +491,9 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "03033a4e",
       "blocked_reason": null,
       "id": "n24",
       "title": "Build the new desktop layout with focus mode",
@@ -655,7 +655,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "blocked_reason": "owner: use notes daily for a week before release; device, parity and security parts landed (d3d7cb12, c4ba9b86, 1e63cccb); open: a view-only member can still fetch a photo removed before the share (needs a ruling, pinned by TestImages and TestAttachments)",
       "id": "n31",
       "title": "Test two people and offline work end to end",
       "kind": "test",
@@ -681,9 +681,9 @@
         "n30"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "df54a747",
       "blocked_reason": null,
       "id": "n32",
       "title": "Finish documentation and verification",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-09T20:00:05.729Z"
+  "updated_at": "2026-12-10T08:25:39.711Z"
 }
