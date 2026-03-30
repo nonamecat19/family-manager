@@ -145,6 +145,8 @@ export const en = {
   "ui.percent": "{value}%",
   "ui.chartTotal": "total {value}",
   "ui.overBudget": "Over budget",
+  "ui.imageLoading": "loading",
+  "ui.imageFailed": "Image did not load",
   "nutrition.kcal": "kcal",
   "nutrition.protein": "protein",
   "nutrition.fat": "fat",

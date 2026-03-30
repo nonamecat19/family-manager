@@ -148,6 +148,8 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "ui.percent": "{value}%",
   "ui.chartTotal": "разом {value}",
   "ui.overBudget": "Понад бюджет",
+  "ui.imageLoading": "завантаження",
+  "ui.imageFailed": "Зображення не завантажилося",
   "nutrition.kcal": "ккал",
   "nutrition.protein": "білки",
   "nutrition.fat": "жири",
