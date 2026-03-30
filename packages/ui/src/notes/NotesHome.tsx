@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, SectionL
 import { Chip } from "../actions/Chip.tsx";
 import { IconButton } from "../actions/IconButton.tsx";
 import type { IconName } from "../icons.tsx";
-import { EmptyState } from "../primitives.tsx";
+import { EmptyState } from "../data/States.tsx";
 import { useTheme } from "../theme.tsx";
 import { UndoBar } from "./History.tsx";
 import { CaptureBar, NoteRow, PinnedCard, type CaptureBarProps, type ChecklistProgressProps, type NoteRowProps } from "./NoteSummary.tsx";
