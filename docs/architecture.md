@@ -98,8 +98,10 @@ is private until its owner shares it. Notes therefore uses a second, private buc
 
 The clients strip JPEG and PNG metadata before upload and cap files at 10 MB; the server caps
 presigned uploads at 25 MB. `UploadNoteImage`, which the Telegram bot uses, sends an image through
-the server into the same bucket. It is capped at 8 MB, and its metadata is not stripped. The production bucket (R2) and its credentials are the owner's (0013/n14). Until it
-exists, uploads wait on the device as queued or refused.
+the server into the same bucket. It is capped at 8 MB, and its metadata is not stripped.
+
+The production bucket (R2) and its credentials are the owner's (0013/n14). Until it exists,
+uploads wait on the device as queued or refused.
 
 ## Notes sync, offline work and retention
 
