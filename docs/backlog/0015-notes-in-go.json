@@ -1342,7 +1342,29 @@
       "kind": "migration",
       "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 GOWORK=off go test -race -count=1 -run 'Baseline|FlywayHistory' ./internal/db/",
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/internal/handler/attachments.go",
+        "services/notes/internal/handler/images.go",
+        "services/notes/internal/handler/attachments_test.go",
+        "services/notes/parity/images_test.go"
+      ],
+      "depends_on": [
+        "g45"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g54",
+      "title": "Hide images no current block references from view-only members",
+      "kind": "service",
+      "acceptance": "just notes-parity-go && cd services/notes && go test -race ./...",
+      "notes": "E59: a view-only caller sees an image-origin attachment only while a current block references attachment:<id>. Only TestImages changes. Fresh security verifier."
     }
   ],
-  "updated_at": "2026-12-09T21:24:51.939Z"
+  "updated_at": "2026-12-10T08:27:40.461Z"
 }

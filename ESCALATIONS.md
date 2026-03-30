@@ -1281,3 +1281,22 @@ AGENT DECISION, not the owner's. Local master only. Cites E31, E42, E43 and E55.
   which covers 0014/k12's date and time swap. The Maestro tasks flows must pass.
 - **d34** may proceed after d16 and d21. The BLE check cannot run on an emulator and is an owner
   follow-up.
+
+## E59 — Viewers can fetch a photo removed before a note was shared: delegated decision (owner follow-ups)
+
+AGENT DECISION, not the owner's. Local master only. Cites E31, E54 and brief 0015.
+
+A fresh-context review in 0013/n31 found that a view-only member can list and download an image
+that was removed from a note before it was shared with them. Production Java does the same, and the
+parity suite pins it (TestImages). It stays within the shared note and family.
+
+- **Deferred to a follow-up unit after the cutover holds (0015/g54).** Fixing it now would break
+  "the parity suite decides" and change the g41 range the owner reviews for g45.
+- **Rule for g54:** a view-only caller sees an image-origin attachment only while a current block
+  references `attachment:<id>`; editors, owners and file attachments are unchanged. Images are
+  told apart by origin (the image object path or an additive `kind` column), not by content type.
+  Only TestImages changes; TestAttachments passes untouched. No notes.v1 change. A fresh security
+  verifier checks list, URL, search and the realtime feed.
+
+**Owner follow-ups:** confirm the product rule (viewers see only photos currently in the note),
+and decide whether orphaned image objects are purged later.
