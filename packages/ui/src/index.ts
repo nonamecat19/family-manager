@@ -48,13 +48,7 @@ export * from "./overlays/index.ts";
 
 export * from "./shell/index.ts";
 
-export {
-  SettingsChoiceRow,
-  SettingsGroup,
-  SettingsLinkRow,
-  SettingsSection,
-  SettingsToggleRow,
-} from "./settings.tsx";
+export * from "./settings/index.ts";
 
 export { ErrorBoundary, type ErrorBoundaryProps } from "./ErrorBoundary.tsx";
 

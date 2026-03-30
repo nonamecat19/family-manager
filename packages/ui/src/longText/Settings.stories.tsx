@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { fn } from "storybook/test";
 
-import { SettingsChoiceRow, SettingsGroup, SettingsLinkRow, SettingsSection, SettingsToggleRow } from "../settings.tsx";
+import { SettingsChoiceRow, SettingsLinkRow, SettingsList, SettingsSection, SettingsToggleRow } from "../settings/index.ts";
 import {
   fits,
   largeEnglish,
@@ -22,17 +22,17 @@ const meta = {
     return (
       <LongTextFrame narrow={narrow}>
         <SettingsSection title={s.signInTitle} hint={s.timezoneHint}>
-          <SettingsGroup>
+          <SettingsList inset="none">
             <SettingsToggleRow label={s.taskDue} value onValueChange={press} divider />
             <SettingsToggleRow label={s.memberJoined} value={false} onValueChange={press} divider indent={16} />
             <SettingsToggleRow label={s.budgetExceeded} value onValueChange={press} />
-          </SettingsGroup>
+          </SettingsList>
         </SettingsSection>
         <SettingsSection title={s.installedBankApps}>
-          <SettingsGroup>
+          <SettingsList inset="none">
             <SettingsChoiceRow label={s.dairy} selected onPress={press} divider />
             <SettingsChoiceRow label={s.showPaused} selected={false} onPress={press} />
-          </SettingsGroup>
+          </SettingsList>
         </SettingsSection>
         <SettingsLinkRow label={s.connectedAccounts} meta={s.connectedEmpty} icon="users" onPress={press} />
         <SettingsLinkRow label={s.about} meta={s.email} icon="gear" iconTone="accent" onPress={press} />
