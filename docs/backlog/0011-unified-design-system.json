@@ -822,9 +822,9 @@
         "d38"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b8cf9b4a",
       "blocked_reason": null,
       "id": "d40",
       "title": "Remove aliases and baselines and lock the rule",
@@ -933,5 +933,5 @@
       "notes": "Header says 30 recipes / 50 notes with 150 of each. No contract change: show the count only when every page is loaded, otherwise wording that does not claim a total (en+uk)."
     }
   ],
-  "updated_at": "2026-12-11T16:45:58.457Z"
+  "updated_at": "2026-12-11T17:30:48.388Z"
 }
