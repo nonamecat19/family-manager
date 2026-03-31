@@ -1415,3 +1415,38 @@ were checked against the code and both are ACCEPTED.
 - **Owner follow-ups:** look at the recipes launcher icon on a device; if #C4643C must stay exactly,
   that is a new theme-token unit, not a revert. Check the slightly darker light-mode kickers on
   recipes screens by eye. Any push of this range stays the owner's.
+
+## E66 — owner decisions on every item waiting on the owner (2026-12-11)
+
+OWNER DECISION: the owner picked these options in this session. Local master only; the owner
+pushes. Approvals here cover the gate-check STOPs that each item needs.
+
+- **0014/k16: system keyring.** The tasks desktop app keeps its refresh token in the OS keyring
+  through one narrow Tauri command. Amend ADR 0009; fresh security review of the new capability.
+- **0014/k20: separate subdomain.** New Caddy site on its own host variable with a strict CSP,
+  static files only, and CORS_ALLOWED_ORIGINS gains that origin. The owner sets DNS and `.env`.
+- **0011/d08: discard and redo.** WIP 08cbb78d is not landed. d08 is rebuilt from scratch in a
+  new lane with a fresh security verifier on network calls and dependencies.
+- **0016/s35: fresh security review, then s35.** A separate verifier reviews E39 and E48 first;
+  only on PASS does s35 land, with a minimal diff (InTx and serve.Run/NewServer only).
+- **0016/s38 and s39: both.** One Go Dockerfile with byte-identical binaries; composite setup
+  actions; checkout and upload-artifact pinned to SHAs. The owner reviews before push.
+- **0008/v19: migrate to NativeWind 5 / Tailwind 4 on the release candidate now**, last, after
+  the other app lanes land. Every app compared against screenshots; amend ADR 0002.
+- **0009/o16: not now.** Postponed.
+- **0009 monitoring: same VPS, resized.** Prepare the observability stack on the production VPS
+  and a wizard for the resize; o21 needs an external account (wizard); o14 still needs two weeks
+  of production data; o22 follows.
+- **0004 iOS (f06, n06, r06, f07, n07, t08, t09, c01, h01, g01): dropped.** Widgets stay Android
+  only.
+- **0015: fully migrate notes to Go now.** The apps are still on a dev version and the database
+  does not matter, so g44 (restored production copy) and g45 (production cutover and hold) are
+  waived. g46–g53 remove Java (CI job, check-java, Java codegen, the Spring tree, sdk/java, JVM
+  graph discovery, JVM dashboards and alerts, docs) and drop flyway_schema_history.
+- **0015/g54: now**, ahead of the Java removal, with a fresh security verifier (E59 rule).
+- **0010 k17/k19: prepare a wizard** for provisioning k3s and the cutover; the owner runs it.
+- **Credentials (0003 h1, h2; 0005 hk; 0013 n14): one wizard** that writes values straight into
+  the owner's local `.env`; the agent never sees them.
+- **0012/l24: agent review** of the Ukrainian text, applied directly; the owner reads the diff.
+- **0005/hr2: keep synthetic fixtures** for now.
+- **Push: the owner pushes.** Nothing is pushed by an agent.
