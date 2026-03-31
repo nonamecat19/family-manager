@@ -324,7 +324,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_decides_whether_family_crash_data_may_leave_the_stack",
+      "blocked_reason": "postponed by owner (E66): not now",
       "id": "o16",
       "title": "Report app crashes and JS errors",
       "kind": "app",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-08T20:48:50.224Z"
+  "updated_at": "2026-12-11T19:48:02.054Z"
 }
