@@ -1,6 +1,9 @@
+import { STATE_LAYER } from "./palette.ts";
 import type { Theme } from "./theme.ts";
 
 export const AA_TEXT_CONTRAST = 4.5;
+
+export const AA_NON_TEXT_CONTRAST = 3;
 
 function luminance(hex: string): number {
   const [red, green, blue] = [1, 3, 5].map((start) => {
@@ -44,4 +47,42 @@ export function textPairs(theme: Theme): TextPair[] {
     { name: "accentFg on accent", fg: theme.accentFg, bg: theme.accent.DEFAULT },
     { name: "dangerFg on danger", fg: theme.dangerFg, bg: theme.danger },
   ];
+}
+
+export function over(top: string, opacity: number, ground: string): string {
+  const mix = [1, 3, 5].map((start) => {
+    const upper = parseInt(top.slice(start, start + 2), 16);
+    const lower = parseInt(ground.slice(start, start + 2), 16);
+    return Math.round(upper * opacity + lower * (1 - opacity))
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${mix.join("")}`;
+}
+
+export function actionPairs(theme: Theme): TextPair[] {
+  const looks: TextPair[] = [
+    { name: "accentFg on accent", fg: theme.accentFg, bg: theme.accent.DEFAULT },
+    { name: "dangerFg on danger", fg: theme.dangerFg, bg: theme.danger },
+    { name: "text on neutral 200", fg: theme.text, bg: theme.neutral[200] },
+    { name: "neutral 700 on neutral 200", fg: theme.neutral[700], bg: theme.neutral[200] },
+    { name: "text on neutral 100", fg: theme.text, bg: theme.neutral[100] },
+    { name: "accent 700 on bg", fg: theme.accent[700], bg: theme.bg },
+    { name: "accent 700 on surface", fg: theme.accent[700], bg: theme.surface },
+    { name: "neutral 700 on bg", fg: theme.neutral[700], bg: theme.bg },
+    { name: "danger on bg", fg: theme.danger, bg: theme.bg },
+    { name: "danger on surface", fg: theme.danger, bg: theme.surface },
+    { name: "text on surface", fg: theme.text, bg: theme.surface },
+    { name: "accent2 800 on accent2 200", fg: theme.accent2[800], bg: theme.accent2[200] },
+  ];
+  return [
+    ...looks,
+    ...Object.entries(STATE_LAYER).flatMap(([state, opacity]) =>
+      looks.map((pair) => ({ name: `${pair.name} while ${state}`, fg: pair.fg, bg: over(theme.text, opacity, pair.bg) })),
+    ),
+  ];
+}
+
+export function ringPairs(theme: Theme): TextPair[] {
+  return [theme.bg, theme.surface, theme.neutral[200]].map((bg) => ({ name: `focus ring on ${bg}`, fg: theme.accent[700], bg }));
 }

@@ -55,3 +55,5 @@ export function alpha(hex: string, opacity: number): string {
   const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
   return `rgba(${channels.join(",")},${opacity})`;
 }
+
+export const STATE_LAYER = { hovered: 0.04, pressed: 0.08 } as const;
