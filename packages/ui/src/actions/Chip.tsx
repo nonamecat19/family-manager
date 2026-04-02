@@ -32,10 +32,10 @@ export function Chip({
       disabled={disabled}
       onPress={onPress}
       radius={999}
-      className={`flex-none rounded-full border-[1.5px] px-3.75 py-sm ${disabled ? "opacity-50" : ""}`}
+      className={`max-w-full shrink rounded-full border-[1.5px] px-3.75 py-sm ${disabled ? "opacity-50" : ""}`}
       style={{ borderColor: edge, backgroundColor: fill }}
     >
-      <Text className="text-13.5" style={{ color: ink, fontFamily: t.fonts?.bold }}>
+      <Text className="text-center text-13.5" style={{ color: ink, fontFamily: t.fonts?.bold }}>
         {label}
       </Text>
     </Touchable>

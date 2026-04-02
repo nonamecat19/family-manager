@@ -3,6 +3,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Inline } from "../layout/Box.tsx";
 import { expectFocusRing, expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 import { IconButton, RoundButton } from "./IconButton.tsx";
 
 const words = {
@@ -17,6 +18,13 @@ const meta = {
   component: IconButton,
   subcomponents: { RoundButton },
   args: { icon: "gear-six", label: "Settings", onPress: fn() },
+  decorators: [
+    (Story) => (
+      <TouchTargets coarse>
+        <Story />
+      </TouchTargets>
+    ),
+  ],
 } satisfies Meta<typeof IconButton>;
 
 export default meta;

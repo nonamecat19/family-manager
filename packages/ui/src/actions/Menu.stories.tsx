@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Inline } from "../layout/Box.tsx";
 import { Menu } from "./Menu.tsx";
 import { expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 
 const meta = {
   title: "Components/Menu",
@@ -20,9 +21,11 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <Inline justify="end">
-        <Story />
-      </Inline>
+      <TouchTargets coarse>
+        <Inline justify="end">
+          <Story />
+        </Inline>
+      </TouchTargets>
     ),
   ],
 } satisfies Meta<typeof Menu>;

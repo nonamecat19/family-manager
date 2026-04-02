@@ -5,6 +5,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { Inline } from "../layout/Box.tsx";
 import { Chip } from "./Chip.tsx";
 import { expectFocusRing, expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 
 const words = {
   all: "All",
@@ -19,6 +20,13 @@ const meta = {
   component: Chip,
   args: { label: "Food", active: false, onPress: fn() },
   argTypes: { tone: { control: "inline-radio", options: ["accent", "accent2"] } },
+  decorators: [
+    (Story) => (
+      <TouchTargets coarse>
+        <Story />
+      </TouchTargets>
+    ),
+  ],
 } satisfies Meta<typeof Chip>;
 
 export default meta;

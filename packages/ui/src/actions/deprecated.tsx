@@ -3,6 +3,10 @@ import { Text } from "react-native";
 import { useTheme } from "../theme.tsx";
 import { Touchable } from "./Touchable.tsx";
 
+function sidePadding(className: string, fallback: string): string {
+  return /(^|\s)(p|px|pl|pr)-/.test(className) ? "" : fallback;
+}
+
 export function PrimaryButton({
   title,
   onPress,
@@ -24,10 +28,10 @@ export function PrimaryButton({
       disabled={disabled}
       onPress={onPress}
       radius={999}
-      className={`items-center rounded-full py-3.75 ${disabled ? "opacity-50" : ""} ${className}`}
+      className={`items-center rounded-full py-3.75 ${sidePadding(className, "px-5")} ${disabled ? "opacity-50" : ""} ${className}`}
       style={{ backgroundColor: t.accent.DEFAULT }}
     >
-      <Text className="text-15.5" style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
+      <Text className="text-center text-15.5" style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
         {title}
       </Text>
     </Touchable>
@@ -58,7 +62,7 @@ export function OutlineButton({
       className={`flex-none items-center rounded-full border-2 px-5.5 py-3.25 ${disabled ? "opacity-50" : ""} ${className}`}
       style={{ borderColor: t.accent.DEFAULT }}
     >
-      <Text className="text-15.5" style={{ color: t.accent[700], fontFamily: t.fonts?.heavy }}>
+      <Text className="text-center text-15.5" style={{ color: t.accent[700], fontFamily: t.fonts?.heavy }}>
         {title}
       </Text>
     </Touchable>
@@ -83,10 +87,10 @@ export function DashedButton({
       label={title}
       onPress={onPress}
       radius={16}
-      className={`items-center rounded-2xl border-2 border-dashed py-3.5 ${className}`}
+      className={`items-center rounded-2xl border-2 border-dashed py-3.5 ${sidePadding(className, "px-4")} ${className}`}
       style={{ borderColor: t.neutral[400] }}
     >
-      <Text className="text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
+      <Text className="text-center text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
         {title}
       </Text>
     </Touchable>
@@ -104,7 +108,7 @@ export function PillButton({ title, onPress, testID }: { title: string; onPress:
       className="items-center rounded-full py-3.25"
       style={{ backgroundColor: t.neutral[200] }}
     >
-      <Text className="text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
+      <Text className="text-center text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
         {title}
       </Text>
     </Touchable>
@@ -143,6 +147,7 @@ export function InlineAction({
       disabled={disabled}
       onPress={onPress}
       radius={4}
+      minSlop={8}
       style={{ opacity: disabled ? 0.4 : 1 }}
     >
       <Text

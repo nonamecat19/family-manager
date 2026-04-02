@@ -22,8 +22,15 @@ export interface MenuProps {
 }
 
 interface Anchor {
-  top: number;
+  below: number;
+  above: number;
   right: number;
+}
+
+function bodyHasFocus(): boolean {
+  if (Platform.OS !== "web" || typeof document === "undefined") return true;
+  const active = document.activeElement;
+  return active === null || active === document.body;
 }
 
 function dialogName(label: string) {
@@ -36,20 +43,34 @@ export function Menu({ label, items, icon = "dots-three", testID }: MenuProps) {
   const trigger = useRef<HostNode | null>(null);
   const rows = useRef<(HostNode | null)[]>([]);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [height, setHeight] = useState(0);
+  const pending = useRef<(() => void) | null>(null);
   const enabled = items.map((item, index) => (item.disabled ? -1 : index)).filter((index) => index >= 0);
 
   const open = () => {
     const node = trigger.current;
     if (!node?.measureInWindow) return;
     node.measureInWindow((x, y, width, height) => {
-      setAnchor({ top: y + height + 4, right: Math.max(8, window.width - (x + width)) });
+      setHeight(0);
+      setAnchor({ below: y + height + 4, above: y - 4, right: Math.max(8, window.width - (x + width)) });
     });
   };
 
-  const close = (refocus: boolean) => {
-    setAnchor(null);
-    if (refocus) setTimeout(() => trigger.current?.focus?.(), 0);
+  const settle = () => {
+    const action = pending.current;
+    pending.current = null;
+    action?.();
+    if (bodyHasFocus()) trigger.current?.focus?.();
   };
+
+  const close = (then?: () => void) => {
+    pending.current = then ?? null;
+    setAnchor(null);
+    if (Platform.OS !== "ios") setTimeout(settle, 0);
+  };
+
+  const fitsBelow = anchor ? anchor.below + height <= window.height - 8 : true;
+  const top = anchor ? (fitsBelow || height === 0 ? anchor.below : Math.max(8, anchor.above - height)) : 0;
 
   useEffect(() => {
     if (!anchor) return;
@@ -92,21 +113,23 @@ export function Menu({ label, items, icon = "dots-three", testID }: MenuProps) {
       >
         <Icon name={icon} size={20} color={t.text} />
       </Touchable>
-      <Modal transparent visible={anchor !== null} onRequestClose={() => close(true)} animationType="none" {...dialogName(label)}>
+      <Modal transparent visible={anchor !== null} onRequestClose={() => close()} onDismiss={Platform.OS === "ios" ? settle : undefined} animationType="none" {...dialogName(label)}>
         <Pressable
           accessible={false}
           focusable={false}
-          onPress={() => close(true)}
+          onPress={() => close()}
           style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
         />
         {anchor ? (
           <View
             testID={testID ? `${testID}-menu` : undefined}
             accessibilityRole="menu"
+            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
             accessibilityLabel={label}
             style={{
               position: "absolute",
-              top: anchor.top,
+              top,
+              opacity: height === 0 ? 0 : 1,
               right: anchor.right,
               minWidth: 200,
               maxWidth: Math.min(320, window.width - 16),
@@ -136,12 +159,12 @@ export function Menu({ label, items, icon = "dots-three", testID }: MenuProps) {
                   disabled={item.disabled}
                   onKeyDown={(event) => {
                     if (move(index, event.nativeEvent.key)) event.preventDefault?.();
-                    if (event.nativeEvent.key === "Tab") close(false);
+                    if (event.nativeEvent.key === "Tab") {
+                      event.preventDefault?.();
+                      close();
+                    }
                   }}
-                  onPress={() => {
-                    close(true);
-                    item.onSelect();
-                  }}
+                  onPress={() => close(item.onSelect)}
                   radius={0}
                   style={{
                     flexDirection: "row",

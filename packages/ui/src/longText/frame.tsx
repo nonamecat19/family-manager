@@ -18,7 +18,6 @@ export function LongTextFrame({ narrow, children }: { narrow: boolean; children:
 }
 
 export const CONTRAST_FINDINGS = {
-  segTabs: "SegTabs draws unselected labels in neutral[600] on neutral[200], 3.49:1 in light. Reported to the design lane (0011 d14).",
   statTile: "StatTile draws its label in neutral[600] on neutral[100], 3.92:1 in light. Reported to the design lane (0011 d18).",
   gateReference: "GateMessage draws the error reference in neutral[600] on the page, 3.6:1 in light. Reported to the design lane (0011 d18).",
   headerKicker: "ScreenHeader draws its kicker in neutral[600] on the page, 3.6:1 in light. Reported to the design lane (0011).",

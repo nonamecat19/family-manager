@@ -40,7 +40,7 @@ export function SegTabs<T extends string>({
     <View
       testID={testID}
       accessibilityRole="tablist"
-      className="flex-row gap-1.5 rounded-full p-1.25"
+      className="flex-row flex-wrap gap-1.5 rounded-full p-1.25"
       style={{ backgroundColor: t.neutral[200] }}
     >
       {options.map((option) => {
@@ -61,10 +61,10 @@ export function SegTabs<T extends string>({
             }}
             onPress={() => onChange(option)}
             radius={999}
-            className="flex-1 items-center rounded-full py-2.25"
-            style={active ? { backgroundColor: t.neutral[100] } : undefined}
+            className="justify-center rounded-full px-2 py-2.25"
+            style={{ flexGrow: 1, flexBasis: "auto", maxWidth: "100%", ...(active ? { backgroundColor: t.neutral[100] } : null) }}
           >
-            <Text className="text-14" style={{ color: active ? t.text : t.neutral[700], fontFamily: t.fonts?.bold }}>
+            <Text className="text-center text-14" style={{ color: active ? t.text : t.neutral[700], fontFamily: t.fonts?.bold }}>
               {labels[option]}
             </Text>
           </Touchable>
