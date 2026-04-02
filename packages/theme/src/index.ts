@@ -31,7 +31,7 @@ export {
 } from "./scheme.ts";
 
 export { initialOf, type Tint } from "./initial.ts";
-export { alpha } from "./palette.ts";
+export { alpha, STATE_LAYER } from "./palette.ts";
 
 export {
   type Theme,

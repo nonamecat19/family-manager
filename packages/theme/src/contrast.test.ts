@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { AA_TEXT_CONTRAST, contrastRatio, textPairs } from "./contrast.ts";
+import { AA_NON_TEXT_CONTRAST, AA_TEXT_CONTRAST, actionPairs, contrastRatio, over, ringPairs, textPairs } from "./contrast.ts";
 import { organicDarkTheme } from "./dark.ts";
 import { chartSeries } from "./roles.ts";
 import { darkScheme, lightScheme } from "./scheme.ts";
@@ -66,4 +66,21 @@ test("accent text drawn with accent 700 meets AA in both themes", () => {
       assert.ok(contrastRatio(theme.accent[700], bg) >= AA_TEXT_CONTRAST, `${theme.scheme}: ${theme.accent[700]} on ${bg}`);
     }
   }
+});
+
+for (const [scheme, theme] of [["light", organicTheme], ["dark", organicDarkTheme]] as const) {
+  test(`${scheme}: action labels meet AA at rest, hovered and pressed`, () => {
+    const failing = actionPairs(theme).filter((pair) => contrastRatio(pair.fg, pair.bg) < AA_TEXT_CONTRAST);
+    assert.deepEqual(failing.map((pair) => `${pair.name} ${contrastRatio(pair.fg, pair.bg).toFixed(2)}`), []);
+  });
+
+  test(`${scheme}: the focus ring stands out 3:1 from every ground`, () => {
+    const failing = ringPairs(theme).filter((pair) => contrastRatio(pair.fg, pair.bg) < AA_NON_TEXT_CONTRAST);
+    assert.deepEqual(failing.map((pair) => `${pair.name} ${contrastRatio(pair.fg, pair.bg).toFixed(2)}`), []);
+  });
+}
+
+test("a state layer blends towards its colour by its opacity", () => {
+  assert.equal(over("#000000", 0.5, "#ffffff"), "#808080");
+  assert.equal(over("#ffffff", 0, "#123456"), "#123456");
 });
