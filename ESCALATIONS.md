@@ -865,3 +865,16 @@ metadata stripping, PUT uploads, paste and drop). Uploads wait as queued or refu
 owner's bucket exists (n14), and web uploads also need CORS on that bucket. Only JPEG and PNG lose
 their metadata; videos and PDFs keep it. The client caps files at 10 MB and the server at 25 MB.
 Notes is at Android +4.45% and web +4.41% of the +5% budget.
+
+## E46 — 0008/v24: closing the final verification (agent decision, owner follow-ups)
+
+Delegated decision by a separate agent, not the owner. v24 may close only after its checks run on
+master itself, not on the worktree commit `00538f13`. They were run on `5c371921`
+(`docs/upgrades/2026-12-final.md`), all passed, and v24 closed at `73e7e856`. check-java in an
+`eclipse-temurin:26-jdk` container stands in for the host's JDK 27 (precedent E29, E42).
+
+**Owner follow-ups:** measure the five release APKs and the service images on an idle machine;
+close the 20 Dependabot PRs; pin the unpinned actions in the `perf` job of `verify.yml` (its own
+decision); line up `just tools` with CI's govulncheck 1.10.0. v15 needs a device and v19 waits for
+NativeWind 5. The `ui` and `perf` jobs have never run on GitHub, and E16 and E39 still apply
+before any push.
