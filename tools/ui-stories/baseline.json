@@ -23,16 +23,7 @@
   "CheckIcon": {
     "no-story": 1
   },
-  "Chip": {
-    "no-story": 1
-  },
   "ClockIcon": {
-    "no-story": 1
-  },
-  "DangerLink": {
-    "no-story": 1
-  },
-  "DashedButton": {
     "no-story": 1
   },
   "Display": {
@@ -45,9 +36,6 @@
     "no-story": 1
   },
   "ErrorText": {
-    "no-story": 1
-  },
-  "Fab": {
     "no-story": 1
   },
   "FamilyInvitationsCard": {
@@ -71,12 +59,6 @@
   "Icon": {
     "no-story": 1
   },
-  "IconButton": {
-    "no-story": 1
-  },
-  "InlineAction": {
-    "no-story": 1
-  },
   "Kicker": {
     "no-story": 1
   },
@@ -98,25 +80,13 @@
   "NutritionStrip": {
     "no-story": 1
   },
-  "OutlineButton": {
-    "no-story": 1
-  },
   "Panel": {
     "no-story": 1
   },
   "PieChart": {
     "no-story": 1
   },
-  "PillButton": {
-    "no-story": 1
-  },
-  "PrimaryButton": {
-    "no-story": 1
-  },
   "RatingMark": {
-    "no-story": 1
-  },
-  "RoundButton": {
     "no-story": 1
   },
   "Row": {
