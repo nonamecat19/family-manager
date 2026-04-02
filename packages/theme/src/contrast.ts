@@ -86,3 +86,26 @@ export function actionPairs(theme: Theme): TextPair[] {
 export function ringPairs(theme: Theme): TextPair[] {
   return [theme.bg, theme.surface, theme.neutral[200]].map((bg) => ({ name: `focus ring on ${bg}`, fg: theme.accent[700], bg }));
 }
+
+export function controlPairs(theme: Theme): TextPair[] {
+  const grounds = { bg: theme.bg, surface: theme.surface };
+  const marks = {
+    "unchecked box edge": theme.neutral[700],
+    "switch and slider track": theme.neutral[600],
+    "checked fill": theme.accent.DEFAULT,
+  };
+  return Object.entries(marks).flatMap(([mark, fg]) =>
+    Object.entries(grounds).map(([ground, bg]) => ({ name: `${mark} on ${ground}`, fg, bg })),
+  );
+}
+
+export function fieldTextPairs(theme: Theme): TextPair[] {
+  return [
+    { name: "neutral 700 on surface", fg: theme.neutral[700], bg: theme.surface },
+    { name: "neutral 700 on neutral 100", fg: theme.neutral[700], bg: theme.neutral[100] },
+    { name: "neutral 700 on neutral 200", fg: theme.neutral[700], bg: theme.neutral[200] },
+    { name: "text on accentSoft", fg: theme.text, bg: theme.accentSoft },
+    { name: "muted on bg", fg: theme.muted, bg: theme.bg },
+    { name: "danger on bg", fg: theme.danger, bg: theme.bg },
+  ];
+}
