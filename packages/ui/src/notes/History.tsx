@@ -2,7 +2,8 @@ import { Pressable, Text, View } from "react-native";
 
 import type { Theme } from "@fm/theme";
 
-import { EmptyState, InlineAction } from "../primitives.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
+import { EmptyState } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface TrashEntry {

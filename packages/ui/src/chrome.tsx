@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View, type ColorValue } from "react-native";
+import { Text, View, type ColorValue } from "react-native";
 
 import { Icon, type IconName } from "./icons.tsx";
 import { Display } from "./primitives.tsx";
-import { PrimaryButton, RoundButton } from "./controls.tsx";
+import { PrimaryButton } from "./actions/deprecated.tsx";
+import { RoundButton } from "./actions/IconButton.tsx";
 import { useUiTranslate } from "./labels.tsx";
 import { useTheme } from "./theme.tsx";
 
@@ -115,34 +116,5 @@ export function StatTile({ value, label }: { value: string; label: string }) {
         {label}
       </Text>
     </View>
-  );
-}
-
-export function PillButton({ title, onPress, testID }: { title: string; onPress: () => void; testID?: string }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={onPress}
-      className="items-center rounded-full py-3.25"
-      style={{ backgroundColor: t.neutral[200] }}
-    >
-      <Text className="text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
-        {title}
-      </Text>
-    </Pressable>
-  );
-}
-
-export function DangerLink({ title, onPress }: { title: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} className="items-center pt-xs">
-      <Text className="text-14" style={{ color: t.danger, fontFamily: t.fonts?.semibold }}>
-        {title}
-      </Text>
-    </Pressable>
   );
 }

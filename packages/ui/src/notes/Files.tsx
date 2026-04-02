@@ -1,8 +1,8 @@
 import { Image, Pressable, Text, View } from "react-native";
 
-import { IconButton } from "../controls.tsx";
+import { IconButton } from "../actions/IconButton.tsx";
 import { Icon, type IconName } from "../icons.tsx";
-import { InlineAction } from "../primitives.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
 import { useTheme } from "../theme.tsx";
 import { FailureNote, type UnsentAction } from "./Unsent.tsx";
 

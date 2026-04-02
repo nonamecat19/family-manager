@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Theme } from "@fm/theme";
 
 import type { Tint } from "./tokens.ts";
+import { Button } from "./actions/Button.tsx";
 import { Body, Title } from "./text/deprecated.tsx";
 import { useTheme } from "./theme.tsx";
 
@@ -158,85 +159,6 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: Badge
     <View style={{ backgroundColor: bg, borderRadius: t.radius.sm, paddingHorizontal: 8, paddingVertical: 3 }}>
       <Text style={{ color: fg, fontSize: 11, fontWeight: "600", fontFamily: t.fonts?.semibold }}>{label}</Text>
     </View>
-  );
-}
-
-export type ButtonTone = "primary" | "quiet" | "danger";
-
-export interface ButtonProps {
-  title: string;
-  onPress: () => void;
-  tone?: ButtonTone;
-  disabled?: boolean;
-  busy?: boolean;
-  testID?: string;
-}
-
-export function Button({ title, onPress, tone = "primary", disabled = false, busy = false, testID }: ButtonProps) {
-  const t = useTheme();
-  const inert = disabled || busy;
-  const bg = tone === "primary" ? t.accent.DEFAULT : tone === "danger" ? t.danger : "transparent";
-  const fg = tone === "primary" ? t.accentFg : tone === "danger" ? t.dangerFg : t.accent[700];
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      testID={testID}
-      accessibilityState={{ disabled: inert, busy }}
-      disabled={inert}
-      onPress={onPress}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        backgroundColor: bg,
-        borderRadius: t.radius.md,
-        borderWidth: tone === "quiet" ? 1 : 0,
-        borderColor: t.divider,
-        paddingHorizontal: 16,
-        paddingVertical: 11,
-        opacity: inert ? 0.5 : 1,
-      }}
-    >
-      {busy ? (
-        <ActivityIndicator
-          size="small"
-          color={fg}
-          accessibilityLabel={title}
-        />
-      ) : null}
-      <Text style={{ color: fg, fontSize: 14, fontWeight: "600", fontFamily: t.fonts?.semibold }}>{title}</Text>
-    </Pressable>
-  );
-}
-
-export function InlineAction({
-  label,
-  onPress,
-  tone = "accent",
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  tone?: "accent" | "danger";
-  disabled?: boolean;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={8}
-      style={{ opacity: disabled ? 0.4 : 1 }}
-    >
-      <Text style={{ color: tone === "danger" ? t.danger : t.accent[700], fontSize: 13, fontWeight: "600", fontFamily: t.fonts?.semibold }}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 

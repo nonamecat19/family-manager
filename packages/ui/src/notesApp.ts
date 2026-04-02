@@ -1,21 +1,22 @@
 export { ErrorBoundary } from "./ErrorBoundary.tsx";
 export { Chip } from "./actions/Chip.tsx";
 export { appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
+export { Button } from "./actions/Button.tsx";
+export { DangerLink, PrimaryButton } from "./actions/deprecated.tsx";
+export { IconButton, RoundButton } from "./actions/IconButton.tsx";
 export {
-  DangerLink,
   GateMessage,
   hiddenTabOptions,
   ScreenHeader,
   tabIcon,
   useTabScreenOptions,
 } from "./chrome.tsx";
-export { IconButton, PrimaryButton, RoundButton } from "./controls.tsx";
 export { Icon, type IconName } from "./icons.tsx";
 export { defaultUiTranslate, UiLabelsProvider } from "./labels.tsx";
 export { ApproveDeviceForm, LanguageSection, NotificationsSection, TelegramSection } from "./preferences.tsx";
 export { Divider } from "./layout/Divider.tsx";
 export { Screen } from "./layout/Screen.tsx";
-export { Avatar, Button, Display, EmptyState, Field, Loading, TextLink } from "./primitives.tsx";
+export { Avatar, Display, EmptyState, Field, Loading, TextLink } from "./primitives.tsx";
 export { SettingsGroup, SettingsLinkRow, SettingsSection, SettingsToggleRow } from "./settings.tsx";
 export { Sheet } from "./surfaces.tsx";
 export { Heading } from "./text/Heading.tsx";

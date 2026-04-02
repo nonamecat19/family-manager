@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { Button } from "../actions/Button.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import {
   Avatar,
   Badge,
-  Button,
   Card,
   CardHeader,
   Field,
-  InlineAction,
   Row,
 } from "../primitives.tsx";
 import { Muted, Title } from "../text/deprecated.tsx";
