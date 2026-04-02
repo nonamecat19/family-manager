@@ -43,6 +43,7 @@ export function IconButton({
       onPress={onPress}
       disabled={disabled}
       radius={round ? 999 : 12}
+      minSlop={round ? 0 : 8}
       className={`${round ? "h-10 w-10 rounded-full" : "h-9 w-9 rounded-xl"} flex-none items-center justify-center ${dim}`}
       style={fill ? { backgroundColor: fill } : undefined}
     >

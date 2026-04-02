@@ -3,29 +3,24 @@ import { View } from "react-native";
 import { fn } from "storybook/test";
 
 import { Chip } from "../actions/Chip.tsx";
-import { DangerLink, PillButton } from "../chrome.tsx";
-import { DashedButton, OutlineButton, PrimaryButton, SegTabs, Tag } from "../controls.tsx";
+import { Button } from "../actions/Button.tsx";
+import { DangerLink, DashedButton, InlineAction, OutlineButton, PillButton, PrimaryButton } from "../actions/deprecated.tsx";
+import { SegTabs } from "../actions/SegTabs.tsx";
+import { Tag } from "../controls.tsx";
 import { LanguageChips } from "../languages.tsx";
-import { Badge, Button, InlineAction, TextLink } from "../primitives.tsx";
+import { Badge, TextLink } from "../primitives.tsx";
 import {
   fits,
-  KnownLowContrast,
   largeEnglish,
   largeUkrainian,
   LongTextFrame,
   narrowPseudo,
   narrowUkrainian,
-  skipKnownLowContrast,
   textsFor,
 } from "./frame.tsx";
 
 const press = fn();
 
-const segTabsReason =
-  "SegTabs gives each tab a third of the row with no inner padding, so long labels touch the tab edge and at 200% text overlap the next tab. Reported to the design lane (0011 d14).";
-const segTabs = { dueNow: segTabsReason, showPaused: segTabsReason, maxTime: segTabsReason };
-const noSidePadding =
-  "PrimaryButton and DashedButton have no horizontal padding, so a label that wraps at 200% text runs to the rounded edge. Reported to the design lane (0011 d14).";
 const tabs = ["due", "paused", "top"] as const;
 
 const meta = {
@@ -54,19 +49,16 @@ const meta = {
           <Chip label={s.dairy} active={false} onPress={press} />
           <Chip label={s.produce} active={false} tone="accent2" onPress={press} />
         </View>
-        <KnownLowContrast finding="segTabs">
-          <SegTabs
-            options={tabs}
-            value="paused"
-            onChange={press}
-            labels={{ due: s.dueNow, paused: s.showPaused, top: s.maxTime }}
-          />
-        </KnownLowContrast>
+        <SegTabs
+          options={tabs}
+          value="paused"
+          onChange={press}
+          labels={{ due: s.dueNow, paused: s.showPaused, top: s.maxTime }}
+        />
         <LanguageChips value="uk" onChange={press} />
       </LongTextFrame>
     );
   },
-  parameters: skipKnownLowContrast,
   play: fits(),
 } satisfies Meta<{ narrow: boolean }>;
 
@@ -74,25 +66,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const UkrainianNarrowPhone: Story = {
-  ...narrowUkrainian,
-  play: fits({ showPaused: segTabsReason, maxTime: segTabsReason }),
-};
+export const UkrainianNarrowPhone: Story = narrowUkrainian;
 
-export const PseudoNarrowPhone: Story = { ...narrowPseudo, play: fits({ showPaused: segTabsReason }) };
+export const PseudoNarrowPhone: Story = narrowPseudo;
 
-const chipCannotWrap =
-  "Chip is flex-none, so at 200% text a label wider than the row cannot wrap. Reported to the design lane (0011 d14).";
+export const UkrainianLargeText: Story = largeUkrainian;
 
-export const UkrainianLargeText: Story = {
-  ...largeUkrainian,
-  play: fits({
-    ...segTabs,
-    dairy: chipCannotWrap,
-    topRated: chipCannotWrap,
-    markDone: noSidePadding,
-    installedBankApps: noSidePadding,
-  }),
-};
-
-export const EnglishLargeText: Story = { ...largeEnglish, play: fits(segTabs) };
+export const EnglishLargeText: Story = largeEnglish;

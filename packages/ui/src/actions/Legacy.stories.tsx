@@ -4,6 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { Stack } from "../layout/Box.tsx";
 import { DangerLink, DashedButton, InlineAction, OutlineButton, PillButton, PrimaryButton } from "./deprecated.tsx";
 import { expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 
 const words = {
   continue: "Continue",
@@ -21,6 +22,13 @@ const meta = {
   component: PrimaryButton,
   subcomponents: { OutlineButton, DashedButton, PillButton, DangerLink, InlineAction },
   args: { title: "Continue", onPress: fn() },
+  decorators: [
+    (Story) => (
+      <TouchTargets coarse>
+        <Story />
+      </TouchTargets>
+    ),
+  ],
 } satisfies Meta<typeof PrimaryButton>;
 
 export default meta;

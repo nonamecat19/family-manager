@@ -5,6 +5,7 @@ import { View } from "react-native";
 
 import { Fab } from "./Fab.tsx";
 import { expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 
 const meta = {
   title: "Components/Fab",
@@ -12,9 +13,11 @@ const meta = {
   args: { label: "New note", onPress: fn() },
   decorators: [
     (Story) => (
-      <View style={{ height: 160 }}>
-        <Story />
-      </View>
+      <TouchTargets coarse>
+        <View style={{ height: 160 }}>
+          <Story />
+        </View>
+      </TouchTargets>
     ),
   ],
 } satisfies Meta<typeof Fab>;

@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -40,10 +40,18 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
   document.addEventListener("touchstart", pointer, true);
 }
 
-const coarse =
+const coarsePointer =
   Platform.OS === "web" && typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(pointer: coarse)").matches
     : false;
+
+const CoarsePointer = createContext<boolean | null>(null);
+
+export function TouchTargets({ coarse, children }: { coarse: boolean; children: ReactNode }) {
+  return <CoarsePointer.Provider value={coarse}>{children}</CoarsePointer.Provider>;
+}
+
+const SPACE_ROLES = new Set(["checkbox", "radio", "tab", "menuitem", "option", "switch"]);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -86,8 +94,8 @@ function trusted(event: { nativeEvent?: unknown }): boolean {
   return (event.nativeEvent as { isTrusted?: boolean } | undefined)?.isTrusted !== false;
 }
 
-function slopFor(size: number | undefined): number {
-  return size === undefined ? 0 : Math.max(0, Math.ceil((MIN_TARGET - size) / 2));
+function slopFor(size: number | undefined, least: number): number {
+  return Math.max(least, size === undefined ? 0 : Math.ceil((MIN_TARGET - size) / 2));
 }
 
 function reach(slop: number): number {
@@ -103,7 +111,10 @@ export interface TouchableProps {
   busy?: boolean;
   selected?: boolean;
   pressed?: boolean;
+  checked?: boolean;
   expanded?: boolean;
+  describedBy?: string;
+  invalid?: boolean;
   radius: number;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -113,6 +124,7 @@ export interface TouchableProps {
   hostRef?: (node: HostNode | null) => void;
   onKeyDown?: (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => void;
   focusable?: boolean;
+  minSlop?: number;
   children: ReactNode | ((state: InteractionState) => ReactNode);
 }
 
@@ -125,7 +137,10 @@ export function Touchable({
   busy,
   selected,
   pressed,
+  checked,
   expanded,
+  describedBy,
+  invalid,
   radius,
   className,
   style,
@@ -135,6 +150,7 @@ export function Touchable({
   hostRef,
   onKeyDown,
   focusable,
+  minSlop = 0,
   children,
 }: TouchableProps) {
   const t = useTheme();
@@ -146,16 +162,36 @@ export function Touchable({
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const keyboard = useSyncExternalStore(focused ? subscribe : idle, readModality, readModality);
-  const vertical = slopFor(size?.height);
-  const horizontal = slopFor(size?.width);
+  const coarse = useContext(CoarsePointer) ?? coarsePointer;
+  const vertical = slopFor(size?.height, minSlop);
+  const horizontal = slopFor(size?.width, minSlop);
   const web = Platform.OS === "web";
   const state: Record<string, boolean> = { disabled };
   if (busy !== undefined) state.busy = busy;
   if (selected !== undefined) state.selected = selected;
   if (pressed !== undefined) state.selected = pressed;
+  if (checked !== undefined) state.checked = checked;
   if (expanded !== undefined) state.expanded = expanded;
+  const keyDown = (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
+    if (event.nativeEvent.key === " " && SPACE_ROLES.has(String(role)) && !disabled && onPress) {
+      event.preventDefault?.();
+      onPress();
+      return;
+    }
+    onKeyDown?.(event);
+  };
   const webProps = web
-    ? { onKeyDown, focusable, dataSet: { reach: size ? `${size.width + 2 * horizontal}x${size.height + 2 * vertical}` : "" }, "aria-busy": busy, "aria-selected": selected, "aria-pressed": pressed, "aria-expanded": expanded }
+    ? {
+        onKeyDown: keyDown,
+        tabIndex: focusable === false ? (-1 as const) : undefined,
+        "aria-busy": busy,
+        "aria-selected": selected,
+        "aria-pressed": pressed,
+        "aria-checked": checked,
+        "aria-expanded": expanded,
+        "aria-describedby": describedBy,
+        "aria-invalid": invalid || undefined,
+      }
     : {};
   return (
     <Pressable

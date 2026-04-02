@@ -3,7 +3,8 @@ import { Text, View } from "react-native";
 import { fn } from "storybook/test";
 
 import { GateMessage, StatTile } from "../chrome.tsx";
-import { Avatar, Badge, Card, CardHeader, EmptyState, InlineAction, Row } from "../primitives.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
+import { Avatar, Badge, Card, CardHeader, EmptyState, Row } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
 import {
   fits,
@@ -84,8 +85,6 @@ export const UkrainianLargeText: Story = {
   ...largeUkrainian,
   play: fits({
     statMoney: statTileAmount,
-    reopenTask:
-      "GateMessage uses PrimaryButton, which has no horizontal padding, so its label runs to the rounded edge when it wraps at 200% text. Reported to the design lane (0011 d14).",
   }),
 };
 

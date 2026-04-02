@@ -5,6 +5,7 @@ import { Icon } from "../icons.tsx";
 import { Stack } from "../layout/Box.tsx";
 import { Button, type ButtonTone } from "./Button.tsx";
 import { expectFocusRing, expectTarget } from "./expectTarget.ts";
+import { TouchTargets } from "./Touchable.tsx";
 
 const words = {
   primary: "Save",
@@ -62,6 +63,13 @@ export const LongUkrainian: Story = {
 };
 
 export const Tones: Story = {
+  decorators: [
+    (Story) => (
+      <TouchTargets coarse>
+        <Story />
+      </TouchTargets>
+    ),
+  ],
   render: (args) => (
     <Stack gap="sm" align="start">
       {tones.map((tone) => (
@@ -75,6 +83,13 @@ export const Tones: Story = {
 };
 
 export const Sizes: Story = {
+  decorators: [
+    (Story) => (
+      <TouchTargets coarse>
+        <Story />
+      </TouchTargets>
+    ),
+  ],
   render: (args) => (
     <Stack gap="sm" align="start">
       <Button title={words.small} size="sm" onPress={args.onPress} testID="button-sm" />
