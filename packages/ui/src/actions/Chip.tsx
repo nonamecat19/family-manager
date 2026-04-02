@@ -1,18 +1,21 @@
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
 
 import { useTheme } from "../theme.tsx";
+import { Touchable } from "./Touchable.tsx";
 
 export function Chip({
   label,
   active,
   onPress,
   tone = "accent",
+  disabled = false,
   testID,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
   tone?: "accent" | "accent2";
+  disabled?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
@@ -22,18 +25,19 @@ export function Chip({
       ? [t.accent2[500], t.accent2[200], t.accent2[800]]
       : [t.accent.DEFAULT, t.accent.DEFAULT, t.accentFg];
   return (
-    <Pressable
+    <Touchable
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
+      label={label}
+      pressed={active}
+      disabled={disabled}
       onPress={onPress}
-      className="flex-none rounded-full border-[1.5px] px-3.75 py-sm"
+      radius={999}
+      className={`flex-none rounded-full border-[1.5px] px-3.75 py-sm ${disabled ? "opacity-50" : ""}`}
       style={{ borderColor: edge, backgroundColor: fill }}
     >
       <Text className="text-13.5" style={{ color: ink, fontFamily: t.fonts?.bold }}>
         {label}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 }

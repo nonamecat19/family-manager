@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../icons.tsx";
-import { InlineAction } from "../primitives.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface StatusStripProps {

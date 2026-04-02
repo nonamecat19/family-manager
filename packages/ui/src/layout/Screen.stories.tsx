@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { expect, userEvent, within } from "storybook/test";
 
-import { Button, Field } from "../primitives.tsx";
+import { Button } from "../actions/Button.tsx";
+import { Field } from "../primitives.tsx";
 import { Title } from "../text/deprecated.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Screen } from "./Screen.tsx";

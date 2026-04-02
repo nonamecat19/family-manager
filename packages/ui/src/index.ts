@@ -32,41 +32,23 @@ export * from "./text/index.ts";
 export {
   Avatar,
   Badge,
-  Button,
   Card,
   CardHeader,
   Display,
   EmptyState,
   Field,
-  InlineAction,
   Loading,
   Row,
   TextLink,
   type AvatarProps,
   type BadgeTone,
-  type ButtonProps,
-  type ButtonTone,
   type EmptyStateProps,
   type FieldProps,
 } from "./primitives.tsx";
 
-export { Chip } from "./actions/Chip.tsx";
+export * from "./actions/index.ts";
 
-export {
-  DashedButton,
-  Fab,
-  IconButton,
-  OutlineButton,
-  PrimaryButton,
-  RatingMark,
-  RoundButton,
-  SegTabs,
-  StarPicker,
-  Stepper,
-  Tag,
-  type FabProps,
-  type IconButtonProps,
-} from "./controls.tsx";
+export { RatingMark, StarPicker, Stepper, Tag } from "./controls.tsx";
 
 export { NutritionStrip, Panel, Sheet } from "./surfaces.tsx";
 
@@ -102,10 +84,8 @@ export type { FamilyMemberView, FamilyInvitationView, FamilyRole } from "./famil
 export { APP_FONT_FACES, appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
 
 export {
-  DangerLink,
   GateMessage,
   hiddenTabOptions,
-  PillButton,
   ScreenHeader,
   StatTile,
   tabIcon,

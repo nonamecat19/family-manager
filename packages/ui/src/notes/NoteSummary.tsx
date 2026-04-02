@@ -1,6 +1,6 @@
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
-import { IconButton } from "../controls.tsx";
+import { IconButton } from "../actions/IconButton.tsx";
 import { Icon } from "../icons.tsx";
 import { useTheme } from "../theme.tsx";
 

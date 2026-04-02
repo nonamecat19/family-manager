@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-import { InlineAction } from "../primitives.tsx";
+import { InlineAction } from "../actions/deprecated.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface ConflictChoiceProps {

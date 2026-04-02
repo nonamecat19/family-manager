@@ -1,0 +1,206 @@
+import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  Platform,
+  Pressable,
+  View,
+  type AccessibilityRole,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+
+import { alpha, STATE_LAYER, type Theme } from "@fm/theme";
+
+import { useTheme } from "../theme.tsx";
+
+export const MIN_TARGET = 44;
+
+const BORDER_ALLOWANCE = 2;
+
+let keyboardModality = false;
+const listeners = new Set<() => void>();
+
+function setModality(keyboard: boolean) {
+  if (keyboardModality === keyboard) return;
+  keyboardModality = keyboard;
+  for (const listener of listeners) listener();
+}
+
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!event.metaKey && !event.altKey && !event.ctrlKey) setModality(true);
+    },
+    true,
+  );
+  const pointer = () => setModality(false);
+  document.addEventListener("pointerdown", pointer, true);
+  document.addEventListener("mousedown", pointer, true);
+  document.addEventListener("touchstart", pointer, true);
+}
+
+const coarse =
+  Platform.OS === "web" && typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(pointer: coarse)").matches
+    : false;
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function idle() {
+  return () => {};
+}
+
+function readModality() {
+  return keyboardModality;
+}
+
+export interface HostNode {
+  focus?: () => void;
+  measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+}
+
+export interface InteractionState {
+  pressed: boolean;
+  hovered: boolean;
+  focused: boolean;
+}
+
+export function focusRing(t: Theme, focused: boolean): ViewStyle | null {
+  if (!focused) return null;
+  return { outlineWidth: 2, outlineStyle: "solid", outlineColor: t.accent[700], outlineOffset: 2 };
+}
+
+export function stateLayer(t: Theme, state: InteractionState): string | null {
+  if (state.pressed) return alpha(t.text, STATE_LAYER.pressed);
+  if (state.hovered) return alpha(t.text, STATE_LAYER.hovered);
+  return null;
+}
+
+function trusted(event: { nativeEvent?: unknown }): boolean {
+  return (event.nativeEvent as { isTrusted?: boolean } | undefined)?.isTrusted !== false;
+}
+
+function slopFor(size: number | undefined): number {
+  return size === undefined ? 0 : Math.max(0, Math.ceil((MIN_TARGET - size) / 2));
+}
+
+function reach(slop: number): number {
+  return slop > 0 ? slop + BORDER_ALLOWANCE : 0;
+}
+
+export interface TouchableProps {
+  label: string;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  role?: AccessibilityRole;
+  disabled?: boolean;
+  busy?: boolean;
+  selected?: boolean;
+  pressed?: boolean;
+  expanded?: boolean;
+  radius: number;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  layer?: boolean;
+  testID?: string;
+  nativeID?: string;
+  hostRef?: (node: HostNode | null) => void;
+  onKeyDown?: (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => void;
+  focusable?: boolean;
+  children: ReactNode | ((state: InteractionState) => ReactNode);
+}
+
+export function Touchable({
+  label,
+  onPress,
+  onLongPress,
+  role = "button",
+  disabled = false,
+  busy,
+  selected,
+  pressed,
+  expanded,
+  radius,
+  className,
+  style,
+  layer = true,
+  testID,
+  nativeID,
+  hostRef,
+  onKeyDown,
+  focusable,
+  children,
+}: TouchableProps) {
+  const t = useTheme();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((current) => (current && current.width === width && current.height === height ? current : { width, height }));
+  }, []);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const keyboard = useSyncExternalStore(focused ? subscribe : idle, readModality, readModality);
+  const vertical = slopFor(size?.height);
+  const horizontal = slopFor(size?.width);
+  const web = Platform.OS === "web";
+  const state: Record<string, boolean> = { disabled };
+  if (busy !== undefined) state.busy = busy;
+  if (selected !== undefined) state.selected = selected;
+  if (pressed !== undefined) state.selected = pressed;
+  if (expanded !== undefined) state.expanded = expanded;
+  const webProps = web
+    ? { onKeyDown, focusable, dataSet: { reach: size ? `${size.width + 2 * horizontal}x${size.height + 2 * vertical}` : "" }, "aria-busy": busy, "aria-selected": selected, "aria-pressed": pressed, "aria-expanded": expanded }
+    : {};
+  return (
+    <Pressable
+      ref={hostRef as never}
+      testID={testID}
+      nativeID={nativeID}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={state}
+      disabled={disabled}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onLayout={onLayout}
+      hitSlop={{ top: vertical, bottom: vertical, left: horizontal, right: horizontal }}
+      className={className}
+      onHoverIn={(event) => {
+        if (trusted(event)) setHovered(true);
+      }}
+      onHoverOut={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={[style, focusRing(t, focused && keyboard)]}
+      {...webProps}
+    >
+      {(raw) => {
+        const current = { pressed: raw.pressed, hovered, focused };
+        const tint = layer && !disabled ? stateLayer(t, current) : null;
+        return (
+          <>
+            {coarse && (vertical > 0 || horizontal > 0) ? (
+              <View
+                aria-hidden
+                style={{ position: "absolute", top: -reach(vertical), bottom: -reach(vertical), left: -reach(horizontal), right: -reach(horizontal) }}
+              />
+            ) : null}
+            {tint ? (
+              <View
+                pointerEvents="none"
+                style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: radius, backgroundColor: tint }}
+              />
+            ) : null}
+            {typeof children === "function" ? children(current) : children}
+          </>
+        );
+      }}
+    </Pressable>
+  );
+}
