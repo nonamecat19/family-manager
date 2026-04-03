@@ -372,9 +372,9 @@
         "l03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "360016d",
       "blocked_reason": null,
       "id": "l19",
       "title": "Send push notifications in the recipient's language and time zone",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:18:40.686Z"
+  "updated_at": "2026-12-08T09:18:40.803Z"
 }
