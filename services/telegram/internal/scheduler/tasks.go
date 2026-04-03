@@ -244,7 +244,11 @@ func formatReminder(locale i18n.Locale, now time.Time, reminder *tasksv1.Reminde
 		if birthday == nil {
 			return "", nil, false
 		}
-		line = i18n.T(locale, i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(locale.ISODate(birthday.GetNextOn(), now)), birthday.GetDaysUntil())
+		if birthday.GetDaysUntil() == 0 {
+			line = i18n.T(locale, i18n.TasksBirthdayToday, bot.Esc(birthday.GetName()))
+		} else {
+			line = i18n.T(locale, i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(locale.ISODate(birthday.GetNextOn(), now)), birthday.GetDaysUntil())
+		}
 	default:
 		return "", nil, false
 	}

@@ -258,7 +258,7 @@ func (c *client) donePick(ctx context.Context, cc *bot.Context) error {
 	})
 	cc.Authorize(req)
 
-	_, err := c.rpc.CompleteTask(ctx, req)
+	res, err := c.rpc.CompleteTask(ctx, req)
 	if err != nil {
 		if connect.CodeOf(err) == connect.CodeNotFound {
 			return bot.Invalid("%s", cc.T(i18n.TasksGone))
@@ -272,7 +272,7 @@ func (c *client) donePick(ctx context.Context, cc *bot.Context) error {
 	return cc.Show(ctx, bot.Lines(
 		bot.Bold(cc.T(i18n.TasksMarkedDone)),
 		"",
-		cc.T(i18n.TasksDoneOK),
+		cc.T(i18n.TasksDoneOK, bot.Esc(res.Msg.GetTask().GetTitle())),
 	), bot.Keyboard{bot.Row(bot.Data(cc.T(i18n.Menu), "home"))})
 }
 
@@ -365,13 +365,17 @@ func (c *client) remind(ctx context.Context, cc *bot.Context) error {
 			if task == nil {
 				continue
 			}
-			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, bot.Esc(task.GetTitle()), cc.Locale().DateTime(r.GetRemindAt().AsTime(), cc.Now(ctx))), "")
+			line = cc.T(i18n.TasksReminderDue, bot.Esc(task.GetTitle()), cc.Locale().DateTime(r.GetRemindAt().AsTime(), cc.Now(ctx))) + "\n"
 		case tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY:
 			birthday := r.GetBirthday()
 			if birthday == nil {
 				continue
 			}
-			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(cc.Locale().ISODate(birthday.GetNextOn(), cc.Now(ctx))), birthday.GetDaysUntil()), "")
+			if birthday.GetDaysUntil() == 0 {
+				line = cc.T(i18n.TasksBirthdayToday, bot.Esc(birthday.GetName())) + "\n"
+			} else {
+				line = cc.T(i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(cc.Locale().ISODate(birthday.GetNextOn(), cc.Now(ctx))), birthday.GetDaysUntil()) + "\n"
+			}
 		}
 		lines = append(lines, line)
 
@@ -497,10 +501,10 @@ func (c *client) digest(ctx context.Context, cc *bot.Context) error {
 
 	if len(res.Msg.GetUpcomingBirthdays()) > 0 {
 		lines = append(lines, bot.Bold(cc.T(i18n.TasksBirthdaysThisWeek)))
-		for _, b := range res.Msg.GetUpcomingBirthdays() {
+		for _, b := range res.Msg.GetUpcomingBirthdays()[:min(len(res.Msg.GetUpcomingBirthdays()), 5)] {
 			line := fmt.Sprintf("🎂 %s — %s", bot.Esc(b.GetName()), bot.Esc(cc.Locale().ISODate(b.GetNextOn(), cc.Now(ctx))))
 			if b.GetTurningAge() > 0 {
-				line += fmt.Sprintf(" (%s %d)", cc.T(i18n.TasksBirthdayTurning), b.GetTurningAge())
+				line += " (" + cc.T(i18n.TasksBirthdayTurning, b.GetTurningAge()) + ")"
 			}
 			lines = append(lines, line)
 		}

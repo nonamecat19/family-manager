@@ -475,7 +475,7 @@ func TestDonePickMarksTaskDone(t *testing.T) {
 
 	reply := f.api.last(t)
 	contains(t, reply, i18n.T(i18n.Default, i18n.TasksMarkedDone))
-	contains(t, reply, i18n.T(i18n.Default, i18n.TasksDoneOK))
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksDoneOK, "Task to complete"))
 
 	if f.tasks.tasks["t1"].Status != tasksv1.TaskStatus_TASK_STATUS_DONE {
 		t.Fatalf("task should be marked done, got %v", f.tasks.tasks["t1"].Status)

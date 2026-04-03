@@ -197,4 +197,7 @@ const (
 	DateDay     Key = "date.day"
 	DateDayYear Key = "date.day_year"
 	DateAndTime Key = "date.and_time"
+
+	DurationMinutes Key = "duration.minutes"
+	DurationHours   Key = "duration.hours"
 )

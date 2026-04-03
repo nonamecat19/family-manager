@@ -214,7 +214,7 @@ func (c *client) detail(ctx context.Context, cc *bot.Context, id string) error {
 
 	var facts []string
 	if total := r.GetPrepSeconds() + r.GetCookSeconds(); total > 0 {
-		facts = append(facts, "⏱ "+duration(total))
+		facts = append(facts, "⏱ "+duration(cc.Locale(), total))
 	}
 	if r.GetServings() > 0 {
 		facts = append(facts, cc.T(i18n.RecipesServings, r.GetServings()))
@@ -361,12 +361,12 @@ func parsePage(raw string) int {
 	return min(value, 200)
 }
 
-func duration(seconds int32) string {
+func duration(locale i18n.Locale, seconds int32) string {
 	d := time.Duration(seconds) * time.Second
 	if d < time.Hour {
-		return fmt.Sprintf("%d min", int(d.Minutes()))
+		return i18n.T(locale, i18n.DurationMinutes, int(d.Minutes()))
 	}
-	return fmt.Sprintf("%dh %02dm", int(d.Hours()), int(d.Minutes())%60)
+	return i18n.T(locale, i18n.DurationHours, int(d.Hours()), int(d.Minutes())%60)
 }
 
 func weekday(cc *bot.Context, date string) string {
