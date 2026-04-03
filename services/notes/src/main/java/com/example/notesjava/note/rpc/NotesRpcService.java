@@ -1,6 +1,7 @@
 package com.example.notesjava.note.rpc;
 
 import com.example.notesjava.common.connect.ConnectException;
+import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.common.connect.ConnectService;
 import com.example.notesjava.common.security.Caller;
 import com.example.notesjava.common.security.CallerContext;
@@ -547,7 +548,7 @@ public class NotesRpcService extends ConnectService {
         Note note = ownedNote(request.getNoteId(), viewer);
         if (note.isTrashed()) {
             if (!note.getDeletedAt().isAfter(NoteTrash.cutoff())) {
-                throw ConnectException.notFound("that note does not exist");
+                throw ConnectException.notFound("that note does not exist").because(ErrorReasons.NOTE_NOT_FOUND);
             }
             note.restore();
             notes.flush();
@@ -614,14 +615,14 @@ public class NotesRpcService extends ConnectService {
 
     private NoteVersions.Version version(Note note, String versionId) {
         return versions.find(note.getId(), id(versionId, "version_id"))
-                .orElseThrow(() -> ConnectException.notFound("that version does not exist"));
+                .orElseThrow(() -> ConnectException.notFound("that version does not exist").because(ErrorReasons.NOTE_VERSION_NOT_FOUND));
     }
 
     private Note ownedNote(String noteId, Viewer viewer) {
         lock(noteId, viewer);
         return notes.findByIdAndFamilyId(id(noteId, "note_id"), viewer.familyId())
                 .filter(note -> note.getOwnerUserId() == null || note.getOwnerUserId().equals(viewer.userId()))
-                .orElseThrow(() -> ConnectException.notFound("that note does not exist"));
+                .orElseThrow(() -> ConnectException.notFound("that note does not exist").because(ErrorReasons.NOTE_NOT_FOUND));
     }
 
     UploadNoteImageResponse uploadNoteImage(UploadNoteImageRequest request) {
@@ -701,7 +702,7 @@ public class NotesRpcService extends ConnectService {
 
         Note note = visibleNote(request.getNoteId(), viewer(caller)).note();
         if (!me.equals(note.getOwnerUserId())) {
-            throw ConnectException.permissionDenied("only the note's owner can share it");
+            throw ConnectException.permissionDenied("only the note's owner can share it").because(ErrorReasons.OWNER_REQUIRED);
         }
 
         Share share = sharing.shareNote(caller.familyId(), note.getId(), member, permission, me);
@@ -717,7 +718,7 @@ public class NotesRpcService extends ConnectService {
 
         Group group = visibleNotebook(request.getNotebookId(), viewer(caller));
         if (!me.equals(group.getOwnerUserId())) {
-            throw ConnectException.permissionDenied("only the notebook's owner can share it");
+            throw ConnectException.permissionDenied("only the notebook's owner can share it").because(ErrorReasons.OWNER_REQUIRED);
         }
 
         Share share = sharing.shareNotebook(caller.familyId(), group.getId(), member, permission, me);
@@ -737,16 +738,16 @@ public class NotesRpcService extends ConnectService {
         if (onNote) {
             Note note = notes.findByIdAndFamilyId(id(request.getNoteId(), "note_id"), viewer.familyId())
                     .filter(found -> viewer.userId() != null && viewer.userId().equals(found.getOwnerUserId()))
-                    .orElseThrow(() -> ConnectException.notFound("share not found"));
+                    .orElseThrow(() -> ConnectException.notFound("share not found").because(ErrorReasons.SHARE_NOT_FOUND));
             revoked = sharing.revokeFromNote(viewer.familyId(), note.getId(), shareId);
         } else {
             Group group = groups.findByIdAndFamilyId(id(request.getNotebookId(), "notebook_id"), viewer.familyId())
                     .filter(found -> viewer.userId() != null && viewer.userId().equals(found.getOwnerUserId()))
-                    .orElseThrow(() -> ConnectException.notFound("share not found"));
+                    .orElseThrow(() -> ConnectException.notFound("share not found").because(ErrorReasons.SHARE_NOT_FOUND));
             revoked = sharing.revokeFromNotebook(viewer.familyId(), group.getId(), shareId);
         }
         if (!revoked) {
-            throw ConnectException.notFound("share not found");
+            throw ConnectException.notFound("share not found").because(ErrorReasons.SHARE_NOT_FOUND);
         }
         return UnshareResponse.getDefaultInstance();
     }
@@ -821,15 +822,15 @@ public class NotesRpcService extends ConnectService {
         UUID userId = requireUserId(caller);
 
         NoteComment comment = comments.findByIdAndFamilyId(id(request.getCommentId(), "comment_id"), caller.familyId())
-                .orElseThrow(() -> ConnectException.notFound("comment not found"));
+                .orElseThrow(() -> ConnectException.notFound("comment not found").because(ErrorReasons.COMMENT_NOT_FOUND));
         Note note = notes.findByIdAndFamilyIdAndDeletedAtIsNull(comment.getNoteId(), caller.familyId())
-                .orElseThrow(() -> ConnectException.notFound("comment not found"));
+                .orElseThrow(() -> ConnectException.notFound("comment not found").because(ErrorReasons.COMMENT_NOT_FOUND));
 
         if (!access.note(caller.familyId(), userId, note).visible()) {
-            throw ConnectException.notFound("comment not found");
+            throw ConnectException.notFound("comment not found").because(ErrorReasons.COMMENT_NOT_FOUND);
         }
         if (!userId.equals(comment.getAuthorUserId()) && !userId.equals(note.getOwnerUserId())) {
-            throw ConnectException.notFound("comment not found");
+            throw ConnectException.notFound("comment not found").because(ErrorReasons.COMMENT_NOT_FOUND);
         }
 
         comment.resolve(request.getResolved());
@@ -900,10 +901,10 @@ public class NotesRpcService extends ConnectService {
 
     private Seen visibleNote(String noteId, Viewer viewer) {
         Note note = notes.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id(noteId, "note_id"), viewer.familyId())
-                .orElseThrow(() -> ConnectException.notFound("that note does not exist"));
+                .orElseThrow(() -> ConnectException.notFound("that note does not exist").because(ErrorReasons.NOTE_NOT_FOUND));
         NoteAccess grant = access.note(viewer.familyId(), viewer.userId(), note);
         if (!grant.visible()) {
-            throw ConnectException.notFound("that note does not exist");
+            throw ConnectException.notFound("that note does not exist").because(ErrorReasons.NOTE_NOT_FOUND);
         }
         return new Seen(note, grant);
     }
@@ -911,7 +912,7 @@ public class NotesRpcService extends ConnectService {
     private Seen editableNote(String noteId, Viewer viewer) {
         Seen seen = visibleNote(noteId, viewer);
         if (!seen.access().canEdit()) {
-            throw ConnectException.permissionDenied("this note is shared with you to view, not to edit");
+            throw ConnectException.permissionDenied("this note is shared with you to view, not to edit").because(ErrorReasons.VIEW_ONLY);
         }
         return seen;
     }
@@ -919,34 +920,35 @@ public class NotesRpcService extends ConnectService {
     private Seen managedNote(String noteId, Viewer viewer) {
         Seen seen = visibleNote(noteId, viewer);
         if (!seen.access().canManage()) {
-            throw ConnectException.permissionDenied("only the note's owner can do that");
+            throw ConnectException.permissionDenied("only the note's owner can do that").because(ErrorReasons.OWNER_REQUIRED);
         }
         return seen;
     }
 
     private Group visibleNotebook(String notebookId, Viewer viewer) {
-        return notebookWith(notebookId, viewer, grant -> true, "");
+        return notebookWith(notebookId, viewer, grant -> true, "", ErrorReasons.VIEW_ONLY);
     }
 
     private Group fileableNotebook(String notebookId, Viewer viewer) {
         return notebookWith(notebookId, viewer, NotebookAccess::canFile,
-                "this notebook is shared with you to view, not to add notes to");
+                "this notebook is shared with you to view, not to add notes to", ErrorReasons.VIEW_ONLY);
     }
 
     private Group managedNotebook(String notebookId, Viewer viewer) {
-        return notebookWith(notebookId, viewer, NotebookAccess::canManage, "only the notebook's owner can do that");
+        return notebookWith(notebookId, viewer, NotebookAccess::canManage, "only the notebook's owner can do that",
+                ErrorReasons.OWNER_REQUIRED);
     }
 
     private Group notebookWith(String notebookId, Viewer viewer,
-                               Function<NotebookAccess, Boolean> allowed, String refusal) {
+                               Function<NotebookAccess, Boolean> allowed, String refusal, String reason) {
         Group group = groups.findByIdAndFamilyId(id(notebookId, "notebook_id"), viewer.familyId())
-                .orElseThrow(() -> ConnectException.notFound("that notebook does not exist"));
+                .orElseThrow(() -> ConnectException.notFound("that notebook does not exist").because(ErrorReasons.NOTEBOOK_NOT_FOUND));
         NotebookAccess grant = access.notebook(viewer.familyId(), viewer.userId(), group);
         if (!grant.visible()) {
-            throw ConnectException.notFound("that notebook does not exist");
+            throw ConnectException.notFound("that notebook does not exist").because(ErrorReasons.NOTEBOOK_NOT_FOUND);
         }
         if (!allowed.apply(grant)) {
-            throw ConnectException.permissionDenied(refusal);
+            throw ConnectException.permissionDenied(refusal).because(reason);
         }
         return group;
     }
