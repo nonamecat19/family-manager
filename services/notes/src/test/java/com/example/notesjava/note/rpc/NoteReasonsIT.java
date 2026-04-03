@@ -4,6 +4,8 @@ import com.example.notesjava.common.connect.ConnectException;
 import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.support.RpcIntegrationTest;
 import com.google.protobuf.Message;
+import com.nnc.familymanager.notes.v1.AddCommentRequest;
+import com.nnc.familymanager.notes.v1.CreateNotebookRequest;
 import com.nnc.familymanager.notes.v1.DeleteNoteRequest;
 import com.nnc.familymanager.notes.v1.GetNoteRequest;
 import com.nnc.familymanager.notes.v1.SharePermission;
@@ -31,6 +33,18 @@ class NoteReasonsIT extends RpcIntegrationTest {
         assertThat(hidden.reason()).isEqualTo(ErrorReasons.NOTE_NOT_FOUND).isEqualTo(missing.reason());
         assertThat(hidden.params()).isEmpty();
         assertThat(hidden.getMessage()).isEqualTo(missing.getMessage());
+    }
+
+    @Test
+    void inputTheUserCanFixNamesItsReason() {
+        assertThat(failure("CreateNotebook", CreateNotebookRequest.newBuilder().setName(" ")).reason())
+                .isEqualTo(ErrorReasons.NAME_REQUIRED);
+
+        ConnectException tooLong = failure("AddComment", AddCommentRequest.newBuilder()
+                .setNoteId(createNote("commented").getId())
+                .setBody("x".repeat(100_001)));
+        assertThat(tooLong.reason()).isEqualTo(ErrorReasons.TEXT_TOO_LONG);
+        assertThat(tooLong.params()).containsEntry("field", "body").containsKey("max");
     }
 
     @Test

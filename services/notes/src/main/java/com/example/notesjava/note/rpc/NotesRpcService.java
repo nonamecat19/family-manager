@@ -248,7 +248,7 @@ public class NotesRpcService extends ConnectService {
         Caller caller = callers.require();
         String name = request.getName().trim();
         if (name.isEmpty()) {
-            throw ConnectException.invalidArgument("name is required");
+            throw ConnectException.invalidArgument("name is required").because(ErrorReasons.NAME_REQUIRED);
         }
 
         Group group = Group.of(caller.familyId(), name);
@@ -265,7 +265,7 @@ public class NotesRpcService extends ConnectService {
 
         String name = request.getName().trim();
         if (name.isEmpty()) {
-            throw ConnectException.invalidArgument("name is required");
+            throw ConnectException.invalidArgument("name is required").because(ErrorReasons.NAME_REQUIRED);
         }
         group.rename(name, group.getColor());
 
@@ -361,7 +361,8 @@ public class NotesRpcService extends ConnectService {
             title = BlockCodec.preview(blocks);
         }
         if (title.isBlank()) {
-            throw ConnectException.invalidArgument("a note needs a title or at least one block");
+            throw ConnectException.invalidArgument("a note needs a title or at least one block")
+                    .because(ErrorReasons.TITLE_REQUIRED);
         }
 
         Group group = request.getNotebookId().isBlank()
@@ -394,7 +395,8 @@ public class NotesRpcService extends ConnectService {
         long currentVersion = note.getVersion() == null ? 0 : note.getVersion();
         if (currentVersion != expectedVersion) {
             throw ConnectException.failedPrecondition(
-                    "note version mismatch: expected %d, current %d", expectedVersion, currentVersion);
+                    "note version mismatch: expected %d, current %d", expectedVersion, currentVersion)
+                    .because(ErrorReasons.NOTE_CHANGED);
         }
 
         String title = request.getTitle().trim().isEmpty() ? note.getTitle() : request.getTitle().trim();
@@ -479,8 +481,12 @@ public class NotesRpcService extends ConnectService {
                 case SET_TITLE -> {
                     String title = op.getSetTitle().getTitle().trim();
                     if (title.isEmpty() || title.codePointCount(0, title.length()) > MAX_TITLE_CODE_POINTS) {
-                        throw ConnectException.invalidArgument("a title holds 1 to " + MAX_TITLE_CODE_POINTS
-                                + " characters");
+                        ConnectException refused = ConnectException.invalidArgument(
+                                "a title holds 1 to " + MAX_TITLE_CODE_POINTS + " characters");
+                        throw title.isEmpty()
+                                ? refused.because(ErrorReasons.TITLE_REQUIRED)
+                                : refused.because(ErrorReasons.TEXT_TOO_LONG,
+                                        ErrorReasons.tooLong("title", MAX_TITLE_CODE_POINTS));
                     }
                     yield op.toBuilder().setSetTitle(op.getSetTitle().toBuilder().setTitle(title)).build();
                 }
@@ -561,7 +567,8 @@ public class NotesRpcService extends ConnectService {
     PurgeNoteResponse purgeNote(PurgeNoteRequest request) {
         Note note = ownedNote(request.getNoteId(), viewer());
         if (!note.isTrashed()) {
-            throw ConnectException.failedPrecondition("move the note to the trash before deleting it for good");
+            throw ConnectException.failedPrecondition("move the note to the trash before deleting it for good")
+                    .because(ErrorReasons.NOTE_NOT_TRASHED);
         }
         trash.purge(note.getId());
         return PurgeNoteResponse.getDefaultInstance();
@@ -628,15 +635,16 @@ public class NotesRpcService extends ConnectService {
     UploadNoteImageResponse uploadNoteImage(UploadNoteImageRequest request) {
         ImageStore store = images.getIfAvailable();
         if (store == null) {
-            throw ConnectException.unavailable("image storage is not configured on this server");
+            throw ConnectException.unavailable("image storage is not configured on this server")
+                    .because(ErrorReasons.IMAGE_STORAGE_UNAVAILABLE);
         }
 
         ImageUpload.Accepted accepted;
         byte[] data = request.getImage().toByteArray();
         try {
             accepted = ImageUpload.validate(request.getContentType(), data);
-        } catch (IllegalArgumentException ex) {
-            throw ConnectException.invalidArgument(ex.getMessage());
+        } catch (ImageUpload.Rejected ex) {
+            throw ConnectException.invalidArgument(ex.getMessage()).because(ex.reason());
         }
 
         Viewer viewer = viewer();
@@ -652,7 +660,7 @@ public class NotesRpcService extends ConnectService {
 
         String query = request.getQuery().trim();
         if (query.isEmpty()) {
-            throw ConnectException.invalidArgument("query is required");
+            throw ConnectException.invalidArgument("query is required").because(ErrorReasons.QUERY_REQUIRED);
         }
 
         long started = System.nanoTime();
@@ -790,11 +798,12 @@ public class NotesRpcService extends ConnectService {
 
         String body = request.getBody().trim();
         if (body.isEmpty()) {
-            throw ConnectException.invalidArgument("body is required");
+            throw ConnectException.invalidArgument("body is required").because(ErrorReasons.COMMENT_REQUIRED);
         }
         if (body.codePointCount(0, body.length()) > MAX_COMMENT_CODE_POINTS) {
             throw ConnectException.invalidArgument(
-                    "a comment holds at most " + MAX_COMMENT_CODE_POINTS + " characters");
+                    "a comment holds at most " + MAX_COMMENT_CODE_POINTS + " characters")
+                    .because(ErrorReasons.TEXT_TOO_LONG, ErrorReasons.tooLong("body", MAX_COMMENT_CODE_POINTS));
         }
 
         NoteComment comment = comments.save(
@@ -963,7 +972,7 @@ public class NotesRpcService extends ConnectService {
                     throw ConnectException.invalidArgument("member_user_id is required when subject is MEMBER");
                 }
                 if (member.equals(me)) {
-                    throw ConnectException.invalidArgument("you already own this");
+                    throw ConnectException.invalidArgument("you already own this").because(ErrorReasons.ALREADY_OWNER);
                 }
                 yield member;
             }

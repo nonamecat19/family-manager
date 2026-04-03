@@ -1,5 +1,6 @@
 package com.example.notesjava.image;
 
+import com.example.notesjava.common.error.ErrorReasons;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -24,20 +25,34 @@ public final class ImageUpload {
     public record Accepted(String contentType, String extension) {
     }
 
+    public static final class Rejected extends IllegalArgumentException {
+
+        private final String reason;
+
+        private Rejected(String message, String reason) {
+            super(message);
+            this.reason = reason;
+        }
+
+        public String reason() {
+            return reason;
+        }
+    }
+
     public static Accepted validate(String contentType, byte[] data) {
         String type = contentType == null ? "" : contentType.trim().toLowerCase(Locale.ROOT);
         String extension = EXTENSIONS.get(type);
         if (extension == null) {
-            throw new IllegalArgumentException("unsupported content_type \"" + type + "\"");
+            throw new Rejected("unsupported content_type \"" + type + "\"", ErrorReasons.UNSUPPORTED_IMAGE_TYPE);
         }
         if (data == null || data.length == 0) {
-            throw new IllegalArgumentException("image is required");
+            throw new Rejected("image is required", ErrorReasons.IMAGE_REQUIRED);
         }
         if (data.length > MAX_BYTES) {
-            throw new IllegalArgumentException("image exceeds 8MB limit");
+            throw new Rejected("image exceeds 8MB limit", ErrorReasons.IMAGE_TOO_LARGE);
         }
         if (!matches(type, data)) {
-            throw new IllegalArgumentException("image bytes are not a " + type + " file");
+            throw new Rejected("image bytes are not a " + type + " file", ErrorReasons.UNSUPPORTED_IMAGE_TYPE);
         }
         return new Accepted(type, extension);
     }
