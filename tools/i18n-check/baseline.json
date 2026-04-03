@@ -196,11 +196,5 @@
     "widget-text apps/tasks/components/widgets/widgets.json TasksBirthdays.label",
     "widget-text apps/tasks/components/widgets/widgets.json TasksToday.description",
     "widget-text apps/tasks/components/widgets/widgets.json TasksToday.label"
-  ],
-  "telegram": [
-    "unused-key services/telegram/internal/i18n/keys.go FinanceNeedBoth",
-    "unused-key services/telegram/internal/i18n/keys.go RecipesWhichOne",
-    "unused-key services/telegram/internal/i18n/keys.go TasksBirthdayToday",
-    "unused-key services/telegram/internal/i18n/keys.go TasksUpcoming"
   ]
 }

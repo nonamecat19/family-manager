@@ -72,7 +72,6 @@ const (
 	FinanceNoCategories   Key = "finance.nocategories"
 	FinanceBadAmount      Key = "finance.badamount"
 	FinanceNoMatch        Key = "finance.nomatch"
-	FinanceNeedBoth       Key = "finance.needboth"
 	FinanceOverBudget     Key = "finance.overbudget"
 	FinanceLeftBudget     Key = "finance.leftbudget"
 	FinancePeriodTotal    Key = "finance.periodtotal"
@@ -106,7 +105,6 @@ const (
 	RecipesFavoritesCount Key = "recipes.favoritescount"
 	RecipesNoPlan         Key = "recipes.noplan"
 	RecipesGone           Key = "recipes.gone"
-	RecipesWhichOne       Key = "recipes.whichone"
 
 	SlotBreakfast Key = "slot.breakfast"
 	SlotLunch     Key = "slot.lunch"
@@ -161,7 +159,6 @@ const (
 	TasksToday             Key = "tasks.today"
 	TasksOverdue           Key = "tasks.overdue"
 	TasksMine              Key = "tasks.mine"
-	TasksUpcoming          Key = "tasks.upcoming"
 	TasksNothingToday      Key = "tasks.nothingtoday"
 	TasksNothingMine       Key = "tasks.nothingmine"
 	TasksNothingOpen       Key = "tasks.nothingopen"
