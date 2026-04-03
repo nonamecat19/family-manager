@@ -1,5 +1,6 @@
 package com.example.notesjava.common.security;
 
+import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.common.error.MissingFamilyException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,7 +41,7 @@ public class CallerContext {
     private static UUID familyId(Jwt jwt) {
         String claim = jwt.getClaimAsString("family_id");
         if (claim == null || claim.isBlank()) {
-            throw new MissingFamilyException("The caller belongs to no family yet.");
+            throw new MissingFamilyException("The caller belongs to no family yet.", ErrorReasons.NO_FAMILY);
         }
         try {
             return UUID.fromString(claim);
