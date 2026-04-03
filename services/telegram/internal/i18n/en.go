@@ -5,6 +5,9 @@ var en = map[Key]string{
 	DateDayYear: "%d %s %d",
 	DateAndTime: "%s at %s",
 
+	DurationMinutes: "%d min",
+	DurationHours:   "%d h %02d min",
+
 	LinkTitle:      "Not connected yet",
 	LinkBody:       "This chat is not linked to your family-manager account.\nOpen the app, go to Settings and tap “Connect Telegram” — it hands you a one-time link that brings you back here already signed in.",
 	LinkSpent:      "That link is spent",

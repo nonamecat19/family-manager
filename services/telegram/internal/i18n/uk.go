@@ -5,6 +5,9 @@ var uk = map[Key]string{
 	DateDayYear: "%d %s %d р.",
 	DateAndTime: "%s о %s",
 
+	DurationMinutes: "%d хв",
+	DurationHours:   "%d год %02d хв",
+
 	LinkTitle:      "Ще не підключено",
 	LinkBody:       "Цей чат не пов'язаний з вашим акаунтом family-manager.\nВідкрийте застосунок, перейдіть у Налаштування і натисніть «Підключити Telegram» — звідти прийде одноразове посилання, яке поверне вас сюди вже авторизованим.",
 	LinkSpent:      "Посилання вже використане",
