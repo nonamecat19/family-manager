@@ -333,9 +333,9 @@
         "l14"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9ea3f63",
       "blocked_reason": null,
       "id": "l17",
       "title": "Return error reasons from auth",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:18:40.544Z"
+  "updated_at": "2026-12-08T09:18:40.686Z"
 }
