@@ -6,6 +6,7 @@ import com.example.notesjava.common.error.ResourceNotFoundException;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
+import com.nnc.familymanager.common.v1.ErrorReason;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -77,15 +79,15 @@ public class ConnectController {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(PRINTER.print(response).getBytes(StandardCharsets.UTF_8));
         } catch (ConnectException ex) {
-            return error(ex.code(), ex.getMessage());
+            return error(ex.code(), ex.getMessage(), ex.reason(), ex.params());
         } catch (InvalidProtocolBufferException ex) {
             return error(ConnectCode.INVALID_ARGUMENT, "the request body does not match this procedure");
         } catch (IOException ex) {
             return error(ConnectCode.INVALID_ARGUMENT, "the request body could not be read");
         } catch (MissingFamilyException ex) {
-            return error(ConnectCode.FAILED_PRECONDITION, ex.getMessage());
+            return error(ConnectCode.FAILED_PRECONDITION, ex.getMessage(), ex.reason(), Map.of());
         } catch (ResourceNotFoundException ex) {
-            return error(ConnectCode.NOT_FOUND, ex.getMessage());
+            return error(ConnectCode.NOT_FOUND, ex.getMessage(), ex.reason(), Map.of());
         } catch (InvalidRequestException ex) {
             return error(ConnectCode.INVALID_ARGUMENT, ex.getMessage());
         } catch (RuntimeException ex) {
@@ -123,10 +125,25 @@ public class ConnectController {
     }
 
     private static ResponseEntity<byte[]> error(ConnectCode code, String message) {
+        return error(code, message, null, Map.of());
+    }
+
+    private static ResponseEntity<byte[]> error(
+            ConnectCode code, String message, String reason, Map<String, String> params) {
         String escaped = message == null ? "" : message.replace("\\", "\\\\").replace("\"", "\\\"");
-        String payload = "{\"code\":\"" + code.wireName() + "\",\"message\":\"" + escaped + "\"}";
+        String payload = "{\"code\":\"" + code.wireName() + "\",\"message\":\"" + escaped + "\""
+                + details(reason, params) + "}";
         return ResponseEntity.status(code.status())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String details(String reason, Map<String, String> params) {
+        if (reason == null) {
+            return "";
+        }
+        byte[] detail = ErrorReason.newBuilder().setReason(reason).putAllParams(params).build().toByteArray();
+        return ",\"details\":[{\"type\":\"" + ErrorReason.getDescriptor().getFullName() + "\",\"value\":\""
+                + Base64.getEncoder().withoutPadding().encodeToString(detail) + "\"}]";
     }
 }

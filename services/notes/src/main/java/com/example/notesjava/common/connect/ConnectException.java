@@ -1,8 +1,12 @@
 package com.example.notesjava.common.connect;
 
+import java.util.Map;
+
 public class ConnectException extends RuntimeException {
 
     private final ConnectCode code;
+    private String reason;
+    private Map<String, String> params = Map.of();
 
     public ConnectException(ConnectCode code, String message) {
         super(message);
@@ -11,6 +15,24 @@ public class ConnectException extends RuntimeException {
 
     public ConnectCode code() {
         return code;
+    }
+
+    public String reason() {
+        return reason;
+    }
+
+    public Map<String, String> params() {
+        return params;
+    }
+
+    public ConnectException because(String reason) {
+        return because(reason, Map.of());
+    }
+
+    public ConnectException because(String reason, Map<String, String> params) {
+        this.reason = reason;
+        this.params = Map.copyOf(params);
+        return this;
     }
 
     public static ConnectException invalidArgument(String message) {

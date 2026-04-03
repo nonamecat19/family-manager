@@ -1,6 +1,8 @@
 package com.example.notesjava.common.connect;
 
 import com.example.notesjava.common.security.SecurityConfig;
+import com.jayway.jsonpath.JsonPath;
+import com.nnc.familymanager.common.v1.ErrorReason;
 import com.nnc.familymanager.notes.v1.ListNotebooksRequest;
 import com.nnc.familymanager.notes.v1.ListNotebooksResponse;
 import com.nnc.familymanager.notes.v1.Notebook;
@@ -14,6 +16,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.util.Base64;
+import java.util.Map;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -75,6 +80,37 @@ class ConnectControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotImplemented())
                 .andExpect(jsonPath("$.code").value("unimplemented"));
+    }
+
+    @Test
+    void aReasonTravelsAsAnErrorDetail() throws Exception {
+        notes.answer(request -> {
+            throw ConnectException.invalidArgument("too long").because("text_too_long", Map.of("max", "10"));
+        });
+
+        String body = mockMvc.perform(post(LIST_NOTEBOOKS).with(CALLER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details[0].type").value("common.v1.ErrorReason"))
+                .andReturn().getResponse().getContentAsString();
+
+        String value = JsonPath.read(body, "$.details[0].value");
+        assertThat(value).doesNotContain("=");
+        ErrorReason detail = ErrorReason.parseFrom(Base64.getDecoder().decode(value));
+        assertThat(detail.getReason()).isEqualTo("text_too_long");
+        assertThat(detail.getParamsMap()).containsExactly(Map.entry("max", "10"));
+    }
+
+    @Test
+    void anErrorWithoutAReasonHasNoDetails() throws Exception {
+        notes.answer(request -> {
+            throw ConnectException.invalidArgument("page_token is not valid");
+        });
+
+        mockMvc.perform(post(LIST_NOTEBOOKS).with(CALLER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details").doesNotExist());
     }
 
     @Test
