@@ -149,14 +149,14 @@ func (c *client) findCategory(
 	if partial != nil {
 		return partial, nil
 	}
-	return nil, bot.Invalid("%s", cc.T(i18n.FinanceNoMatch, needle))
+	return nil, bot.Invalid("%s", cc.T(i18n.FinanceNoMatch, bot.Esc(needle)))
 }
 
 func parseAmount(cc *bot.Context, raw string) (int64, error) {
 	cleaned := strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
 	value, err := strconv.ParseFloat(cleaned, 64)
 	if err != nil || value <= 0 {
-		return 0, bot.Invalid("%s", cc.T(i18n.FinanceBadAmount, raw, "12.50"))
+		return 0, bot.Invalid("%s", cc.T(i18n.FinanceBadAmount, bot.Esc(raw), "12.50"))
 	}
 	return int64(value*100 + 0.5), nil
 }
