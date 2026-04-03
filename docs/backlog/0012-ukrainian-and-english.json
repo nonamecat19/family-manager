@@ -314,9 +314,9 @@
         "l14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "21aba04",
       "blocked_reason": null,
       "id": "l16",
       "title": "Return error reasons from the Go services",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T08:43:47.288Z"
+  "updated_at": "2026-12-08T09:18:40.544Z"
 }
