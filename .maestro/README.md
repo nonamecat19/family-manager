@@ -52,6 +52,20 @@ replay from recents, discard, and 25 shares in a row. Pass `AUTH_URL`, `FAMILY_U
 Not covered here: several photos in one share (`am` cannot send a list of URIs), a forced session
 end, a family change, and real senders such as Google Photos or a camera's HEIC files.
 
+## Two people and offline
+
+`just test-android-pair [en|uk]` checks a note shared between two members of one family. The
+device registers an account and creates the family; a partner joins over the API, writes a note and
+shares it with the device for editing. Both edit it, each sees the other's text, then the device
+goes offline, edits again, and the partner unshares the note. Back online, the offline edit is
+refused, the note leaves the device's shared list and the app does not crash. Pass `AUTH_URL`,
+`FAMILY_URL`, `NOTES_URL` and `HOST_PORT_OFFSET` as for the share flows.
+
+Airplane mode does not cut `adb reverse`, and an open connection survives removing the forward, so
+the script also drops the forwards and reconnects adb while the device is offline. It is the
+closest of these flows to backlog 0013/n31; the live checklist, trash, history and photo expiry
+parts of n31 are not covered.
+
 ## Expired access token
 
 `just test-android-token-expiry [en|uk]` checks that a write rejected as unauthenticated refreshes
