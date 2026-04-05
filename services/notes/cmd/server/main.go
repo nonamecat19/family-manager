@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -17,9 +15,9 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
-	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/serve"
 	"github.com/nnc/family-manager/libs/go/storage"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/db"
@@ -32,8 +30,7 @@ import (
 	"github.com/nnc/family-manager/services/notes/internal/outbox"
 )
 
-var healthcheck = flag.Bool("healthcheck", false,
-	"probe this container's own /healthz over loopback and exit")
+var healthcheck = serve.HealthcheckFlag(flag.CommandLine)
 
 const maxHeaderBytes = 8 << 10
 
@@ -43,9 +40,8 @@ func main() {
 	flag.Parse()
 
 	if *healthcheck {
-		if err := probe(); err != nil {
-			fmt.Fprintln(os.Stderr, "healthcheck:", err)
-			os.Exit(1)
+		if code := serve.Healthcheck(os.Stderr, httpPort); code != 0 {
+			os.Exit(code)
 		}
 		return
 	}
@@ -56,12 +52,12 @@ func main() {
 	}
 }
 
-func probe() error {
+func httpPort() (string, error) {
 	cfg, err := config.Load()
 	if err != nil {
-		return err
+		return "", err
 	}
-	return rpc.Probe(cfg.HTTPPort, 0)
+	return cfg.HTTPPort, nil
 }
 
 func run() error {
@@ -126,32 +122,14 @@ func run() error {
 	defer startEvents(ctx, cfg, pool, log)()
 	defer startMaintenance(ctx, pool, objects, log)()
 
-	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
-	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
-
-	errc := make(chan error, 2)
-	serve := func(srv *http.Server, name string) {
-		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("%s listener: %w", name, err)
-		}
-	}
-	go serve(publicSrv, "public")
-	go serve(internalSrv, "internal")
-
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
-		log.Info("shutting down")
-		health.Drain()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		return internalSrv.Shutdown(shutdownCtx)
-	}
+	return serve.Run(ctx, serve.Options{
+		Listeners: []serve.Listener{
+			{Name: "public", Server: newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))},
+			{Name: "internal", Server: newServer(cfg.GRPCPort, internalMux(health))},
+		},
+		Log:   log,
+		Drain: health.Drain,
+	})
 }
 
 func publicMux(
@@ -172,13 +150,8 @@ func internalMux(pool database.Pinger) *http.ServeMux {
 }
 
 func startEvents(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, log *slog.Logger) (stop func()) {
-	if cfg.NATSURL == "" {
-		log.Warn("events disabled: no NATS url")
-		return func() {}
-	}
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "notes", RetryOnFailedConnect: true})
-	if err != nil {
-		log.Warn("events disabled", slog.String("error", err.Error()))
+	bus, err := serve.ConnectBus(ctx, serve.BusConfig{URL: cfg.NATSURL, Name: "notes", OptionalURL: true}, log)
+	if err != nil || bus == nil {
 		return func() {}
 	}
 	relayCtx, stopRelay := context.WithCancel(context.WithoutCancel(ctx))
@@ -217,20 +190,6 @@ func (m membership) Ended(ctx context.Context, family, user pgtype.UUID, generat
 	return m.q.MembershipEnded(ctx, db.MembershipEndedParams{FamilyID: family, UserID: user, Generation: generation})
 }
 
-func newServer(port string, root http.Handler) *http.Server {
-	return &http.Server{
-		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           root,
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		MaxHeaderBytes:    maxHeaderBytes,
-		IdleTimeout:       120 * time.Second,
-	}
-}
-
-func h1AndUnencryptedH2() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
+var newServer = func(port string, root http.Handler) *http.Server {
+	return serve.NewServer(port, root, serve.WithMaxHeaderBytes(maxHeaderBytes))
 }
