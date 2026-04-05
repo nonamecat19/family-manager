@@ -173,12 +173,8 @@ func TestPinWiringAuthRunsBeforeTheNULCheck(t *testing.T) {
 func TestPinWiringPublicNULWithAToken(t *testing.T) {
 	issuer := newPinIssuer(t)
 	got := pinCall(t, pinPublic(t, issuer, pinPinger{}), pinNULBody(), issuer.userToken(t))
-	if got.message == pinNULMessage {
-		t.Fatalf("reply = %+v: capture's public mux now refuses NUL; this pin records that it does not", got)
-	}
-	want := pinReply{status: http.StatusForbidden, code: "permission_denied", message: "caller has no family membership"}
-	if got != want {
-		t.Fatalf("reply = %+v, want %+v: a NUL reaches the capture handler", got, want)
+	if got.status != http.StatusBadRequest || got.code != "invalid_argument" || got.message != pinNULMessage {
+		t.Fatalf("reply = %+v, want 400 invalid_argument from RejectNUL", got)
 	}
 }
 
