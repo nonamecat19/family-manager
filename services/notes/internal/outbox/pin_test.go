@@ -3,6 +3,7 @@ package outbox
 import (
 	"bufio"
 	"context"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -245,4 +246,13 @@ func TestPinRunWaitsOneIntervalBeforeTheFirstBatch(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+func TestPinRetryDelayAtTheInt32Extremes(t *testing.T) {
+	if got := RetryDelay(math.MinInt32); got != time.Second {
+		t.Errorf("RetryDelay(MinInt32) = %v, want 1s", got)
+	}
+	if got := RetryDelay(math.MaxInt32); got != 300*time.Second {
+		t.Errorf("RetryDelay(MaxInt32) = %v, want 300s", got)
+	}
 }

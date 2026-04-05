@@ -308,7 +308,10 @@ func (p *Projection) apply(ctx context.Context, c membership.Change) error {
 		_, err := p.Joined(ctx, c.Family, c.User, c.Revision)
 		return err
 	}
-	ev, _ := c.Event.(Event)
+	ev, ok := c.Event.(Event)
+	if !ok {
+		return fmt.Errorf("members: %s decoded to %T, not a member event", c.Subject, c.Event)
+	}
 	_, err := p.Removed(ctx, c.Family, c.User, c.Revision, ev.OccurredAt)
 	return err
 }
