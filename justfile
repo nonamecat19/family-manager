@@ -466,3 +466,6 @@ test-android-share lang=env("TEST_LANG", "en") cases="":
 
 dup-report *args="--check":
     node tools/dup-report/report.mjs {{args}}
+
+test-android-pair lang=env("TEST_LANG", "en"):
+    PATH="$PATH:$HOME/.maestro/bin" bash .maestro/two-person.sh {{lang}}

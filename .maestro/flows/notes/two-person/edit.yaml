@@ -1,0 +1,12 @@
+appId: dev.familymanager.notes
+name: "Pair: type into a block"
+tags:
+  - pair
+---
+- tapOn: ".*${BLOCK}.*"
+- inputText: ${TEXT}
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "sync-${SAVED || 'note.saved'}"
+    timeout: 30000

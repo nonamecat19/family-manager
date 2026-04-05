@@ -1,0 +1,23 @@
+appId: dev.familymanager.notes
+name: "Pair: open the note a family member shared"
+tags:
+  - pair
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-shared"
+    timeout: 30000
+- tapOn:
+    id: "tab-shared"
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 30000
+- tapOn: ${TITLE}
+- extendedWaitUntil:
+    visible:
+      id: "note-back"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "device line"
+    timeout: 15000

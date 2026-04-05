@@ -1,0 +1,31 @@
+appId: dev.familymanager.notes
+name: "Pair: an unshared note leaves the device"
+tags:
+  - pair
+---
+- extendedWaitUntil:
+    notVisible:
+      id: "sync-note.savedOnDevice"
+    timeout: 60000
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "tab-shared"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: "tab-shared"
+    timeout: 30000
+- tapOn:
+    id: "tab-shared"
+- extendedWaitUntil:
+    notVisible: ${TITLE}
+    timeout: 60000
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

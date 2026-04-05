@@ -1,0 +1,14 @@
+appId: dev.familymanager.notes
+name: "Pair: the other member's edit arrives"
+tags:
+  - pair
+---
+- tapOn:
+    id: "note-back"
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 20000
+- tapOn: ${TITLE}
+- extendedWaitUntil:
+    visible: ".*${TEXT}.*"
+    timeout: 45000
