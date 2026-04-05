@@ -670,3 +670,98 @@ func mapValues(m map[string]string) []string {
 	}
 	return out
 }
+
+func TestPinCallerRefusalsExactly(t *testing.T) {
+	type want struct {
+		code    connect.Code
+		reason  string
+		message string
+	}
+	noSubject := want{connect.CodeFailedPrecondition, "", "The access token carries no subject."}
+	noFamily := want{connect.CodeFailedPrecondition, ReasonNoFamily, "The caller belongs to no family yet."}
+	badFamily := want{connect.CodeFailedPrecondition, "", "The family_id claim is not a UUID."}
+	stale := want{connect.CodeFailedPrecondition, ReasonMembershipStale, "This family membership has ended; sign in again."}
+	cases := []struct {
+		name   string
+		claims *fmauth.Claims
+		stub   *endedStub
+		want   want
+		called bool
+	}{
+		{"no subject", &fmauth.Claims{FamilyID: family}, &endedStub{}, noSubject, false},
+		{"no subject before no family", &fmauth.Claims{UserID: " "}, &endedStub{}, noSubject, false},
+		{"no subject before a bad family", &fmauth.Claims{UserID: "", FamilyID: "f1"}, &endedStub{}, noSubject, false},
+		{"no family before a bad subject", &fmauth.Claims{UserID: "telegram:42", FamilyID: "\t"}, &endedStub{}, noFamily, false},
+		{"bad family before a bad subject", &fmauth.Claims{UserID: "telegram:42", FamilyID: "f1"}, &endedStub{}, badFamily, false},
+		{"bad family before the membership check", &fmauth.Claims{UserID: user, FamilyID: "f1"}, &endedStub{ended: true}, badFamily, false},
+		{"stale", &fmauth.Claims{UserID: user, FamilyID: family, MembershipGeneration: 4}, &endedStub{ended: true}, stale, true},
+		{"empty generation stale", &fmauth.Claims{UserID: user, FamilyID: family}, &endedStub{ended: true}, stale, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := New(Options{Log: slog.New(slog.DiscardHandler), Membership: c.stub}).Caller(withClaims(c.claims))
+			var cerr *connect.Error
+			if !errors.As(err, &cerr) {
+				t.Fatalf("Caller = %v, want a connect error", err)
+			}
+			reason, _, _ := rpc.ReasonOf(err)
+			if cerr.Code() != c.want.code || reason != c.want.reason || cerr.Message() != c.want.message {
+				t.Fatalf("Caller = %v %q %q, want %v %q %q", cerr.Code(), reason, cerr.Message(), c.want.code, c.want.reason, c.want.message)
+			}
+			if c.want.reason == "" && len(cerr.Details()) != 0 {
+				t.Fatalf("a plain refusal carries %d details", len(cerr.Details()))
+			}
+			if (c.stub.got != nil) != c.called {
+				t.Fatalf("Ended called with %v, want called=%v", c.stub.got, c.called)
+			}
+		})
+	}
+}
+
+func TestPinCallerWithoutClaimsAnswersLikeRequire(t *testing.T) {
+	_, err := New(Options{Membership: &endedStub{}}).Caller(context.Background())
+	_, want := fmauth.Require(context.Background())
+	if err == nil || want == nil || err.Error() != want.Error() || connect.CodeOf(err) != connect.CodeOf(want) {
+		t.Fatalf("Caller = %v, want %v", err, want)
+	}
+}
+
+func TestPinCallerWithoutAMembershipCheckSkipsIt(t *testing.T) {
+	caller, err := New(Options{}).Caller(withClaims(&fmauth.Claims{UserID: user, FamilyID: family, MembershipGeneration: 9}))
+	if err != nil || !caller.User.Valid || caller.Family() != family {
+		t.Fatalf("Caller = %+v %v", caller, err)
+	}
+}
+
+func TestPinCallerLookupFailureIsInternal(t *testing.T) {
+	_, err := New(Options{Log: slog.New(slog.DiscardHandler), Membership: &endedStub{err: errors.New("db down")}}).
+		Caller(withClaims(&fmauth.Claims{UserID: user, FamilyID: family}))
+	var cerr *connect.Error
+	if !errors.As(err, &cerr) || cerr.Code() != connect.CodeInternal || strings.Contains(cerr.Message(), "db down") {
+		t.Fatalf("Caller = %v", err)
+	}
+	_, err = New(Options{Log: slog.New(slog.DiscardHandler), Membership: &endedStub{err: ErrStorageUnavailable}}).
+		Caller(withClaims(&fmauth.Claims{UserID: user, FamilyID: family}))
+	if reason, _, _ := rpc.ReasonOf(err); reason != ReasonImageStorageUnavailable {
+		t.Fatalf("a storage error from the check = %v", err)
+	}
+}
+
+func TestPinSharedReasonsKeepTheirStrings(t *testing.T) {
+	for got, want := range map[string]string{
+		ReasonNoFamily:          "no_family",
+		ReasonMembershipStale:   "membership_stale",
+		ReasonMemberNotInFamily: "member_not_in_family",
+		ReasonNameRequired:      "name_required",
+		ReasonTextTooLong:       "text_too_long",
+	} {
+		if got != want {
+			t.Errorf("reason %q, want %q", got, want)
+		}
+	}
+	for _, r := range []string{rpc.ReasonNoFamily, rpc.ReasonMembershipStale, rpc.ReasonMemberNotInFamily, rpc.ReasonNameRequired, rpc.ReasonTextTooLong} {
+		if _, ok := ReasonCode(r); !ok {
+			t.Errorf("shared reason %q is not in the notes table", r)
+		}
+	}
+}
