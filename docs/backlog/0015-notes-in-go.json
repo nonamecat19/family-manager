@@ -1106,9 +1106,9 @@
         "g41"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "5bcea1e4",
       "blocked_reason": null,
       "id": "g43",
       "title": "Run Maestro notes flows against the Go service",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T19:58:07.992Z"
+  "updated_at": "2026-12-09T21:24:51.939Z"
 }
