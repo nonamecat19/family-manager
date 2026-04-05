@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/nnc/family-manager/libs/go/database"
-	"github.com/nnc/family-manager/libs/go/rpc"
+	service "github.com/nnc/family-manager/libs/go/service/config"
 )
 
 const (
@@ -63,79 +63,78 @@ func (c *Config) LogValue() slog.Value {
 	)
 }
 
+const prefix = "NOTES"
+
+func defaults() map[string]any {
+	return map[string]any{
+		"DB_URL":             "jdbc:postgresql://localhost:5432/notes",
+		"DB_USER":            "postgres",
+		"DB_MAX_CONNS":       "10",
+		"HTTP_PORT":          "8080",
+		"GRPC_PORT":          "9090",
+		"LOG_LEVEL":          "info",
+		"LOG_JSON":           false,
+		"JWKS_URL":           "http://auth:8080/.well-known/jwks.json",
+		"STORAGE_PROVIDER":   ProviderMinIO,
+		"STORAGE_USE_SSL":    false,
+		"STORAGE_BUCKET":     "notes",
+		"ATTACHMENTS_BUCKET": "notes-attachments",
+	}
+}
+
 func Load() (*Config, error) {
 	v := viper.New()
-	v.SetEnvPrefix("NOTES")
-	v.AutomaticEnv()
-
-	v.SetDefault("DB_URL", "jdbc:postgresql://localhost:5432/notes")
-	v.SetDefault("DB_USER", "postgres")
-	v.SetDefault("DB_MAX_CONNS", "10")
-	v.SetDefault("HTTP_PORT", "8080")
-	v.SetDefault("GRPC_PORT", "9090")
-	v.SetDefault("LOG_LEVEL", "info")
-	v.SetDefault("LOG_JSON", false)
-	v.SetDefault("JWKS_URL", "http://auth:8080/.well-known/jwks.json")
-	v.SetDefault("STORAGE_PROVIDER", ProviderMinIO)
-	v.SetDefault("STORAGE_USE_SSL", false)
-	v.SetDefault("STORAGE_BUCKET", "notes")
-	v.SetDefault("ATTACHMENTS_BUCKET", "notes-attachments")
-
-	cfg := &Config{
-		HTTPPort: v.GetString("HTTP_PORT"),
-		GRPCPort: v.GetString("GRPC_PORT"),
-		NATSURL:  strings.TrimSpace(v.GetString("NATS_URL")),
-		JWKSURL:  strings.TrimSpace(v.GetString("JWKS_URL")),
-		Issuer:   strings.TrimSpace(v.GetString("ISSUER")),
-		Audience: strings.TrimSpace(v.GetString("AUDIENCE")),
-		Storage: Storage{
-			Provider:          strings.ToLower(strings.TrimSpace(v.GetString("STORAGE_PROVIDER"))),
-			Endpoint:          strings.TrimSpace(v.GetString("STORAGE_ENDPOINT")),
-			AccessKey:         v.GetString("STORAGE_ACCESS_KEY"),
-			SecretKey:         v.GetString("STORAGE_SECRET_KEY"),
-			UseSSL:            v.GetBool("STORAGE_USE_SSL"),
-			Bucket:            strings.TrimSpace(v.GetString("STORAGE_BUCKET")),
-			AttachmentsBucket: strings.TrimSpace(v.GetString("ATTACHMENTS_BUCKET")),
-			PublicURL:         strings.TrimSpace(v.GetString("STORAGE_PUBLIC_URL")),
+	var storage Storage
+	c, err := service.LoadCommon(v, prefix, service.Defaults{
+		Values:   defaults(),
+		Required: []string{"JWKS_URL"},
+		Trim:     []string{"NATS_URL", "JWKS_URL", "ISSUER", "AUDIENCE", "DB_MAX_CONNS"},
+		DatabaseURL: func(v *viper.Viper) (string, error) {
+			return databaseURL(
+				strings.TrimSpace(v.GetString("DATABASE_URL")),
+				strings.TrimSpace(v.GetString("DB_URL")),
+				v.GetString("DB_USER"),
+				v.GetString("DB_PASSWORD"),
+			)
 		},
-		LogLevel: v.GetString("LOG_LEVEL"),
-		LogJSON:  v.GetBool("LOG_JSON"),
-	}
-
-	dsn, err := databaseURL(
-		strings.TrimSpace(v.GetString("DATABASE_URL")),
-		strings.TrimSpace(v.GetString("DB_URL")),
-		v.GetString("DB_USER"),
-		v.GetString("DB_PASSWORD"),
-	)
+		Validate: func(v *viper.Viper) error {
+			storage = readStorage(v)
+			return storage.validate()
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
-	cfg.DatabaseURL = dsn
+	return &Config{
+		DatabaseURL:        c.DatabaseURL,
+		DBMaxConns:         c.DBMaxConns,
+		MigrateMode:        c.MigrateMode,
+		HTTPPort:           c.HTTPPort,
+		GRPCPort:           c.GRPCPort,
+		NATSURL:            c.NATSURL,
+		JWKSURL:            c.JWKSURL,
+		Issuer:             c.Issuer,
+		Audience:           c.Audience,
+		Storage:            storage,
+		LogLevel:           c.LogLevel,
+		LogJSON:            c.LogJSON,
+		CORSAllowedOrigins: c.CORSAllowedOrigins,
+	}, nil
+}
 
-	maxConns, err := database.ParseMaxConns(strings.TrimSpace(v.GetString("DB_MAX_CONNS")))
-	if err != nil {
-		return nil, fmt.Errorf("config: NOTES_DB_MAX_CONNS: %w", err)
+func readStorage(v *viper.Viper) Storage {
+	images := service.ReadStorage(v, "STORAGE_BUCKET")
+	attachments := service.ReadStorage(v, "ATTACHMENTS_BUCKET")
+	return Storage{
+		Provider:          strings.ToLower(strings.TrimSpace(images.Provider)),
+		Endpoint:          strings.TrimSpace(images.Endpoint),
+		AccessKey:         images.AccessKey,
+		SecretKey:         images.SecretKey,
+		UseSSL:            images.UseSSL,
+		Bucket:            strings.TrimSpace(images.Bucket),
+		AttachmentsBucket: strings.TrimSpace(attachments.Bucket),
+		PublicURL:         strings.TrimSpace(images.PublicURL),
 	}
-	cfg.DBMaxConns = maxConns
-	migrateMode, err := database.ParseMigrationMode(v.GetString("MIGRATE_MODE"))
-	if err != nil {
-		return nil, fmt.Errorf("config: NOTES_MIGRATE_MODE: %w", err)
-	}
-	cfg.MigrateMode = migrateMode
-
-	if cfg.JWKSURL == "" {
-		return nil, fmt.Errorf("config: NOTES_JWKS_URL is required")
-	}
-	if err := cfg.Storage.validate(); err != nil {
-		return nil, err
-	}
-	corsOrigins, err := rpc.ParseAllowedOrigins(v.GetString("CORS_ALLOWED_ORIGINS"))
-	if err != nil {
-		return nil, fmt.Errorf("config: NOTES_CORS_ALLOWED_ORIGINS: %w", err)
-	}
-	cfg.CORSAllowedOrigins = corsOrigins
-	return cfg, nil
 }
 
 func (s *Storage) validate() error {
