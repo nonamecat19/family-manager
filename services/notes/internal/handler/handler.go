@@ -12,6 +12,7 @@ import (
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/caller"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 )
 
@@ -35,6 +36,7 @@ type Handler struct {
 	now         func() time.Time
 	membership  Membership
 	pool        *pgxpool.Pool
+	refusals    caller.Refusals
 }
 
 type Options struct {
@@ -59,7 +61,41 @@ func New(opts Options) *Handler {
 	if h.now == nil {
 		h.now = time.Now
 	}
+	h.refusals = h.callerRefusals()
 	return h
+}
+
+func (h *Handler) callerRefusals() caller.Refusals {
+	r := caller.Refusals{
+		NoSubject: &caller.Refusal{Code: connect.CodeFailedPrecondition, Message: "The access token carries no subject."},
+		NoFamily: &caller.Refusal{
+			Code: connect.CodeFailedPrecondition, Reason: ReasonNoFamily, Message: "The caller belongs to no family yet.",
+		},
+		BadFamily: &caller.Refusal{Code: connect.CodeFailedPrecondition, Message: "The family_id claim is not a UUID."},
+		Blank:     javaBlank,
+		ParseUUID: javaPGUUID,
+	}
+	if h.membership != nil {
+		r.Membership = &caller.Membership{
+			Checker: h.membership,
+			Stale: caller.Refusal{
+				Code: connect.CodeFailedPrecondition, Reason: ReasonMembershipStale,
+				Message: "This family membership has ended; sign in again.",
+			},
+			LookupFailed: func(ctx context.Context, err error) error {
+				return h.Fail(ctx, err, "check membership")
+			},
+		}
+	}
+	return r
+}
+
+func javaPGUUID(s string) (pgtype.UUID, error) {
+	id, err := javaUUID(s)
+	if err != nil {
+		return pgtype.UUID{}, err
+	}
+	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
 type Caller struct {
@@ -75,39 +111,11 @@ func (c Caller) Family() string {
 }
 
 func (h *Handler) Caller(ctx context.Context) (Caller, error) {
-	claims, err := fmauth.Require(ctx)
+	c, err := caller.FromClaims(ctx, h.refusals)
 	if err != nil {
 		return Caller{}, err
 	}
-	if javaBlank(claims.UserID) {
-		return Caller{}, FailedPrecondition("The access token carries no subject.")
-	}
-	if javaBlank(claims.FamilyID) {
-		return Caller{}, Refuse(ReasonNoFamily, "The caller belongs to no family yet.")
-	}
-	familyID, err := javaUUID(claims.FamilyID)
-	if err != nil {
-		return Caller{}, FailedPrecondition("The family_id claim is not a UUID.")
-	}
-	family := pgtype.UUID{Bytes: familyID, Valid: true}
-	caller := Caller{UserID: claims.UserID, FamilyID: family, Email: claims.Email, Locale: claims.Locale}
-	userID, err := javaUUID(claims.UserID)
-	if err != nil {
-		return caller, nil
-	}
-	user := pgtype.UUID{Bytes: userID, Valid: true}
-	caller.User = user
-	if h.membership == nil {
-		return caller, nil
-	}
-	ended, err := h.membership.Ended(ctx, family, user, claims.MembershipGeneration)
-	if err != nil {
-		return Caller{}, h.Fail(ctx, err, "check membership")
-	}
-	if ended {
-		return Caller{}, Refuse(ReasonMembershipStale, "This family membership has ended; sign in again.")
-	}
-	return caller, nil
+	return Caller{UserID: c.UserID, User: c.User, FamilyID: c.Family, Email: c.Claims.Email, Locale: c.Claims.Locale}, nil
 }
 
 func (h *Handler) Now() time.Time {

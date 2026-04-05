@@ -14,18 +14,17 @@ import (
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	shared "github.com/nnc/family-manager/libs/go/service/outbox"
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/services/notes/db"
 )
 
 const (
-	Batch                    = 50
-	Interval                 = time.Second
-	Worker        rpc.Worker = "notes_outbox"
-	maxRetryDelay            = 300
-	maxRetryShift            = 9
-	publishWait              = 10 * time.Second
-	storeWait                = 30 * time.Second
+	Batch                  = 50
+	Interval               = time.Second
+	Worker      rpc.Worker = "notes_outbox"
+	publishWait            = 10 * time.Second
+	storeWait              = 30 * time.Second
 )
 
 type Publisher interface {
@@ -154,26 +153,21 @@ func (r *Relay) OldestUnpublishedSeconds(ctx context.Context) (float64, error) {
 	return db.New(r.pool).OldestUnpublishedNoteEventAge(ctx)
 }
 
-func RetryDelay(attempts int32) time.Duration {
-	shift := min(attempts, maxRetryShift)
-	if shift < 0 {
-		shift = 0
-	}
-	return time.Duration(min(maxRetryDelay, int64(1)<<shift)) * time.Second
+var RetryDelay = func(attempts int32) time.Duration {
+	return shared.Backoff(int64(attempts))
 }
 
+var decoder = shared.New(shared.Options{
+	Service: Domain,
+	Registry: shared.Registry{
+		SubjectNoteShared:   func() proto.Message { return &notesv1.NoteSharedEvent{} },
+		SubjectCommentAdded: func() proto.Message { return &notesv1.CommentAddedEvent{} },
+	},
+	Codec: func(payload []byte, msg proto.Message) (bool, error) {
+		return false, proto.Unmarshal(payload, msg)
+	},
+})
+
 func Decode(subject events.Subject, payload []byte) (proto.Message, error) {
-	var msg proto.Message
-	switch subject {
-	case SubjectNoteShared:
-		msg = &notesv1.NoteSharedEvent{}
-	case SubjectCommentAdded:
-		msg = &notesv1.CommentAddedEvent{}
-	default:
-		return nil, fmt.Errorf("notes outbox: unsupported subject %q", subject)
-	}
-	if err := proto.Unmarshal(payload, msg); err != nil {
-		return nil, fmt.Errorf("notes outbox: decode %s: %w", subject, err)
-	}
-	return msg, nil
+	return decoder.Decode(subject, payload)
 }

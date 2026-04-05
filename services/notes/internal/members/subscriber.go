@@ -21,6 +21,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/service/membership"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/access"
 )
@@ -244,45 +245,71 @@ type Beginner interface {
 }
 
 type Projection struct {
-	pool Beginner
-	log  *slog.Logger
+	pool   Beginner
+	log    *slog.Logger
+	shared *membership.Projection
 }
 
 func NewProjection(pool Beginner, log *slog.Logger) *Projection {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Projection{pool: pool, log: log}
+	p := &Projection{pool: pool, log: log}
+	p.shared = membership.New(membership.Options{
+		DurableJoined:  DurableJoined,
+		DurableRemoved: DurableRemoved,
+		Apply:          p.apply,
+		Decode:         decode,
+		OnSkip:         p.skipped,
+		Log:            log,
+	})
+	return p
 }
 
 func (p *Projection) Handle(ctx context.Context, subject events.Subject, payload []byte) error {
-	joined := subject == events.SubjectFamilyMemberJoined
-	if !joined && subject != events.SubjectFamilyMemberRemoved {
-		return nil
+	return p.shared.Handle(ctx, subject, payload)
+}
+
+var errNotJavaUUID = errors.New("members: not a Java UUID")
+
+func javaUUIDOrError(s string) (pgtype.UUID, error) {
+	id, ok := JavaUUID(s)
+	if !ok {
+		return pgtype.UUID{}, errNotJavaUUID
 	}
+	return id, nil
+}
+
+func decode(_ context.Context, subject events.Subject, payload []byte) (membership.Change, error) {
 	ev, err := ParseEvent(payload)
 	if errors.Is(err, errInstantRange) {
-		return err
+		return membership.Change{}, err
 	}
 	if err != nil {
-		p.log.ErrorContext(ctx, string(subject)+": bad payload", slog.String("error", err.Error()))
-		return nil
+		return membership.Change{}, &membership.Skip{Reason: membership.SkipBadPayload, Subject: subject, Err: err}
 	}
-	family, okFamily := JavaUUID(ev.FamilyID)
-	user, okUser := JavaUUID(ev.UserID)
-	if !okFamily || !okUser {
-		p.log.ErrorContext(ctx, string(subject)+": ids are not uuids")
-		return nil
+	return membership.Validate(subject, ev.FamilyID, ev.UserID, ev.Revision, ev, javaUUIDOrError)
+}
+
+func (p *Projection) skipped(ctx context.Context, s *membership.Skip) {
+	subject := string(s.Subject)
+	switch s.Reason {
+	case membership.SkipBadPayload:
+		p.log.ErrorContext(ctx, subject+": bad payload", slog.String("error", s.Err.Error()))
+	case membership.SkipBadFamilyID, membership.SkipBadUserID:
+		p.log.ErrorContext(ctx, subject+": ids are not uuids")
+	default:
+		p.log.ErrorContext(ctx, subject+": revision is not positive", slog.Int64("revision", s.Revision))
 	}
-	if ev.Revision <= 0 {
-		p.log.ErrorContext(ctx, string(subject)+": revision is not positive", slog.Int64("revision", ev.Revision))
-		return nil
+}
+
+func (p *Projection) apply(ctx context.Context, c membership.Change) error {
+	if !c.Removed {
+		_, err := p.Joined(ctx, c.Family, c.User, c.Revision)
+		return err
 	}
-	if joined {
-		_, err = p.Joined(ctx, family, user, ev.Revision)
-	} else {
-		_, err = p.Removed(ctx, family, user, ev.Revision, ev.OccurredAt)
-	}
+	ev, _ := c.Event.(Event)
+	_, err := p.Removed(ctx, c.Family, c.User, c.Revision, ev.OccurredAt)
 	return err
 }
 
@@ -402,14 +429,8 @@ func (s *Subscriber) subscribe(ctx context.Context) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	joined, err := bus.Subscribe(ctx, events.SubjectFamilyMemberJoined, DurableJoined, s.projection.Handle)
+	unsubscribe, err := s.projection.shared.Subscribe(ctx, bus)
 	if err != nil {
-		closeBus()
-		return nil, err
-	}
-	removed, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, DurableRemoved, s.projection.Handle)
-	if err != nil {
-		joined()
 		closeBus()
 		return nil, err
 	}
@@ -417,8 +438,7 @@ func (s *Subscriber) subscribe(ctx context.Context) (func(), error) {
 	s.log.InfoContext(ctx, "member projection subscribed")
 	return func() {
 		s.subscribed.Store(false)
-		joined()
-		removed()
+		unsubscribe()
 		closeBus()
 	}, nil
 }
