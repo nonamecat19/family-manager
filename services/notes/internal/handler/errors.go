@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	ReasonNoFamily                = "no_family"
-	ReasonMembershipStale         = "membership_stale"
-	ReasonMemberNotInFamily       = "member_not_in_family"
+	ReasonNoFamily                = rpc.ReasonNoFamily
+	ReasonMembershipStale         = rpc.ReasonMembershipStale
+	ReasonMemberNotInFamily       = rpc.ReasonMemberNotInFamily
 	ReasonNoteNotFound            = "note_not_found"
 	ReasonNotebookNotFound        = "notebook_not_found"
 	ReasonNoteVersionNotFound     = "note_version_not_found"
@@ -24,11 +24,11 @@ const (
 	ReasonViewOnly                = "view_only"
 	ReasonOwnerRequired           = "owner_required"
 	ReasonAlreadyOwner            = "already_owner"
-	ReasonNameRequired            = "name_required"
+	ReasonNameRequired            = rpc.ReasonNameRequired
 	ReasonTitleRequired           = "title_required"
 	ReasonCommentRequired         = "comment_required"
 	ReasonQueryRequired           = "query_required"
-	ReasonTextTooLong             = "text_too_long"
+	ReasonTextTooLong             = rpc.ReasonTextTooLong
 	ReasonNoteChanged             = "note_changed"
 	ReasonNoteNotTrashed          = "note_not_trashed"
 	ReasonImageRequired           = "image_required"
