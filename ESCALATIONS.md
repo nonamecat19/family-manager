@@ -1207,3 +1207,52 @@ relaxed gate rule. Cites E31 and E55.
 - **Scope:** E55's file list plus `packages/i18n/src/currency.ts` and the exports line in
   `packages/i18n/package.json`. The lockfile still changes only by the @fm/api -> @fm/i18n link.
   No catalog edits (lane r-ts has s46).
+
+## E57 — capture public mux refuses NUL, with the client fix that keeps the queue moving: delegated fix under E55 item 1 (landed locally, owner review required before push)
+
+AGENT DECISION, 2026-12-09, lanes r-svc3 and cap-nul, not the owner. Local master only. Applies
+E55 item 1; nothing here permits a push, a deploy or a relaxed gate rule. Supersedes the unlanded
+E57 draft (b2dbbe46). **THE OWNER MUST REVIEW THESE COMMITS BEFORE ANY PUSH.**
+
+To review, in order:
+1. `fix(api): strip NUL from capture items and drop invalid_argument refusals`. The capture queue
+   (`packages/api/src/captureQueue.ts`) removes U+0000 from every string field of a
+   `CapturedNotification` (device_id, notification_key, package_name, title, text, and any string
+   field added later) on enqueue and when a stored queue is loaded, so items already on a device
+   get through. A batch refused as `invalid_argument` is split in halves until the refused item
+   stands alone; that item is dropped and counted, as INVALID and NOT_ALLOWED results already
+   were. Every other error keeps the existing retry. `flushCaptureQueue` returns the count and
+   the dropped ids; `useCaptureQueue` exposes the running total as `dropped`.
+2. `fix(api): persist capture items that carry a posted-at timestamp`. Found while testing:
+   `Timestamp.seconds` is a bigint, so `JSON.stringify` threw on every enqueue with `posted_at`
+   set. The finance uploader always sets it, so no drained native item reached the server. The
+   store now writes bigints as strings and rebuilds `posted_at` on load.
+3. `fix(finance): acknowledge natively the capture items the server refused for good`. The
+   uploader acknowledges the dropped ids as well as accepted and duplicate ones, so a refused
+   notification no longer sits at the head of the Android queue for 30 days and fills the
+   100-item drain. The pin test was renamed; the refused case of the fake flow still acknowledges
+   nothing, because the fake returns no dropped ids.
+4. `fix(capture): refuse NUL in public rpc text after auth (0016/E55)`, cherry-picked from
+   a93fad7a. It appends `rpc.RejectNUL()` to the public interceptors in
+   `services/capture/cmd/server/main.go`, giving Recover, Observe, auth, RejectNUL (the order of
+   every other public mux and of auth under E48), and changes the one s14 assertion in
+   `services/capture/cmd/server/wiring_test.go` (`TestPinWiringPublicNULWithAToken`) from "a NUL
+   reaches the handler" to "400 invalid_argument". The internal listener mounts no rpc.
+
+Before: a signed-in request with a NUL in any string field reached the handler. After: 400
+`invalid_argument`, "text must not contain the NUL character". A request with no token and a
+NUL still answers 401 `unauthenticated`.
+
+The stall the r-svc3 security verifier raised is fixed by items 1 and 3: the client never sends
+a NUL, and if the server still refuses an item as `invalid_argument` it is dropped and the rest
+of the batch and every later batch go through. A NUL in device_id, notification_key or a parsed
+merchant used to stall the queue through a 500; stripping prevents that too, since the merchant
+is parsed from the stripped text. Other notes from that verifier still stand:
+- Observe now records `invalid_argument` and logs WARN "rpc failed" for those requests; only
+  procedure, code and elapsed time are logged, no notification text.
+- A signed-in non-member sending a NUL now gets 400 instead of 403; that reveals nothing beyond
+  their own request.
+
+Owner decisions left open: dropping a permanently refused notification deletes it from the phone
+without a user-visible notice (only the `dropped` count records it); and a retryable failure of
+one half of a split batch still stops the flush until the next retry, as before.
