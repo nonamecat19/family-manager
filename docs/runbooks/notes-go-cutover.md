@@ -37,7 +37,13 @@ commit with `docker build -f services/notes/Dockerfile.jvm .` until g48 deletes 
    `notes:9090/metrics` as up, and the 29 rules in `infra/prometheus/rules` loaded and evaluated
    with no notes alert firing. Repeat it from `<go-sha>` itself if master moves before the push.
 3. **Maestro (g43).** The notes flows and the 0013 two-person offline flow pass against the Go
-   image on a device or emulator.
+   image on a device or emulator. Done locally on 2026-12-09 against the Go image built from
+   `89d5a7ac`, on an API 35 x86_64 emulator with the local release APK, in en and uk: the four
+   flows in `flows/notes/`, the 17 cases of `just test-android-share`, including offline, and
+   `just test-android-pair`, the closest equivalent of n31 (two members edit one shared note; it
+   is unshared while the device is offline). No Go change was needed, and the notes log held no
+   `ERROR` line. A physical device is still needed for real senders such as Google Photos and
+   camera HEIC files, several photos in one share, and real network loss.
 4. **A copy of production (g44).** Restore last night's `notes` backup into a throwaway Postgres
    with `infra/restore.sh`, never into the production one. Start the Go image against it:
    - the log shows the baseline applied as a no-op and no other migration;
