@@ -28,8 +28,13 @@ test("at 1024 with the list shown the note column is too narrow for the full too
   assert.equal(compactToolbar(1024, fitPanes(1024, true, false, "comments")), true);
 });
 
+test("the default 1240 window with the list folds the toolbar too, since Ukrainian needs 674 px with no title", () => {
+  assert.equal(noteColumn(1240, fitPanes(1240, true, false, "none")), 682);
+  assert.equal(compactToolbar(1240, fitPanes(1240, true, false, "none")), true);
+});
+
 test("a wide window and focus mode keep the full toolbar", () => {
-  assert.equal(compactToolbar(1240, fitPanes(1240, true, false, "none")), false);
+  assert.equal(compactToolbar(1320, fitPanes(1320, true, false, "none")), false);
   assert.equal(compactToolbar(1600, fitPanes(1600, true, false, "history")), false);
   assert.equal(compactToolbar(1024, fitPanes(1024, true, true, "none")), false);
 });
