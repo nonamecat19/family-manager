@@ -31,7 +31,7 @@ const words = {
   w20: "Історія та дії",
   w21: "Режим зосередження",
   w22: "Позначити зірочкою",
-  w23: "Збережено на пристрої",
+  w23: "Збережено на пристрої, буде надіслано, коли з’явиться зв’язок",
   w24: "Список покупок на вихідні",
 };
 
@@ -71,7 +71,7 @@ export const Views: Story = {
               back={{ label: words.w1, onPress: fn() }}
               breadcrumb="Home /"
               title={words.w2}
-              status={<SyncState testID="sync-note.saved" label={words.w3} failed={false} />}
+              status={<SyncState testID="sync-note.saved" label={words.w3} failed={false} oneLine />}
               panes={[{ icon: "chat-teardrop-text", label: words.w4, active: true, onPress: fn(), testID: "pane-comments" }]}
               focusToggle={{ icon: "arrows-out-line-vertical", label: words.w5, hint: words.w6, active: false, onPress: fn(), testID: "pane-focus" }}
               star={{ label: words.w7, active: true, onPress: fn() }}
@@ -148,7 +148,7 @@ function ukrainianToolbar(compact: boolean) {
       back={{ label: words.w10, onPress: fn() }}
       breadcrumb="Дім /"
       title={words.w24}
-      status={<SyncState testID="sync-note.savedOnDevice" label={words.w23} failed={false} />}
+      status={<SyncState testID="sync-note.savedOnDevice" label={words.w23} failed={false} oneLine />}
       panes={[
         { icon: "chat-teardrop-text", label: words.w19, active: false, onPress: fn(), testID: "pane-comments" },
         { icon: "clock-counter-clockwise", label: words.w20, active: false, onPress: fn(), testID: "pane-history" },
@@ -186,6 +186,7 @@ export const CompactToolbar: Story = {
       await expect(box(column.getByTestId("note-more")).width).toBeGreaterThan(0);
       await expect(box(column.getByTestId("note-more")).right).toBeLessThanOrEqual(edge);
       await expect(box(column.getByTestId("sync-note.savedOnDevice")).right).toBeLessThanOrEqual(box(column.getByTestId(next)).left);
+      await expect(box(column.getByTestId("sync-note.savedOnDevice")).height).toBeLessThan(24);
     }
     for (const name of ["compact", "full"]) {
       await expect(box(within(canvas.getByTestId(`column-${name}`)).getByText(words.w24)).width).toBeGreaterThanOrEqual(64);
