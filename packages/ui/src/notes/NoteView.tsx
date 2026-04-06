@@ -53,9 +53,11 @@ export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, foc
         {!focus && people && people.names.length > 0 ? (
           <View className="min-w-0 shrink flex-row items-center gap-1.75 rounded-2xl py-xs pl-1.25 pr-2.5" style={{ backgroundColor: t.accent[100] }}>
             <AvatarStack names={people.names} size={24} max={3} />
-            <Text numberOfLines={1} className="shrink font-fig text-11.5" style={{ color: t.accent[800] }}>
-              {people.text}
-            </Text>
+            {compact ? null : (
+              <Text numberOfLines={1} className="shrink font-fig text-11.5" style={{ color: t.accent[800] }}>
+                {people.text}
+              </Text>
+            )}
           </View>
         ) : null}
 
