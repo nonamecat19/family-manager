@@ -138,6 +138,7 @@ export const Views: Story = {
 };
 
 const NOTE_COLUMN_AT_1024 = 466;
+const FULL_TOOLBAR_MIN = 760;
 
 function ukrainianToolbar(compact: boolean) {
   return (
@@ -164,18 +165,31 @@ function ukrainianToolbar(compact: boolean) {
 export const CompactToolbar: Story = {
   tags: ["visual-only-light", "visual-only-desktop"],
   render: () => (
-    <View testID="note-column" style={{ width: NOTE_COLUMN_AT_1024 }}>
-      {ukrainianToolbar(true)}
+    <View style={{ gap: 24 }}>
+      <View testID="column-compact" style={{ width: NOTE_COLUMN_AT_1024 }}>
+        {ukrainianToolbar(true)}
+      </View>
+      <View testID="column-full" style={{ width: FULL_TOOLBAR_MIN }}>
+        {ukrainianToolbar(false)}
+      </View>
     </View>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const column = canvas.getByTestId("note-column").getBoundingClientRect();
-    const more = canvas.getByTestId("note-more").getBoundingClientRect();
-    await expect(more.width).toBeGreaterThan(0);
-    await expect(more.right).toBeLessThanOrEqual(column.right);
-    await expect(canvas.getByTestId("pane-focus")).toBeVisible();
-    await expect(canvas.queryByTestId("pane-comments")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: words.w11 })).toBeNull();
+    const box = (element: HTMLElement) => element.getBoundingClientRect();
+    for (const [name, next] of [
+      ["compact", "pane-focus"],
+      ["full", "pane-comments"],
+    ] as const) {
+      const column = within(canvas.getByTestId(`column-${name}`));
+      const edge = box(canvas.getByTestId(`column-${name}`)).right;
+      await expect(box(column.getByTestId("note-more")).width).toBeGreaterThan(0);
+      await expect(box(column.getByTestId("note-more")).right).toBeLessThanOrEqual(edge);
+      await expect(box(column.getByTestId("sync-note.savedOnDevice")).right).toBeLessThanOrEqual(box(column.getByTestId(next)).left);
+    }
+    const compact = within(canvas.getByTestId("column-compact"));
+    await expect(compact.getByTestId("pane-focus")).toBeVisible();
+    await expect(compact.queryByTestId("pane-comments")).toBeNull();
+    await expect(compact.queryByRole("button", { name: words.w11 })).toBeNull();
   },
 };
