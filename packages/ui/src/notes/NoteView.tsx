@@ -39,17 +39,17 @@ export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, foc
         <>
           <IconButton icon="arrow-left" label={back.label} size={16} color={t.neutral[700]} onPress={back.onPress} />
           {compact ? null : (
-            <Text numberOfLines={1} className="shrink-0 font-fig text-12.5" style={{ color: t.neutral[700] }}>
+            <Text numberOfLines={1} className="max-w-[160px] shrink-0 font-fig text-12.5" style={{ color: t.neutral[700] }}>
               {breadcrumb}
             </Text>
           )}
-          <Text numberOfLines={1} className="min-w-0 flex-1 font-fig text-12.5" style={{ color: t.text }}>
+          <Text numberOfLines={1} className="min-w-[64px] flex-1 font-fig text-12.5" style={{ color: t.text }}>
             {title}
           </Text>
         </>
       )}
 
-      <View className={`ml-auto flex-row items-center gap-3.5 ${compact ? "shrink-0" : "min-w-0 shrink"}`}>
+      <View className="ml-auto min-w-0 shrink flex-row items-center gap-3.5">
         {full && people && people.names.length > 0 ? (
           <View className="min-w-0 shrink flex-row items-center gap-1.75 rounded-2xl py-xs pl-1.25 pr-2.5" style={{ backgroundColor: t.accent[100] }}>
             <AvatarStack names={people.names} size={24} max={3} />
@@ -59,7 +59,7 @@ export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, foc
           </View>
         ) : null}
 
-        <View className="shrink-0">{status}</View>
+        <View className="min-w-0 shrink">{status}</View>
 
         {full ? panes.map((pane) => <PaneToggle key={pane.testID ?? pane.label} {...pane} />) : null}
         <PaneToggle {...focusToggle} />
