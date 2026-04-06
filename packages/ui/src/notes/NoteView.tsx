@@ -39,7 +39,7 @@ export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, foc
         <>
           <IconButton icon="arrow-left" label={back.label} size={16} color={t.neutral[700]} onPress={back.onPress} />
           {compact ? null : (
-            <Text className="font-fig text-12.5" style={{ color: t.neutral[700] }}>
+            <Text numberOfLines={1} className="shrink-0 font-fig text-12.5" style={{ color: t.neutral[700] }}>
               {breadcrumb}
             </Text>
           )}
