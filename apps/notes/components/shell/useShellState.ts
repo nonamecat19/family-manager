@@ -98,7 +98,9 @@ export function useShellState(bare: boolean): ShellState {
 
   useDesktopShortcuts({
     onPalette: openPalette,
-    onNewNote: () => newNote(),
+    onNewNote: () => {
+      if (!dialogOpen()) newNote();
+    },
     onFocus: () => {
       if (desktop && onNote) setFocus((on) => !on);
     },
