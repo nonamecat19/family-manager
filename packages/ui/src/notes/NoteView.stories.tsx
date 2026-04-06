@@ -138,7 +138,7 @@ export const Views: Story = {
 };
 
 const NOTE_COLUMN_AT_1024 = 466;
-const FULL_TOOLBAR_MIN = 760;
+const FULL_TOOLBAR_MIN = 880;
 
 function ukrainianToolbar(compact: boolean) {
   return (
@@ -186,6 +186,9 @@ export const CompactToolbar: Story = {
       await expect(box(column.getByTestId("note-more")).width).toBeGreaterThan(0);
       await expect(box(column.getByTestId("note-more")).right).toBeLessThanOrEqual(edge);
       await expect(box(column.getByTestId("sync-note.savedOnDevice")).right).toBeLessThanOrEqual(box(column.getByTestId(next)).left);
+    }
+    for (const name of ["compact", "full"]) {
+      await expect(box(within(canvas.getByTestId(`column-${name}`)).getByText(words.w24)).width).toBeGreaterThanOrEqual(64);
     }
     const compact = within(canvas.getByTestId("column-compact"));
     await expect(compact.getByTestId("pane-focus")).toBeVisible();

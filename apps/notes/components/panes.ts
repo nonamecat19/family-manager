@@ -27,7 +27,7 @@ export function fitPanes(width: number, onNote: boolean, focus: boolean, panel: 
   return { desktop: true, rail: true, list: spare >= PANE.list, panel: shown, focus: false };
 }
 
-export const FULL_TOOLBAR_MIN = 760;
+export const FULL_TOOLBAR_MIN = 880;
 
 export function noteColumn(width: number, fit: PaneFit): number {
   return width - (fit.rail ? PANE.rail : 0) - (fit.list ? PANE.list : 0) - (fit.panel === "none" ? 0 : PANE.panel);
