@@ -61,13 +61,13 @@ export function useShellState(bare: boolean): ShellState {
         {
           onSuccess: (note) => {
             if (!note) return;
-            setFreshNoteId(note.id);
+            if (desktop) setFreshNoteId(note.id);
             router.push(`/(app)/note/${note.id}`);
           },
         },
       );
     },
-    [createNote, notebookId, router, t],
+    [createNote, desktop, notebookId, router, t],
   );
 
   const captures = useCaptureQueue();
@@ -113,7 +113,7 @@ export function useShellState(bare: boolean): ShellState {
       return true;
     },
   });
-  useCaptureShortcut(() => router.push("/(app)/capture"));
+  useCaptureShortcut(() => router.navigate("/(app)/capture"));
   const inFocus = focus && desktop && onNote;
 
   const value = useMemo<ShellValue>(
