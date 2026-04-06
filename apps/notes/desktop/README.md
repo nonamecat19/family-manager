@@ -10,7 +10,7 @@ give it. The decision and the alternatives are in
 ## What is actually different from a browser tab
 
 One thing: **Ctrl+Shift+Space**, registered with the OS, shows and focuses the window and
-navigates it to the capture route from wherever you are. That is the whole reason this
+opens the capture route from wherever you are, without reloading the page. That is the whole reason this
 directory exists — a commonplace book is only useful if catching a thought costs less
 attention than the thought is worth, and hunting for a browser window costs more.
 

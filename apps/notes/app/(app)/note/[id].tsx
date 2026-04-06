@@ -361,7 +361,7 @@ export default function NoteScreen() {
       ? t(unsaved ? "note.keptUnsaved" : deleteNote.isError ? "note.deleteFailed" : "note.task.failed")
       : undefined;
 
-  const status = <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />;
+  const status = <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} oneLine={desktop} />;
   const files = <NoteFilesPanel {...fileProps} />;
   const edited = editorName !== "" ? t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) }) : undefined;
 
