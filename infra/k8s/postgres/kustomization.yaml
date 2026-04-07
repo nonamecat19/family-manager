@@ -8,3 +8,5 @@ labels:
     includeTemplates: true
 resources:
   - statefulset.yaml
+  - init-job.yaml
+  - ../../postgres/init
