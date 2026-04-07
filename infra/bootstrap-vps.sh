@@ -142,6 +142,13 @@ if [[ -n ${DEPLOY_PUBLIC_KEY:-} ]]; then
   chown root:deploy "${deploy_home}/.ssh/authorized_keys"
   chmod 0640 "${deploy_home}/.ssh/authorized_keys"
 
+  command -v visudo >/dev/null 2>&1 || apt-get install -y -qq sudo
+  sudo_rule="$(mktemp)"
+  echo 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl start family-manager-backup.service' >"${sudo_rule}"
+  visudo -cqf "${sudo_rule}" || die "the sudo rule for the deploy user does not parse"
+  install -o root -g root -m 0440 "${sudo_rule}" /etc/sudoers.d/family-manager-deploy
+  rm -f -- "${sudo_rule}"
+
   install -d -o deploy -g deploy -m 0755 "${DEPLOY_DIR}/releases" "${DEPLOY_DIR}/current"
   install -d -o root -g deploy -m 0775 /var/lib/family-manager/metrics
   touch "${DEPLOY_DIR}/.deployed-tag"
