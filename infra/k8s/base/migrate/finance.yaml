@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: finance-migrate
+  labels:
+    app.kubernetes.io/name: finance
+    app.kubernetes.io/component: migrate
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: finance
+        app.kubernetes.io/component: migrate
+    spec:
+      serviceAccountName: finance
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: finance
+          image: ghcr.io/nonamecat19/family-manager/finance
+          args: ["-migrate"]
+          envFrom:
+            - configMapRef:
+                name: finance-config
+            - secretRef:
+                name: finance-secret
+          resources:
+            requests:
+              cpu: 20m
+              memory: 80Mi
+            limits:
+              memory: 160Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
