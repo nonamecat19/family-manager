@@ -315,6 +315,22 @@ The user cannot repair the signing key's ownership, so `deploy.sh` fails instead
 `deploy.sh` and `deploy-gate` are root-owned and are updated by hand. The nightly backup still runs
 as root from its timer.
 
+## Releases that add migrations
+
+Two optional protections, both off by default.
+
+- **Backup on the box.** `BACKUP_BEFORE_MIGRATIONS=1` in `/etc/family-manager/deploy.env` makes
+  `deploy.sh` start `family-manager-backup.service` before it changes anything, and stop the deploy
+  unless a new backup is recorded in `backup.prom`. With versioned config it compares the migration
+  lists of the two releases; without it, or when a list is missing, every new tag counts. Set up the
+  backup unit first (see Backups): with no key it fails, and so does the deploy.
+- **Approval in CI.** Create the environment `production-migrations` with required reviewers, then
+  set the repository variable `DEPLOY_MIGRATION_GATE` to `true`. A release whose migrations differ
+  from the last recorded deploy waits for approval. The first gated deploy has no record and always
+  waits, as does one whose record is older than 90 days.
+
+A deploy started by hand on the box skips the CI approval.
+
 ## Rollback
 
 Re-run the workflow with `workflow_dispatch` and an older commit SHA as `image_tag`, or on the
