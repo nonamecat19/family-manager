@@ -1,0 +1,126 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: family-manager
+configMapGenerator:
+  - name: auth-config
+    literals:
+      - AUTH_HTTP_PORT=8080
+      - AUTH_LOG_JSON=true
+      - AUTH_LOG_LEVEL=info
+      - AUTH_DB_MAX_CONNS=4
+      - AUTH_MIGRATE_MODE=verify
+      - AUTH_GRPC_PORT=9090
+      - AUTH_FAMILY_ADDR=http://family:9090
+      - AUTH_SIGNING_KEY_FILE=/run/secrets/auth/signing-key.pem
+      - AUTH_HASH_CONCURRENCY=1
+      - AUTH_LOGIN_FAILURE_THRESHOLD=6
+      - AUTH_LOGIN_LOCKOUT_BASE=15s
+      - AUTH_LOGIN_LOCKOUT_MAX=10m
+      - AUTH_TRUST_PEER_XFF=true
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: capture-config
+    literals:
+      - CAPTURE_HTTP_PORT=8080
+      - CAPTURE_LOG_JSON=true
+      - CAPTURE_LOG_LEVEL=info
+      - CAPTURE_DB_MAX_CONNS=3
+      - CAPTURE_MIGRATE_MODE=verify
+      - CAPTURE_GRPC_PORT=9090
+      - CAPTURE_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - CAPTURE_NATS_URL=nats://nats:4222
+      - CAPTURE_SEAL_KEY_FILE=/run/secrets/capture/seal-key
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: family-config
+    literals:
+      - FAMILY_HTTP_PORT=8080
+      - FAMILY_LOG_JSON=true
+      - FAMILY_LOG_LEVEL=info
+      - FAMILY_DB_MAX_CONNS=4
+      - FAMILY_MIGRATE_MODE=verify
+      - FAMILY_GRPC_PORT=9090
+      - FAMILY_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - FAMILY_NATS_URL=nats://nats:4222
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: finance-config
+    literals:
+      - FINANCE_HTTP_PORT=8080
+      - FINANCE_LOG_JSON=true
+      - FINANCE_LOG_LEVEL=info
+      - FINANCE_DB_MAX_CONNS=4
+      - FINANCE_MIGRATE_MODE=verify
+      - FINANCE_GRPC_PORT=9090
+      - FINANCE_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - FINANCE_NATS_URL=nats://nats:4222
+      - FINANCE_BASE_CURRENCY=UAH
+      - FINANCE_TIMEZONE=Europe/Kyiv
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: notes-config
+    literals:
+      - NOTES_DB_URL=jdbc:postgresql://postgres:5432/notes
+      - NOTES_DB_USER=notes
+      - NOTES_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k
+  - name: notifications-config
+    literals:
+      - NOTIFICATIONS_HTTP_PORT=8080
+      - NOTIFICATIONS_LOG_JSON=true
+      - NOTIFICATIONS_LOG_LEVEL=info
+      - NOTIFICATIONS_DB_MAX_CONNS=4
+      - NOTIFICATIONS_MIGRATE_MODE=verify
+      - NOTIFICATIONS_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - NOTIFICATIONS_NATS_URL=nats://nats:4222
+      - NOTIFICATIONS_FAMILY_ADDR=http://family:9090
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: recipes-config
+    literals:
+      - RECIPES_HTTP_PORT=8080
+      - RECIPES_LOG_JSON=true
+      - RECIPES_LOG_LEVEL=info
+      - RECIPES_DB_MAX_CONNS=4
+      - RECIPES_MIGRATE_MODE=verify
+      - RECIPES_GRPC_PORT=9090
+      - RECIPES_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - RECIPES_NATS_URL=nats://nats:4222
+      - RECIPES_STORAGE_BUCKET=recipes
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: tasks-config
+    literals:
+      - TASKS_HTTP_PORT=8080
+      - TASKS_LOG_JSON=true
+      - TASKS_LOG_LEVEL=info
+      - TASKS_DB_MAX_CONNS=4
+      - TASKS_MIGRATE_MODE=verify
+      - TASKS_GRPC_PORT=9090
+      - TASKS_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - TASKS_NATS_URL=nats://nats:4222
+      - TASKS_FAMILY_ADDR=http://family:9090
+      - TASKS_FAMILY_PUBLIC_ADDR=http://family:8080
+      - TASKS_DEFAULT_TIMEZONE=Europe/Kyiv
+      - TASKS_REMINDER_TICK=1m
+      - TASKS_SYNC_TICK=5m
+      - GOMEMLIMIT=140MiB
+      - GOGC=50
+  - name: telegram-config
+    literals:
+      - TELEGRAM_HTTP_PORT=8080
+      - TELEGRAM_LOG_JSON=true
+      - TELEGRAM_LOG_LEVEL=info
+      - TELEGRAM_DB_MAX_CONNS=3
+      - TELEGRAM_MIGRATE_MODE=verify
+      - TELEGRAM_MODE=polling
+      - TELEGRAM_TOKEN_KEY_FILE=/run/secrets/telegram/token-key
+      - TELEGRAM_AUTH_ADDR=http://auth:8080
+      - TELEGRAM_FAMILY_ADDR=http://family:8080
+      - TELEGRAM_FINANCE_ADDR=http://finance:8080
+      - TELEGRAM_RECIPES_ADDR=http://recipes:8080
+      - TELEGRAM_NOTES_ADDR=http://notes:8080
+      - TELEGRAM_TASKS_ADDR=http://tasks:8080
+      - TELEGRAM_TASKS_TICK=1m
+      - GOMEMLIMIT=80MiB
+      - GOGC=50
