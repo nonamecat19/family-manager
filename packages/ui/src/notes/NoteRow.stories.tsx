@@ -31,6 +31,9 @@ export const Private: Story = {
 
 export const SharedChecklist: Story = {
   args: { access: "shared", accessLabel: "Everyone in the family", progress: { done: 2, total: 5, label: "2 of 5" } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("button", { name: /Weekly shopping.*2 of 5.*Edited today/ })).toBeVisible();
+  },
 };
 
 export const Ukrainian: Story = {
