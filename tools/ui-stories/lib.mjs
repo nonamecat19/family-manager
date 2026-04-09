@@ -22,29 +22,8 @@ export function storyFiles(dir) {
 
 export function readStory(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const covered = new Set();
-  const documented = new Set();
   const attributes = new Map();
-  let stories = 0;
-  const nameOf = (name) => (ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null);
-  const keysOf = (node) => {
-    let value = node;
-    while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) value = value.expression;
-    if (!value || !ts.isObjectLiteralExpression(value)) return [];
-    return value.properties.map((property) => (property.name ? nameOf(property.name) : null)).filter(Boolean);
-  };
   const visit = (node) => {
-    if (ts.isVariableStatement(node) && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) stories += 1;
-    if (ts.isPropertyAssignment(node)) {
-      const key = nameOf(node.name);
-      if (key === "component" && ts.isIdentifier(node.initializer)) covered.add(node.initializer.text);
-      if (key === "subcomponents" && ts.isObjectLiteralExpression(node.initializer)) {
-        for (const property of node.initializer.properties) {
-          if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)) covered.add(property.initializer.text);
-        }
-      }
-      if (key === "args" || key === "argTypes") for (const name of keysOf(node.initializer)) documented.add(name);
-    }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
       const names = attributes.get(tag) ?? new Set();
@@ -54,7 +33,50 @@ export function readStory(file, text) {
     ts.forEachChild(node, visit);
   };
   visit(source);
-  return { covered: stories > 0 ? covered : new Set(), documented, attributes };
+
+  const objectOf = (node) => {
+    let value = node;
+    while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) value = value.expression;
+    return value && ts.isObjectLiteralExpression(value) ? value : null;
+  };
+  const nameOf = (property) => (property.name && (ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name)) ? property.name.text : null);
+  const valueOf = (object, key) => object?.properties.find((property) => ts.isPropertyAssignment(property) && nameOf(property) === key)?.initializer;
+  const keysOf = (node) => (objectOf(node)?.properties ?? []).map(nameOf).filter(Boolean);
+
+  const constants = new Map();
+  const stories = [];
+  let exported;
+  for (const statement of source.statements) {
+    if (ts.isExportAssignment(statement)) exported = statement.expression;
+    if (!ts.isVariableStatement(statement)) continue;
+    const isExported = statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    for (const declaration of statement.declarationList.declarations) {
+      const object = objectOf(declaration.initializer);
+      if (!object) continue;
+      constants.set(declaration.name.getText(source), object);
+      if (isExported) stories.push(object);
+    }
+  }
+  const meta = exported && ts.isIdentifier(exported) ? constants.get(exported.text) : objectOf(exported);
+  const filtered = meta?.properties.some((property) => ["includeStories", "excludeStories"].includes(nameOf(property)));
+  const covered = new Set();
+  const documented = new Set();
+  let component = null;
+  if (meta && stories.length > 0 && !filtered) {
+    const main = valueOf(meta, "component");
+    if (main && ts.isIdentifier(main)) {
+      component = main.text;
+      covered.add(component);
+    }
+    for (const property of objectOf(valueOf(meta, "subcomponents"))?.properties ?? []) {
+      const name = ts.isPropertyAssignment(property) ? property.initializer.getText(source) : nameOf(property);
+      if (attributes.has(name)) covered.add(name);
+    }
+    for (const object of [meta, ...stories]) {
+      for (const key of ["args", "argTypes"]) for (const name of keysOf(valueOf(object, key))) documented.add(name);
+    }
+  }
+  return { component, covered, documented, attributes };
 }
 
 function isOwn(declaration, packageDir) {
@@ -119,7 +141,7 @@ export function check(root) {
       continue;
     }
     for (const prop of component.props) {
-      if (!covering.some((story) => story.documented.has(prop) || story.attributes.get(component.name)?.has(prop))) {
+      if (!covering.some((story) => (story.component === component.name && story.documented.has(prop)) || story.attributes.get(component.name)?.has(prop))) {
         findings.push({ key: component.name, rule: `undocumented-prop:${prop}`, detail: prop });
       }
     }
