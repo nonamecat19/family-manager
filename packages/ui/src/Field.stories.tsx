@@ -13,7 +13,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Empty: Story = {
+export const Empty: Story = {};
+
+export const Typed: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.type(within(canvasElement).getByRole("textbox", { name: "Name" }), "Milk");
     await expect(args.onChangeText).toHaveBeenLastCalledWith("Milk");
