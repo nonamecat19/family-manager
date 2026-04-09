@@ -1,4 +1,4 @@
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { IconButton } from "../controls.tsx";
 import { Icon } from "../icons.tsx";
@@ -21,6 +21,7 @@ export function ChecklistProgress({ done, total, label }: ChecklistProgressProps
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
+      aria-valuetext={Platform.OS === "web" ? label : undefined}
       className="flex-row items-center gap-sm"
     >
       <View className="h-1.25 w-[56px] overflow-hidden rounded-full bg-neutral-300">
