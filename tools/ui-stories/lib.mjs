@@ -23,24 +23,27 @@ export function storyFiles(dir) {
 export function readStory(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const attributes = new Map();
-  const visit = (node) => {
+  const visit = (node, tags) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
       const names = attributes.get(tag) ?? new Set();
       for (const attribute of node.attributes.properties) if (ts.isJsxAttribute(attribute)) names.add(attribute.name.getText(source));
       attributes.set(tag, names);
+      tags.add(tag);
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, tags));
   };
-  visit(source);
-
   const objectOf = (node) => {
     let value = node;
     while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) value = value.expression;
     return value && ts.isObjectLiteralExpression(value) ? value : null;
   };
   const nameOf = (property) => (property.name && (ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name)) ? property.name.text : null);
-  const valueOf = (object, key) => object?.properties.find((property) => ts.isPropertyAssignment(property) && nameOf(property) === key)?.initializer;
+  const propertyOf = (object, key) => object?.properties.find((property) => nameOf(property) === key);
+  const valueOf = (object, key) => {
+    const property = propertyOf(object, key);
+    return property && ts.isPropertyAssignment(property) ? property.initializer : undefined;
+  };
   const keysOf = (node) => (objectOf(node)?.properties ?? []).map(nameOf).filter(Boolean);
 
   const constants = new Map();
@@ -64,17 +67,20 @@ export function readStory(file, text) {
   let component = null;
   if (meta && stories.length > 0 && !filtered) {
     const main = valueOf(meta, "component");
-    if (main && ts.isIdentifier(main)) {
-      component = main.text;
-      covered.add(component);
-    }
+    if (main && ts.isIdentifier(main)) component = main.text;
+    const shown = stories.filter((story) => {
+      const render = propertyOf(story, "render") ?? propertyOf(meta, "render");
+      if (!render) return true;
+      const tags = new Set();
+      visit(render, tags);
+      return tags.has(component);
+    });
+    if (component && shown.length > 0) covered.add(component);
     for (const property of objectOf(valueOf(meta, "subcomponents"))?.properties ?? []) {
       const name = ts.isPropertyAssignment(property) ? property.initializer.getText(source) : nameOf(property);
       if (attributes.has(name)) covered.add(name);
     }
-    for (const object of [meta, ...stories]) {
-      for (const key of ["args", "argTypes"]) for (const name of keysOf(valueOf(object, key))) documented.add(name);
-    }
+    if (shown.length > 0) for (const object of [meta, ...shown]) for (const name of keysOf(valueOf(object, "args"))) documented.add(name);
   }
   return { component, covered, documented, attributes };
 }

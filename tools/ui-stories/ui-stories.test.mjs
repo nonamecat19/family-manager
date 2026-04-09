@@ -20,10 +20,10 @@ function setup(initial) {
 }
 
 test("a story covers only the component named in its meta, and only when it exports a story", () => {
-  const meta = 'const meta = { title: "Components/B", component: B, args: { label: "a", busy: true }, argTypes: { tone: {} } };\n';
+  const meta = 'const meta = { title: "Components/B", component: B, args: { label: "a", busy: true }, argTypes: { hidden: {} } };\n';
   const covered = readStory("/x/B.stories.tsx", `import { B, Unused } from "./b.tsx";\n${meta}export default meta;\nexport const One = {};`);
   assert.deepEqual([...covered.covered], ["B"]);
-  assert.deepEqual([...covered.documented].sort(), ["busy", "label", "tone"]);
+  assert.deepEqual([...covered.documented].sort(), ["busy", "label"]);
   assert.equal(covered.documented.has("title"), false);
   const empty = readStory("/x/B.stories.tsx", `${meta}export default meta;`);
   assert.equal(empty.covered.size, 0);
@@ -33,7 +33,17 @@ test("a subcomponent counts only when a story renders it", () => {
   const file = (render) =>
     readStory("/x/B.stories.tsx", `export default { component: B, subcomponents: { C: C } };\nexport const One = { ${render} };`);
   assert.deepEqual([...file("args: { title: 1 }").covered], ["B"]);
-  assert.deepEqual([...file("render: () => <C title={1} />").covered], ["B", "C"]);
+  assert.deepEqual([...file("render: () => <B><C title={1} /></B>").covered], ["B", "C"]);
+});
+
+test("only what a render function shows counts", () => {
+  const other = readStory("/x/B.stories.tsx", "export default { component: B, args: { tone: 1 } };\nexport const One = { render: () => <Other /> };");
+  assert.deepEqual([other.covered.size, other.documented.size], [0, 0]);
+  const meta = "const unused = () => <C size={1} />;\nexport default { component: B, subcomponents: { C } };\n";
+  const story = readStory("/x/B.stories.tsx", `${meta}export const One = { play: () => use(<C size={1} />) };`);
+  assert.deepEqual([[...story.covered], story.attributes.has("C")], [["B"], false]);
+  const passed = readStory("/x/B.stories.tsx", "export default { component: B };\nexport const One = { args: { tone: 1 }, render: (args) => <B {...args} /> };");
+  assert.deepEqual([[...passed.covered], [...passed.documented]], [["B"], ["tone"]]);
 });
 
 test("args inside a play function, exported data and filtered stories document nothing", () => {
@@ -46,7 +56,7 @@ test("args inside a play function, exported data and filtered stories document n
 });
 
 test("JSX attributes count only for their own element", () => {
-  const story = readStory("/x/B.stories.tsx", "export const One = { render: () => <B tone=\"a\"><C size={1} /></B> };");
+  const story = readStory("/x/B.stories.tsx", "export default { component: B };\nexport const One = { render: () => <B tone=\"a\"><C size={1} /></B> };");
   assert.deepEqual([...story.attributes.get("B")], ["tone"]);
   assert.deepEqual([...story.attributes.get("C")], ["size"]);
 });
