@@ -69,6 +69,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('packages/ui/visual/container.sh') }}
+      - run: pnpm --filter @fm/ui exec playwright install --with-deps --only-shell chromium
       - run: pnpm turbo run lint typecheck test --summarize
       - run: node tools/i18n-check/i18n-check.mjs
       - uses: actions/upload-artifact@v7
@@ -78,6 +83,40 @@ jobs:
           name: turbo-summary
           path: .turbo/runs/*.json
           include-hidden-files: true
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tools/ui-stories/ui-stories.test.mjs
+      - run: just ui-boundary
+      - run: just ui-stories-check
+      - run: just ui-test
+      - run: just ui-visual
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        continue-on-error: true
+        with:
+          name: storybook
+          path: packages/ui/storybook-static
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        continue-on-error: true
+        with:
+          name: ui-visual-differences
+          path: packages/ui/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   perf:
     runs-on: ubuntu-latest
@@ -231,7 +270,7 @@ jobs:
       - run: just k8s-check
 
   job-durations:
-    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop, infra, k8s]
+    needs: [go, java, lint-go, ts, ui, perf, contracts, proto-clean, integration, graph, desktop, infra, k8s]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
