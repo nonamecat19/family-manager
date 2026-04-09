@@ -29,6 +29,22 @@ test("a story covers only the component named in its meta, and only when it expo
   assert.equal(empty.covered.size, 0);
 });
 
+test("a subcomponent counts only when a story renders it", () => {
+  const file = (render) =>
+    readStory("/x/B.stories.tsx", `export default { component: B, subcomponents: { C: C } };\nexport const One = { ${render} };`);
+  assert.deepEqual([...file("args: { title: 1 }").covered], ["B"]);
+  assert.deepEqual([...file("render: () => <C title={1} />").covered], ["B", "C"]);
+});
+
+test("args inside a play function, exported data and filtered stories document nothing", () => {
+  const meta = "export default { component: B };\n";
+  const play = readStory("/x/B.stories.tsx", `${meta}export const One = { play: () => { use({ args: { hidden: 1 } }); } };`);
+  assert.equal(play.documented.has("hidden"), false);
+  assert.equal(readStory("/x/B.stories.tsx", `${meta}export const data = 1;`).covered.size, 0);
+  const filtered = readStory("/x/B.stories.tsx", "export default { component: B, excludeStories: /.*/ };\nexport const One = {};");
+  assert.equal(filtered.covered.size, 0);
+});
+
 test("JSX attributes count only for their own element", () => {
   const story = readStory("/x/B.stories.tsx", "export const One = { render: () => <B tone=\"a\"><C size={1} /></B> };");
   assert.deepEqual([...story.attributes.get("B")], ["tone"]);
