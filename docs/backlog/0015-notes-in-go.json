@@ -387,9 +387,9 @@
         "g14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "5dd9761f",
       "blocked_reason": null,
       "id": "g16",
       "title": "Port wire codecs: blocks, mapper and cursors",
@@ -488,9 +488,9 @@
         "g14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0e843182",
       "blocked_reason": null,
       "id": "g20",
       "title": "Port the event outbox and relay",
@@ -838,9 +838,9 @@
         "g14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "3626cb78",
       "blocked_reason": null,
       "id": "g32",
       "title": "Port trash purge and version retention jobs",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:26:06.813Z"
+  "updated_at": "2026-12-09T18:27:20.775Z"
 }
