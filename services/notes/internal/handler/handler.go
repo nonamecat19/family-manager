@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
@@ -33,12 +34,14 @@ type Handler struct {
 	log        *slog.Logger
 	now        func() time.Time
 	membership Membership
+	pool       *pgxpool.Pool
 }
 
 type Options struct {
 	Log        *slog.Logger
 	Now        func() time.Time
 	Membership Membership
+	Pool       *pgxpool.Pool
 }
 
 func New(opts Options) *Handler {
@@ -46,6 +49,7 @@ func New(opts Options) *Handler {
 		log:        opts.Log,
 		now:        opts.Now,
 		membership: opts.Membership,
+		pool:       opts.Pool,
 	}
 	if h.log == nil {
 		h.log = slog.Default()

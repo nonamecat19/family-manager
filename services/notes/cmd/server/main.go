@@ -96,7 +96,7 @@ func run() error {
 		return err
 	}
 
-	h := handler.New(handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}})
+	h := handler.New(handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool})
 
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
