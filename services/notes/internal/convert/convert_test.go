@@ -279,3 +279,13 @@ func TestCursorsRoundTrip(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestAnEmptyJSONBodyIsTheDefaultMessageLikeJava(t *testing.T) {
+	req := &notesv1.GetNoteRequest{NoteId: "stale"}
+	if err := JSONCodecs()[0].Unmarshal(nil, req); err != nil {
+		t.Fatal(err)
+	}
+	if req.GetNoteId() != "" {
+		t.Fatalf("noteId = %q, want the default message", req.GetNoteId())
+	}
+}

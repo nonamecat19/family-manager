@@ -28,6 +28,10 @@ func MarshalJSON(m proto.Message) ([]byte, error) {
 }
 
 func UnmarshalJSON(data []byte, m proto.Message) error {
+	if len(data) == 0 {
+		proto.Reset(m)
+		return nil
+	}
 	return jsonParser.Unmarshal(data, m)
 }
 
