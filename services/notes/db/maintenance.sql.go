@@ -51,23 +51,6 @@ func (q *Queries) ForgetOldNoteOperations(ctx context.Context, cutoff pgtype.Tim
 	return result.RowsAffected(), nil
 }
 
-const forgetOldRemovals = `-- name: ForgetOldRemovals :execrows
-DELETE FROM note_changes c
-WHERE c.changed_at < $1
-  AND CASE c.kind
-      WHEN 1 THEN NOT EXISTS (SELECT 1 FROM notes n WHERE n.id = c.entity_id)
-      ELSE NOT EXISTS (SELECT 1 FROM "groups" g WHERE g.id = c.entity_id)
-  END
-`
-
-func (q *Queries) ForgetOldRemovals(ctx context.Context, cutoff pgtype.Timestamptz) (int64, error) {
-	result, err := q.db.Exec(ctx, forgetOldRemovals, cutoff)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const forgetOrphanedChangeAudience = `-- name: ForgetOrphanedChangeAudience :exec
 DELETE FROM note_change_audience a
 WHERE NOT EXISTS (
@@ -152,30 +135,6 @@ WHERE published_at < now() - INTERVAL '7 days'
 
 func (q *Queries) PruneNoteEvents(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, pruneNoteEvents)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const pruneNoteVersions = `-- name: PruneNoteVersions :execrows
-DELETE FROM note_versions v
-WHERE v.created_at < $1
-  AND v.id NOT IN (
-      SELECT w.id FROM note_versions w
-      WHERE w.note_id = v.note_id
-      ORDER BY w.id DESC
-      LIMIT $2::integer
-  )
-`
-
-type PruneNoteVersionsParams struct {
-	Cutoff pgtype.Timestamptz
-	Kept   int32
-}
-
-func (q *Queries) PruneNoteVersions(ctx context.Context, arg PruneNoteVersionsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, pruneNoteVersions, arg.Cutoff, arg.Kept)
 	if err != nil {
 		return 0, err
 	}
