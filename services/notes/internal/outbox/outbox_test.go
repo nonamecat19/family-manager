@@ -377,6 +377,22 @@ func TestAnUnreachableBrokerLeavesEventsWaiting(t *testing.T) {
 	if len(bus.sent) != 2 {
 		t.Fatalf("sent %d after the broker came back", len(bus.sent))
 	}
+	ensured := bus.ensured
+	enqueue(t, pool, 1)
+	bus.failOn = len(bus.sent) + 1
+	if err := relay.PublishPending(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), "UPDATE note_event_outbox SET available_at = now()"); err != nil {
+		t.Fatal(err)
+	}
+	if err := relay.PublishPending(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if bus.ensured != ensured+1 || len(bus.sent) != 3 {
+		t.Fatalf("after a failed publish the stream was ensured %d more times and %d events sent; Java re-ensures "+
+			"the stream after reconnecting", bus.ensured-ensured, len(bus.sent))
+	}
 }
 
 func TestClaimSkipsWaitingAndLockedRows(t *testing.T) {
