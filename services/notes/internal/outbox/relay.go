@@ -74,7 +74,7 @@ func (r *Relay) Run(ctx context.Context) {
 func (r *Relay) PublishPending(ctx context.Context) error {
 	started := time.Now()
 	published, failed := 0, 0
-	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeWait)
+	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeWait+Batch*publishWait)
 	defer cancel()
 	err := pgx.BeginFunc(storeCtx, r.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -125,7 +125,13 @@ func (r *Relay) publish(ctx context.Context, event db.ClaimNoteEventsRow) error 
 	if err := r.ensureStream(publishCtx); err != nil {
 		return err
 	}
-	return r.bus.PublishWithID(publishCtx, events.Subject(event.Subject), pgconv.UUIDString(event.ID), msg)
+	err = r.bus.PublishWithID(publishCtx, events.Subject(event.Subject), pgconv.UUIDString(event.ID), msg)
+	if err != nil {
+		r.mu.Lock()
+		r.streamReady = false
+		r.mu.Unlock()
+	}
+	return err
 }
 
 func (r *Relay) ensureStream(ctx context.Context) error {
