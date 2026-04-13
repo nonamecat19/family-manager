@@ -18,6 +18,7 @@ import com.example.notesjava.note.service.NoteDocuments;
 import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.note.service.NoteSearch;
 import com.example.notesjava.note.service.NoteStars;
 import com.example.notesjava.note.service.NoteTrash;
 import com.example.notesjava.note.service.NoteVersions;
@@ -122,7 +123,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -156,6 +156,7 @@ public class NotesRpcService extends ConnectService {
     private final HomeNotebook home;
     private final NoteDocuments documents;
     private final NoteChanges changes;
+    private final NoteSearch searching;
     private final Attachments attachments;
     private final CallerContext callers;
     private final TransactionTemplate write;
@@ -163,7 +164,7 @@ public class NotesRpcService extends ConnectService {
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
                            NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home, NoteDocuments documents,
-                           NoteChanges changes,
+                           NoteChanges changes, NoteSearch searching,
                            Attachments attachments, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -178,6 +179,7 @@ public class NotesRpcService extends ConnectService {
         this.home = home;
         this.documents = documents;
         this.changes = changes;
+        this.searching = searching;
         this.attachments = attachments;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -837,12 +839,13 @@ public class NotesRpcService extends ConnectService {
 
         long started = System.nanoTime();
         int limit = request.getLimit() > 0 ? Math.min(request.getLimit(), MAX_PAGE_SIZE) : DEFAULT_SEARCH_LIMIT;
-        String needle = "%" + query.toLowerCase(Locale.ROOT) + "%";
 
         SearchResponse.Builder response = SearchResponse.newBuilder();
-        List<Note> hits = notes.findAll(
-                AccessSpecifications.visibleNotes(viewer.familyId(), viewer.userId()).and(matching(needle)),
-                PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "updatedAt"))).getContent();
+        NoteSearch.Matches matches = searching.find(viewer.familyId(), query);
+        List<Note> hits = new ArrayList<>(searched(viewer, matches.byTitle(), limit));
+        if (hits.size() < limit) {
+            hits.addAll(searched(viewer, matches.elsewhere(), limit - hits.size()));
+        }
 
         Map<Long, Boolean> notebookVisible = new HashMap<>();
         for (Note note : hits) {
@@ -1175,12 +1178,16 @@ public class NotesRpcService extends ConnectService {
         return requested > 0 ? Math.min(requested, MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE;
     }
 
-    private static Specification<Note> matching(String needle) {
-        return (root, query, builder) -> builder.and(
-                builder.isFalse(root.get("archived")),
-                builder.or(
-                        builder.like(builder.lower(root.get("title")), needle),
-                        builder.like(builder.lower(builder.coalesce(root.get("content"), "")), needle)));
+    private List<Note> searched(Viewer viewer, List<Long> ids, int limit) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return notes.findAll(
+                AccessSpecifications.visibleNotes(viewer.familyId(), viewer.userId())
+                        .and((root, query, builder) -> builder.and(
+                                builder.isFalse(root.get("archived")),
+                                root.get("id").in(ids))),
+                PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "updatedAt", "id"))).getContent();
     }
 
     private static Specification<Note> filter(
