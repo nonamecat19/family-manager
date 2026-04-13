@@ -116,4 +116,19 @@ public interface BlockOrBuilder extends
    * @return The conflictOfTitle.
    */
   boolean getConflictOfTitle();
+
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   * @return Whether the formatting field is set.
+   */
+  boolean hasFormatting();
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   * @return The formatting.
+   */
+  com.nnc.familymanager.notes.v1.Formatting getFormatting();
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   */
+  com.nnc.familymanager.notes.v1.FormattingOrBuilder getFormattingOrBuilder();
 }

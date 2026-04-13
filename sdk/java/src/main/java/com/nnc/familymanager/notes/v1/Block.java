@@ -55,6 +55,7 @@ private static final long serialVersionUID = 0L;
             com.nnc.familymanager.notes.v1.Block.class, com.nnc.familymanager.notes.v1.Block.Builder.class);
   }
 
+  private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object id_ = "";
@@ -351,6 +352,32 @@ private static final long serialVersionUID = 0L;
     return conflictOfTitle_;
   }
 
+  public static final int FORMATTING_FIELD_NUMBER = 12;
+  private com.nnc.familymanager.notes.v1.Formatting formatting_;
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   * @return Whether the formatting field is set.
+   */
+  @java.lang.Override
+  public boolean hasFormatting() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   * @return The formatting.
+   */
+  @java.lang.Override
+  public com.nnc.familymanager.notes.v1.Formatting getFormatting() {
+    return formatting_ == null ? com.nnc.familymanager.notes.v1.Formatting.getDefaultInstance() : formatting_;
+  }
+  /**
+   * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+   */
+  @java.lang.Override
+  public com.nnc.familymanager.notes.v1.FormattingOrBuilder getFormattingOrBuilder() {
+    return formatting_ == null ? com.nnc.familymanager.notes.v1.Formatting.getDefaultInstance() : formatting_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -398,6 +425,9 @@ private static final long serialVersionUID = 0L;
     if (conflictOfTitle_ != false) {
       output.writeBool(11, conflictOfTitle_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(12, getFormatting());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -439,6 +469,10 @@ private static final long serialVersionUID = 0L;
     if (conflictOfTitle_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(11, conflictOfTitle_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(12, getFormatting());
     }
     return size;
   }
@@ -485,6 +519,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getConflictAuthorUserId())) return false;
     if (getConflictOfTitle()
         != other.getConflictOfTitle()) return false;
+    if (hasFormatting() != other.hasFormatting()) return false;
+    if (hasFormatting()) {
+      if (!getFormatting()
+          .equals(other.getFormatting())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -520,6 +559,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CONFLICT_OF_TITLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getConflictOfTitle());
+    if (hasFormatting()) {
+      hash = (37 * hash) + FORMATTING_FIELD_NUMBER;
+      hash = (53 * hash) + getFormatting().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -639,13 +682,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using com.nnc.familymanager.notes.v1.Block.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetFormattingFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -662,6 +711,11 @@ private static final long serialVersionUID = 0L;
       conflictOfBlockId_ = "";
       conflictAuthorUserId_ = "";
       conflictOfTitle_ = false;
+      formatting_ = null;
+      if (formattingBuilder_ != null) {
+        formattingBuilder_.dispose();
+        formattingBuilder_ = null;
+      }
       return this;
     }
 
@@ -728,6 +782,14 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.conflictOfTitle_ = conflictOfTitle_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.formatting_ = formattingBuilder_ == null
+            ? formatting_
+            : formattingBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -786,6 +848,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getConflictOfTitle() != false) {
         setConflictOfTitle(other.getConflictOfTitle());
+      }
+      if (other.hasFormatting()) {
+        mergeFormatting(other.getFormatting());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -866,6 +931,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 88
+            case 98: {
+              input.readMessage(
+                  internalGetFormattingFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1493,6 +1565,125 @@ private static final long serialVersionUID = 0L;
       conflictOfTitle_ = false;
       onChanged();
       return this;
+    }
+
+    private com.nnc.familymanager.notes.v1.Formatting formatting_;
+    private com.google.protobuf.SingleFieldBuilder<
+        com.nnc.familymanager.notes.v1.Formatting, com.nnc.familymanager.notes.v1.Formatting.Builder, com.nnc.familymanager.notes.v1.FormattingOrBuilder> formattingBuilder_;
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     * @return Whether the formatting field is set.
+     */
+    public boolean hasFormatting() {
+      return ((bitField0_ & 0x00000800) != 0);
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     * @return The formatting.
+     */
+    public com.nnc.familymanager.notes.v1.Formatting getFormatting() {
+      if (formattingBuilder_ == null) {
+        return formatting_ == null ? com.nnc.familymanager.notes.v1.Formatting.getDefaultInstance() : formatting_;
+      } else {
+        return formattingBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public Builder setFormatting(com.nnc.familymanager.notes.v1.Formatting value) {
+      if (formattingBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        formatting_ = value;
+      } else {
+        formattingBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public Builder setFormatting(
+        com.nnc.familymanager.notes.v1.Formatting.Builder builderForValue) {
+      if (formattingBuilder_ == null) {
+        formatting_ = builderForValue.build();
+      } else {
+        formattingBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public Builder mergeFormatting(com.nnc.familymanager.notes.v1.Formatting value) {
+      if (formattingBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0) &&
+          formatting_ != null &&
+          formatting_ != com.nnc.familymanager.notes.v1.Formatting.getDefaultInstance()) {
+          getFormattingBuilder().mergeFrom(value);
+        } else {
+          formatting_ = value;
+        }
+      } else {
+        formattingBuilder_.mergeFrom(value);
+      }
+      if (formatting_ != null) {
+        bitField0_ |= 0x00000800;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public Builder clearFormatting() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      formatting_ = null;
+      if (formattingBuilder_ != null) {
+        formattingBuilder_.dispose();
+        formattingBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public com.nnc.familymanager.notes.v1.Formatting.Builder getFormattingBuilder() {
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return internalGetFormattingFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    public com.nnc.familymanager.notes.v1.FormattingOrBuilder getFormattingOrBuilder() {
+      if (formattingBuilder_ != null) {
+        return formattingBuilder_.getMessageOrBuilder();
+      } else {
+        return formatting_ == null ?
+            com.nnc.familymanager.notes.v1.Formatting.getDefaultInstance() : formatting_;
+      }
+    }
+    /**
+     * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        com.nnc.familymanager.notes.v1.Formatting, com.nnc.familymanager.notes.v1.Formatting.Builder, com.nnc.familymanager.notes.v1.FormattingOrBuilder> 
+        internalGetFormattingFieldBuilder() {
+      if (formattingBuilder_ == null) {
+        formattingBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            com.nnc.familymanager.notes.v1.Formatting, com.nnc.familymanager.notes.v1.Formatting.Builder, com.nnc.familymanager.notes.v1.FormattingOrBuilder>(
+                getFormatting(),
+                getParentForChildren(),
+                isClean());
+        formatting_ = null;
+      }
+      return formattingBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:notes.v1.Block)
