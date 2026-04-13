@@ -312,6 +312,51 @@ public final class NotesProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_notes_v1_UploadNoteImageResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_Attachment_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_Attachment_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_CreateAttachmentUploadRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_CreateAttachmentUploadRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_CreateAttachmentUploadResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_CreateAttachmentUploadResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_ConfirmAttachmentUploadRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_ConfirmAttachmentUploadRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_ConfirmAttachmentUploadResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_ConfirmAttachmentUploadResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_ListAttachmentsRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_ListAttachmentsRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_ListAttachmentsResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_ListAttachmentsResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_GetAttachmentUrlRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_GetAttachmentUrlRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_notes_v1_GetAttachmentUrlResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_notes_v1_GetAttachmentUrlResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_notes_v1_SearchHit_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -602,153 +647,189 @@ public final class NotesProto extends com.google.protobuf.GeneratedFile {
       "_id\030\001 \001(\tR\006noteId\022\024\n\005image\030\002 \001(\014R\005image\022" +
       "!\n\014content_type\030\003 \001(\tR\013contentType\"6\n\027Up" +
       "loadNoteImageResponse\022\033\n\timage_url\030\001 \001(\t" +
-      "R\010imageUrl\"\365\001\n\tSearchHit\022)\n\004kind\030\001 \001(\0162\025" +
-      ".notes.v1.SearchFacetR\004kind\022\027\n\007note_id\030\002" +
-      " \001(\tR\006noteId\022\037\n\013notebook_id\030\003 \001(\tR\nnoteb" +
-      "ookId\022\024\n\005title\030\004 \001(\tR\005title\022\030\n\007context\030\005" +
-      " \001(\tR\007context\022\030\n\007snippet\030\006 \001(\tR\007snippet\022" +
-      "9\n\nupdated_at\030\007 \001(\0132\032.google.protobuf.Ti" +
-      "mestampR\tupdatedAt\"h\n\rSearchRequest\022\024\n\005q" +
-      "uery\030\001 \001(\tR\005query\022+\n\005facet\030\002 \001(\0162\025.notes" +
-      ".v1.SearchFacetR\005facet\022\024\n\005limit\030\003 \001(\005R\005l" +
-      "imit\"\177\n\016SearchResponse\022\'\n\004hits\030\001 \003(\0132\023.n" +
-      "otes.v1.SearchHitR\004hits\022\035\n\nelapsed_ms\030\002 " +
-      "\001(\005R\telapsedMs\022%\n\016searched_notes\030\003 \001(\005R\r" +
-      "searchedNotes\"\276\001\n\020ShareNoteRequest\022\027\n\007no" +
-      "te_id\030\001 \001(\tR\006noteId\0220\n\007subject\030\002 \001(\0162\026.n" +
-      "otes.v1.ShareSubjectR\007subject\022$\n\016member_" +
-      "user_id\030\003 \001(\tR\014memberUserId\0229\n\npermissio" +
-      "n\030\004 \001(\0162\031.notes.v1.SharePermissionR\nperm" +
-      "ission\":\n\021ShareNoteResponse\022%\n\005share\030\001 \001" +
-      "(\0132\017.notes.v1.ShareR\005share\"\312\001\n\024ShareNote" +
-      "bookRequest\022\037\n\013notebook_id\030\001 \001(\tR\nnotebo" +
-      "okId\0220\n\007subject\030\002 \001(\0162\026.notes.v1.ShareSu" +
-      "bjectR\007subject\022$\n\016member_user_id\030\003 \001(\tR\014" +
-      "memberUserId\0229\n\npermission\030\004 \001(\0162\031.notes" +
-      ".v1.SharePermissionR\npermission\">\n\025Share" +
-      "NotebookResponse\022%\n\005share\030\001 \001(\0132\017.notes." +
-      "v1.ShareR\005share\"e\n\016UnshareRequest\022\027\n\007not" +
-      "e_id\030\001 \001(\tR\006noteId\022\037\n\013notebook_id\030\002 \001(\tR" +
-      "\nnotebookId\022\031\n\010share_id\030\003 \001(\tR\007shareId\"\021" +
-      "\n\017UnshareResponse\"M\n\021ListSharesRequest\022\027" +
-      "\n\007note_id\030\001 \001(\tR\006noteId\022\037\n\013notebook_id\030\002" +
-      " \001(\tR\nnotebookId\"=\n\022ListSharesResponse\022\'" +
-      "\n\006shares\030\001 \003(\0132\017.notes.v1.ShareR\006shares\"" +
-      "6\n\027ListSharedWithMeRequest\022\033\n\tpage_size\030" +
-      "\001 \001(\005R\010pageSize\"r\n\030ListSharedWithMeRespo" +
-      "nse\022$\n\005notes\030\001 \003(\0132\016.notes.v1.NoteR\005note" +
-      "s\0220\n\tnotebooks\030\002 \003(\0132\022.notes.v1.Notebook" +
-      "R\tnotebooks\"@\n\021AddCommentRequest\022\027\n\007note" +
-      "_id\030\001 \001(\tR\006noteId\022\022\n\004body\030\002 \001(\tR\004body\"A\n" +
-      "\022AddCommentResponse\022+\n\007comment\030\001 \001(\0132\021.n" +
-      "otes.v1.CommentR\007comment\"Y\n\023ListComments" +
-      "Request\022\027\n\007note_id\030\001 \001(\tR\006noteId\022)\n\020incl" +
-      "ude_resolved\030\002 \001(\010R\017includeResolved\"E\n\024L" +
-      "istCommentsResponse\022-\n\010comments\030\001 \003(\0132\021." +
-      "notes.v1.CommentR\010comments\"R\n\025ResolveCom" +
-      "mentRequest\022\035\n\ncomment_id\030\001 \001(\tR\tcomment" +
-      "Id\022\032\n\010resolved\030\002 \001(\010R\010resolved\"E\n\026Resolv" +
-      "eCommentResponse\022+\n\007comment\030\001 \001(\0132\021.note" +
-      "s.v1.CommentR\007comment\"D\n\023ListActivityReq" +
-      "uest\022\027\n\007note_id\030\001 \001(\tR\006noteId\022\024\n\005limit\030\002" +
-      " \001(\005R\005limit\"F\n\024ListActivityResponse\022.\n\010a" +
-      "ctivity\030\001 \003(\0132\022.notes.v1.ActivityR\010activ" +
-      "ity*\367\001\n\tBlockType\022\032\n\026BLOCK_TYPE_UNSPECIF" +
-      "IED\020\000\022\030\n\024BLOCK_TYPE_PARAGRAPH\020\001\022\026\n\022BLOCK" +
-      "_TYPE_HEADING\020\002\022\023\n\017BLOCK_TYPE_TODO\020\003\022\025\n\021" +
-      "BLOCK_TYPE_BULLET\020\004\022\027\n\023BLOCK_TYPE_NUMBER" +
-      "ED\020\005\022\024\n\020BLOCK_TYPE_QUOTE\020\006\022\023\n\017BLOCK_TYPE" +
-      "_CODE\020\007\022\024\n\020BLOCK_TYPE_IMAGE\020\010\022\026\n\022BLOCK_T" +
-      "YPE_DIVIDER\020\t*i\n\017SharePermission\022 \n\034SHAR" +
-      "E_PERMISSION_UNSPECIFIED\020\000\022\031\n\025SHARE_PERM" +
-      "ISSION_VIEW\020\001\022\031\n\025SHARE_PERMISSION_EDIT\020\002" +
-      "*a\n\014ShareSubject\022\035\n\031SHARE_SUBJECT_UNSPEC" +
-      "IFIED\020\000\022\030\n\024SHARE_SUBJECT_MEMBER\020\001\022\030\n\024SHA" +
-      "RE_SUBJECT_FAMILY\020\002*h\n\010NoteSort\022\031\n\025NOTE_" +
-      "SORT_UNSPECIFIED\020\000\022\025\n\021NOTE_SORT_UPDATED\020" +
-      "\001\022\025\n\021NOTE_SORT_CREATED\020\002\022\023\n\017NOTE_SORT_TI" +
-      "TLE\020\003*\215\001\n\013SearchFacet\022\034\n\030SEARCH_FACET_UN" +
-      "SPECIFIED\020\000\022\024\n\020SEARCH_FACET_ALL\020\001\022\026\n\022SEA" +
-      "RCH_FACET_NOTES\020\002\022\026\n\022SEARCH_FACET_TASKS\020" +
-      "\003\022\032\n\026SEARCH_FACET_NOTEBOOKS\020\004*\333\001\n\014Activi" +
-      "tyKind\022\035\n\031ACTIVITY_KIND_UNSPECIFIED\020\000\022\031\n" +
-      "\025ACTIVITY_KIND_CREATED\020\001\022\030\n\024ACTIVITY_KIN" +
-      "D_EDITED\020\002\022\036\n\032ACTIVITY_KIND_TASK_CHECKED" +
-      "\020\003\022 \n\034ACTIVITY_KIND_TASK_UNCHECKED\020\004\022\033\n\027" +
-      "ACTIVITY_KIND_COMMENTED\020\005\022\030\n\024ACTIVITY_KI" +
-      "ND_SHARED\020\006*\224\001\n\010MarkType\022\031\n\025MARK_TYPE_UN" +
-      "SPECIFIED\020\000\022\022\n\016MARK_TYPE_BOLD\020\001\022\024\n\020MARK_" +
-      "TYPE_ITALIC\020\002\022\033\n\027MARK_TYPE_STRIKETHROUGH" +
-      "\020\003\022\022\n\016MARK_TYPE_CODE\020\004\022\022\n\016MARK_TYPE_LINK" +
-      "\020\005*\364\001\n\020NoteConflictKind\022\"\n\036NOTE_CONFLICT" +
-      "_KIND_UNSPECIFIED\020\000\022#\n\037NOTE_CONFLICT_KIN" +
-      "D_BLOCK_COPIED\020\001\022#\n\037NOTE_CONFLICT_KIND_T" +
-      "ITLE_COPIED\020\002\022%\n!NOTE_CONFLICT_KIND_BLOC" +
-      "K_RESTORED\020\003\022%\n!NOTE_CONFLICT_KIND_DELET" +
-      "E_IGNORED\020\004\022$\n NOTE_CONFLICT_KIND_BLOCK_" +
-      "RENAMED\020\0052\257\022\n\014NotesService\022S\n\016CreateNote" +
-      "book\022\037.notes.v1.CreateNotebookRequest\032 ." +
-      "notes.v1.CreateNotebookResponse\022P\n\rListN" +
-      "otebooks\022\036.notes.v1.ListNotebooksRequest" +
-      "\032\037.notes.v1.ListNotebooksResponse\022S\n\016Upd" +
-      "ateNotebook\022\037.notes.v1.UpdateNotebookReq" +
-      "uest\032 .notes.v1.UpdateNotebookResponse\022S" +
-      "\n\016DeleteNotebook\022\037.notes.v1.DeleteNotebo" +
-      "okRequest\032 .notes.v1.DeleteNotebookRespo" +
-      "nse\022G\n\nCreateNote\022\033.notes.v1.CreateNoteR" +
-      "equest\032\034.notes.v1.CreateNoteResponse\022>\n\007" +
-      "GetNote\022\030.notes.v1.GetNoteRequest\032\031.note" +
-      "s.v1.GetNoteResponse\022D\n\tListNotes\022\032.note" +
-      "s.v1.ListNotesRequest\032\033.notes.v1.ListNot" +
-      "esResponse\022V\n\017ListNoteChanges\022 .notes.v1" +
-      ".ListNoteChangesRequest\032!.notes.v1.ListN" +
-      "oteChangesResponse\022G\n\nUpdateNote\022\033.notes" +
-      ".v1.UpdateNoteRequest\032\034.notes.v1.UpdateN" +
-      "oteResponse\022M\n\014ApplyNoteOps\022\035.notes.v1.A" +
-      "pplyNoteOpsRequest\032\036.notes.v1.ApplyNoteO" +
-      "psResponse\022A\n\010MoveNote\022\031.notes.v1.MoveNo" +
-      "teRequest\032\032.notes.v1.MoveNoteResponse\022G\n" +
-      "\nToggleStar\022\033.notes.v1.ToggleStarRequest" +
-      "\032\034.notes.v1.ToggleStarResponse\022J\n\013Archiv" +
-      "eNote\022\034.notes.v1.ArchiveNoteRequest\032\035.no" +
-      "tes.v1.ArchiveNoteResponse\022G\n\nDeleteNote" +
-      "\022\033.notes.v1.DeleteNoteRequest\032\034.notes.v1" +
-      ".DeleteNoteResponse\022J\n\013RestoreNote\022\034.not" +
-      "es.v1.RestoreNoteRequest\032\035.notes.v1.Rest" +
-      "oreNoteResponse\022D\n\tPurgeNote\022\032.notes.v1." +
-      "PurgeNoteRequest\032\033.notes.v1.PurgeNoteRes" +
-      "ponse\022Y\n\020ListNoteVersions\022!.notes.v1.Lis" +
-      "tNoteVersionsRequest\032\".notes.v1.ListNote" +
-      "VersionsResponse\022S\n\016GetNoteVersion\022\037.not" +
-      "es.v1.GetNoteVersionRequest\032 .notes.v1.G" +
-      "etNoteVersionResponse\022_\n\022RestoreNoteVers" +
-      "ion\022#.notes.v1.RestoreNoteVersionRequest" +
-      "\032$.notes.v1.RestoreNoteVersionResponse\022V" +
-      "\n\017UploadNoteImage\022 .notes.v1.UploadNoteI" +
-      "mageRequest\032!.notes.v1.UploadNoteImageRe" +
-      "sponse\022;\n\006Search\022\027.notes.v1.SearchReques" +
-      "t\032\030.notes.v1.SearchResponse\022D\n\tShareNote" +
-      "\022\032.notes.v1.ShareNoteRequest\032\033.notes.v1." +
-      "ShareNoteResponse\022P\n\rShareNotebook\022\036.not" +
-      "es.v1.ShareNotebookRequest\032\037.notes.v1.Sh" +
-      "areNotebookResponse\022>\n\007Unshare\022\030.notes.v" +
-      "1.UnshareRequest\032\031.notes.v1.UnshareRespo" +
-      "nse\022G\n\nListShares\022\033.notes.v1.ListSharesR" +
-      "equest\032\034.notes.v1.ListSharesResponse\022Y\n\020" +
-      "ListSharedWithMe\022!.notes.v1.ListSharedWi" +
-      "thMeRequest\032\".notes.v1.ListSharedWithMeR" +
-      "esponse\022G\n\nAddComment\022\033.notes.v1.AddComm" +
-      "entRequest\032\034.notes.v1.AddCommentResponse" +
-      "\022M\n\014ListComments\022\035.notes.v1.ListComments" +
-      "Request\032\036.notes.v1.ListCommentsResponse\022" +
-      "S\n\016ResolveComment\022\037.notes.v1.ResolveComm" +
-      "entRequest\032 .notes.v1.ResolveCommentResp" +
-      "onse\022M\n\014ListActivity\022\035.notes.v1.ListActi" +
-      "vityRequest\032\036.notes.v1.ListActivityRespo" +
-      "nseBm\n\036com.nnc.familymanager.notes.v1B\nN" +
-      "otesProtoP\001\242\002\003NXX\252\002\010Notes.V1\312\002\010Notes\\V1\342" +
-      "\002\024Notes\\V1\\GPBMetadata\352\002\tNotes::V1b\006prot" +
-      "o3"
+      "R\010imageUrl\"\376\001\n\nAttachment\022\016\n\002id\030\001 \001(\tR\002i" +
+      "d\022\027\n\007note_id\030\002 \001(\tR\006noteId\022\033\n\tfile_name\030" +
+      "\003 \001(\tR\010fileName\022!\n\014content_type\030\004 \001(\tR\013c" +
+      "ontentType\022\035\n\nsize_bytes\030\005 \001(\005R\tsizeByte" +
+      "s\022-\n\023uploaded_by_user_id\030\006 \001(\tR\020uploaded" +
+      "ByUserId\0229\n\ncreated_at\030\007 \001(\0132\032.google.pr" +
+      "otobuf.TimestampR\tcreatedAt\"\227\001\n\035CreateAt" +
+      "tachmentUploadRequest\022\027\n\007note_id\030\001 \001(\tR\006" +
+      "noteId\022\033\n\tfile_name\030\002 \001(\tR\010fileName\022!\n\014c" +
+      "ontent_type\030\003 \001(\tR\013contentType\022\035\n\nsize_b" +
+      "ytes\030\004 \001(\005R\tsizeBytes\"\260\001\n\036CreateAttachme" +
+      "ntUploadResponse\0224\n\nattachment\030\001 \001(\0132\024.n" +
+      "otes.v1.AttachmentR\nattachment\022\035\n\nupload" +
+      "_url\030\002 \001(\tR\tuploadUrl\0229\n\nexpires_at\030\003 \001(" +
+      "\0132\032.google.protobuf.TimestampR\texpiresAt" +
+      "\"E\n\036ConfirmAttachmentUploadRequest\022#\n\rat" +
+      "tachment_id\030\001 \001(\tR\014attachmentId\"W\n\037Confi" +
+      "rmAttachmentUploadResponse\0224\n\nattachment" +
+      "\030\001 \001(\0132\024.notes.v1.AttachmentR\nattachment" +
+      "\"1\n\026ListAttachmentsRequest\022\027\n\007note_id\030\001 " +
+      "\001(\tR\006noteId\"Q\n\027ListAttachmentsResponse\0226" +
+      "\n\013attachments\030\001 \003(\0132\024.notes.v1.Attachmen" +
+      "tR\013attachments\">\n\027GetAttachmentUrlReques" +
+      "t\022#\n\rattachment_id\030\001 \001(\tR\014attachmentId\"g" +
+      "\n\030GetAttachmentUrlResponse\022\020\n\003url\030\001 \001(\tR" +
+      "\003url\0229\n\nexpires_at\030\002 \001(\0132\032.google.protob" +
+      "uf.TimestampR\texpiresAt\"\365\001\n\tSearchHit\022)\n" +
+      "\004kind\030\001 \001(\0162\025.notes.v1.SearchFacetR\004kind" +
+      "\022\027\n\007note_id\030\002 \001(\tR\006noteId\022\037\n\013notebook_id" +
+      "\030\003 \001(\tR\nnotebookId\022\024\n\005title\030\004 \001(\tR\005title" +
+      "\022\030\n\007context\030\005 \001(\tR\007context\022\030\n\007snippet\030\006 " +
+      "\001(\tR\007snippet\0229\n\nupdated_at\030\007 \001(\0132\032.googl" +
+      "e.protobuf.TimestampR\tupdatedAt\"h\n\rSearc" +
+      "hRequest\022\024\n\005query\030\001 \001(\tR\005query\022+\n\005facet\030" +
+      "\002 \001(\0162\025.notes.v1.SearchFacetR\005facet\022\024\n\005l" +
+      "imit\030\003 \001(\005R\005limit\"\177\n\016SearchResponse\022\'\n\004h" +
+      "its\030\001 \003(\0132\023.notes.v1.SearchHitR\004hits\022\035\n\n" +
+      "elapsed_ms\030\002 \001(\005R\telapsedMs\022%\n\016searched_" +
+      "notes\030\003 \001(\005R\rsearchedNotes\"\276\001\n\020ShareNote" +
+      "Request\022\027\n\007note_id\030\001 \001(\tR\006noteId\0220\n\007subj" +
+      "ect\030\002 \001(\0162\026.notes.v1.ShareSubjectR\007subje" +
+      "ct\022$\n\016member_user_id\030\003 \001(\tR\014memberUserId" +
+      "\0229\n\npermission\030\004 \001(\0162\031.notes.v1.SharePer" +
+      "missionR\npermission\":\n\021ShareNoteResponse" +
+      "\022%\n\005share\030\001 \001(\0132\017.notes.v1.ShareR\005share\"" +
+      "\312\001\n\024ShareNotebookRequest\022\037\n\013notebook_id\030" +
+      "\001 \001(\tR\nnotebookId\0220\n\007subject\030\002 \001(\0162\026.not" +
+      "es.v1.ShareSubjectR\007subject\022$\n\016member_us" +
+      "er_id\030\003 \001(\tR\014memberUserId\0229\n\npermission\030" +
+      "\004 \001(\0162\031.notes.v1.SharePermissionR\npermis" +
+      "sion\">\n\025ShareNotebookResponse\022%\n\005share\030\001" +
+      " \001(\0132\017.notes.v1.ShareR\005share\"e\n\016UnshareR" +
+      "equest\022\027\n\007note_id\030\001 \001(\tR\006noteId\022\037\n\013noteb" +
+      "ook_id\030\002 \001(\tR\nnotebookId\022\031\n\010share_id\030\003 \001" +
+      "(\tR\007shareId\"\021\n\017UnshareResponse\"M\n\021ListSh" +
+      "aresRequest\022\027\n\007note_id\030\001 \001(\tR\006noteId\022\037\n\013" +
+      "notebook_id\030\002 \001(\tR\nnotebookId\"=\n\022ListSha" +
+      "resResponse\022\'\n\006shares\030\001 \003(\0132\017.notes.v1.S" +
+      "hareR\006shares\"6\n\027ListSharedWithMeRequest\022" +
+      "\033\n\tpage_size\030\001 \001(\005R\010pageSize\"r\n\030ListShar" +
+      "edWithMeResponse\022$\n\005notes\030\001 \003(\0132\016.notes." +
+      "v1.NoteR\005notes\0220\n\tnotebooks\030\002 \003(\0132\022.note" +
+      "s.v1.NotebookR\tnotebooks\"@\n\021AddCommentRe" +
+      "quest\022\027\n\007note_id\030\001 \001(\tR\006noteId\022\022\n\004body\030\002" +
+      " \001(\tR\004body\"A\n\022AddCommentResponse\022+\n\007comm" +
+      "ent\030\001 \001(\0132\021.notes.v1.CommentR\007comment\"Y\n" +
+      "\023ListCommentsRequest\022\027\n\007note_id\030\001 \001(\tR\006n" +
+      "oteId\022)\n\020include_resolved\030\002 \001(\010R\017include" +
+      "Resolved\"E\n\024ListCommentsResponse\022-\n\010comm" +
+      "ents\030\001 \003(\0132\021.notes.v1.CommentR\010comments\"" +
+      "R\n\025ResolveCommentRequest\022\035\n\ncomment_id\030\001" +
+      " \001(\tR\tcommentId\022\032\n\010resolved\030\002 \001(\010R\010resol" +
+      "ved\"E\n\026ResolveCommentResponse\022+\n\007comment" +
+      "\030\001 \001(\0132\021.notes.v1.CommentR\007comment\"D\n\023Li" +
+      "stActivityRequest\022\027\n\007note_id\030\001 \001(\tR\006note" +
+      "Id\022\024\n\005limit\030\002 \001(\005R\005limit\"F\n\024ListActivity" +
+      "Response\022.\n\010activity\030\001 \003(\0132\022.notes.v1.Ac" +
+      "tivityR\010activity*\367\001\n\tBlockType\022\032\n\026BLOCK_" +
+      "TYPE_UNSPECIFIED\020\000\022\030\n\024BLOCK_TYPE_PARAGRA" +
+      "PH\020\001\022\026\n\022BLOCK_TYPE_HEADING\020\002\022\023\n\017BLOCK_TY" +
+      "PE_TODO\020\003\022\025\n\021BLOCK_TYPE_BULLET\020\004\022\027\n\023BLOC" +
+      "K_TYPE_NUMBERED\020\005\022\024\n\020BLOCK_TYPE_QUOTE\020\006\022" +
+      "\023\n\017BLOCK_TYPE_CODE\020\007\022\024\n\020BLOCK_TYPE_IMAGE" +
+      "\020\010\022\026\n\022BLOCK_TYPE_DIVIDER\020\t*i\n\017SharePermi" +
+      "ssion\022 \n\034SHARE_PERMISSION_UNSPECIFIED\020\000\022" +
+      "\031\n\025SHARE_PERMISSION_VIEW\020\001\022\031\n\025SHARE_PERM" +
+      "ISSION_EDIT\020\002*a\n\014ShareSubject\022\035\n\031SHARE_S" +
+      "UBJECT_UNSPECIFIED\020\000\022\030\n\024SHARE_SUBJECT_ME" +
+      "MBER\020\001\022\030\n\024SHARE_SUBJECT_FAMILY\020\002*h\n\010Note" +
+      "Sort\022\031\n\025NOTE_SORT_UNSPECIFIED\020\000\022\025\n\021NOTE_" +
+      "SORT_UPDATED\020\001\022\025\n\021NOTE_SORT_CREATED\020\002\022\023\n" +
+      "\017NOTE_SORT_TITLE\020\003*\215\001\n\013SearchFacet\022\034\n\030SE" +
+      "ARCH_FACET_UNSPECIFIED\020\000\022\024\n\020SEARCH_FACET" +
+      "_ALL\020\001\022\026\n\022SEARCH_FACET_NOTES\020\002\022\026\n\022SEARCH" +
+      "_FACET_TASKS\020\003\022\032\n\026SEARCH_FACET_NOTEBOOKS" +
+      "\020\004*\333\001\n\014ActivityKind\022\035\n\031ACTIVITY_KIND_UNS" +
+      "PECIFIED\020\000\022\031\n\025ACTIVITY_KIND_CREATED\020\001\022\030\n" +
+      "\024ACTIVITY_KIND_EDITED\020\002\022\036\n\032ACTIVITY_KIND" +
+      "_TASK_CHECKED\020\003\022 \n\034ACTIVITY_KIND_TASK_UN" +
+      "CHECKED\020\004\022\033\n\027ACTIVITY_KIND_COMMENTED\020\005\022\030" +
+      "\n\024ACTIVITY_KIND_SHARED\020\006*\224\001\n\010MarkType\022\031\n" +
+      "\025MARK_TYPE_UNSPECIFIED\020\000\022\022\n\016MARK_TYPE_BO" +
+      "LD\020\001\022\024\n\020MARK_TYPE_ITALIC\020\002\022\033\n\027MARK_TYPE_" +
+      "STRIKETHROUGH\020\003\022\022\n\016MARK_TYPE_CODE\020\004\022\022\n\016M" +
+      "ARK_TYPE_LINK\020\005*\364\001\n\020NoteConflictKind\022\"\n\036" +
+      "NOTE_CONFLICT_KIND_UNSPECIFIED\020\000\022#\n\037NOTE" +
+      "_CONFLICT_KIND_BLOCK_COPIED\020\001\022#\n\037NOTE_CO" +
+      "NFLICT_KIND_TITLE_COPIED\020\002\022%\n!NOTE_CONFL" +
+      "ICT_KIND_BLOCK_RESTORED\020\003\022%\n!NOTE_CONFLI" +
+      "CT_KIND_DELETE_IGNORED\020\004\022$\n NOTE_CONFLIC" +
+      "T_KIND_BLOCK_RENAMED\020\0052\277\025\n\014NotesService\022" +
+      "S\n\016CreateNotebook\022\037.notes.v1.CreateNoteb" +
+      "ookRequest\032 .notes.v1.CreateNotebookResp" +
+      "onse\022P\n\rListNotebooks\022\036.notes.v1.ListNot" +
+      "ebooksRequest\032\037.notes.v1.ListNotebooksRe" +
+      "sponse\022S\n\016UpdateNotebook\022\037.notes.v1.Upda" +
+      "teNotebookRequest\032 .notes.v1.UpdateNoteb" +
+      "ookResponse\022S\n\016DeleteNotebook\022\037.notes.v1" +
+      ".DeleteNotebookRequest\032 .notes.v1.Delete" +
+      "NotebookResponse\022G\n\nCreateNote\022\033.notes.v" +
+      "1.CreateNoteRequest\032\034.notes.v1.CreateNot" +
+      "eResponse\022>\n\007GetNote\022\030.notes.v1.GetNoteR" +
+      "equest\032\031.notes.v1.GetNoteResponse\022D\n\tLis" +
+      "tNotes\022\032.notes.v1.ListNotesRequest\032\033.not" +
+      "es.v1.ListNotesResponse\022V\n\017ListNoteChang" +
+      "es\022 .notes.v1.ListNoteChangesRequest\032!.n" +
+      "otes.v1.ListNoteChangesResponse\022G\n\nUpdat" +
+      "eNote\022\033.notes.v1.UpdateNoteRequest\032\034.not" +
+      "es.v1.UpdateNoteResponse\022M\n\014ApplyNoteOps" +
+      "\022\035.notes.v1.ApplyNoteOpsRequest\032\036.notes." +
+      "v1.ApplyNoteOpsResponse\022A\n\010MoveNote\022\031.no" +
+      "tes.v1.MoveNoteRequest\032\032.notes.v1.MoveNo" +
+      "teResponse\022G\n\nToggleStar\022\033.notes.v1.Togg" +
+      "leStarRequest\032\034.notes.v1.ToggleStarRespo" +
+      "nse\022J\n\013ArchiveNote\022\034.notes.v1.ArchiveNot" +
+      "eRequest\032\035.notes.v1.ArchiveNoteResponse\022" +
+      "G\n\nDeleteNote\022\033.notes.v1.DeleteNoteReque" +
+      "st\032\034.notes.v1.DeleteNoteResponse\022J\n\013Rest" +
+      "oreNote\022\034.notes.v1.RestoreNoteRequest\032\035." +
+      "notes.v1.RestoreNoteResponse\022D\n\tPurgeNot" +
+      "e\022\032.notes.v1.PurgeNoteRequest\032\033.notes.v1" +
+      ".PurgeNoteResponse\022Y\n\020ListNoteVersions\022!" +
+      ".notes.v1.ListNoteVersionsRequest\032\".note" +
+      "s.v1.ListNoteVersionsResponse\022S\n\016GetNote" +
+      "Version\022\037.notes.v1.GetNoteVersionRequest" +
+      "\032 .notes.v1.GetNoteVersionResponse\022_\n\022Re" +
+      "storeNoteVersion\022#.notes.v1.RestoreNoteV" +
+      "ersionRequest\032$.notes.v1.RestoreNoteVers" +
+      "ionResponse\022V\n\017UploadNoteImage\022 .notes.v" +
+      "1.UploadNoteImageRequest\032!.notes.v1.Uplo" +
+      "adNoteImageResponse\022k\n\026CreateAttachmentU" +
+      "pload\022\'.notes.v1.CreateAttachmentUploadR" +
+      "equest\032(.notes.v1.CreateAttachmentUpload" +
+      "Response\022n\n\027ConfirmAttachmentUpload\022(.no" +
+      "tes.v1.ConfirmAttachmentUploadRequest\032)." +
+      "notes.v1.ConfirmAttachmentUploadResponse" +
+      "\022V\n\017ListAttachments\022 .notes.v1.ListAttac" +
+      "hmentsRequest\032!.notes.v1.ListAttachments" +
+      "Response\022Y\n\020GetAttachmentUrl\022!.notes.v1." +
+      "GetAttachmentUrlRequest\032\".notes.v1.GetAt" +
+      "tachmentUrlResponse\022;\n\006Search\022\027.notes.v1" +
+      ".SearchRequest\032\030.notes.v1.SearchResponse" +
+      "\022D\n\tShareNote\022\032.notes.v1.ShareNoteReques" +
+      "t\032\033.notes.v1.ShareNoteResponse\022P\n\rShareN" +
+      "otebook\022\036.notes.v1.ShareNotebookRequest\032" +
+      "\037.notes.v1.ShareNotebookResponse\022>\n\007Unsh" +
+      "are\022\030.notes.v1.UnshareRequest\032\031.notes.v1" +
+      ".UnshareResponse\022G\n\nListShares\022\033.notes.v" +
+      "1.ListSharesRequest\032\034.notes.v1.ListShare" +
+      "sResponse\022Y\n\020ListSharedWithMe\022!.notes.v1" +
+      ".ListSharedWithMeRequest\032\".notes.v1.List" +
+      "SharedWithMeResponse\022G\n\nAddComment\022\033.not" +
+      "es.v1.AddCommentRequest\032\034.notes.v1.AddCo" +
+      "mmentResponse\022M\n\014ListComments\022\035.notes.v1" +
+      ".ListCommentsRequest\032\036.notes.v1.ListComm" +
+      "entsResponse\022S\n\016ResolveComment\022\037.notes.v" +
+      "1.ResolveCommentRequest\032 .notes.v1.Resol" +
+      "veCommentResponse\022M\n\014ListActivity\022\035.note" +
+      "s.v1.ListActivityRequest\032\036.notes.v1.List" +
+      "ActivityResponseBm\n\036com.nnc.familymanage" +
+      "r.notes.v1B\nNotesProtoP\001\242\002\003NXX\252\002\010Notes.V" +
+      "1\312\002\010Notes\\V1\342\002\024Notes\\V1\\GPBMetadata\352\002\tNo" +
+      "tes::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1097,128 +1178,182 @@ public final class NotesProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_UploadNoteImageResponse_descriptor,
         new java.lang.String[] { "ImageUrl", });
-    internal_static_notes_v1_SearchHit_descriptor =
+    internal_static_notes_v1_Attachment_descriptor =
       getDescriptor().getMessageType(57);
+    internal_static_notes_v1_Attachment_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_Attachment_descriptor,
+        new java.lang.String[] { "Id", "NoteId", "FileName", "ContentType", "SizeBytes", "UploadedByUserId", "CreatedAt", });
+    internal_static_notes_v1_CreateAttachmentUploadRequest_descriptor =
+      getDescriptor().getMessageType(58);
+    internal_static_notes_v1_CreateAttachmentUploadRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_CreateAttachmentUploadRequest_descriptor,
+        new java.lang.String[] { "NoteId", "FileName", "ContentType", "SizeBytes", });
+    internal_static_notes_v1_CreateAttachmentUploadResponse_descriptor =
+      getDescriptor().getMessageType(59);
+    internal_static_notes_v1_CreateAttachmentUploadResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_CreateAttachmentUploadResponse_descriptor,
+        new java.lang.String[] { "Attachment", "UploadUrl", "ExpiresAt", });
+    internal_static_notes_v1_ConfirmAttachmentUploadRequest_descriptor =
+      getDescriptor().getMessageType(60);
+    internal_static_notes_v1_ConfirmAttachmentUploadRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_ConfirmAttachmentUploadRequest_descriptor,
+        new java.lang.String[] { "AttachmentId", });
+    internal_static_notes_v1_ConfirmAttachmentUploadResponse_descriptor =
+      getDescriptor().getMessageType(61);
+    internal_static_notes_v1_ConfirmAttachmentUploadResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_ConfirmAttachmentUploadResponse_descriptor,
+        new java.lang.String[] { "Attachment", });
+    internal_static_notes_v1_ListAttachmentsRequest_descriptor =
+      getDescriptor().getMessageType(62);
+    internal_static_notes_v1_ListAttachmentsRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_ListAttachmentsRequest_descriptor,
+        new java.lang.String[] { "NoteId", });
+    internal_static_notes_v1_ListAttachmentsResponse_descriptor =
+      getDescriptor().getMessageType(63);
+    internal_static_notes_v1_ListAttachmentsResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_ListAttachmentsResponse_descriptor,
+        new java.lang.String[] { "Attachments", });
+    internal_static_notes_v1_GetAttachmentUrlRequest_descriptor =
+      getDescriptor().getMessageType(64);
+    internal_static_notes_v1_GetAttachmentUrlRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_GetAttachmentUrlRequest_descriptor,
+        new java.lang.String[] { "AttachmentId", });
+    internal_static_notes_v1_GetAttachmentUrlResponse_descriptor =
+      getDescriptor().getMessageType(65);
+    internal_static_notes_v1_GetAttachmentUrlResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_notes_v1_GetAttachmentUrlResponse_descriptor,
+        new java.lang.String[] { "Url", "ExpiresAt", });
+    internal_static_notes_v1_SearchHit_descriptor =
+      getDescriptor().getMessageType(66);
     internal_static_notes_v1_SearchHit_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_SearchHit_descriptor,
         new java.lang.String[] { "Kind", "NoteId", "NotebookId", "Title", "Context", "Snippet", "UpdatedAt", });
     internal_static_notes_v1_SearchRequest_descriptor =
-      getDescriptor().getMessageType(58);
+      getDescriptor().getMessageType(67);
     internal_static_notes_v1_SearchRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_SearchRequest_descriptor,
         new java.lang.String[] { "Query", "Facet", "Limit", });
     internal_static_notes_v1_SearchResponse_descriptor =
-      getDescriptor().getMessageType(59);
+      getDescriptor().getMessageType(68);
     internal_static_notes_v1_SearchResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_SearchResponse_descriptor,
         new java.lang.String[] { "Hits", "ElapsedMs", "SearchedNotes", });
     internal_static_notes_v1_ShareNoteRequest_descriptor =
-      getDescriptor().getMessageType(60);
+      getDescriptor().getMessageType(69);
     internal_static_notes_v1_ShareNoteRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ShareNoteRequest_descriptor,
         new java.lang.String[] { "NoteId", "Subject", "MemberUserId", "Permission", });
     internal_static_notes_v1_ShareNoteResponse_descriptor =
-      getDescriptor().getMessageType(61);
+      getDescriptor().getMessageType(70);
     internal_static_notes_v1_ShareNoteResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ShareNoteResponse_descriptor,
         new java.lang.String[] { "Share", });
     internal_static_notes_v1_ShareNotebookRequest_descriptor =
-      getDescriptor().getMessageType(62);
+      getDescriptor().getMessageType(71);
     internal_static_notes_v1_ShareNotebookRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ShareNotebookRequest_descriptor,
         new java.lang.String[] { "NotebookId", "Subject", "MemberUserId", "Permission", });
     internal_static_notes_v1_ShareNotebookResponse_descriptor =
-      getDescriptor().getMessageType(63);
+      getDescriptor().getMessageType(72);
     internal_static_notes_v1_ShareNotebookResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ShareNotebookResponse_descriptor,
         new java.lang.String[] { "Share", });
     internal_static_notes_v1_UnshareRequest_descriptor =
-      getDescriptor().getMessageType(64);
+      getDescriptor().getMessageType(73);
     internal_static_notes_v1_UnshareRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_UnshareRequest_descriptor,
         new java.lang.String[] { "NoteId", "NotebookId", "ShareId", });
     internal_static_notes_v1_UnshareResponse_descriptor =
-      getDescriptor().getMessageType(65);
+      getDescriptor().getMessageType(74);
     internal_static_notes_v1_UnshareResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_UnshareResponse_descriptor,
         new java.lang.String[] { });
     internal_static_notes_v1_ListSharesRequest_descriptor =
-      getDescriptor().getMessageType(66);
+      getDescriptor().getMessageType(75);
     internal_static_notes_v1_ListSharesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListSharesRequest_descriptor,
         new java.lang.String[] { "NoteId", "NotebookId", });
     internal_static_notes_v1_ListSharesResponse_descriptor =
-      getDescriptor().getMessageType(67);
+      getDescriptor().getMessageType(76);
     internal_static_notes_v1_ListSharesResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListSharesResponse_descriptor,
         new java.lang.String[] { "Shares", });
     internal_static_notes_v1_ListSharedWithMeRequest_descriptor =
-      getDescriptor().getMessageType(68);
+      getDescriptor().getMessageType(77);
     internal_static_notes_v1_ListSharedWithMeRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListSharedWithMeRequest_descriptor,
         new java.lang.String[] { "PageSize", });
     internal_static_notes_v1_ListSharedWithMeResponse_descriptor =
-      getDescriptor().getMessageType(69);
+      getDescriptor().getMessageType(78);
     internal_static_notes_v1_ListSharedWithMeResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListSharedWithMeResponse_descriptor,
         new java.lang.String[] { "Notes", "Notebooks", });
     internal_static_notes_v1_AddCommentRequest_descriptor =
-      getDescriptor().getMessageType(70);
+      getDescriptor().getMessageType(79);
     internal_static_notes_v1_AddCommentRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_AddCommentRequest_descriptor,
         new java.lang.String[] { "NoteId", "Body", });
     internal_static_notes_v1_AddCommentResponse_descriptor =
-      getDescriptor().getMessageType(71);
+      getDescriptor().getMessageType(80);
     internal_static_notes_v1_AddCommentResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_AddCommentResponse_descriptor,
         new java.lang.String[] { "Comment", });
     internal_static_notes_v1_ListCommentsRequest_descriptor =
-      getDescriptor().getMessageType(72);
+      getDescriptor().getMessageType(81);
     internal_static_notes_v1_ListCommentsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListCommentsRequest_descriptor,
         new java.lang.String[] { "NoteId", "IncludeResolved", });
     internal_static_notes_v1_ListCommentsResponse_descriptor =
-      getDescriptor().getMessageType(73);
+      getDescriptor().getMessageType(82);
     internal_static_notes_v1_ListCommentsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListCommentsResponse_descriptor,
         new java.lang.String[] { "Comments", });
     internal_static_notes_v1_ResolveCommentRequest_descriptor =
-      getDescriptor().getMessageType(74);
+      getDescriptor().getMessageType(83);
     internal_static_notes_v1_ResolveCommentRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ResolveCommentRequest_descriptor,
         new java.lang.String[] { "CommentId", "Resolved", });
     internal_static_notes_v1_ResolveCommentResponse_descriptor =
-      getDescriptor().getMessageType(75);
+      getDescriptor().getMessageType(84);
     internal_static_notes_v1_ResolveCommentResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ResolveCommentResponse_descriptor,
         new java.lang.String[] { "Comment", });
     internal_static_notes_v1_ListActivityRequest_descriptor =
-      getDescriptor().getMessageType(76);
+      getDescriptor().getMessageType(85);
     internal_static_notes_v1_ListActivityRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListActivityRequest_descriptor,
         new java.lang.String[] { "NoteId", "Limit", });
     internal_static_notes_v1_ListActivityResponse_descriptor =
-      getDescriptor().getMessageType(77);
+      getDescriptor().getMessageType(86);
     internal_static_notes_v1_ListActivityResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_notes_v1_ListActivityResponse_descriptor,

@@ -27,6 +27,10 @@ service NotesService {
   rpc GetNoteVersion(GetNoteVersionRequest) returns (GetNoteVersionResponse);
   rpc RestoreNoteVersion(RestoreNoteVersionRequest) returns (RestoreNoteVersionResponse);
   rpc UploadNoteImage(UploadNoteImageRequest) returns (UploadNoteImageResponse);
+  rpc CreateAttachmentUpload(CreateAttachmentUploadRequest) returns (CreateAttachmentUploadResponse);
+  rpc ConfirmAttachmentUpload(ConfirmAttachmentUploadRequest) returns (ConfirmAttachmentUploadResponse);
+  rpc ListAttachments(ListAttachmentsRequest) returns (ListAttachmentsResponse);
+  rpc GetAttachmentUrl(GetAttachmentUrlRequest) returns (GetAttachmentUrlResponse);
 
   rpc Search(SearchRequest) returns (SearchResponse);
 
@@ -430,6 +434,51 @@ message UploadNoteImageRequest {
 }
 message UploadNoteImageResponse {
   string image_url = 1;
+}
+
+
+message Attachment {
+  string id = 1;
+  string note_id = 2;
+  string file_name = 3;
+  string content_type = 4;
+  int32 size_bytes = 5;
+  string uploaded_by_user_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message CreateAttachmentUploadRequest {
+  string note_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  int32 size_bytes = 4;
+}
+message CreateAttachmentUploadResponse {
+  Attachment attachment = 1;
+  string upload_url = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message ConfirmAttachmentUploadRequest {
+  string attachment_id = 1;
+}
+message ConfirmAttachmentUploadResponse {
+  Attachment attachment = 1;
+}
+
+message ListAttachmentsRequest {
+  string note_id = 1;
+}
+message ListAttachmentsResponse {
+  repeated Attachment attachments = 1;
+}
+
+message GetAttachmentUrlRequest {
+  string attachment_id = 1;
+}
+message GetAttachmentUrlResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
 }
 
 
