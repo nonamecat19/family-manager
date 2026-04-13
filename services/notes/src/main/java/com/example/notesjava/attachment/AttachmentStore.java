@@ -1,0 +1,181 @@
+package com.example.notesjava.attachment;
+
+import com.example.notesjava.image.StorageProperties;
+import io.minio.BucketExistsArgs;
+import io.minio.CopyObjectArgs;
+import io.minio.DeleteBucketPolicyArgs;
+import io.minio.GetObjectArgs;
+import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.Http;
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
+import io.minio.SourceObject;
+import io.minio.StatObjectArgs;
+import io.minio.errors.ErrorResponseException;
+
+import java.io.InputStream;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalLong;
+
+public class AttachmentStore {
+
+    private final MinioClient client;
+    private final MinioClient signer;
+    private final String bucket;
+    private final boolean r2;
+    private volatile boolean bucketReady;
+
+    public AttachmentStore(StorageProperties properties) {
+        if (isBlank(properties.endpoint()) || isBlank(properties.accessKey()) || isBlank(properties.secretKey())) {
+            throw new IllegalStateException("storage: endpoint, access key and secret key are required");
+        }
+        String provider = properties.providerOrDefault();
+        if (!StorageProperties.MINIO.equals(provider) && !StorageProperties.R2.equals(provider)) {
+            throw new IllegalStateException("storage: unknown provider \"" + provider + "\" (want minio or r2)");
+        }
+        this.r2 = StorageProperties.R2.equals(provider);
+        this.bucket = properties.bucketOrDefault();
+        this.client = client(properties, endpointUrl(properties.endpoint(), properties.useSsl()));
+        this.signer = client(properties, signingUrl(properties));
+        this.bucketReady = r2;
+    }
+
+    private MinioClient client(StorageProperties properties, String endpoint) {
+        return MinioClient.builder()
+                .endpoint(endpoint)
+                .credentials(properties.accessKey(), properties.secretKey())
+                .region(r2 ? "auto" : "us-east-1")
+                .build();
+    }
+
+    static String signingUrl(StorageProperties properties) {
+        boolean r2 = StorageProperties.R2.equals(properties.providerOrDefault());
+        if (r2 || isBlank(properties.publicUrl())) {
+            return endpointUrl(properties.endpoint(), properties.useSsl());
+        }
+        String url = properties.publicUrl().trim();
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
+    }
+
+    static String endpointUrl(String endpoint, boolean useSsl) {
+        String trimmed = endpoint.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+            return trimmed;
+        }
+        return (useSsl ? "https://" : "http://") + trimmed;
+    }
+
+    public String uploadUrl(String key, Duration validity) {
+        return presigned(Http.Method.PUT, key, validity, Map.of());
+    }
+
+    public String downloadUrl(String key, String contentType, String disposition, Duration validity) {
+        return presigned(Http.Method.GET, key, validity,
+                Map.of("response-content-type", contentType, "response-content-disposition", disposition));
+    }
+
+    private String presigned(Http.Method method, String key, Duration validity, Map<String, String> query) {
+        try {
+            ensureBucket();
+            return signer.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .method(method)
+                    .bucket(bucket)
+                    .object(key)
+                    .expiry(Math.toIntExact(validity.toSeconds()))
+                    .extraQueryParams(query)
+                    .build());
+        } catch (Exception ex) {
+            throw failure("sign", ex);
+        }
+    }
+
+    public void put(String key, byte[] data, String contentType) {
+        try {
+            ensureBucket();
+            client.putObject(PutObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(key)
+                    .data(data, data.length)
+                    .contentType(contentType)
+                    .build());
+        } catch (Exception ex) {
+            throw failure("put object", ex);
+        }
+    }
+
+    public OptionalLong size(String key) {
+        try {
+            ensureBucket();
+            return OptionalLong.of(client.statObject(StatObjectArgs.builder().bucket(bucket).object(key).build()).size());
+        } catch (ErrorResponseException ex) {
+            if ("NoSuchKey".equals(ex.errorResponse().code())) {
+                return OptionalLong.empty();
+            }
+            throw failure("stat object", ex);
+        } catch (Exception ex) {
+            throw failure("stat object", ex);
+        }
+    }
+
+    public byte[] head(String key, int length) {
+        try (InputStream in = client.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build())) {
+            return in.readNBytes(length);
+        } catch (Exception ex) {
+            throw failure("read object", ex);
+        }
+    }
+
+    public void copy(String from, String to) {
+        try {
+            client.copyObject(CopyObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(to)
+                    .source(SourceObject.builder().bucket(bucket).object(from).build())
+                    .build());
+        } catch (Exception ex) {
+            throw failure("copy object", ex);
+        }
+    }
+
+    public void delete(String key) {
+        try {
+            ensureBucket();
+            client.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
+        } catch (Exception ex) {
+            throw failure("remove object", ex);
+        }
+    }
+
+    private synchronized void ensureBucket() throws Exception {
+        if (bucketReady) {
+            return;
+        }
+        if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
+            client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+        }
+        try {
+            client.deleteBucketPolicy(DeleteBucketPolicyArgs.builder().bucket(bucket).build());
+        } catch (ErrorResponseException ex) {
+            if (!"NoSuchBucketPolicy".equals(ex.errorResponse().code())) {
+                throw ex;
+            }
+        }
+        bucketReady = true;
+    }
+
+    private static IllegalStateException failure(String action, Exception cause) {
+        return new IllegalStateException("storage: " + action + ": " + cause.getMessage(), cause);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}
