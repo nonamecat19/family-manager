@@ -18,10 +18,13 @@ public class NoteMaintenance {
 
     private final NoteDocuments documents;
 
-    public NoteMaintenance(NoteTrash trash, NoteVersions versions, NoteDocuments documents) {
+    private final NoteChanges changes;
+
+    public NoteMaintenance(NoteTrash trash, NoteVersions versions, NoteDocuments documents, NoteChanges changes) {
         this.trash = trash;
         this.versions = versions;
         this.documents = documents;
+        this.changes = changes;
     }
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT24H")
@@ -37,6 +40,10 @@ public class NoteMaintenance {
         int forgotten = documents.forgetOldOperations();
         if (forgotten > 0) {
             log.info("forgot {} applied note operations", forgotten);
+        }
+        int removals = changes.forgetOldRemovals();
+        if (removals > 0) {
+            log.info("forgot {} old removal records", removals);
         }
     }
 }
