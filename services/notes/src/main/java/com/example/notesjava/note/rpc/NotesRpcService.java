@@ -21,7 +21,9 @@ import com.example.notesjava.note.repository.NoteRepository;
 import com.example.notesjava.note.service.NoteStars;
 import com.example.notesjava.note.service.NoteTrash;
 import com.example.notesjava.note.service.NoteVersions;
-import com.example.notesjava.image.ImageStore;
+import com.example.notesjava.attachment.AttachmentRules;
+import com.example.notesjava.attachment.AttachmentStore;
+import com.example.notesjava.attachment.Attachments;
 import com.example.notesjava.image.ImageUpload;
 import com.example.notesjava.share.domain.Share;
 import com.example.notesjava.share.repository.AccessSpecifications;
@@ -38,6 +40,14 @@ import com.nnc.familymanager.notes.v1.NoteConflict;
 import com.nnc.familymanager.notes.v1.NoteConflictKind;
 import com.nnc.familymanager.notes.v1.NoteOp;
 import com.nnc.familymanager.notes.v1.ArchiveNoteRequest;
+import com.nnc.familymanager.notes.v1.ConfirmAttachmentUploadRequest;
+import com.nnc.familymanager.notes.v1.ConfirmAttachmentUploadResponse;
+import com.nnc.familymanager.notes.v1.CreateAttachmentUploadRequest;
+import com.nnc.familymanager.notes.v1.CreateAttachmentUploadResponse;
+import com.nnc.familymanager.notes.v1.GetAttachmentUrlRequest;
+import com.nnc.familymanager.notes.v1.GetAttachmentUrlResponse;
+import com.nnc.familymanager.notes.v1.ListAttachmentsRequest;
+import com.nnc.familymanager.notes.v1.ListAttachmentsResponse;
 import com.nnc.familymanager.notes.v1.ArchiveNoteResponse;
 import com.nnc.familymanager.notes.v1.Block;
 import com.nnc.familymanager.notes.v1.CreateNoteRequest;
@@ -98,7 +108,6 @@ import com.nnc.familymanager.notes.v1.UpdateNotebookRequest;
 import com.nnc.familymanager.notes.v1.UpdateNotebookResponse;
 import com.nnc.familymanager.notes.v1.UploadNoteImageRequest;
 import com.nnc.familymanager.notes.v1.UploadNoteImageResponse;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -147,7 +156,7 @@ public class NotesRpcService extends ConnectService {
     private final HomeNotebook home;
     private final NoteDocuments documents;
     private final NoteChanges changes;
-    private final ObjectProvider<ImageStore> images;
+    private final Attachments attachments;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
@@ -155,7 +164,7 @@ public class NotesRpcService extends ConnectService {
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
                            NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home, NoteDocuments documents,
                            NoteChanges changes,
-                           ObjectProvider<ImageStore> images, CallerContext callers,
+                           Attachments attachments, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
         this.groups = groups;
@@ -169,7 +178,7 @@ public class NotesRpcService extends ConnectService {
         this.home = home;
         this.documents = documents;
         this.changes = changes;
-        this.images = images;
+        this.attachments = attachments;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
         this.read = new TransactionTemplate(transactions);
@@ -211,7 +220,15 @@ public class NotesRpcService extends ConnectService {
                 inTransaction(write, this::restoreNoteVersion));
         register("Search", SearchRequest.getDefaultInstance(), inTransaction(read, this::search));
         register("UploadNoteImage", UploadNoteImageRequest.getDefaultInstance(),
-                inTransaction(read, this::uploadNoteImage));
+                inTransaction(write, this::uploadNoteImage));
+        register("CreateAttachmentUpload", CreateAttachmentUploadRequest.getDefaultInstance(),
+                inTransaction(write, this::createAttachmentUpload));
+        register("ConfirmAttachmentUpload", ConfirmAttachmentUploadRequest.getDefaultInstance(),
+                inTransaction(write, this::confirmAttachmentUpload));
+        register("ListAttachments", ListAttachmentsRequest.getDefaultInstance(),
+                inTransaction(read, this::listAttachments));
+        register("GetAttachmentUrl", GetAttachmentUrlRequest.getDefaultInstance(),
+                inTransaction(read, this::getAttachmentUrl));
 
         register("ShareNote", ShareNoteRequest.getDefaultInstance(), inTransaction(write, this::shareNote));
         register("ShareNotebook", ShareNotebookRequest.getDefaultInstance(),
@@ -708,11 +725,7 @@ public class NotesRpcService extends ConnectService {
     }
 
     UploadNoteImageResponse uploadNoteImage(UploadNoteImageRequest request) {
-        ImageStore store = images.getIfAvailable();
-        if (store == null) {
-            throw ConnectException.unavailable("image storage is not configured on this server")
-                    .because(ErrorReasons.IMAGE_STORAGE_UNAVAILABLE);
-        }
+        AttachmentStore store = storage();
 
         ImageUpload.Accepted accepted;
         byte[] data = request.getImage().toByteArray();
@@ -722,12 +735,96 @@ public class NotesRpcService extends ConnectService {
             throw ConnectException.invalidArgument(ex.getMessage()).because(ex.reason());
         }
 
-        Viewer viewer = viewer();
+        Caller caller = callers.require();
+        Viewer viewer = viewer(caller);
         Note note = editableNote(request.getNoteId(), viewer).note();
 
         String key = ImageUpload.key(viewer.familyId(), note.getId(), data, accepted.extension());
-        String url = store.put(key, data, accepted.contentType());
-        return UploadNoteImageResponse.newBuilder().setImageUrl(url).build();
+        Attachments.Attachment kept = attachments.keep(store, viewer.familyId(), note.getId(), requireUserId(caller),
+                key, "image" + accepted.extension(), accepted.contentType(), data);
+        return UploadNoteImageResponse.newBuilder().setImageUrl("attachment:" + kept.id()).build();
+    }
+
+    CreateAttachmentUploadResponse createAttachmentUpload(CreateAttachmentUploadRequest request) {
+        AttachmentStore store = storage();
+        Caller caller = callers.require();
+        Viewer viewer = viewer(caller);
+        UUID userId = requireUserId(caller);
+
+        String fileName;
+        String contentType;
+        int size;
+        try {
+            fileName = AttachmentRules.fileName(request.getFileName());
+            contentType = AttachmentRules.type(request.getContentType());
+            size = AttachmentRules.size(request.getSizeBytes());
+        } catch (IllegalArgumentException ex) {
+            throw ConnectException.invalidArgument(ex.getMessage());
+        }
+        Note note = editableNote(request.getNoteId(), viewer).note();
+
+        Attachments.Attachment attachment = attachments.begin(
+                viewer.familyId(), note.getId(), userId, fileName, contentType, size);
+        return CreateAttachmentUploadResponse.newBuilder()
+                .setAttachment(NotesMapper.toProto(attachment))
+                .setUploadUrl(attachments.uploadUrl(store, attachment))
+                .setExpiresAt(NotesMapper.timestamp(Instant.now().plus(Attachments.UPLOAD_VALID)))
+                .build();
+    }
+
+    ConfirmAttachmentUploadResponse confirmAttachmentUpload(ConfirmAttachmentUploadRequest request) {
+        AttachmentStore store = storage();
+        Caller caller = callers.require();
+        Viewer viewer = viewer(caller);
+        Attachments.Attachment attachment = attachment(request.getAttachmentId(), viewer);
+        if (!attachment.uploadedBy().equals(requireUserId(caller))) {
+            throw ConnectException.notFound("that attachment does not exist");
+        }
+        editableNote(String.valueOf(attachment.noteId()), viewer);
+
+        if (!attachments.uploaded(store, attachment)) {
+            throw ConnectException.failedPrecondition("nothing has been uploaded yet");
+        }
+        Attachments.Attachment confirmed;
+        try {
+            confirmed = attachments.confirm(store, attachment);
+        } catch (IllegalArgumentException ex) {
+            throw ConnectException.invalidArgument(ex.getMessage());
+        }
+        return ConfirmAttachmentUploadResponse.newBuilder().setAttachment(NotesMapper.toProto(confirmed)).build();
+    }
+
+    ListAttachmentsResponse listAttachments(ListAttachmentsRequest request) {
+        Note note = visibleNote(request.getNoteId(), viewer()).note();
+        ListAttachmentsResponse.Builder response = ListAttachmentsResponse.newBuilder();
+        attachments.onNote(note.getId())
+                .forEach(attachment -> response.addAttachments(NotesMapper.toProto(attachment)));
+        return response.build();
+    }
+
+    GetAttachmentUrlResponse getAttachmentUrl(GetAttachmentUrlRequest request) {
+        AttachmentStore store = storage();
+        Viewer viewer = viewer();
+        Attachments.Attachment attachment = attachment(request.getAttachmentId(), viewer);
+        if (!attachment.confirmed() || !canSee(viewer, attachment.noteId())) {
+            throw ConnectException.notFound("that attachment does not exist");
+        }
+        return GetAttachmentUrlResponse.newBuilder()
+                .setUrl(attachments.downloadUrl(store, attachment))
+                .setExpiresAt(NotesMapper.timestamp(Instant.now().plus(Attachments.LINK_VALID)))
+                .build();
+    }
+
+    private AttachmentStore storage() {
+        return attachments.store().orElseThrow(
+                () -> ConnectException.unavailable("file storage is not configured on this server")
+                        .because(ErrorReasons.IMAGE_STORAGE_UNAVAILABLE));
+    }
+
+    private Attachments.Attachment attachment(String attachmentId, Viewer viewer) {
+        return attachments.find(viewer.familyId(), id(attachmentId, "attachment_id"))
+                .filter(found -> found.noteId() != null)
+                .orElseThrow(() -> ConnectException.notFound("that attachment does not exist"));
     }
 
     SearchResponse search(SearchRequest request) {

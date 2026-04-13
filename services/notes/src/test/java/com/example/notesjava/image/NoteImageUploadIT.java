@@ -7,20 +7,34 @@ import com.example.notesjava.common.security.CallerContext;
 import com.example.notesjava.note.rpc.NotesRpcService;
 import com.example.notesjava.support.AbstractIntegrationTest;
 import com.google.protobuf.ByteString;
+import com.example.notesjava.attachment.AttachmentStore;
+import com.example.notesjava.attachment.Attachments;
+import com.nnc.familymanager.notes.v1.Attachment;
+import com.nnc.familymanager.notes.v1.ConfirmAttachmentUploadRequest;
+import com.nnc.familymanager.notes.v1.CreateAttachmentUploadRequest;
+import com.nnc.familymanager.notes.v1.CreateAttachmentUploadResponse;
 import com.nnc.familymanager.notes.v1.CreateNoteRequest;
+import com.nnc.familymanager.notes.v1.DeleteNoteRequest;
+import com.nnc.familymanager.notes.v1.GetAttachmentUrlRequest;
+import com.nnc.familymanager.notes.v1.GetAttachmentUrlResponse;
+import com.nnc.familymanager.notes.v1.ListAttachmentsRequest;
+import com.nnc.familymanager.notes.v1.ListAttachmentsResponse;
+import com.nnc.familymanager.notes.v1.PurgeNoteRequest;
 import com.nnc.familymanager.notes.v1.CreateNoteResponse;
 import com.nnc.familymanager.notes.v1.ShareNoteRequest;
 import com.nnc.familymanager.notes.v1.SharePermission;
 import com.nnc.familymanager.notes.v1.ShareSubject;
 import com.nnc.familymanager.notes.v1.UploadNoteImageRequest;
 import com.nnc.familymanager.notes.v1.UploadNoteImageResponse;
-import io.minio.GetPresignedObjectUrlArgs;
-import io.minio.Http;
+import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
+import io.minio.SetBucketPolicyArgs;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -33,6 +47,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +96,12 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     @MockitoBean
     private CallerContext callers;
 
+    @Autowired
+    private Attachments attachments;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @BeforeEach
     void caller() {
         actAs(USER);
@@ -104,52 +126,155 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void anUploadedImageIsStoredAndPubliclyReadable() throws Exception {
+    void anUploadedImageIsStoredPrivatelyAndReadThroughAShortLink() throws Exception {
         String noteId = createNote();
 
-        String url = upload(noteId, "image/png", ImageUploadTest.PNG);
+        String reference = upload(noteId, "image/png", ImageUploadTest.PNG);
 
-        assertThat(url).startsWith(s3Url() + "/notes-it/" + FAMILY + "/" + noteId + "/").endsWith(".png");
-        HttpResponse<byte[]> fetched = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(reference).startsWith("attachment:");
+        assertThat(upload(noteId, "image/png", ImageUploadTest.PNG)).isEqualTo(reference);
+        String url = link(reference.substring("attachment:".length()));
+        assertThat(url).contains("X-Amz-Expires=300");
+        HttpResponse<byte[]> fetched = send(HttpRequest.newBuilder(URI.create(url)).GET());
         assertThat(fetched.statusCode()).isEqualTo(200);
         assertThat(fetched.body()).isEqualTo(ImageUploadTest.PNG);
         assertThat(fetched.headers().firstValue("Content-Type")).hasValue("image/png");
-        assertThat(upload(noteId, "image/png", ImageUploadTest.PNG)).isEqualTo(url);
+        assertThat(send(HttpRequest.newBuilder(URI.create(unsigned(url))).GET()).statusCode()).isEqualTo(403);
+        assertThat(send(HttpRequest.newBuilder(URI.create(s3Url() + "/notes-it/")).GET()).statusCode())
+                .isEqualTo(403);
     }
 
     @Test
-    void presignedUrlsWorkAndAnonymousAccessStaysReadOnly() throws Exception {
-        String url = upload(createNote(), "image/png", ImageUploadTest.PNG);
-        HttpClient http = HttpClient.newHttpClient();
-        MinioClient client = MinioClient.builder()
-                .endpoint(s3Url())
-                .credentials(ACCESS_KEY, SECRET_KEY)
-                .build();
+    void aBucketLeftPublicByAnEarlierVersionIsMadePrivate() throws Exception {
+        MinioClient admin = admin();
+        admin.makeBucket(MakeBucketArgs.builder().bucket("left-public").build());
+        admin.setBucketPolicy(SetBucketPolicyArgs.builder().bucket("left-public").config("""
+                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},
+                "Action":["s3:GetObject"],"Resource":["arn:aws:s3:::left-public/*"]}]}""").build());
+        String url = s3Url() + "/left-public/probe.png";
+        AttachmentStore store = new AttachmentStore(new StorageProperties(
+                "minio", s3Url(), ACCESS_KEY, SECRET_KEY, false, "left-public", s3Url()));
 
-        assertThat(http.send(HttpRequest.newBuilder(URI.create(presigned(client, Http.Method.PUT)))
-                        .PUT(HttpRequest.BodyPublishers.ofByteArray(ImageUploadTest.PNG))
-                        .build(),
-                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
-        HttpResponse<byte[]> fetched = http.send(
-                HttpRequest.newBuilder(URI.create(presigned(client, Http.Method.GET))).GET().build(),
-                HttpResponse.BodyHandlers.ofByteArray());
-        assertThat(fetched.statusCode()).isEqualTo(200);
-        assertThat(fetched.body()).isEqualTo(ImageUploadTest.PNG);
+        store.put("probe.png", ImageUploadTest.PNG, "image/png");
 
-        assertThat(http.send(HttpRequest.newBuilder(URI.create(url)).DELETE().build(),
-                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
-        assertThat(http.send(HttpRequest.newBuilder(URI.create(s3Url() + "/notes-it/")).GET().build(),
-                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+        assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).statusCode()).isEqualTo(403);
     }
 
-    private static String presigned(MinioClient client, Http.Method method) throws Exception {
-        return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
-                .method(method)
-                .bucket("notes-it")
-                .object("presigned/probe.png")
-                .expiry(60)
-                .build());
+    @Test
+    void aFileIsUploadedThroughAShortLinkThenConfirmed() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+
+        CreateAttachmentUploadResponse upload = begin(noteId, "receipt.pdf", "application/pdf", pdf.length);
+        String id = upload.getAttachment().getId();
+        assertThat(code(() -> link(id))).isEqualTo(ConnectCode.NOT_FOUND);
+        assertThat(code(() -> confirm(id))).isEqualTo(ConnectCode.FAILED_PRECONDITION);
+        assertThat(attachmentsOf(noteId)).isEmpty();
+
+        assertThat(put(upload.getUploadUrl(), pdf)).isEqualTo(200);
+        confirm(id);
+        confirm(id);
+
+        assertThat(attachmentsOf(noteId)).extracting(Attachment::getFileName).containsExactly("receipt.pdf");
+        String url = link(id);
+        assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).body()).isEqualTo(pdf);
+        assertThat(send(HttpRequest.newBuilder(URI.create(unsigned(url))).GET()).statusCode()).isEqualTo(403);
+        assertThat(put(upload.getUploadUrl(), "%PDF-1.7 replaced afterwards".getBytes(StandardCharsets.US_ASCII)))
+                .isEqualTo(200);
+        assertThat(send(HttpRequest.newBuilder(URI.create(link(id))).GET()).body()).isEqualTo(pdf);
+
+        actAs(OTHER);
+        assertThat(code(() -> link(id))).isEqualTo(ConnectCode.NOT_FOUND);
+        assertThat(code(() -> attachmentsOf(noteId))).isEqualTo(ConnectCode.NOT_FOUND);
+    }
+
+    @Test
+    void aFileThatDoesNotMatchWhatWasDeclaredIsRefused() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+
+        CreateAttachmentUploadResponse bigger = begin(noteId, "a.pdf", "application/pdf", 4);
+        put(bigger.getUploadUrl(), pdf);
+        assertThat(code(() -> confirm(bigger.getAttachment().getId()))).isEqualTo(ConnectCode.INVALID_ARGUMENT);
+        CreateAttachmentUploadResponse disguised = begin(noteId, "a.png", "image/png", pdf.length);
+        put(disguised.getUploadUrl(), pdf);
+        assertThat(code(() -> confirm(disguised.getAttachment().getId()))).isEqualTo(ConnectCode.INVALID_ARGUMENT);
+
+        assertThat(attachmentsOf(noteId)).isEmpty();
+        assertThat(code(() -> begin(noteId, "x.html", "text/html", 10))).isEqualTo(ConnectCode.INVALID_ARGUMENT);
+    }
+
+    @Test
+    void filesGoWithAPurgedNoteAndUnfinishedUploadsAreRemoved() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+        CreateAttachmentUploadResponse upload = begin(noteId, "kept.pdf", "application/pdf", pdf.length);
+        put(upload.getUploadUrl(), pdf);
+        confirm(upload.getAttachment().getId());
+        String url = link(upload.getAttachment().getId());
+        CreateAttachmentUploadResponse abandoned = begin(noteId, "half.pdf", "application/pdf", pdf.length);
+        put(abandoned.getUploadUrl(), pdf);
+
+        attachments.cleanUp();
+        assertThat(rows(noteId)).isEqualTo(2);
+        jdbc.update("UPDATE note_attachments SET created_at = now() - INTERVAL '2 days' WHERE file_name = 'half.pdf'");
+        attachments.cleanUp();
+        assertThat(rows(noteId)).isEqualTo(1);
+
+        rpc.procedure("DeleteNote").invoke(DeleteNoteRequest.newBuilder().setNoteId(noteId).build());
+        attachments.cleanUp();
+        assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).statusCode()).isEqualTo(200);
+        rpc.procedure("PurgeNote").invoke(PurgeNoteRequest.newBuilder().setNoteId(noteId).build());
+        attachments.cleanUp();
+
+        assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).statusCode()).isEqualTo(404);
+    }
+
+    private int rows(String noteId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM note_attachments WHERE note_id = ?",
+                Integer.class, Long.valueOf(noteId));
+    }
+
+    private CreateAttachmentUploadResponse begin(String noteId, String name, String type, int size) {
+        return (CreateAttachmentUploadResponse) rpc.procedure("CreateAttachmentUpload").invoke(
+                CreateAttachmentUploadRequest.newBuilder().setNoteId(noteId).setFileName(name)
+                        .setContentType(type).setSizeBytes(size).build());
+    }
+
+    private void confirm(String attachmentId) {
+        rpc.procedure("ConfirmAttachmentUpload").invoke(
+                ConfirmAttachmentUploadRequest.newBuilder().setAttachmentId(attachmentId).build());
+    }
+
+    private String link(String attachmentId) {
+        return ((GetAttachmentUrlResponse) rpc.procedure("GetAttachmentUrl").invoke(
+                GetAttachmentUrlRequest.newBuilder().setAttachmentId(attachmentId).build())).getUrl();
+    }
+
+    private List<Attachment> attachmentsOf(String noteId) {
+        return ((ListAttachmentsResponse) rpc.procedure("ListAttachments").invoke(
+                ListAttachmentsRequest.newBuilder().setNoteId(noteId).build())).getAttachmentsList();
+    }
+
+    private static ConnectCode code(ThrowingCallable call) {
+        return catchThrowableOfType(ConnectException.class, call).code();
+    }
+
+    private static HttpResponse<byte[]> send(HttpRequest.Builder request) throws Exception {
+        return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private static int put(String url, byte[] data) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(url)).PUT(HttpRequest.BodyPublishers.ofByteArray(data)))
+                .statusCode();
+    }
+
+    private static String unsigned(String url) {
+        return url.substring(0, url.indexOf('?'));
+    }
+
+    private static MinioClient admin() {
+        return MinioClient.builder().endpoint(s3Url()).credentials(ACCESS_KEY, SECRET_KEY).build();
     }
 
     @Test

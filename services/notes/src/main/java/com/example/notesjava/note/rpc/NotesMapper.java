@@ -151,4 +151,17 @@ public final class NotesMapper {
     private static String text(UUID value) {
         return value == null ? "" : value.toString();
     }
+
+    static com.nnc.familymanager.notes.v1.Attachment toProto(
+            com.example.notesjava.attachment.Attachments.Attachment attachment) {
+        return com.nnc.familymanager.notes.v1.Attachment.newBuilder()
+                .setId(String.valueOf(attachment.id()))
+                .setNoteId(String.valueOf(attachment.noteId()))
+                .setFileName(attachment.fileName())
+                .setContentType(attachment.contentType())
+                .setSizeBytes(attachment.sizeBytes())
+                .setUploadedByUserId(attachment.uploadedBy().toString())
+                .setCreatedAt(timestamp(attachment.createdAt()))
+                .build();
+    }
 }
