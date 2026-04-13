@@ -2,6 +2,7 @@ package com.example.notesjava.note.merge;
 
 import com.nnc.familymanager.notes.v1.Block;
 import com.nnc.familymanager.notes.v1.BlockType;
+import com.nnc.familymanager.notes.v1.Formatting;
 import com.nnc.familymanager.notes.v1.NoteConflictKind;
 import com.nnc.familymanager.notes.v1.NoteOp;
 
@@ -138,7 +139,8 @@ public final class NoteMerge {
                 .build(), 0, NoteConflictKind.NOTE_CONFLICT_KIND_TITLE_COPIED);
     }
 
-    private Applied insert(Block incoming, String after) {
+    private Applied insert(Block block, String after) {
+        Block incoming = content(block).setId(block.getId()).build();
         String requested = incoming.getId();
         String id = requested;
         int existing = id.isEmpty() ? -1 : document.indexOf(id);
@@ -161,30 +163,38 @@ public final class NoteMerge {
                 : new Applied(id, null, revision, NoteConflictKind.NOTE_CONFLICT_KIND_UNSPECIFIED, "");
     }
 
-    private Applied update(Block incoming, int base) {
+    private Applied update(Block block, int base) {
+        Block incoming = content(block).setId(block.getId()).build();
         String id = current(incoming.getId());
         int index = document.indexOf(id);
         if (index < 0) {
             int revision = document.nextRevision();
-            document.insert(document.restoredPosition(id), content(incoming).setId(id).setRevision(revision).build());
+            document.insert(document.restoredPosition(id), content(block).setId(id).setRevision(revision).build());
             chains.put(id, new Chain(base, revision));
             return new Applied(id, base, revision, NoteConflictKind.NOTE_CONFLICT_KIND_BLOCK_RESTORED, "");
         }
         Block stored = document.block(index);
+        if (!block.hasFormatting()) {
+            incoming = inheriting(stored, incoming);
+        }
         if (sameContent(stored, incoming)) {
             return Applied.NOTHING;
         }
         boolean current = seen(id, base, stored.getRevision());
         if (current || sameText(stored, incoming)) {
             int revision = document.nextRevision();
-            document.set(index, stored.toBuilder()
+            Block.Builder next = stored.toBuilder()
+                    .clearFormatting()
                     .setType(incoming.getType())
                     .setText(incoming.getText())
                     .setLevel(incoming.getLevel())
                     .setImageUrl(incoming.getImageUrl())
                     .setLanguage(incoming.getLanguage())
-                    .setRevision(revision)
-                    .build());
+                    .setRevision(revision);
+            if (incoming.hasFormatting()) {
+                next.setFormatting(incoming.getFormatting());
+            }
+            document.set(index, next.build());
             if (!current) {
                 return Applied.NOTHING;
             }
@@ -219,7 +229,8 @@ public final class NoteMerge {
                     .filter(block -> block.getConflictOfBlockId().equals(incoming.getConflictOfBlockId())
                             && block.getConflictOfTitle() == incoming.getConflictOfTitle()
                             && block.getConflictAuthorUserId().equals(author)
-                            && sameText(block, incoming))
+                            && sameText(block, incoming)
+                            && block.getFormatting().equals(incoming.getFormatting()))
                     .findFirst()
                     .orElse(null);
             if (same != null) {
@@ -277,20 +288,24 @@ public final class NoteMerge {
 
         Set<String> used = new HashSet<>();
         List<Block> next = new ArrayList<>(incoming.size());
-        for (Block block : incoming) {
-            String id = block.getId();
+        for (Block sent : incoming) {
+            String id = sent.getId();
             if (id.isEmpty() || !used.add(id)) {
                 id = unused(ids, taken);
                 used.add(id);
             }
             Block old = stored.get(id);
-            Block.Builder merged = content(block).setId(id);
+            Block block = content(sent).setId(id).build();
+            if (!keepIncomingMarks && !sent.hasFormatting() && old != null) {
+                block = inheriting(old, block);
+            }
+            Block.Builder merged = block.toBuilder();
             if (old != null && sameContent(old, block)) {
                 merged.setRevision(old.getRevision());
             } else {
                 merged.setRevision(document.nextRevision());
             }
-            Block marks = old != null && sameText(old, block) ? old : keepIncomingMarks && old == null ? block : null;
+            Block marks = old != null && sameText(old, block) ? old : keepIncomingMarks && old == null ? sent : null;
             if (marks != null) {
                 merged.setConflictOfBlockId(marks.getConflictOfBlockId())
                         .setConflictAuthorUserId(marks.getConflictAuthorUserId())
@@ -336,14 +351,25 @@ public final class NoteMerge {
         return id;
     }
 
+    private static Block inheriting(Block stored, Block incoming) {
+        return stored.hasFormatting() && stored.getText().equals(incoming.getText())
+                ? incoming.toBuilder().setFormatting(stored.getFormatting()).build()
+                : incoming;
+    }
+
     private static Block.Builder content(Block block) {
-        return Block.newBuilder()
+        Block.Builder content = Block.newBuilder()
                 .setType(block.getType())
                 .setText(block.getText())
                 .setChecked(block.getChecked())
                 .setLevel(block.getLevel())
                 .setImageUrl(block.getImageUrl())
                 .setLanguage(block.getLanguage());
+        Formatting formatting = InlineFormatting.clean(block.getText(), block.getFormatting());
+        if (formatting.getMarksCount() > 0) {
+            content.setFormatting(formatting);
+        }
+        return content;
     }
 
     private static boolean sameText(Block left, Block right) {
@@ -354,6 +380,7 @@ public final class NoteMerge {
         return sameText(left, right)
                 && left.getTypeValue() == right.getTypeValue()
                 && left.getLevel() == right.getLevel()
-                && left.getLanguage().equals(right.getLanguage());
+                && left.getLanguage().equals(right.getLanguage())
+                && left.getFormatting().equals(right.getFormatting());
     }
 }

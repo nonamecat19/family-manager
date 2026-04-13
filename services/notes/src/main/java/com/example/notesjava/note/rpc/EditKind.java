@@ -43,6 +43,7 @@ record EditKind(ActivityKind kind, String detail) {
                 && before.getText().equals(after.getText())
                 && before.getLevel() == after.getLevel()
                 && before.getImageUrl().equals(after.getImageUrl())
-                && before.getLanguage().equals(after.getLanguage());
+                && before.getLanguage().equals(after.getLanguage())
+                && before.getFormatting().equals(after.getFormatting());
     }
 }
