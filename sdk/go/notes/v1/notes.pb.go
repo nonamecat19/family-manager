@@ -5540,6 +5540,190 @@ func (x *ListActivityResponse) GetActivity() []*Activity {
 	return nil
 }
 
+type NoteSharedEvent struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	FamilyId       string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	NoteId         string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	NotebookId     string                 `protobuf:"bytes,3,opt,name=notebook_id,json=notebookId,proto3" json:"notebook_id,omitempty"`
+	ShareId        string                 `protobuf:"bytes,4,opt,name=share_id,json=shareId,proto3" json:"share_id,omitempty"`
+	Subject        ShareSubject           `protobuf:"varint,5,opt,name=subject,proto3,enum=notes.v1.ShareSubject" json:"subject,omitempty"`
+	MemberUserId   string                 `protobuf:"bytes,6,opt,name=member_user_id,json=memberUserId,proto3" json:"member_user_id,omitempty"`
+	SharedByUserId string                 `protobuf:"bytes,7,opt,name=shared_by_user_id,json=sharedByUserId,proto3" json:"shared_by_user_id,omitempty"`
+	OccurredAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *NoteSharedEvent) Reset() {
+	*x = NoteSharedEvent{}
+	mi := &file_notes_v1_notes_proto_msgTypes[87]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NoteSharedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NoteSharedEvent) ProtoMessage() {}
+
+func (x *NoteSharedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_notes_v1_notes_proto_msgTypes[87]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NoteSharedEvent.ProtoReflect.Descriptor instead.
+func (*NoteSharedEvent) Descriptor() ([]byte, []int) {
+	return file_notes_v1_notes_proto_rawDescGZIP(), []int{87}
+}
+
+func (x *NoteSharedEvent) GetFamilyId() string {
+	if x != nil {
+		return x.FamilyId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetNotebookId() string {
+	if x != nil {
+		return x.NotebookId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetShareId() string {
+	if x != nil {
+		return x.ShareId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetSubject() ShareSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return ShareSubject_SHARE_SUBJECT_UNSPECIFIED
+}
+
+func (x *NoteSharedEvent) GetMemberUserId() string {
+	if x != nil {
+		return x.MemberUserId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetSharedByUserId() string {
+	if x != nil {
+		return x.SharedByUserId
+	}
+	return ""
+}
+
+func (x *NoteSharedEvent) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
+type CommentAddedEvent struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	FamilyId        string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	NoteId          string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	CommentId       string                 `protobuf:"bytes,3,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	AuthorUserId    string                 `protobuf:"bytes,4,opt,name=author_user_id,json=authorUserId,proto3" json:"author_user_id,omitempty"`
+	NoteOwnerUserId string                 `protobuf:"bytes,5,opt,name=note_owner_user_id,json=noteOwnerUserId,proto3" json:"note_owner_user_id,omitempty"`
+	OccurredAt      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CommentAddedEvent) Reset() {
+	*x = CommentAddedEvent{}
+	mi := &file_notes_v1_notes_proto_msgTypes[88]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommentAddedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommentAddedEvent) ProtoMessage() {}
+
+func (x *CommentAddedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_notes_v1_notes_proto_msgTypes[88]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommentAddedEvent.ProtoReflect.Descriptor instead.
+func (*CommentAddedEvent) Descriptor() ([]byte, []int) {
+	return file_notes_v1_notes_proto_rawDescGZIP(), []int{88}
+}
+
+func (x *CommentAddedEvent) GetFamilyId() string {
+	if x != nil {
+		return x.FamilyId
+	}
+	return ""
+}
+
+func (x *CommentAddedEvent) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
+func (x *CommentAddedEvent) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *CommentAddedEvent) GetAuthorUserId() string {
+	if x != nil {
+		return x.AuthorUserId
+	}
+	return ""
+}
+
+func (x *CommentAddedEvent) GetNoteOwnerUserId() string {
+	if x != nil {
+		return x.NoteOwnerUserId
+	}
+	return ""
+}
+
+func (x *CommentAddedEvent) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
 var File_notes_v1_notes_proto protoreflect.FileDescriptor
 
 const file_notes_v1_notes_proto_rawDesc = "" +
@@ -5924,7 +6108,27 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\"F\n" +
 	"\x14ListActivityResponse\x12.\n" +
-	"\bactivity\x18\x01 \x03(\v2\x12.notes.v1.ActivityR\bactivity*\xf7\x01\n" +
+	"\bactivity\x18\x01 \x03(\v2\x12.notes.v1.ActivityR\bactivity\"\xc3\x02\n" +
+	"\x0fNoteSharedEvent\x12\x1b\n" +
+	"\tfamily_id\x18\x01 \x01(\tR\bfamilyId\x12\x17\n" +
+	"\anote_id\x18\x02 \x01(\tR\x06noteId\x12\x1f\n" +
+	"\vnotebook_id\x18\x03 \x01(\tR\n" +
+	"notebookId\x12\x19\n" +
+	"\bshare_id\x18\x04 \x01(\tR\ashareId\x120\n" +
+	"\asubject\x18\x05 \x01(\x0e2\x16.notes.v1.ShareSubjectR\asubject\x12$\n" +
+	"\x0emember_user_id\x18\x06 \x01(\tR\fmemberUserId\x12)\n" +
+	"\x11shared_by_user_id\x18\a \x01(\tR\x0esharedByUserId\x12;\n" +
+	"\voccurred_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt\"\xf8\x01\n" +
+	"\x11CommentAddedEvent\x12\x1b\n" +
+	"\tfamily_id\x18\x01 \x01(\tR\bfamilyId\x12\x17\n" +
+	"\anote_id\x18\x02 \x01(\tR\x06noteId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x03 \x01(\tR\tcommentId\x12$\n" +
+	"\x0eauthor_user_id\x18\x04 \x01(\tR\fauthorUserId\x12+\n" +
+	"\x12note_owner_user_id\x18\x05 \x01(\tR\x0fnoteOwnerUserId\x12;\n" +
+	"\voccurred_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt*\xf7\x01\n" +
 	"\tBlockType\x12\x1a\n" +
 	"\x16BLOCK_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14BLOCK_TYPE_PARAGRAPH\x10\x01\x12\x16\n" +
@@ -6034,7 +6238,7 @@ func file_notes_v1_notes_proto_rawDescGZIP() []byte {
 }
 
 var file_notes_v1_notes_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_notes_v1_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_notes_v1_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
 var file_notes_v1_notes_proto_goTypes = []any{
 	(BlockType)(0),                          // 0: notes.v1.BlockType
 	(SharePermission)(0),                    // 1: notes.v1.SharePermission
@@ -6131,28 +6335,30 @@ var file_notes_v1_notes_proto_goTypes = []any{
 	(*ResolveCommentResponse)(nil),          // 92: notes.v1.ResolveCommentResponse
 	(*ListActivityRequest)(nil),             // 93: notes.v1.ListActivityRequest
 	(*ListActivityResponse)(nil),            // 94: notes.v1.ListActivityResponse
-	(*timestamppb.Timestamp)(nil),           // 95: google.protobuf.Timestamp
+	(*NoteSharedEvent)(nil),                 // 95: notes.v1.NoteSharedEvent
+	(*CommentAddedEvent)(nil),               // 96: notes.v1.CommentAddedEvent
+	(*timestamppb.Timestamp)(nil),           // 97: google.protobuf.Timestamp
 }
 var file_notes_v1_notes_proto_depIdxs = []int32{
 	6,   // 0: notes.v1.Mark.type:type_name -> notes.v1.MarkType
 	8,   // 1: notes.v1.Formatting.marks:type_name -> notes.v1.Mark
 	0,   // 2: notes.v1.Block.type:type_name -> notes.v1.BlockType
 	9,   // 3: notes.v1.Block.formatting:type_name -> notes.v1.Formatting
-	95,  // 4: notes.v1.Notebook.created_at:type_name -> google.protobuf.Timestamp
-	95,  // 5: notes.v1.Notebook.updated_at:type_name -> google.protobuf.Timestamp
+	97,  // 4: notes.v1.Notebook.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 5: notes.v1.Notebook.updated_at:type_name -> google.protobuf.Timestamp
 	2,   // 6: notes.v1.Share.subject:type_name -> notes.v1.ShareSubject
 	1,   // 7: notes.v1.Share.permission:type_name -> notes.v1.SharePermission
-	95,  // 8: notes.v1.Share.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 8: notes.v1.Share.created_at:type_name -> google.protobuf.Timestamp
 	10,  // 9: notes.v1.Note.blocks:type_name -> notes.v1.Block
-	95,  // 10: notes.v1.Note.created_at:type_name -> google.protobuf.Timestamp
-	95,  // 11: notes.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
+	97,  // 10: notes.v1.Note.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 11: notes.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
 	12,  // 12: notes.v1.Note.shares:type_name -> notes.v1.Share
-	95,  // 13: notes.v1.Note.deleted_at:type_name -> google.protobuf.Timestamp
+	97,  // 13: notes.v1.Note.deleted_at:type_name -> google.protobuf.Timestamp
 	10,  // 14: notes.v1.NoteVersion.blocks:type_name -> notes.v1.Block
-	95,  // 15: notes.v1.NoteVersion.created_at:type_name -> google.protobuf.Timestamp
-	95,  // 16: notes.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 15: notes.v1.NoteVersion.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 16: notes.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
 	5,   // 17: notes.v1.Activity.kind:type_name -> notes.v1.ActivityKind
-	95,  // 18: notes.v1.Activity.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 18: notes.v1.Activity.created_at:type_name -> google.protobuf.Timestamp
 	11,  // 19: notes.v1.CreateNotebookResponse.notebook:type_name -> notes.v1.Notebook
 	11,  // 20: notes.v1.ListNotebooksResponse.notebooks:type_name -> notes.v1.Notebook
 	11,  // 21: notes.v1.UpdateNotebookResponse.notebook:type_name -> notes.v1.Notebook
@@ -6184,14 +6390,14 @@ var file_notes_v1_notes_proto_depIdxs = []int32{
 	14,  // 47: notes.v1.ListNoteVersionsResponse.versions:type_name -> notes.v1.NoteVersion
 	14,  // 48: notes.v1.GetNoteVersionResponse.version:type_name -> notes.v1.NoteVersion
 	13,  // 49: notes.v1.RestoreNoteVersionResponse.note:type_name -> notes.v1.Note
-	95,  // 50: notes.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
+	97,  // 50: notes.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
 	65,  // 51: notes.v1.CreateAttachmentUploadResponse.attachment:type_name -> notes.v1.Attachment
-	95,  // 52: notes.v1.CreateAttachmentUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
+	97,  // 52: notes.v1.CreateAttachmentUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
 	65,  // 53: notes.v1.ConfirmAttachmentUploadResponse.attachment:type_name -> notes.v1.Attachment
 	65,  // 54: notes.v1.ListAttachmentsResponse.attachments:type_name -> notes.v1.Attachment
-	95,  // 55: notes.v1.GetAttachmentUrlResponse.expires_at:type_name -> google.protobuf.Timestamp
+	97,  // 55: notes.v1.GetAttachmentUrlResponse.expires_at:type_name -> google.protobuf.Timestamp
 	4,   // 56: notes.v1.SearchHit.kind:type_name -> notes.v1.SearchFacet
-	95,  // 57: notes.v1.SearchHit.updated_at:type_name -> google.protobuf.Timestamp
+	97,  // 57: notes.v1.SearchHit.updated_at:type_name -> google.protobuf.Timestamp
 	4,   // 58: notes.v1.SearchRequest.facet:type_name -> notes.v1.SearchFacet
 	74,  // 59: notes.v1.SearchResponse.hits:type_name -> notes.v1.SearchHit
 	2,   // 60: notes.v1.ShareNoteRequest.subject:type_name -> notes.v1.ShareSubject
@@ -6207,79 +6413,82 @@ var file_notes_v1_notes_proto_depIdxs = []int32{
 	15,  // 70: notes.v1.ListCommentsResponse.comments:type_name -> notes.v1.Comment
 	15,  // 71: notes.v1.ResolveCommentResponse.comment:type_name -> notes.v1.Comment
 	16,  // 72: notes.v1.ListActivityResponse.activity:type_name -> notes.v1.Activity
-	17,  // 73: notes.v1.NotesService.CreateNotebook:input_type -> notes.v1.CreateNotebookRequest
-	19,  // 74: notes.v1.NotesService.ListNotebooks:input_type -> notes.v1.ListNotebooksRequest
-	21,  // 75: notes.v1.NotesService.UpdateNotebook:input_type -> notes.v1.UpdateNotebookRequest
-	23,  // 76: notes.v1.NotesService.DeleteNotebook:input_type -> notes.v1.DeleteNotebookRequest
-	25,  // 77: notes.v1.NotesService.CreateNote:input_type -> notes.v1.CreateNoteRequest
-	27,  // 78: notes.v1.NotesService.GetNote:input_type -> notes.v1.GetNoteRequest
-	29,  // 79: notes.v1.NotesService.ListNotes:input_type -> notes.v1.ListNotesRequest
-	31,  // 80: notes.v1.NotesService.ListNoteChanges:input_type -> notes.v1.ListNoteChangesRequest
-	33,  // 81: notes.v1.NotesService.UpdateNote:input_type -> notes.v1.UpdateNoteRequest
-	43,  // 82: notes.v1.NotesService.ApplyNoteOps:input_type -> notes.v1.ApplyNoteOpsRequest
-	45,  // 83: notes.v1.NotesService.MoveNote:input_type -> notes.v1.MoveNoteRequest
-	47,  // 84: notes.v1.NotesService.ToggleStar:input_type -> notes.v1.ToggleStarRequest
-	49,  // 85: notes.v1.NotesService.ArchiveNote:input_type -> notes.v1.ArchiveNoteRequest
-	51,  // 86: notes.v1.NotesService.DeleteNote:input_type -> notes.v1.DeleteNoteRequest
-	53,  // 87: notes.v1.NotesService.RestoreNote:input_type -> notes.v1.RestoreNoteRequest
-	55,  // 88: notes.v1.NotesService.PurgeNote:input_type -> notes.v1.PurgeNoteRequest
-	57,  // 89: notes.v1.NotesService.ListNoteVersions:input_type -> notes.v1.ListNoteVersionsRequest
-	59,  // 90: notes.v1.NotesService.GetNoteVersion:input_type -> notes.v1.GetNoteVersionRequest
-	61,  // 91: notes.v1.NotesService.RestoreNoteVersion:input_type -> notes.v1.RestoreNoteVersionRequest
-	63,  // 92: notes.v1.NotesService.UploadNoteImage:input_type -> notes.v1.UploadNoteImageRequest
-	66,  // 93: notes.v1.NotesService.CreateAttachmentUpload:input_type -> notes.v1.CreateAttachmentUploadRequest
-	68,  // 94: notes.v1.NotesService.ConfirmAttachmentUpload:input_type -> notes.v1.ConfirmAttachmentUploadRequest
-	70,  // 95: notes.v1.NotesService.ListAttachments:input_type -> notes.v1.ListAttachmentsRequest
-	72,  // 96: notes.v1.NotesService.GetAttachmentUrl:input_type -> notes.v1.GetAttachmentUrlRequest
-	75,  // 97: notes.v1.NotesService.Search:input_type -> notes.v1.SearchRequest
-	77,  // 98: notes.v1.NotesService.ShareNote:input_type -> notes.v1.ShareNoteRequest
-	79,  // 99: notes.v1.NotesService.ShareNotebook:input_type -> notes.v1.ShareNotebookRequest
-	81,  // 100: notes.v1.NotesService.Unshare:input_type -> notes.v1.UnshareRequest
-	83,  // 101: notes.v1.NotesService.ListShares:input_type -> notes.v1.ListSharesRequest
-	85,  // 102: notes.v1.NotesService.ListSharedWithMe:input_type -> notes.v1.ListSharedWithMeRequest
-	87,  // 103: notes.v1.NotesService.AddComment:input_type -> notes.v1.AddCommentRequest
-	89,  // 104: notes.v1.NotesService.ListComments:input_type -> notes.v1.ListCommentsRequest
-	91,  // 105: notes.v1.NotesService.ResolveComment:input_type -> notes.v1.ResolveCommentRequest
-	93,  // 106: notes.v1.NotesService.ListActivity:input_type -> notes.v1.ListActivityRequest
-	18,  // 107: notes.v1.NotesService.CreateNotebook:output_type -> notes.v1.CreateNotebookResponse
-	20,  // 108: notes.v1.NotesService.ListNotebooks:output_type -> notes.v1.ListNotebooksResponse
-	22,  // 109: notes.v1.NotesService.UpdateNotebook:output_type -> notes.v1.UpdateNotebookResponse
-	24,  // 110: notes.v1.NotesService.DeleteNotebook:output_type -> notes.v1.DeleteNotebookResponse
-	26,  // 111: notes.v1.NotesService.CreateNote:output_type -> notes.v1.CreateNoteResponse
-	28,  // 112: notes.v1.NotesService.GetNote:output_type -> notes.v1.GetNoteResponse
-	30,  // 113: notes.v1.NotesService.ListNotes:output_type -> notes.v1.ListNotesResponse
-	32,  // 114: notes.v1.NotesService.ListNoteChanges:output_type -> notes.v1.ListNoteChangesResponse
-	34,  // 115: notes.v1.NotesService.UpdateNote:output_type -> notes.v1.UpdateNoteResponse
-	44,  // 116: notes.v1.NotesService.ApplyNoteOps:output_type -> notes.v1.ApplyNoteOpsResponse
-	46,  // 117: notes.v1.NotesService.MoveNote:output_type -> notes.v1.MoveNoteResponse
-	48,  // 118: notes.v1.NotesService.ToggleStar:output_type -> notes.v1.ToggleStarResponse
-	50,  // 119: notes.v1.NotesService.ArchiveNote:output_type -> notes.v1.ArchiveNoteResponse
-	52,  // 120: notes.v1.NotesService.DeleteNote:output_type -> notes.v1.DeleteNoteResponse
-	54,  // 121: notes.v1.NotesService.RestoreNote:output_type -> notes.v1.RestoreNoteResponse
-	56,  // 122: notes.v1.NotesService.PurgeNote:output_type -> notes.v1.PurgeNoteResponse
-	58,  // 123: notes.v1.NotesService.ListNoteVersions:output_type -> notes.v1.ListNoteVersionsResponse
-	60,  // 124: notes.v1.NotesService.GetNoteVersion:output_type -> notes.v1.GetNoteVersionResponse
-	62,  // 125: notes.v1.NotesService.RestoreNoteVersion:output_type -> notes.v1.RestoreNoteVersionResponse
-	64,  // 126: notes.v1.NotesService.UploadNoteImage:output_type -> notes.v1.UploadNoteImageResponse
-	67,  // 127: notes.v1.NotesService.CreateAttachmentUpload:output_type -> notes.v1.CreateAttachmentUploadResponse
-	69,  // 128: notes.v1.NotesService.ConfirmAttachmentUpload:output_type -> notes.v1.ConfirmAttachmentUploadResponse
-	71,  // 129: notes.v1.NotesService.ListAttachments:output_type -> notes.v1.ListAttachmentsResponse
-	73,  // 130: notes.v1.NotesService.GetAttachmentUrl:output_type -> notes.v1.GetAttachmentUrlResponse
-	76,  // 131: notes.v1.NotesService.Search:output_type -> notes.v1.SearchResponse
-	78,  // 132: notes.v1.NotesService.ShareNote:output_type -> notes.v1.ShareNoteResponse
-	80,  // 133: notes.v1.NotesService.ShareNotebook:output_type -> notes.v1.ShareNotebookResponse
-	82,  // 134: notes.v1.NotesService.Unshare:output_type -> notes.v1.UnshareResponse
-	84,  // 135: notes.v1.NotesService.ListShares:output_type -> notes.v1.ListSharesResponse
-	86,  // 136: notes.v1.NotesService.ListSharedWithMe:output_type -> notes.v1.ListSharedWithMeResponse
-	88,  // 137: notes.v1.NotesService.AddComment:output_type -> notes.v1.AddCommentResponse
-	90,  // 138: notes.v1.NotesService.ListComments:output_type -> notes.v1.ListCommentsResponse
-	92,  // 139: notes.v1.NotesService.ResolveComment:output_type -> notes.v1.ResolveCommentResponse
-	94,  // 140: notes.v1.NotesService.ListActivity:output_type -> notes.v1.ListActivityResponse
-	107, // [107:141] is the sub-list for method output_type
-	73,  // [73:107] is the sub-list for method input_type
-	73,  // [73:73] is the sub-list for extension type_name
-	73,  // [73:73] is the sub-list for extension extendee
-	0,   // [0:73] is the sub-list for field type_name
+	2,   // 73: notes.v1.NoteSharedEvent.subject:type_name -> notes.v1.ShareSubject
+	97,  // 74: notes.v1.NoteSharedEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	97,  // 75: notes.v1.CommentAddedEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	17,  // 76: notes.v1.NotesService.CreateNotebook:input_type -> notes.v1.CreateNotebookRequest
+	19,  // 77: notes.v1.NotesService.ListNotebooks:input_type -> notes.v1.ListNotebooksRequest
+	21,  // 78: notes.v1.NotesService.UpdateNotebook:input_type -> notes.v1.UpdateNotebookRequest
+	23,  // 79: notes.v1.NotesService.DeleteNotebook:input_type -> notes.v1.DeleteNotebookRequest
+	25,  // 80: notes.v1.NotesService.CreateNote:input_type -> notes.v1.CreateNoteRequest
+	27,  // 81: notes.v1.NotesService.GetNote:input_type -> notes.v1.GetNoteRequest
+	29,  // 82: notes.v1.NotesService.ListNotes:input_type -> notes.v1.ListNotesRequest
+	31,  // 83: notes.v1.NotesService.ListNoteChanges:input_type -> notes.v1.ListNoteChangesRequest
+	33,  // 84: notes.v1.NotesService.UpdateNote:input_type -> notes.v1.UpdateNoteRequest
+	43,  // 85: notes.v1.NotesService.ApplyNoteOps:input_type -> notes.v1.ApplyNoteOpsRequest
+	45,  // 86: notes.v1.NotesService.MoveNote:input_type -> notes.v1.MoveNoteRequest
+	47,  // 87: notes.v1.NotesService.ToggleStar:input_type -> notes.v1.ToggleStarRequest
+	49,  // 88: notes.v1.NotesService.ArchiveNote:input_type -> notes.v1.ArchiveNoteRequest
+	51,  // 89: notes.v1.NotesService.DeleteNote:input_type -> notes.v1.DeleteNoteRequest
+	53,  // 90: notes.v1.NotesService.RestoreNote:input_type -> notes.v1.RestoreNoteRequest
+	55,  // 91: notes.v1.NotesService.PurgeNote:input_type -> notes.v1.PurgeNoteRequest
+	57,  // 92: notes.v1.NotesService.ListNoteVersions:input_type -> notes.v1.ListNoteVersionsRequest
+	59,  // 93: notes.v1.NotesService.GetNoteVersion:input_type -> notes.v1.GetNoteVersionRequest
+	61,  // 94: notes.v1.NotesService.RestoreNoteVersion:input_type -> notes.v1.RestoreNoteVersionRequest
+	63,  // 95: notes.v1.NotesService.UploadNoteImage:input_type -> notes.v1.UploadNoteImageRequest
+	66,  // 96: notes.v1.NotesService.CreateAttachmentUpload:input_type -> notes.v1.CreateAttachmentUploadRequest
+	68,  // 97: notes.v1.NotesService.ConfirmAttachmentUpload:input_type -> notes.v1.ConfirmAttachmentUploadRequest
+	70,  // 98: notes.v1.NotesService.ListAttachments:input_type -> notes.v1.ListAttachmentsRequest
+	72,  // 99: notes.v1.NotesService.GetAttachmentUrl:input_type -> notes.v1.GetAttachmentUrlRequest
+	75,  // 100: notes.v1.NotesService.Search:input_type -> notes.v1.SearchRequest
+	77,  // 101: notes.v1.NotesService.ShareNote:input_type -> notes.v1.ShareNoteRequest
+	79,  // 102: notes.v1.NotesService.ShareNotebook:input_type -> notes.v1.ShareNotebookRequest
+	81,  // 103: notes.v1.NotesService.Unshare:input_type -> notes.v1.UnshareRequest
+	83,  // 104: notes.v1.NotesService.ListShares:input_type -> notes.v1.ListSharesRequest
+	85,  // 105: notes.v1.NotesService.ListSharedWithMe:input_type -> notes.v1.ListSharedWithMeRequest
+	87,  // 106: notes.v1.NotesService.AddComment:input_type -> notes.v1.AddCommentRequest
+	89,  // 107: notes.v1.NotesService.ListComments:input_type -> notes.v1.ListCommentsRequest
+	91,  // 108: notes.v1.NotesService.ResolveComment:input_type -> notes.v1.ResolveCommentRequest
+	93,  // 109: notes.v1.NotesService.ListActivity:input_type -> notes.v1.ListActivityRequest
+	18,  // 110: notes.v1.NotesService.CreateNotebook:output_type -> notes.v1.CreateNotebookResponse
+	20,  // 111: notes.v1.NotesService.ListNotebooks:output_type -> notes.v1.ListNotebooksResponse
+	22,  // 112: notes.v1.NotesService.UpdateNotebook:output_type -> notes.v1.UpdateNotebookResponse
+	24,  // 113: notes.v1.NotesService.DeleteNotebook:output_type -> notes.v1.DeleteNotebookResponse
+	26,  // 114: notes.v1.NotesService.CreateNote:output_type -> notes.v1.CreateNoteResponse
+	28,  // 115: notes.v1.NotesService.GetNote:output_type -> notes.v1.GetNoteResponse
+	30,  // 116: notes.v1.NotesService.ListNotes:output_type -> notes.v1.ListNotesResponse
+	32,  // 117: notes.v1.NotesService.ListNoteChanges:output_type -> notes.v1.ListNoteChangesResponse
+	34,  // 118: notes.v1.NotesService.UpdateNote:output_type -> notes.v1.UpdateNoteResponse
+	44,  // 119: notes.v1.NotesService.ApplyNoteOps:output_type -> notes.v1.ApplyNoteOpsResponse
+	46,  // 120: notes.v1.NotesService.MoveNote:output_type -> notes.v1.MoveNoteResponse
+	48,  // 121: notes.v1.NotesService.ToggleStar:output_type -> notes.v1.ToggleStarResponse
+	50,  // 122: notes.v1.NotesService.ArchiveNote:output_type -> notes.v1.ArchiveNoteResponse
+	52,  // 123: notes.v1.NotesService.DeleteNote:output_type -> notes.v1.DeleteNoteResponse
+	54,  // 124: notes.v1.NotesService.RestoreNote:output_type -> notes.v1.RestoreNoteResponse
+	56,  // 125: notes.v1.NotesService.PurgeNote:output_type -> notes.v1.PurgeNoteResponse
+	58,  // 126: notes.v1.NotesService.ListNoteVersions:output_type -> notes.v1.ListNoteVersionsResponse
+	60,  // 127: notes.v1.NotesService.GetNoteVersion:output_type -> notes.v1.GetNoteVersionResponse
+	62,  // 128: notes.v1.NotesService.RestoreNoteVersion:output_type -> notes.v1.RestoreNoteVersionResponse
+	64,  // 129: notes.v1.NotesService.UploadNoteImage:output_type -> notes.v1.UploadNoteImageResponse
+	67,  // 130: notes.v1.NotesService.CreateAttachmentUpload:output_type -> notes.v1.CreateAttachmentUploadResponse
+	69,  // 131: notes.v1.NotesService.ConfirmAttachmentUpload:output_type -> notes.v1.ConfirmAttachmentUploadResponse
+	71,  // 132: notes.v1.NotesService.ListAttachments:output_type -> notes.v1.ListAttachmentsResponse
+	73,  // 133: notes.v1.NotesService.GetAttachmentUrl:output_type -> notes.v1.GetAttachmentUrlResponse
+	76,  // 134: notes.v1.NotesService.Search:output_type -> notes.v1.SearchResponse
+	78,  // 135: notes.v1.NotesService.ShareNote:output_type -> notes.v1.ShareNoteResponse
+	80,  // 136: notes.v1.NotesService.ShareNotebook:output_type -> notes.v1.ShareNotebookResponse
+	82,  // 137: notes.v1.NotesService.Unshare:output_type -> notes.v1.UnshareResponse
+	84,  // 138: notes.v1.NotesService.ListShares:output_type -> notes.v1.ListSharesResponse
+	86,  // 139: notes.v1.NotesService.ListSharedWithMe:output_type -> notes.v1.ListSharedWithMeResponse
+	88,  // 140: notes.v1.NotesService.AddComment:output_type -> notes.v1.AddCommentResponse
+	90,  // 141: notes.v1.NotesService.ListComments:output_type -> notes.v1.ListCommentsResponse
+	92,  // 142: notes.v1.NotesService.ResolveComment:output_type -> notes.v1.ResolveCommentResponse
+	94,  // 143: notes.v1.NotesService.ListActivity:output_type -> notes.v1.ListActivityResponse
+	110, // [110:144] is the sub-list for method output_type
+	76,  // [76:110] is the sub-list for method input_type
+	76,  // [76:76] is the sub-list for extension type_name
+	76,  // [76:76] is the sub-list for extension extendee
+	0,   // [0:76] is the sub-list for field type_name
 }
 
 func init() { file_notes_v1_notes_proto_init() }
@@ -6301,7 +6510,7 @@ func file_notes_v1_notes_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_notes_v1_notes_proto_rawDesc), len(file_notes_v1_notes_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   87,
+			NumMessages:   89,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
