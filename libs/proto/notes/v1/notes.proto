@@ -93,6 +93,26 @@ enum ActivityKind {
   ACTIVITY_KIND_SHARED = 6;
 }
 
+enum MarkType {
+  MARK_TYPE_UNSPECIFIED = 0;
+  MARK_TYPE_BOLD = 1;
+  MARK_TYPE_ITALIC = 2;
+  MARK_TYPE_STRIKETHROUGH = 3;
+  MARK_TYPE_CODE = 4;
+  MARK_TYPE_LINK = 5;
+}
+
+message Mark {
+  MarkType type = 1;
+  int32 start = 2;
+  int32 end = 3;
+  string url = 4;
+}
+
+message Formatting {
+  repeated Mark marks = 1;
+}
+
 message Block {
   string id = 1;
   BlockType type = 2;
@@ -105,6 +125,7 @@ message Block {
   string conflict_of_block_id = 9;
   string conflict_author_user_id = 10;
   bool conflict_of_title = 11;
+  Formatting formatting = 12;
 }
 
 message Notebook {

@@ -133,7 +133,7 @@ public enum NoteConflictKind
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return com.nnc.familymanager.notes.v1.NotesProto.getDescriptor().getEnumType(6);
+    return com.nnc.familymanager.notes.v1.NotesProto.getDescriptor().getEnumType(7);
   }
 
   private static final NoteConflictKind[] VALUES = values();
