@@ -580,3 +580,24 @@ message ListActivityRequest {
 message ListActivityResponse {
   repeated Activity activity = 1;
 }
+
+
+message NoteSharedEvent {
+  string family_id = 1;
+  string note_id = 2;
+  string notebook_id = 3;
+  string share_id = 4;
+  ShareSubject subject = 5;
+  string member_user_id = 6;
+  string shared_by_user_id = 7;
+  google.protobuf.Timestamp occurred_at = 8;
+}
+
+message CommentAddedEvent {
+  string family_id = 1;
+  string note_id = 2;
+  string comment_id = 3;
+  string author_user_id = 4;
+  string note_owner_user_id = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
