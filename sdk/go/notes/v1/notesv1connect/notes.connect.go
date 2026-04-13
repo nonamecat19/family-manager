@@ -85,6 +85,18 @@ const (
 	// NotesServiceUploadNoteImageProcedure is the fully-qualified name of the NotesService's
 	// UploadNoteImage RPC.
 	NotesServiceUploadNoteImageProcedure = "/notes.v1.NotesService/UploadNoteImage"
+	// NotesServiceCreateAttachmentUploadProcedure is the fully-qualified name of the NotesService's
+	// CreateAttachmentUpload RPC.
+	NotesServiceCreateAttachmentUploadProcedure = "/notes.v1.NotesService/CreateAttachmentUpload"
+	// NotesServiceConfirmAttachmentUploadProcedure is the fully-qualified name of the NotesService's
+	// ConfirmAttachmentUpload RPC.
+	NotesServiceConfirmAttachmentUploadProcedure = "/notes.v1.NotesService/ConfirmAttachmentUpload"
+	// NotesServiceListAttachmentsProcedure is the fully-qualified name of the NotesService's
+	// ListAttachments RPC.
+	NotesServiceListAttachmentsProcedure = "/notes.v1.NotesService/ListAttachments"
+	// NotesServiceGetAttachmentUrlProcedure is the fully-qualified name of the NotesService's
+	// GetAttachmentUrl RPC.
+	NotesServiceGetAttachmentUrlProcedure = "/notes.v1.NotesService/GetAttachmentUrl"
 	// NotesServiceSearchProcedure is the fully-qualified name of the NotesService's Search RPC.
 	NotesServiceSearchProcedure = "/notes.v1.NotesService/Search"
 	// NotesServiceShareNoteProcedure is the fully-qualified name of the NotesService's ShareNote RPC.
@@ -134,6 +146,10 @@ type NotesServiceClient interface {
 	GetNoteVersion(context.Context, *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error)
 	RestoreNoteVersion(context.Context, *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error)
 	UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error)
+	CreateAttachmentUpload(context.Context, *connect.Request[v1.CreateAttachmentUploadRequest]) (*connect.Response[v1.CreateAttachmentUploadResponse], error)
+	ConfirmAttachmentUpload(context.Context, *connect.Request[v1.ConfirmAttachmentUploadRequest]) (*connect.Response[v1.ConfirmAttachmentUploadResponse], error)
+	ListAttachments(context.Context, *connect.Request[v1.ListAttachmentsRequest]) (*connect.Response[v1.ListAttachmentsResponse], error)
+	GetAttachmentUrl(context.Context, *connect.Request[v1.GetAttachmentUrlRequest]) (*connect.Response[v1.GetAttachmentUrlResponse], error)
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 	ShareNote(context.Context, *connect.Request[v1.ShareNoteRequest]) (*connect.Response[v1.ShareNoteResponse], error)
 	ShareNotebook(context.Context, *connect.Request[v1.ShareNotebookRequest]) (*connect.Response[v1.ShareNotebookResponse], error)
@@ -277,6 +293,30 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(notesServiceMethods.ByName("UploadNoteImage")),
 			connect.WithClientOptions(opts...),
 		),
+		createAttachmentUpload: connect.NewClient[v1.CreateAttachmentUploadRequest, v1.CreateAttachmentUploadResponse](
+			httpClient,
+			baseURL+NotesServiceCreateAttachmentUploadProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("CreateAttachmentUpload")),
+			connect.WithClientOptions(opts...),
+		),
+		confirmAttachmentUpload: connect.NewClient[v1.ConfirmAttachmentUploadRequest, v1.ConfirmAttachmentUploadResponse](
+			httpClient,
+			baseURL+NotesServiceConfirmAttachmentUploadProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("ConfirmAttachmentUpload")),
+			connect.WithClientOptions(opts...),
+		),
+		listAttachments: connect.NewClient[v1.ListAttachmentsRequest, v1.ListAttachmentsResponse](
+			httpClient,
+			baseURL+NotesServiceListAttachmentsProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("ListAttachments")),
+			connect.WithClientOptions(opts...),
+		),
+		getAttachmentUrl: connect.NewClient[v1.GetAttachmentUrlRequest, v1.GetAttachmentUrlResponse](
+			httpClient,
+			baseURL+NotesServiceGetAttachmentUrlProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("GetAttachmentUrl")),
+			connect.WithClientOptions(opts...),
+		),
 		search: connect.NewClient[v1.SearchRequest, v1.SearchResponse](
 			httpClient,
 			baseURL+NotesServiceSearchProcedure,
@@ -342,36 +382,40 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // notesServiceClient implements NotesServiceClient.
 type notesServiceClient struct {
-	createNotebook     *connect.Client[v1.CreateNotebookRequest, v1.CreateNotebookResponse]
-	listNotebooks      *connect.Client[v1.ListNotebooksRequest, v1.ListNotebooksResponse]
-	updateNotebook     *connect.Client[v1.UpdateNotebookRequest, v1.UpdateNotebookResponse]
-	deleteNotebook     *connect.Client[v1.DeleteNotebookRequest, v1.DeleteNotebookResponse]
-	createNote         *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
-	getNote            *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
-	listNotes          *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
-	listNoteChanges    *connect.Client[v1.ListNoteChangesRequest, v1.ListNoteChangesResponse]
-	updateNote         *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
-	applyNoteOps       *connect.Client[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse]
-	moveNote           *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
-	toggleStar         *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
-	archiveNote        *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
-	deleteNote         *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
-	restoreNote        *connect.Client[v1.RestoreNoteRequest, v1.RestoreNoteResponse]
-	purgeNote          *connect.Client[v1.PurgeNoteRequest, v1.PurgeNoteResponse]
-	listNoteVersions   *connect.Client[v1.ListNoteVersionsRequest, v1.ListNoteVersionsResponse]
-	getNoteVersion     *connect.Client[v1.GetNoteVersionRequest, v1.GetNoteVersionResponse]
-	restoreNoteVersion *connect.Client[v1.RestoreNoteVersionRequest, v1.RestoreNoteVersionResponse]
-	uploadNoteImage    *connect.Client[v1.UploadNoteImageRequest, v1.UploadNoteImageResponse]
-	search             *connect.Client[v1.SearchRequest, v1.SearchResponse]
-	shareNote          *connect.Client[v1.ShareNoteRequest, v1.ShareNoteResponse]
-	shareNotebook      *connect.Client[v1.ShareNotebookRequest, v1.ShareNotebookResponse]
-	unshare            *connect.Client[v1.UnshareRequest, v1.UnshareResponse]
-	listShares         *connect.Client[v1.ListSharesRequest, v1.ListSharesResponse]
-	listSharedWithMe   *connect.Client[v1.ListSharedWithMeRequest, v1.ListSharedWithMeResponse]
-	addComment         *connect.Client[v1.AddCommentRequest, v1.AddCommentResponse]
-	listComments       *connect.Client[v1.ListCommentsRequest, v1.ListCommentsResponse]
-	resolveComment     *connect.Client[v1.ResolveCommentRequest, v1.ResolveCommentResponse]
-	listActivity       *connect.Client[v1.ListActivityRequest, v1.ListActivityResponse]
+	createNotebook          *connect.Client[v1.CreateNotebookRequest, v1.CreateNotebookResponse]
+	listNotebooks           *connect.Client[v1.ListNotebooksRequest, v1.ListNotebooksResponse]
+	updateNotebook          *connect.Client[v1.UpdateNotebookRequest, v1.UpdateNotebookResponse]
+	deleteNotebook          *connect.Client[v1.DeleteNotebookRequest, v1.DeleteNotebookResponse]
+	createNote              *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
+	getNote                 *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
+	listNotes               *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
+	listNoteChanges         *connect.Client[v1.ListNoteChangesRequest, v1.ListNoteChangesResponse]
+	updateNote              *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
+	applyNoteOps            *connect.Client[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse]
+	moveNote                *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
+	toggleStar              *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
+	archiveNote             *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
+	deleteNote              *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
+	restoreNote             *connect.Client[v1.RestoreNoteRequest, v1.RestoreNoteResponse]
+	purgeNote               *connect.Client[v1.PurgeNoteRequest, v1.PurgeNoteResponse]
+	listNoteVersions        *connect.Client[v1.ListNoteVersionsRequest, v1.ListNoteVersionsResponse]
+	getNoteVersion          *connect.Client[v1.GetNoteVersionRequest, v1.GetNoteVersionResponse]
+	restoreNoteVersion      *connect.Client[v1.RestoreNoteVersionRequest, v1.RestoreNoteVersionResponse]
+	uploadNoteImage         *connect.Client[v1.UploadNoteImageRequest, v1.UploadNoteImageResponse]
+	createAttachmentUpload  *connect.Client[v1.CreateAttachmentUploadRequest, v1.CreateAttachmentUploadResponse]
+	confirmAttachmentUpload *connect.Client[v1.ConfirmAttachmentUploadRequest, v1.ConfirmAttachmentUploadResponse]
+	listAttachments         *connect.Client[v1.ListAttachmentsRequest, v1.ListAttachmentsResponse]
+	getAttachmentUrl        *connect.Client[v1.GetAttachmentUrlRequest, v1.GetAttachmentUrlResponse]
+	search                  *connect.Client[v1.SearchRequest, v1.SearchResponse]
+	shareNote               *connect.Client[v1.ShareNoteRequest, v1.ShareNoteResponse]
+	shareNotebook           *connect.Client[v1.ShareNotebookRequest, v1.ShareNotebookResponse]
+	unshare                 *connect.Client[v1.UnshareRequest, v1.UnshareResponse]
+	listShares              *connect.Client[v1.ListSharesRequest, v1.ListSharesResponse]
+	listSharedWithMe        *connect.Client[v1.ListSharedWithMeRequest, v1.ListSharedWithMeResponse]
+	addComment              *connect.Client[v1.AddCommentRequest, v1.AddCommentResponse]
+	listComments            *connect.Client[v1.ListCommentsRequest, v1.ListCommentsResponse]
+	resolveComment          *connect.Client[v1.ResolveCommentRequest, v1.ResolveCommentResponse]
+	listActivity            *connect.Client[v1.ListActivityRequest, v1.ListActivityResponse]
 }
 
 // CreateNotebook calls notes.v1.NotesService.CreateNotebook.
@@ -474,6 +518,26 @@ func (c *notesServiceClient) UploadNoteImage(ctx context.Context, req *connect.R
 	return c.uploadNoteImage.CallUnary(ctx, req)
 }
 
+// CreateAttachmentUpload calls notes.v1.NotesService.CreateAttachmentUpload.
+func (c *notesServiceClient) CreateAttachmentUpload(ctx context.Context, req *connect.Request[v1.CreateAttachmentUploadRequest]) (*connect.Response[v1.CreateAttachmentUploadResponse], error) {
+	return c.createAttachmentUpload.CallUnary(ctx, req)
+}
+
+// ConfirmAttachmentUpload calls notes.v1.NotesService.ConfirmAttachmentUpload.
+func (c *notesServiceClient) ConfirmAttachmentUpload(ctx context.Context, req *connect.Request[v1.ConfirmAttachmentUploadRequest]) (*connect.Response[v1.ConfirmAttachmentUploadResponse], error) {
+	return c.confirmAttachmentUpload.CallUnary(ctx, req)
+}
+
+// ListAttachments calls notes.v1.NotesService.ListAttachments.
+func (c *notesServiceClient) ListAttachments(ctx context.Context, req *connect.Request[v1.ListAttachmentsRequest]) (*connect.Response[v1.ListAttachmentsResponse], error) {
+	return c.listAttachments.CallUnary(ctx, req)
+}
+
+// GetAttachmentUrl calls notes.v1.NotesService.GetAttachmentUrl.
+func (c *notesServiceClient) GetAttachmentUrl(ctx context.Context, req *connect.Request[v1.GetAttachmentUrlRequest]) (*connect.Response[v1.GetAttachmentUrlResponse], error) {
+	return c.getAttachmentUrl.CallUnary(ctx, req)
+}
+
 // Search calls notes.v1.NotesService.Search.
 func (c *notesServiceClient) Search(ctx context.Context, req *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error) {
 	return c.search.CallUnary(ctx, req)
@@ -546,6 +610,10 @@ type NotesServiceHandler interface {
 	GetNoteVersion(context.Context, *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error)
 	RestoreNoteVersion(context.Context, *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error)
 	UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error)
+	CreateAttachmentUpload(context.Context, *connect.Request[v1.CreateAttachmentUploadRequest]) (*connect.Response[v1.CreateAttachmentUploadResponse], error)
+	ConfirmAttachmentUpload(context.Context, *connect.Request[v1.ConfirmAttachmentUploadRequest]) (*connect.Response[v1.ConfirmAttachmentUploadResponse], error)
+	ListAttachments(context.Context, *connect.Request[v1.ListAttachmentsRequest]) (*connect.Response[v1.ListAttachmentsResponse], error)
+	GetAttachmentUrl(context.Context, *connect.Request[v1.GetAttachmentUrlRequest]) (*connect.Response[v1.GetAttachmentUrlResponse], error)
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 	ShareNote(context.Context, *connect.Request[v1.ShareNoteRequest]) (*connect.Response[v1.ShareNoteResponse], error)
 	ShareNotebook(context.Context, *connect.Request[v1.ShareNotebookRequest]) (*connect.Response[v1.ShareNotebookResponse], error)
@@ -685,6 +753,30 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(notesServiceMethods.ByName("UploadNoteImage")),
 		connect.WithHandlerOptions(opts...),
 	)
+	notesServiceCreateAttachmentUploadHandler := connect.NewUnaryHandler(
+		NotesServiceCreateAttachmentUploadProcedure,
+		svc.CreateAttachmentUpload,
+		connect.WithSchema(notesServiceMethods.ByName("CreateAttachmentUpload")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceConfirmAttachmentUploadHandler := connect.NewUnaryHandler(
+		NotesServiceConfirmAttachmentUploadProcedure,
+		svc.ConfirmAttachmentUpload,
+		connect.WithSchema(notesServiceMethods.ByName("ConfirmAttachmentUpload")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceListAttachmentsHandler := connect.NewUnaryHandler(
+		NotesServiceListAttachmentsProcedure,
+		svc.ListAttachments,
+		connect.WithSchema(notesServiceMethods.ByName("ListAttachments")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceGetAttachmentUrlHandler := connect.NewUnaryHandler(
+		NotesServiceGetAttachmentUrlProcedure,
+		svc.GetAttachmentUrl,
+		connect.WithSchema(notesServiceMethods.ByName("GetAttachmentUrl")),
+		connect.WithHandlerOptions(opts...),
+	)
 	notesServiceSearchHandler := connect.NewUnaryHandler(
 		NotesServiceSearchProcedure,
 		svc.Search,
@@ -787,6 +879,14 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 			notesServiceRestoreNoteVersionHandler.ServeHTTP(w, r)
 		case NotesServiceUploadNoteImageProcedure:
 			notesServiceUploadNoteImageHandler.ServeHTTP(w, r)
+		case NotesServiceCreateAttachmentUploadProcedure:
+			notesServiceCreateAttachmentUploadHandler.ServeHTTP(w, r)
+		case NotesServiceConfirmAttachmentUploadProcedure:
+			notesServiceConfirmAttachmentUploadHandler.ServeHTTP(w, r)
+		case NotesServiceListAttachmentsProcedure:
+			notesServiceListAttachmentsHandler.ServeHTTP(w, r)
+		case NotesServiceGetAttachmentUrlProcedure:
+			notesServiceGetAttachmentUrlHandler.ServeHTTP(w, r)
 		case NotesServiceSearchProcedure:
 			notesServiceSearchHandler.ServeHTTP(w, r)
 		case NotesServiceShareNoteProcedure:
@@ -894,6 +994,22 @@ func (UnimplementedNotesServiceHandler) RestoreNoteVersion(context.Context, *con
 
 func (UnimplementedNotesServiceHandler) UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.UploadNoteImage is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) CreateAttachmentUpload(context.Context, *connect.Request[v1.CreateAttachmentUploadRequest]) (*connect.Response[v1.CreateAttachmentUploadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.CreateAttachmentUpload is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) ConfirmAttachmentUpload(context.Context, *connect.Request[v1.ConfirmAttachmentUploadRequest]) (*connect.Response[v1.ConfirmAttachmentUploadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ConfirmAttachmentUpload is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) ListAttachments(context.Context, *connect.Request[v1.ListAttachmentsRequest]) (*connect.Response[v1.ListAttachmentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ListAttachments is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) GetAttachmentUrl(context.Context, *connect.Request[v1.GetAttachmentUrlRequest]) (*connect.Response[v1.GetAttachmentUrlResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.GetAttachmentUrl is not implemented"))
 }
 
 func (UnimplementedNotesServiceHandler) Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error) {
