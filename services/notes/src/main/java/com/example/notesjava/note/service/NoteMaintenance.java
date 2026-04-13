@@ -1,5 +1,6 @@
 package com.example.notesjava.note.service;
 
+import com.example.notesjava.attachment.Attachments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
@@ -20,11 +21,23 @@ public class NoteMaintenance {
 
     private final NoteChanges changes;
 
-    public NoteMaintenance(NoteTrash trash, NoteVersions versions, NoteDocuments documents, NoteChanges changes) {
+    private final Attachments attachments;
+
+    public NoteMaintenance(NoteTrash trash, NoteVersions versions, NoteDocuments documents, NoteChanges changes,
+                           Attachments attachments) {
         this.trash = trash;
         this.versions = versions;
         this.documents = documents;
         this.changes = changes;
+        this.attachments = attachments;
+    }
+
+    @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
+    public void hourly() {
+        int removed = attachments.cleanUp();
+        if (removed > 0) {
+            log.info("removed {} purged or unfinished attachments", removed);
+        }
     }
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT24H")
