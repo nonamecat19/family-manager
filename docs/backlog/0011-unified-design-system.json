@@ -401,9 +401,9 @@
         "d18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "bec6a508",
       "blocked_reason": null,
       "id": "d20",
       "title": "Unify charts and media",
@@ -425,9 +425,9 @@
         "d20"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d0ba780f",
       "blocked_reason": null,
       "id": "d21",
       "title": "Move existing @fm/ui modules to the new API",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T08:08:09.839Z"
+  "updated_at": "2026-12-10T08:52:13.813Z"
 }
