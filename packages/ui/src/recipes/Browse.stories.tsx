@@ -3,6 +3,8 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Stack } from "../layout/Box.tsx";
+import { RecipeHero } from "./Detail.tsx";
+import { PhotoPicker } from "./Editors.tsx";
 import { FilterButton, LinkCard, ProfileButton, SearchLauncher, SortBar, WeekPlanCard } from "./Browse.tsx";
 import { CategoryCard, RecipeCard, RecipeRow } from "./RecipeCard.tsx";
 
@@ -28,6 +30,11 @@ const words = {
   week: "This week's plan",
   weekSummary: "3 recipes · 14 ingredients to buy",
   favourites: "The ones you keep coming back to",
+  back: "Back",
+  edit: "Edit recipe",
+  addFavourite: "Add to favourites",
+  photo: "Change the photo",
+  photoHint: "A picture helps everyone find it in the list.",
 };
 
 const meta = {
@@ -109,6 +116,33 @@ export const FillWidth: Story = {
     <Stack direction="row" gap="md" wrap>
       <RecipeCard {...args} />
       <RecipeCard title={words.pancakes} tintKey="breakfast" width="fill" onPress={fn()} />
+    </Stack>
+  ),
+};
+
+const PHOTO =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+export const Photos: Story = {
+  args: { imageUrl: PHOTO },
+  render: (args) => (
+    <Stack gap="lg">
+      <RecipeHero
+        title={words.borscht}
+        imageUrl={PHOTO}
+        backLabel={words.back}
+        onBack={fn()}
+        editLabel={words.edit}
+        onEdit={fn()}
+        favorite={false}
+        favoriteLabel={words.addFavourite}
+        onFavorite={fn()}
+      />
+      <Stack direction="row" gap="md">
+        <RecipeCard {...args} />
+      </Stack>
+      <RecipeRow title={words.pancakes} imageUrl={PHOTO} tintKey="breakfast" meta={[words.servings]} onPress={fn()} />
+      <PhotoPicker imageUrl={PHOTO} label={words.photo} hint={words.photoHint} onPress={fn()} />
     </Stack>
   ),
 };

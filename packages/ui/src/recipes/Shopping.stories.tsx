@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { Stack } from "../layout/Box.tsx";
 import { ShoppingAisle } from "./Shopping.tsx";
 
 const meta = {
@@ -48,10 +49,12 @@ export const Aisle: Story = {
   },
 };
 
-export const Pantry: Story = {
-  args: {
-    kind: "pantry",
-    title: "Pantry",
-    items: [{ key: "Salt|", name: "Salt", amount: "1 tsp", checked: false }],
-  },
+export const AllAisles: Story = {
+  render: (args) => (
+    <Stack gap="lg">
+      {(["produce", "dairyAndEggs", "meatAndFish", "bakery", "pantry", "other"] as const).map((kind) => (
+        <ShoppingAisle key={kind} {...args} kind={kind} title={kind} items={[{ key: `${kind}|`, name: kind, amount: "1", checked: false }]} itemTestID={undefined} testID={undefined} />
+      ))}
+    </Stack>
+  ),
 };

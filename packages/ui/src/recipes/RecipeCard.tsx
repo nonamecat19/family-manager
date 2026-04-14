@@ -109,8 +109,8 @@ export function RecipeRow({ title, imageUrl, tintKey, index = 0, meta = [], rati
         {parts.length > 0 ? (
           list ? (
             <View className="mt-1.5 flex-row flex-wrap items-center gap-1.75">
-              {parts.map((part) => (
-                <Text key={part} style={{ color: t.neutral[700], fontFamily: t.fonts?.bold, fontSize: 12.5 }}>
+              {parts.map((part, i) => (
+                <Text key={`${i}:${part}`} style={{ color: t.neutral[700], fontFamily: t.fonts?.bold, fontSize: 12.5 }}>
                   {part}
                 </Text>
               ))}
