@@ -3,8 +3,7 @@ import { useAuth } from "@fm/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { Display, Field, PrimaryButton, Screen, LanguageSection } from "@fm/ui";
+import { CreateFamilyForm, KeyboardArea, Screen, ScrollArea } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 
@@ -29,28 +28,26 @@ export default function OnboardingScreen() {
 
   return (
     <Screen>
-      <View className="flex-1 justify-center gap-5 px-xl">
-        <View>
-          <Display size={33}>{t("onboarding.title")}</Display>
-          <Text className="mt-2.5 font-fig text-15.5 leading-[23px] text-neutral-700">
-            {t("onboarding.body")}
-          </Text>
-        </View>
-        <Field
-          testID="onboarding-name"
-          label={t("onboarding.familyName")}
-          value={name}
-          onChangeText={setName}
-          placeholder={t("onboarding.familyNamePlaceholder")}
-        />
-        <PrimaryButton
-          testID="onboarding-submit"
-          title={createFamily.isPending ? t("onboarding.creating") : t("onboarding.create")}
-          disabled={name.trim() === "" || createFamily.isPending}
-          onPress={() => void create()}
-        />
-        <LanguageSection compact value={locale} onChange={setLocale} />
-      </View>
+      <KeyboardArea>
+        <ScrollArea centered padding="xl">
+          <CreateFamilyForm
+            strings={{
+              title: t("onboarding.title"),
+              body: t("onboarding.body"),
+              nameLabel: t("onboarding.familyName"),
+              namePlaceholder: t("onboarding.familyNamePlaceholder"),
+              submit: t("onboarding.create"),
+              submitting: t("onboarding.creating"),
+            }}
+            name={name}
+            onChangeName={setName}
+            busy={createFamily.isPending}
+            canSubmit={name.trim() !== "" && !createFamily.isPending}
+            onSubmit={() => void create()}
+            language={{ value: locale, onChange: setLocale }}
+          />
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }
