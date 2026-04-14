@@ -1,12 +1,11 @@
 import { useRecipes } from "@fm/api/recipes";
-import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { SearchIcon, initialOf, organic, tintFor, Avatar, Kicker, RoundButton, Screen } from "@fm/ui";
+import { Box, Chip, Inline, Kicker, RoundButton, Screen, ScrollBody, SearchField, Stack, Text } from "@fm/ui";
+import { RecipeRow } from "@fm/ui/recipes";
 
 import { useI18n } from "../../components/i18n/index.tsx";
-import { formatDuration, metaLine } from "../../components/organic/format.ts";
+import { formatDuration } from "../../components/organic/format.ts";
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -30,103 +29,50 @@ export default function SearchScreen() {
 
   return (
     <Screen>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-5 px-5.5 pb-xl pt-sm"
-      >
-        <View className="flex-row items-center gap-3">
+      <ScrollBody>
+        <Inline gap="md">
           <RoundButton icon="back" label={t("common.back")} onPress={() => router.back()} />
-          <View className="flex-1 flex-row items-center gap-2.5 rounded-full border-2 border-accent bg-neutral-100 px-4.5 py-2.25">
-            <SearchIcon size={18} color={organic.accent[700]} />
-            <TextInput
-              accessibilityLabel={t("search.placeholder")}
+          <Box grow>
+            <SearchField
+              label={t("search.placeholder")}
               autoFocus
               value={query}
               onChangeText={setQuery}
               placeholder={t("search.placeholder")}
-              placeholderTextColor={organic.neutral[500]}
               returnKeyType="search"
-              className="flex-1 font-fig-semi text-16 text-fg"
             />
-          </View>
-        </View>
+          </Box>
+        </Inline>
 
         {recent.length > 0 && (
-          <View>
-            <Kicker className="mb-2.75">{t("search.recent")}</Kicker>
-            <View className="flex-row flex-wrap gap-sm">
+          <Stack gap="sm">
+            <Kicker>{t("search.recent")}</Kicker>
+            <Inline wrap gap="sm">
               {recent.map((term) => (
-                <Pressable
-                  key={term}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("search.searchFor", { term })}
-                  onPress={() => setQuery(term)}
-                  className="rounded-full border border-accent px-2.5 py-xs"
-                >
-                  <Text className="font-fig-semi text-12 text-accent">{term}</Text>
-                </Pressable>
+                <Chip key={term} label={term} active={false} onPress={() => setQuery(term)} />
               ))}
-            </View>
-          </View>
+            </Inline>
+          </Stack>
         )}
 
         {debounced !== "" && (
-          <View>
-            <Kicker className="mb-2.75">
-              {results.isPending ? t("search.searching") : t("plurals.resultsCount", { count: recipes.length })}
-            </Kicker>
-            <View className="gap-2.5">
-              {recipes.map((recipe, index) => (
-                <ResultRow
-                  key={recipe.id}
-                  recipe={recipe}
-                  index={index}
-                  onPress={() => router.push(`/(app)/recipe/${recipe.id}`)}
-                />
-              ))}
-              {!results.isPending && recipes.length === 0 && (
-                <Text className="font-fig text-15 text-neutral-600">
-                  {t("search.noMatches", { query: debounced })}
-                </Text>
-              )}
-            </View>
-          </View>
+          <Stack gap="sm">
+            <Kicker>{results.isPending ? t("search.searching") : t("plurals.resultsCount", { count: recipes.length })}</Kicker>
+            {recipes.map((recipe, index) => (
+              <RecipeRow
+                key={recipe.id}
+                variant="compact"
+                title={recipe.title}
+                tintKey={recipe.categoryId}
+                index={index}
+                meta={[t("plurals.servingsCount", { count: recipe.servings }), formatDuration(recipe.prepSeconds + recipe.cookSeconds, t)]}
+                onPress={() => router.push(`/(app)/recipe/${recipe.id}`)}
+              />
+            ))}
+            {!results.isPending && recipes.length === 0 && <Text tone="muted">{t("search.noMatches", { query: debounced })}</Text>}
+          </Stack>
         )}
-      </ScrollView>
+      </ScrollBody>
     </Screen>
-  );
-}
-
-function ResultRow({
-  recipe,
-  index,
-  onPress,
-}: {
-  recipe: Recipe;
-  index: number;
-  onPress: () => void;
-}) {
-  const { t } = useI18n();
-  const tint = tintFor(recipe.categoryId, index);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 py-3 pl-3 pr-lg"
-    >
-      <Avatar initial={initialOf(recipe.title)} tint={tint} size={52} />
-      <View className="min-w-0 flex-1">
-        <Text className="font-fig-bold text-15.5 text-fg" numberOfLines={1}>
-          {recipe.title}
-        </Text>
-        <Text className="mt-0.75 font-fig-semi text-12.5 text-neutral-600" numberOfLines={1}>
-          {metaLine([
-            t("plurals.servingsCount", { count: recipe.servings }),
-            formatDuration(recipe.prepSeconds + recipe.cookSeconds, t),
-          ])}
-        </Text>
-      </View>
-    </Pressable>
   );
 }
