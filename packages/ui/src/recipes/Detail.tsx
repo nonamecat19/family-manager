@@ -115,7 +115,7 @@ export function RecipeSummary({ title, tags = [], time, rating, description, nut
           {description}
         </Text>
       ) : null}
-      {nutrition ? (
+      {nutrition && (nutrition.kcal > 0 || nutrition.proteinG > 0 || nutrition.fatG > 0 || nutrition.carbsG > 0) ? (
         <View className="mt-3.5">
           <NutritionFacts {...nutrition} />
         </View>
