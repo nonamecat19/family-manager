@@ -1,10 +1,26 @@
 import { useRecipeCategories, useRecipePages, useRecipeSubcategories } from "@fm/api/recipes";
-import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Icon, initialOf, organic, tintFor, Avatar, Chip, Display, Kicker, PrimaryButton, RatingMark, Screen, Sheet, pressA11y } from "@fm/ui";
+import {
+  Box,
+  Chip,
+  Display,
+  Fab,
+  Inline,
+  Kicker,
+  List,
+  OutlineButton,
+  PrimaryButton,
+  Screen,
+  ScrollArea,
+  Sheet,
+  Spacer,
+  Stack,
+  Text,
+  TextField,
+} from "@fm/ui";
+import { FilterButton, RecipeRow, SortBar } from "@fm/ui/recipes";
 
 import { useI18n, type TranslationKey } from "../../components/i18n/index.tsx";
 import { formatDuration } from "../../components/organic/format.ts";
@@ -86,255 +102,171 @@ export default function RecipeListScreen() {
 
   return (
     <Screen>
-      <FlatList
-        data={recipes}
-        keyExtractor={(r) => r.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-2.5 px-5.5 pb-25"
+      <List
+        items={recipes}
+        keyOf={(r) => r.id}
+        padding="lg"
+        gap="sm"
         refreshing={list.isRefetching}
         onRefresh={() => void list.refetch()}
         onEndReached={() => {
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
         }}
-        onEndReachedThreshold={0.5}
-        ListHeaderComponent={
-          <View className="-mx-5.5 pb-3">
-            <View className="flex-row items-center justify-between gap-3 px-5.5 pt-sm">
-              <View className="flex-1">
+        loadingMore={list.isFetchingNextPage}
+        header={
+          <Stack gap="md" paddingY="xs">
+            <Inline justify="between" gap="md">
+              <Stack grow gap="xs">
                 <Display size={28}>{category?.name ?? t("recipesList.allRecipes")}</Display>
-                <Text className="mt-xs font-fig-bold text-13 text-neutral-600">
+                <Text variant="note" tone="muted">
                   {list.isPending ? t("common.loadingEllipsis") : t("plurals.recipesCount", { count: recipes.length })}
                 </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
+              </Stack>
+              <FilterButton
                 testID="recipes-filter"
-                accessibilityLabel={t("recipesList.filter")}
+                title={activeFilters > 0 ? t("recipesList.filterCount", { count: activeFilters }) : t("recipesList.filter")}
                 onPress={() => setFilterOpen(true)}
-                className="flex-none flex-row items-center gap-sm rounded-full bg-accent px-4.25 py-2.75"
-              >
-                <Icon name="filter" size={16} color={organic.accentFg} />
-                <Text className="font-fig-bold text-14 text-white">
-                  {activeFilters > 0 ? t("recipesList.filterCount", { count: activeFilters }) : t("recipesList.filter")}
-                </Text>
-              </Pressable>
-            </View>
+              />
+            </Inline>
 
             {subcategories.data && subcategories.data.length > 0 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerClassName="gap-sm px-5.5 pb-xs pt-lg"
-              >
-                <Chip
-                  label={t("common.all")}
-                  active={subcategoryId === ""}
-                  onPress={() => setSubcategoryId("")}
-                  tone="accent2"
-                />
-                {subcategories.data.map((sub) => (
-                  <Chip
-                    key={sub.id}
-                    label={sub.name}
-                    active={subcategoryId === sub.id}
-                    onPress={() => setSubcategoryId(subcategoryId === sub.id ? "" : sub.id)}
-                    tone="accent2"
-                  />
-                ))}
-              </ScrollView>
+              <ScrollArea horizontal>
+                <Inline gap="sm">
+                  <Chip label={t("common.all")} active={subcategoryId === ""} onPress={() => setSubcategoryId("")} tone="accent2" />
+                  {subcategories.data.map((sub) => (
+                    <Chip
+                      key={sub.id}
+                      label={sub.name}
+                      active={subcategoryId === sub.id}
+                      onPress={() => setSubcategoryId(subcategoryId === sub.id ? "" : sub.id)}
+                      tone="accent2"
+                    />
+                  ))}
+                </Inline>
+              </ScrollArea>
             )}
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerClassName="flex-row items-center gap-2.25 px-5.5 pb-xs pt-3.5"
-            >
-              <Text className="font-fig-bold text-13 text-neutral-600">{t("recipesList.sort")}</Text>
-              {SORTS.map((option) => {
-                const active = option.value === sort;
-                const label = t(option.labelKey);
-                return (
-                  <Pressable
-                    key={option.labelKey}
-                    {...pressA11y("button", { selected: active })}
-                    accessibilityLabel={t("recipesList.sortBy", { label })}
-                    onPress={() => setSort(option.value)}
-                    className={`rounded-full px-3.25 py-1.5 ${active ? "bg-accent-200" : ""}`}
-                  >
-                    <Text
-                      className={`font-fig-bold text-13 ${active ? "text-accent-800" : "text-neutral-600"}`}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+            <ScrollArea horizontal>
+              <SortBar
+                title={t("recipesList.sort")}
+                value={sort}
+                onChange={setSort}
+                options={SORTS.map((option) => {
+                  const label = t(option.labelKey);
+                  return { value: option.value, label, a11yLabel: t("recipesList.sortBy", { label }) };
+                })}
+              />
+            </ScrollArea>
+          </Stack>
         }
-        renderItem={({ item, index }) => (
+        renderItem={(item, index) => (
           <RecipeRow
-            recipe={item}
+            title={item.title}
+            imageUrl={item.imageUrl}
+            tintKey={item.categoryId}
             index={index}
+            meta={[t("plurals.servingsCount", { count: item.servings }), formatDuration(item.prepSeconds + item.cookSeconds, t)]}
+            rating={item.rating}
             onPress={() => router.push(`/(app)/recipe/${item.id}`)}
           />
         )}
-        ListFooterComponent={list.isFetchingNextPage ? (
-          <Text className="py-4 text-center font-fig text-14 text-neutral-600">
-            {t("common.loadingEllipsis")}
-          </Text>
-        ) : undefined}
-        ListEmptyComponent={
+        footer={
+          <Stack>
+            <Spacer size="2xl" />
+            <Spacer size="2xl" />
+          </Stack>
+        }
+        empty={
           list.isPending ? undefined : (
-            <View className="gap-sm pt-10">
+            <Stack gap="sm" paddingY="xl">
               <Display size={20}>{t("recipesList.nothingHereYet")}</Display>
-              <Text className="font-fig text-15 text-neutral-600">
-                {activeFilters > 0
-                  ? t("recipesList.noneMatchFilters")
-                  : t("recipesList.addFirstWithButton")}
+              <Text tone="muted">
+                {activeFilters > 0 ? t("recipesList.noneMatchFilters") : t("recipesList.addFirstWithButton")}
               </Text>
-            </View>
+            </Stack>
           )
         }
       />
 
-      <Pressable
-        accessibilityRole="button"
-        testID="recipes-add"
-        accessibilityLabel={t("recipesList.addRecipe")}
-        onPress={() => router.push("/(app)/recipe-edit/new")}
-        className="absolute bottom-[24px] right-[22px] h-[58px] w-[58px] items-center justify-center rounded-full bg-accent shadow-fab"
-      >
-        <Icon name="plus" size={26} color={organic.accentFg} />
-      </Pressable>
+      <Fab testID="recipes-add" label={t("recipesList.addRecipe")} onPress={() => router.push("/(app)/recipe-edit/new")} />
 
       <Sheet visible={filterOpen} onClose={() => setFilterOpen(false)} title={t("recipesList.filterSheetTitle")}>
-        <Kicker className="mb-2.5">{t("recipesList.category")}</Kicker>
-        <View className="mb-5 flex-row flex-wrap gap-sm">
-          <Chip
-            label={t("common.all")}
-            active={categoryId === ""}
-            onPress={() => {
-              setCategoryId("");
-              setSubcategoryId("");
-            }}
-          />
-          {(categories.data ?? []).map((c) => (
-            <Chip
-              key={c.id}
-              label={c.name}
-              active={categoryId === c.id}
-              onPress={() => {
-                setCategoryId(c.id);
-                setSubcategoryId("");
-              }}
+        <Stack gap="xl">
+          <Stack gap="sm">
+            <Kicker>{t("recipesList.category")}</Kicker>
+            <Inline wrap gap="sm">
+              <Chip
+                label={t("common.all")}
+                active={categoryId === ""}
+                onPress={() => {
+                  setCategoryId("");
+                  setSubcategoryId("");
+                }}
+              />
+              {(categories.data ?? []).map((c) => (
+                <Chip
+                  key={c.id}
+                  label={c.name}
+                  active={categoryId === c.id}
+                  onPress={() => {
+                    setCategoryId(c.id);
+                    setSubcategoryId("");
+                  }}
+                />
+              ))}
+            </Inline>
+          </Stack>
+
+          <Stack gap="sm">
+            <Kicker>{t("recipesList.maxTime")}</Kicker>
+            <Inline wrap gap="sm">
+              {TIME_PRESETS.map((preset) => (
+                <Chip
+                  key={preset.labelKey}
+                  label={t(preset.labelKey)}
+                  active={preset.seconds === maxTotalSeconds}
+                  onPress={() => setMaxTotalSeconds(preset.seconds)}
+                  tone="accent2"
+                />
+              ))}
+            </Inline>
+          </Stack>
+
+          <Stack gap="sm">
+            <Kicker>{t("recipesList.minimumRating")}</Kicker>
+            <Inline wrap gap="sm">
+              {RATING_PRESETS.map((preset) => (
+                <Chip
+                  key={preset.labelKey}
+                  label={t(preset.labelKey)}
+                  active={preset.value === minRating}
+                  onPress={() => setMinRating(preset.value)}
+                  tone="accent2"
+                />
+              ))}
+              <Chip label={t("recipesList.favourites")} active={favoriteOnly} onPress={() => setFavoriteOnly(!favoriteOnly)} tone="accent2" />
+            </Inline>
+          </Stack>
+
+          <Stack gap="sm">
+            <Kicker>{t("recipesList.whatCanICookWith")}</Kicker>
+            <TextField
+              testID="filter-ingredient"
+              accessibilityLabel={t("recipesList.ingredient")}
+              value={ingredient}
+              onChangeText={setIngredient}
+              placeholder={t("recipesList.ingredientPlaceholder")}
             />
-          ))}
-        </View>
+          </Stack>
 
-        <Kicker className="mb-2.5">{t("recipesList.maxTime")}</Kicker>
-        <View className="mb-5 flex-row flex-wrap gap-sm">
-          {TIME_PRESETS.map((preset) => (
-            <Chip
-              key={preset.labelKey}
-              label={t(preset.labelKey)}
-              active={preset.seconds === maxTotalSeconds}
-              onPress={() => setMaxTotalSeconds(preset.seconds)}
-              tone="accent2"
-            />
-          ))}
-        </View>
-
-        <Kicker className="mb-2.5">{t("recipesList.minimumRating")}</Kicker>
-        <View className="mb-5 flex-row flex-wrap gap-sm">
-          {RATING_PRESETS.map((preset) => (
-            <Chip
-              key={preset.labelKey}
-              label={t(preset.labelKey)}
-              active={preset.value === minRating}
-              onPress={() => setMinRating(preset.value)}
-              tone="accent2"
-            />
-          ))}
-          <Chip
-            label={t("recipesList.favourites")}
-            active={favoriteOnly}
-            onPress={() => setFavoriteOnly(!favoriteOnly)}
-            tone="accent2"
-          />
-        </View>
-
-        <Kicker className="mb-2.5">{t("recipesList.whatCanICookWith")}</Kicker>
-        <TextInput
-          testID="filter-ingredient"
-          accessibilityLabel={t("recipesList.ingredient")}
-          value={ingredient}
-          onChangeText={setIngredient}
-          placeholder={t("recipesList.ingredientPlaceholder")}
-          placeholderTextColor={organic.neutral[500]}
-          className="mb-xl rounded-full border border-neutral-300 bg-neutral-100 px-lg py-2.75 font-fig text-14 text-fg"
-        />
-
-        <View className="flex-row gap-2.5">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("recipesList.resetFilters")}
-            onPress={resetFilters}
-            className="flex-none rounded-full border-2 border-neutral-400 px-xl py-3.25"
-          >
-            <Text className="font-fig-x text-15 text-neutral-700">{t("recipesList.reset")}</Text>
-          </Pressable>
-          <PrimaryButton
-            title={t("recipesList.showRecipes", { count: recipes.length })}
-            onPress={() => setFilterOpen(false)}
-            className="flex-1"
-          />
-        </View>
+          <Inline gap="sm">
+            <OutlineButton title={t("recipesList.reset")} onPress={resetFilters} />
+            <Box grow>
+              <PrimaryButton title={t("recipesList.showRecipes", { count: recipes.length })} onPress={() => setFilterOpen(false)} />
+            </Box>
+          </Inline>
+        </Stack>
       </Sheet>
     </Screen>
-  );
-}
-
-function RecipeRow({
-  recipe,
-  index,
-  onPress,
-}: {
-  recipe: Recipe;
-  index: number;
-  onPress: () => void;
-}) {
-  const { t } = useI18n();
-  const tint = tintFor(recipe.categoryId, index);
-  const time = formatDuration(recipe.prepSeconds + recipe.cookSeconds, t);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 py-3 pl-3 pr-lg shadow-card"
-    >
-      {recipe.imageUrl !== "" ? (
-        <Image
-          source={{ uri: recipe.imageUrl }}
-          className="h-[62px] w-[62px] flex-none rounded-full"
-          style={{ backgroundColor: tint.bg }}
-          resizeMode="contain"
-        />
-      ) : (
-        <Avatar initial={initialOf(recipe.title)} tint={tint} size={62} />
-      )}
-      <View className="min-w-0 flex-1">
-        <Text className="font-cap text-16 leading-[18px] text-fg" numberOfLines={2}>
-          {recipe.title}
-        </Text>
-        <View className="mt-1.5 flex-row items-center gap-1.75">
-          <Text className="font-fig-bold text-12.5 text-neutral-700">
-            {t("plurals.servingsCount", { count: recipe.servings })}
-          </Text>
-          {time !== "" && <Text className="font-fig-bold text-12.5 text-neutral-700">{time}</Text>}
-        </View>
-      </View>
-      <RatingMark rating={recipe.rating} />
-    </Pressable>
   );
 }
