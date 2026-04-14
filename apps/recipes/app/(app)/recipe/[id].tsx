@@ -12,20 +12,31 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Image,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
+  Box,
+  DangerLink,
+  ErrorState,
+  Inline,
+  KeyboardArea,
+  Kicker,
+  Loading,
+  OutlineButton,
+  Panel,
+  PrimaryButton,
+  Screen,
+  ScrollArea,
+  SegTabs,
+  Stack,
+  Stepper,
   Text,
-  TextInput,
-  View,
-} from "react-native";
-import { ClockIcon, HeartIcon, Icon, StarIcon, initialOf, organic, tintFor, Display, Kicker, NutritionStrip, OutlineButton, PrimaryButton, RoundButton, Screen, SegTabs, StarPicker, Stepper, Tag, Loading, showAlert } from "@fm/ui";
+  TextArea,
+  showAlert,
+} from "@fm/ui";
+import { IngredientList, MarginNote, RecipeHero, RecipeSummary, StarPicker, StepList, type RecipeTag } from "@fm/ui/recipes";
 
-import { useBasket } from "../../../components/basket.tsx";
 import { useI18n } from "../../../components/i18n/index.tsx";
 import { formatDuration } from "../../../components/organic/format.ts";
 import { scaleAmount } from "../../../components/organic/scale.ts";
+import { useBasket } from "../../../providers/basket.tsx";
 
 const TABS = ["Ingredients", "Steps", "Notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -48,21 +59,24 @@ export default function RecipeDetailScreen() {
   const [batch, setBatch] = useState(1);
   const [commentBody, setCommentBody] = useState("");
 
-  if (recipe.isPending) return <Fetching />;
+  if (recipe.isPending) {
+    return (
+      <Screen>
+        <Loading label={t("recipeDetail.fetching")} />
+      </Screen>
+    );
+  }
   if (recipe.isError) {
     const shown = toDisplayError(recipe.error, t("common.loadFailed"));
     return (
       <Screen>
-        <View className="flex-1 justify-center gap-lg px-5.5">
-          <Display size={26}>{t("recipeDetail.gotAway")}</Display>
-          <Text className="font-fig text-15 text-neutral-600">{shown.message}</Text>
-          {shown.reference ? (
-            <Text className="font-fig text-13 text-neutral-500">
-              {t("common.errorReference", { ref: shown.reference })}
-            </Text>
-          ) : null}
-          <PrimaryButton title={t("common.tryAgain")} onPress={() => void recipe.refetch()} />
-        </View>
+        <ErrorState
+          title={t("recipeDetail.gotAway")}
+          body={shown.message}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          retryLabel={t("common.tryAgain")}
+          onRetry={() => void recipe.refetch()}
+        />
       </Screen>
     );
   }
@@ -70,11 +84,16 @@ export default function RecipeDetailScreen() {
   const r = recipe.data;
   if (!r) return null;
 
-  const tint = tintFor(r.categoryId);
   const totalSeconds = r.prepSeconds + r.cookSeconds;
   const categoryName = categories.data?.find((c) => c.id === r.categoryId)?.name;
   const subcategoryName = subcategories.data?.find((s) => s.id === r.subcategoryId)?.name;
   const inBasket = basket.items.some((i) => i.recipeId === r.id);
+  const favorite = r.favoriteCount > 0;
+  const tags: RecipeTag[] = [
+    ...(categoryName !== undefined ? [{ label: categoryName }] : []),
+    ...(subcategoryName !== undefined ? [{ label: subcategoryName, tone: "accent2" as const }] : []),
+  ];
+  const notes = comments.data ?? [];
 
   const handleDelete = () => {
     showAlert(t("recipeDetail.deleteRecipeTitle"), t("recipeDetail.deleteRecipeBody"), [
@@ -89,88 +108,37 @@ export default function RecipeDetailScreen() {
 
   return (
     <Screen edges={["bottom"]}>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-7">
-          <View
-            className="rounded-b-3xl px-5.5 pb-lg pt-14"
-            style={{ backgroundColor: tint.bg }}
-          >
-            <View className="flex-row justify-between">
-              <RoundButton testID="recipe-back" icon="back" label={t("common.back")} onPress={() => router.back()} tone="translucent" />
-              <View className="flex-row gap-2.5">
-                <RoundButton
-                  label={t("recipeDetail.editRecipe")}
-                  onPress={() => router.push(`/(app)/recipe-edit/${r.id}`)}
-                  tone="translucent"
-                >
-                  <Icon name="pencil" size={19} color={organic.accent[700]} />
-                </RoundButton>
-                <RoundButton
-                  testID={r.favoriteCount > 0 ? "favorite-remove" : "favorite-add"}
-                  label={r.favoriteCount > 0 ? t("recipeDetail.removeFromFavourites") : t("recipeDetail.addToFavourites")}
-                  onPress={() => toggleFavorite.mutate(r.id)}
-                  tone="translucent"
-                >
-                  <HeartIcon filled={r.favoriteCount > 0} />
-                </RoundButton>
-              </View>
-            </View>
-            <View className="mb-0.5 mt-0.5 items-center">
-              {r.imageUrl !== "" ? (
-                <Image
-                  source={{ uri: r.imageUrl }}
-                  className="h-[244px] w-[244px]"
-                  resizeMode="contain"
-                />
-              ) : (
-                <View className="h-[244px] w-[244px] items-center justify-center rounded-full bg-neutral-100/50">
-                  <Text className="font-cap text-80" style={{ color: tint.fg }}>
-                    {initialOf(r.title)}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
+      <KeyboardArea>
+        <ScrollArea>
+          <RecipeHero
+            title={r.title}
+            imageUrl={r.imageUrl}
+            tintKey={r.categoryId}
+            backLabel={t("common.back")}
+            onBack={() => router.back()}
+            backTestID="recipe-back"
+            editLabel={t("recipeDetail.editRecipe")}
+            onEdit={() => router.push(`/(app)/recipe-edit/${r.id}`)}
+            favorite={favorite}
+            favoriteLabel={favorite ? t("recipeDetail.removeFromFavourites") : t("recipeDetail.addToFavourites")}
+            favoriteTestID={favorite ? "favorite-remove" : "favorite-add"}
+            onFavorite={() => toggleFavorite.mutate(r.id)}
+          />
 
-          <View className="gap-4.5 px-5.5 pb-xl pt-5.5">
-            <View>
-              {(categoryName ?? subcategoryName) !== undefined && (
-                <View className="mb-2.5 flex-row gap-1.75">
-                  {categoryName !== undefined && <Tag label={categoryName} />}
-                  {subcategoryName !== undefined && <Tag label={subcategoryName} tone="accent2" />}
-                </View>
-              )}
-              <Display size={29}>{r.title}</Display>
-              <View className="mt-2.75 flex-row items-center gap-3.5">
-                {totalSeconds > 0 && (
-                  <View className="flex-row items-center gap-1.25">
-                    <ClockIcon />
-                    <Text className="font-fig-bold text-13.5 text-neutral-700">
-                      {formatDuration(totalSeconds, t)}
-                    </Text>
-                  </View>
-                )}
-                <View className="flex-row items-center gap-1.25">
-                  <StarIcon size={15} />
-                  <Text className="font-fig-bold text-13.5 text-accent-700">
-                    {r.rating > 0 ? `${r.rating}.0` : t("recipeDetail.unrated")}
-                    {r.favoriteCount > 0 ? ` · ♥ ${r.favoriteCount}` : ""}
-                  </Text>
-                </View>
-              </View>
-              {r.description !== "" && (
-                <Text className="mt-2.5 font-fig text-15 leading-[22px] text-neutral-700">
-                  {r.description}
-                </Text>
-              )}
-              <NutritionStrip
-                className="mt-3.5"
-                kcal={r.nutrition?.kcal ?? 0}
-                proteinG={r.nutrition?.proteinG ?? 0}
-                fatG={r.nutrition?.fatG ?? 0}
-                carbsG={r.nutrition?.carbsG ?? 0}
-              />
-            </View>
+          <Stack gap="lg" paddingX="xl" paddingY="xl">
+            <RecipeSummary
+              title={r.title}
+              tags={tags}
+              time={totalSeconds > 0 ? formatDuration(totalSeconds, t) : undefined}
+              rating={`${r.rating > 0 ? `${r.rating}.0` : t("recipeDetail.unrated")}${favorite ? ` · ♥ ${r.favoriteCount}` : ""}`}
+              description={r.description}
+              nutrition={{
+                kcal: r.nutrition?.kcal ?? 0,
+                proteinG: r.nutrition?.proteinG ?? 0,
+                fatG: r.nutrition?.fatG ?? 0,
+                carbsG: r.nutrition?.carbsG ?? 0,
+              }}
+            />
 
             <SegTabs
               options={TABS}
@@ -184,152 +152,91 @@ export default function RecipeDetailScreen() {
             />
 
             {tab === "Ingredients" && (
-              <View>
-                <View className="mb-sm flex-row items-center justify-between">
-                  <Text className="font-fig-bold text-13 text-neutral-600">{t("recipeDetail.batches")}</Text>
-                  <Stepper value={batch} onChange={setBatch} label={t("recipeDetail.batchesLabel")} max={6} />
-                </View>
-                {r.ingredients.length === 0 ? (
-                  <Text className="font-fig text-15 text-neutral-600">
-                    {t("recipeDetail.noIngredientsYet")}
+              <Stack gap="sm">
+                <Inline justify="between">
+                  <Text variant="note" tone="muted">
+                    {t("recipeDetail.batches")}
                   </Text>
-                ) : (
-                  r.ingredients.map((ing, i) => (
-                    <View
-                      key={`${ing.name}-${i}`}
-                      className="flex-row items-baseline justify-between gap-3 border-b border-divider py-2.75"
-                    >
-                      <Text className="font-fig-semi text-15.5 text-fg">{ing.name}</Text>
-                      <Text className="font-fig-x text-14 text-accent-700">
-                        {`${scaleAmount(ing.amount, batch, format.number)} ${ing.unit}`.trim()}
-                      </Text>
-                    </View>
-                  ))
-                )}
-              </View>
+                  <Stepper value={batch} onChange={setBatch} label={t("recipeDetail.batchesLabel")} max={6} />
+                </Inline>
+                <IngredientList
+                  items={r.ingredients.map((ing) => ({
+                    name: ing.name,
+                    amount: `${scaleAmount(ing.amount, batch, format.number)} ${ing.unit}`.trim(),
+                  }))}
+                  empty={t("recipeDetail.noIngredientsYet")}
+                />
+              </Stack>
             )}
 
             {tab === "Steps" && (
-              <View className="gap-3.5">
-                {r.steps.length === 0 ? (
-                  <Text className="font-fig text-15 text-neutral-600">{t("recipeDetail.noStepsYet")}</Text>
-                ) : (
-                  r.steps.map((step, i) => (
-                    <View key={i} className="flex-row gap-3.5">
-                      <View className="h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-accent2-300">
-                        <Text className="font-cap text-14 text-accent2-900">{step.position}</Text>
-                      </View>
-                      <View className="flex-1 pt-0.75">
-                        <Text className="font-fig text-15.5 leading-[22px] text-fg">
-                          {step.instruction}
-                        </Text>
-                        {step.durationSeconds > 0 && (
-                          <Text className="mt-xs font-fig-bold text-12.5 text-neutral-600">
-                            {formatDuration(step.durationSeconds, t)}
-                          </Text>
-                        )}
-                      </View>
-                    </View>
-                  ))
-                )}
-              </View>
+              <StepList
+                steps={r.steps.map((step) => ({
+                  position: step.position,
+                  instruction: step.instruction,
+                  duration: step.durationSeconds > 0 ? formatDuration(step.durationSeconds, t) : undefined,
+                }))}
+                empty={t("recipeDetail.noStepsYet")}
+              />
             )}
 
             {tab === "Notes" && (
-              <View className="gap-3">
-                {r.notes !== "" && (
-                  <View className="rounded-2xl bg-accent2-100 px-4.5 py-lg">
-                    <Kicker>{t("recipeDetail.theCook")}</Kicker>
-                    <Text className="mt-1.75 font-fig text-15 leading-[22px] text-fg">{r.notes}</Text>
-                  </View>
-                )}
-                {(comments.data ?? []).map((c) => (
-                  <View key={c.id} className="rounded-2xl bg-accent2-100 px-4.5 py-lg">
-                    <Kicker>
-                      {c.createdAt
-                        ? format.date(Number(c.createdAt.seconds) * 1000)
-                        : t("recipeDetail.family")}
-                    </Kicker>
-                    <Text className="mt-1.75 font-fig text-15 leading-[22px] text-fg">{c.body}</Text>
-                  </View>
+              <Stack gap="md">
+                {r.notes !== "" && <MarginNote kicker={t("recipeDetail.theCook")} body={r.notes} />}
+                {notes.map((c) => (
+                  <MarginNote
+                    key={c.id}
+                    kicker={c.createdAt ? format.date(Number(c.createdAt.seconds) * 1000) : t("recipeDetail.family")}
+                    body={c.body}
+                  />
                 ))}
-                {r.notes === "" && (comments.data ?? []).length === 0 && (
-                  <Text className="font-fig text-15 text-neutral-600">
-                    {t("recipeDetail.nothingInTheMargin")}
-                  </Text>
-                )}
+                {r.notes === "" && notes.length === 0 && <Text tone="muted">{t("recipeDetail.nothingInTheMargin")}</Text>}
 
-                <View className="gap-2.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
-                  <Kicker>{t("recipeDetail.addANote")}</Kicker>
-                  <TextInput
-                    testID="recipe-comment"
-                    accessibilityLabel={t("recipeDetail.addAComment")}
-                    value={commentBody}
-                    onChangeText={setCommentBody}
-                    multiline
-                    placeholder={t("recipeDetail.whatDidYouChange")}
-                    placeholderTextColor={organic.neutral[500]}
-                    className="min-h-[54px] font-fig text-15 text-fg"
-                  />
-                  <PrimaryButton
-                    title={t("recipeDetail.post")}
-                    disabled={commentBody.trim() === "" || addComment.isPending}
-                    onPress={() =>
-                      addComment.mutate(
-                        { recipeId: r.id, body: commentBody.trim() },
-                        { onSuccess: () => setCommentBody("") },
-                      )
-                    }
-                  />
-                </View>
+                <Panel padding="lg">
+                  <Stack gap="sm">
+                    <Kicker>{t("recipeDetail.addANote")}</Kicker>
+                    <TextArea
+                      testID="recipe-comment"
+                      accessibilityLabel={t("recipeDetail.addAComment")}
+                      value={commentBody}
+                      onChangeText={setCommentBody}
+                      placeholder={t("recipeDetail.whatDidYouChange")}
+                    />
+                    <PrimaryButton
+                      title={t("recipeDetail.post")}
+                      disabled={commentBody.trim() === "" || addComment.isPending}
+                      onPress={() =>
+                        addComment.mutate({ recipeId: r.id, body: commentBody.trim() }, { onSuccess: () => setCommentBody("") })
+                      }
+                    />
+                  </Stack>
+                </Panel>
 
-                <View className="gap-sm pt-xs">
+                <Stack gap="sm">
                   <Kicker>{t("recipeDetail.yourRating")}</Kicker>
-                  <StarPicker
-                    rating={r.rating}
-                    onChange={(n) => rateRecipe.mutate({ recipeId: r.id, rating: n })}
-                  />
-                </View>
-              </View>
+                  <StarPicker rating={r.rating} onChange={(n) => rateRecipe.mutate({ recipeId: r.id, rating: n })} />
+                </Stack>
+              </Stack>
             )}
 
-            <View className="mt-0.5 flex-row gap-2.5">
-              <PrimaryButton
-                testID="recipe-plan"
-                title={inBasket ? t("recipeDetail.inThePlan") : t("recipeDetail.addToPlan")}
-                onPress={() => {
-                  basket.add(r.id);
-                  router.push("/(app)/meal-plan");
-                }}
-                className="flex-1"
-              />
-              {r.steps.length > 0 && (
-                <OutlineButton title={t("recipeDetail.cook")} onPress={() => router.push(`/(app)/cook/${r.id}`)} />
-              )}
-            </View>
+            <Inline gap="sm">
+              <Box grow>
+                <PrimaryButton
+                  testID="recipe-plan"
+                  title={inBasket ? t("recipeDetail.inThePlan") : t("recipeDetail.addToPlan")}
+                  onPress={() => {
+                    basket.add(r.id);
+                    router.push("/(app)/meal-plan");
+                  }}
+                />
+              </Box>
+              {r.steps.length > 0 && <OutlineButton title={t("recipeDetail.cook")} onPress={() => router.push(`/(app)/cook/${r.id}`)} />}
+            </Inline>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("recipeDetail.deleteRecipe")}
-              onPress={handleDelete}
-              className="items-center pt-1.5"
-            >
-              <Text className="font-fig-semi text-13.5" style={{ color: organic.danger }}>
-                {t("recipeDetail.deleteRecipe")}
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
-  );
-}
-
-function Fetching() {
-  const { t } = useI18n();
-  return (
-    <Screen>
-      <Loading label={t("recipeDetail.fetching")} />
+            <DangerLink title={t("recipeDetail.deleteRecipe")} onPress={handleDelete} />
+          </Stack>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }
