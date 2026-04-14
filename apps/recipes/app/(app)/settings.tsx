@@ -4,8 +4,28 @@ import { useAuth } from "@fm/auth";
 import { Role } from "@fm/sdk/family/v1/family_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
-import { initialOf, organic, tintFor, Avatar, DangerLink, DashedButton, Display, Kicker, PillButton, PrimaryButton, Screen, SettingsGroup, SettingsSection, Sheet, StatTile } from "@fm/ui";
+import {
+  Avatar,
+  DangerLink,
+  DashedButton,
+  Display,
+  Inline,
+  Kicker,
+  ListRow,
+  PillButton,
+  PrimaryButton,
+  Screen,
+  ScrollBody,
+  SettingsList,
+  SettingsSection,
+  Sheet,
+  Stack,
+  StatGroup,
+  StatTile,
+  Text,
+  TextField,
+  initialOf,
+} from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { formatDuration } from "../../components/organic/format.ts";
@@ -26,58 +46,41 @@ export default function ProfileScreen() {
   const all = recipes.data ?? [];
   const cooks = new Set(all.map((r) => r.authorUserId).filter((id) => id !== "")).size;
   const totalMinutes = all.reduce((n, r) => n + r.prepSeconds + r.cookSeconds, 0);
+  const people = members.data?.members ?? [];
+  const familyName = family.data?.family?.name;
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-5 px-5.5 pb-7 pt-sm">
-        <View className="flex-row items-center gap-lg">
-          <Avatar
-            initial={initialOf(family.data?.family?.name ?? t("profile.familyFallback"))}
-            tint={{ bg: organic.accent2[300], fg: organic.accent2[800] }}
-            size={72}
-          />
-          <View className="flex-1">
-            <Display size={23}>{family.data?.family?.name ?? t("profile.householdFallback")}</Display>
-            <Text className="mt-xs font-fig-bold text-13.5 text-neutral-600">
+      <ScrollBody>
+        <Inline gap="lg">
+          <Avatar name={familyName ?? ""} initial={initialOf(familyName ?? t("profile.familyFallback"))} size={72} />
+          <Stack grow gap="xs">
+            <Display size={23}>{familyName ?? t("profile.householdFallback")}</Display>
+            <Text variant="small" tone="muted">
               {t("profile.keeperOfTheCookbook")}
             </Text>
-          </View>
-        </View>
+          </Stack>
+        </Inline>
 
-        <View className="flex-row gap-2.5">
+        <StatGroup>
           <StatTile value={`${all.length}`} label={t("profile.statRecipes")} />
           <StatTile value={`${members.data?.members.length ?? cooks}`} label={t("profile.statCooks")} />
           <StatTile value={formatDuration(totalMinutes, t) || "—"} label={t("profile.statTimeWrittenDown")} />
-        </View>
+        </StatGroup>
 
         <SettingsSection title={t("profile.family")}>
-          <SettingsGroup className="py-xs">
-            {(members.data?.members ?? []).map((member, i, list) => (
-              <View
+          <SettingsList inset="content">
+            {people.map((member, i) => (
+              <ListRow
                 key={member.userId}
-                className={`flex-row items-center gap-3.25 py-3 ${
-                  i === list.length - 1 ? "" : "border-b border-divider"
-                }`}
-              >
-                <Avatar
-                  initial={initialOf(member.displayName || member.email)}
-                  tint={tintFor(member.userId, i)}
-                  size={40}
-                />
-                <Text className="flex-1 font-fig-bold text-15 text-fg" numberOfLines={1}>
-                  {member.displayName || member.email}
-                </Text>
-                <Text className="font-fig-bold text-12.5 text-neutral-600">
-                  {member.role === Role.ADMIN ? t("profile.owner") : t("profile.cook")}
-                </Text>
-              </View>
+                title={member.displayName || member.email}
+                leading={<Avatar name={member.userId} index={i} initial={initialOf(member.displayName || member.email)} size={40} />}
+                meta={member.role === Role.ADMIN ? t("profile.owner") : t("profile.cook")}
+                divider={i < people.length - 1}
+              />
             ))}
-            {(members.data?.members ?? []).length === 0 && (
-              <Text className="py-3.5 font-fig text-15 text-neutral-600">
-                {t("profile.justYouSoFar")}
-              </Text>
-            )}
-          </SettingsGroup>
+            {people.length === 0 && <Text tone="muted">{t("profile.justYouSoFar")}</Text>}
+          </SettingsList>
         </SettingsSection>
 
         <DashedButton title={t("profile.inviteSomeone")} onPress={() => setInviteOpen(true)} />
@@ -93,35 +96,37 @@ export default function ProfileScreen() {
             router.replace("/(auth)/login");
           }}
         />
-      </ScrollView>
+      </ScrollBody>
 
       <Sheet visible={inviteOpen} onClose={() => setInviteOpen(false)} title={t("profile.inviteACook")}>
-        <Kicker className="mb-2.5">{t("profile.theirEmail")}</Kicker>
-        <TextInput
-          accessibilityLabel={t("profile.email")}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          placeholder={t("profile.emailPlaceholder")}
-          placeholderTextColor={organic.neutral[500]}
-          className="mb-5 rounded-full border border-neutral-300 bg-neutral-100 px-lg py-3 font-fig text-15 text-fg"
-        />
-        <PrimaryButton
-          title={invite.isPending ? t("profile.sending") : t("profile.sendTheInvitation")}
-          disabled={email.trim() === "" || familyId === "" || invite.isPending}
-          onPress={() =>
-            invite.mutate(
-              { familyId, email: email.trim() },
-              {
-                onSuccess: () => {
-                  setEmail("");
-                  setInviteOpen(false);
+        <Stack gap="lg">
+          <Stack gap="sm">
+            <Kicker>{t("profile.theirEmail")}</Kicker>
+            <TextField
+              accessibilityLabel={t("profile.email")}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              placeholder={t("profile.emailPlaceholder")}
+            />
+          </Stack>
+          <PrimaryButton
+            title={invite.isPending ? t("profile.sending") : t("profile.sendTheInvitation")}
+            disabled={email.trim() === "" || familyId === "" || invite.isPending}
+            onPress={() =>
+              invite.mutate(
+                { familyId, email: email.trim() },
+                {
+                  onSuccess: () => {
+                    setEmail("");
+                    setInviteOpen(false);
+                  },
                 },
-              },
-            )
-          }
-        />
+              )
+            }
+          />
+        </Stack>
       </Sheet>
     </Screen>
   );
