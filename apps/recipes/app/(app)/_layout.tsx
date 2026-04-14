@@ -3,19 +3,11 @@ import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, BootSplash, GateMessage, tabIcon, useTabScreenOptions } from "@fm/ui";
 
-import { BasketProvider } from "../../components/basket.tsx";
-import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
+import { useI18n } from "../../components/i18n/index.tsx";
 import { useScreenTitle } from "../../components/screenTitle.ts";
+import { BasketProvider } from "../../providers/basket.tsx";
 
 export default function AppLayout() {
-  return (
-    <I18nProvider>
-      <Gate />
-    </I18nProvider>
-  );
-}
-
-function Gate() {
   const { t } = useI18n();
   useScreenTitle();
   const family = useFamily();

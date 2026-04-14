@@ -21,9 +21,9 @@ import {
   toggleIngredient,
   updateBasket,
   type BasketState,
-} from "./basketState.ts";
-import { nativeBasketStore } from "./basketStorage.ts";
-import { recipesWidgetController } from "./widgets/runtime.ts";
+} from "../components/basketState.ts";
+import { nativeBasketStore } from "../components/basketStorage.ts";
+import { recipesWidgetController } from "../components/widgets/runtime.ts";
 
 interface BasketContextValue {
   items: BasketItem[];
