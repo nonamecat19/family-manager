@@ -6,16 +6,13 @@ import { useTheme } from "./theme.tsx";
 export function Display({
   children,
   size = 28,
-  className = "",
 }: {
   children: ReactNode;
   size?: number;
-  className?: string;
 }) {
   const t = useTheme();
   return (
     <Text
-      className={className}
       style={{
         color: t.text,
         fontFamily: t.fonts?.display,
