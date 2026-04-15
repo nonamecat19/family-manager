@@ -180,9 +180,9 @@
         "d07"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0c59fb10",
       "blocked_reason": null,
       "id": "d09",
       "title": "Run every story as an interaction and accessibility test",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T00:09:35.338Z"
+  "updated_at": "2026-12-09T00:09:35.565Z"
 }
