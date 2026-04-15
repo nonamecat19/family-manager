@@ -533,10 +533,10 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "implemented-through-4a7c374c-waits-on-n22",
+      "commit": "7af50139",
+      "blocked_reason": null,
       "id": "n26",
       "title": "Make sharing clear",
       "kind": "app",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-09T00:09:36.726Z"
+  "updated_at": "2026-12-09T00:09:37.074Z"
 }
