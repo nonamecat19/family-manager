@@ -783,3 +783,41 @@ owner's. Local `master` only.
 
 Open: an in-app language choice overrides the Android per-app language setting; the Ukrainian app
 names changed to "Родинні ..." and need the l24 review; home web JS is at +4.63% of a 5% budget.
+
+## E42 — 0011 d06-d11: Storybook, CI and lockfile: delegated gate decision (landed, owner follow-ups)
+
+AGENT DECISION, 2026-12-08, extended 2026-12-09. Made by a delegated decision agent, not by the
+owner. Local `master` only: no push, deploy, credentials, public Storybook or gate-check change.
+
+Landed as `e0346161..1fe905c5`. Authorizes the STOPs on `.github/workflows/verify.yml` (a `ui` job
+and a Chromium install; triggers and `contents: read` unchanged, no secrets, actions pinned by sha)
+and `pnpm-lock.yaml` (93 dev packages added, none with an install script). On `629efd29` the check
+recipes, check-java (279 tests), `ui-test`, `ui-visual`, `ui-stories-check` and all five export
+budgets passed, and a fresh verifier passed.
+
+Owner follow-ups:
+- The `ui` job has never run on GitHub and compares 192 screenshots byte for byte. If it fails,
+  automatic deploys stop. Run `verify` through a pull request before pushing `master`.
+- If only screenshots differ there, do not loosen the comparison without a new decision.
+- E39's hand review of the auth change is still required before any push.
+
+## E43 — 0011: colour classes ignore dark mode (agent decision, owner may change)
+
+AGENT DECISION, 2026-12-09. Made by a delegated decision agent, not by the owner. Local `master`
+only. It authorizes no gate-check STOP, push or deploy.
+
+Problem: the colour classes from the `packages/config` presets are fixed light values. On the dark
+background `text-fg` is 1.16:1 and `text-neutral-700` 2.18:1. Apps default to light.
+
+Decision: the presets are not changed. Colour in `packages/ui` comes from `useTheme()`; NativeWind
+classes stay for layout, spacing, radius and type size. New unit d43 moves the existing classes.
+- No new colour class in `packages/ui/src`; a check with a shrinking baseline enforces it.
+- Existing light screenshots stay byte for byte; only dark images are re-recorded.
+- Text on an accent or danger fill uses `accentFg` or `dangerFg`, never white.
+- `just ui-test` also runs every story in dark. New colour pairs get AA tests in `@fm/theme`.
+- `packages/config` and `packages/widgets/src/palette.json` have no diff.
+- Export budgets pass for all five apps with the baseline and limit unchanged.
+- No app turns on dark or follow-system until its migration unit is done.
+
+Revisit only if an app must ship dark before its migration. That preset change needs the owner's
+written approval here.
