@@ -137,9 +137,9 @@
         "d04"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b3e93609",
       "blocked_reason": null,
       "id": "d07",
       "title": "Set up web Storybook",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T00:09:35.149Z"
+  "updated_at": "2026-12-09T00:09:35.338Z"
 }
