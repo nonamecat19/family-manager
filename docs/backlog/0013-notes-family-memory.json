@@ -599,10 +599,10 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "implemented-in-1ceeb926-waits-on-n22",
+      "commit": "1ceeb926",
+      "blocked_reason": null,
       "id": "n29",
       "title": "Add note templates",
       "kind": "app",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-09T00:09:37.074Z"
+  "updated_at": "2026-12-09T00:09:37.642Z"
 }
