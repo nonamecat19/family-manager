@@ -115,10 +115,10 @@
         "d04"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "icons-and-glyph-test-done-single-font-loader-waits-for-expo-upgrade-0008-v13",
+      "commit": "a50f3c91",
+      "blocked_reason": null,
       "id": "d06",
       "title": "Unify fonts and icons with Cyrillic support",
       "kind": "package",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T00:09:34.880Z"
+  "updated_at": "2026-12-09T00:09:35.149Z"
 }
