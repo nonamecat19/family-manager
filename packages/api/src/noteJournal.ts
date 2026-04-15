@@ -1,0 +1,68 @@
+import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
+import { BlockSchema, NoteOpSchema, type NoteOp } from "@fm/sdk/notes/v1/notes_pb";
+
+import type { NoteSnapshot } from "./noteOps.ts";
+
+export interface PendingEdit {
+  noteId: string;
+  version: bigint;
+  base: NoteSnapshot;
+  queue: NoteOp[];
+  draft: NoteSnapshot;
+  placeholder: string;
+  rejected?: string;
+}
+
+export interface NoteJournal {
+  restore: (noteId: string) => PendingEdit | undefined;
+  entries: () => PendingEdit[];
+  save: (noteId: string, edit: PendingEdit | null) => Promise<void>;
+}
+
+interface EncodedSnapshot {
+  title: string;
+  titleRevision: number;
+  blocks: JsonValue[];
+}
+
+function encodeSnapshot(snapshot: NoteSnapshot): EncodedSnapshot {
+  return {
+    title: snapshot.title,
+    titleRevision: snapshot.titleRevision,
+    blocks: snapshot.blocks.map((block) => toJson(BlockSchema, block)),
+  };
+}
+
+function decodeSnapshot(snapshot: EncodedSnapshot): NoteSnapshot {
+  return {
+    title: snapshot.title,
+    titleRevision: snapshot.titleRevision,
+    blocks: snapshot.blocks.map((block) => fromJson(BlockSchema, block, { ignoreUnknownFields: true })),
+  };
+}
+
+export function encodePendingEdit(edit: PendingEdit): string {
+  return JSON.stringify({
+    noteId: edit.noteId,
+    version: String(edit.version),
+    base: encodeSnapshot(edit.base),
+    queue: edit.queue.map((op) => toJson(NoteOpSchema, op)),
+    draft: encodeSnapshot(edit.draft),
+    placeholder: edit.placeholder,
+    rejected: edit.rejected,
+  });
+}
+
+export function decodePendingEdit(data: string): PendingEdit {
+  const raw = JSON.parse(data);
+  if (typeof raw?.noteId !== "string" || raw.noteId === "") throw new Error("not a pending edit");
+  return {
+    noteId: raw.noteId,
+    version: BigInt(raw.version),
+    base: decodeSnapshot(raw.base),
+    queue: (raw.queue as JsonValue[]).map((op) => fromJson(NoteOpSchema, op)),
+    draft: decodeSnapshot(raw.draft),
+    placeholder: typeof raw.placeholder === "string" ? raw.placeholder : "",
+    rejected: typeof raw.rejected === "string" ? raw.rejected : undefined,
+  };
+}
