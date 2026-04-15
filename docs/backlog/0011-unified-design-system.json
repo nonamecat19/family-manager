@@ -865,7 +865,27 @@
       "kind": "package",
       "acceptance": "pnpm turbo run test --filter=@fm/theme && just check-ts",
       "notes": "ESCALATIONS E33. Owner approval required: regenerates packages/config presets."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/",
+        "packages/theme/"
+      ],
+      "depends_on": [
+        "d10"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d43",
+      "title": "Move @fm/ui colour classes to the theme so dark mode is readable",
+      "kind": "package",
+      "acceptance": "just check-ts && just ui-test && just ui-visual && just ui-stories-check",
+      "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-08T18:51:25.661Z"
+  "updated_at": "2026-12-09T00:09:34.880Z"
 }
