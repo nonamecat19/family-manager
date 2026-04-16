@@ -1,4 +1,5 @@
 import { ApiProvider, usePushRegistration } from "@fm/api";
+import { sessionRedirect } from "@fm/api/session";
 import { useAuth } from "@fm/auth";
 import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { Loading } from "@fm/ui";
@@ -27,14 +28,8 @@ export function SessionProvider({ apiBaseUrl, serviceUrls, children }: SessionPr
   const memberId = claims?.userId ?? "";
 
   useEffect(() => {
-    if (status === "loading") return;
-    const inAuthGroup = segments[0] === "(auth)";
-
-    if (status === "anonymous" && !inAuthGroup) {
-      router.replace("/(auth)/login");
-    } else if (status === "authenticated" && inAuthGroup) {
-      router.replace("/(app)");
-    }
+    const target = sessionRedirect(status, segments[0]);
+    if (target) router.replace(target);
   }, [status, segments, router]);
 
   if (status === "loading") return <Loading label={bootT("kitchen.restoringSession")} />;
