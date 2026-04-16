@@ -52,7 +52,6 @@ export const en = {
     other: "Search {count} recipes",
   },
   "home.topRated": "Top rated",
-  "home.seeAllRecipes": "See all recipes",
   "home.seeAll": "See all",
   "home.thisWeeksPlan": "This week’s plan",
   "home.nothingPlannedYet": "Nothing planned yet — tap to fill the week",
@@ -87,7 +86,6 @@ export const en = {
   "recipesList.favourites": "♥ Favourites",
   "recipesList.ingredientPlaceholder": "an ingredient you have",
   "recipesList.ingredient": "Ingredient",
-  "recipesList.resetFilters": "Reset filters",
   "recipesList.reset": "Reset",
   "recipesList.showRecipes": {
     one: "Show {count} recipe",
@@ -98,7 +96,6 @@ export const en = {
 
   "search.placeholder": "Search recipes",
   "search.recent": "Recent",
-  "search.searchFor": "Search {term}",
   "search.searching": "Searching…",
   "search.noMatches": "Nothing matches “{query}”. Try an ingredient instead of a dish.",
 
