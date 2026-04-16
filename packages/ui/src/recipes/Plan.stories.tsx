@@ -85,13 +85,3 @@ export const Week: Story = {
     await expect(args.onAdd).toHaveBeenCalledOnce();
   },
 };
-
-export const EmptyPicker: Story = {
-  args: { meals: [], today: false, addTitle: words.nothing, addLabel: "Nothing planned: plan a meal for Mon 8" },
-  render: (args) => (
-    <Stack gap="md">
-      <PlanDay {...args} />
-      <RecipePicker recipes={[]} onPick={fn()} empty={words.empty} />
-    </Stack>
-  ),
-};

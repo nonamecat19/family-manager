@@ -110,21 +110,11 @@ export const Cards: Story = {
   },
 };
 
-export const FillWidth: Story = {
-  args: { width: "fill", rating: 0, meta: words.quick },
-  render: (args) => (
-    <Stack direction="row" gap="md" wrap>
-      <RecipeCard {...args} />
-      <RecipeCard title={words.pancakes} tintKey="breakfast" width="fill" onPress={fn()} />
-    </Stack>
-  ),
-};
-
 const PHOTO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 export const Photos: Story = {
-  args: { imageUrl: PHOTO },
+  args: { imageUrl: PHOTO, width: "fill", rating: 0 },
   render: (args) => (
     <Stack gap="lg">
       <RecipeHero
@@ -138,8 +128,9 @@ export const Photos: Story = {
         favoriteLabel={words.addFavourite}
         onFavorite={fn()}
       />
-      <Stack direction="row" gap="md">
+      <Stack direction="row" gap="md" wrap>
         <RecipeCard {...args} />
+        <RecipeCard title={words.pancakes} tintKey="breakfast" meta={words.quick} width="fill" onPress={fn()} />
       </Stack>
       <RecipeRow title={words.pancakes} imageUrl={PHOTO} tintKey="breakfast" meta={[words.servings]} onPress={fn()} />
       <PhotoPicker imageUrl={PHOTO} label={words.photo} hint={words.photoHint} onPress={fn()} />

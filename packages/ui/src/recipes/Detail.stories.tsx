@@ -91,15 +91,3 @@ export const Recipe: Story = {
     await expect(canvas.getByRole("heading", { name: words.title })).toBeInTheDocument();
   },
 };
-
-export const Empty: Story = {
-  args: { favorite: true, favoriteTestID: "favorite-remove" },
-  render: (args) => (
-    <Stack gap="lg">
-      <RecipeHero {...args} />
-      <RecipeSummary title={words.title} rating="—" />
-      <IngredientList items={[]} empty={words.noIngredients} />
-      <StepList steps={[]} empty={words.noSteps} />
-    </Stack>
-  ),
-};

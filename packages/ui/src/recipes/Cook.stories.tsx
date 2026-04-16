@@ -52,7 +52,12 @@ export const Running: Story = {
   render: (args) => (
     <CookMode
       {...args}
-      timer={<StepTimer time="12:00" hint={words.tapToStart} done={false} label={words.start} onPress={fn()} testID="timer" />}
+      timer={
+        <>
+          <StepTimer time="12:00" hint={words.tapToStart} done={false} label={words.start} onPress={fn()} testID="timer" />
+          <StepTimer time={words.done} done label={words.reset} onPress={fn()} />
+        </>
+      }
     />
   ),
   play: async ({ args, canvasElement }) => {
@@ -61,9 +66,4 @@ export const Running: Story = {
     await expect(args.onPrevious).toHaveBeenCalledOnce();
     await expect(canvas.getByTestId("timer")).toHaveAccessibleName(`12:00, ${words.tapToStart}, ${words.start}`);
   },
-};
-
-export const FirstStepTimeUp: Story = {
-  args: { index: 0, progress: "Step 1 of 4" },
-  render: (args) => <CookMode {...args} timer={<StepTimer time={words.done} done label={words.reset} onPress={fn()} />} />,
 };
