@@ -1,5 +1,4 @@
-import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
-import { Code } from "@connectrpc/connect";
+import { useFamilyGate } from "@fm/api";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, BootSplash, GateMessage, tabIcon, useTabScreenOptions } from "@fm/ui";
 
@@ -10,35 +9,35 @@ import { BasketProvider } from "../../providers/basket.tsx";
 export default function AppLayout() {
   const { t } = useI18n();
   useScreenTitle();
-  const family = useFamily();
   const router = useRouter();
   const segments = useSegments();
-  const isOnboarding = segments[segments.length - 1] === "onboarding";
-  const view = useFamilyGateView(family.status, isOnboarding);
+  const gate = useFamilyGate({
+    isOnboarding: segments[segments.length - 1] === "onboarding",
+    loadFailed: t("common.loadFailed"),
+  });
   const tabScreenOptions = useTabScreenOptions();
 
-  if (view === "loading") return <BootSplash title={t("kitchen.appName")} label={t("kitchen.settingTheTable")} />;
+  if (gate.view === "loading") return <BootSplash title={t("kitchen.appName")} label={t("kitchen.settingTheTable")} />;
 
-  if (view === "blocked") {
-    const code = (family.error as { code?: Code }).code;
-    if (code === Code.FailedPrecondition) {
-      return (
-        <GateMessage
-          title={t("kitchen.noHouseholdTitle")}
-          body={t("kitchen.noHouseholdBody")}
-          actionTitle={t("kitchen.createHousehold")}
-          onAction={() => router.push("/(app)/onboarding")}
-        />
-      );
-    }
-    const shown = toDisplayError(family.error, t("common.loadFailed"));
+  if (gate.view === "noFamily") {
+    return (
+      <GateMessage
+        title={t("kitchen.noHouseholdTitle")}
+        body={t("kitchen.noHouseholdBody")}
+        actionTitle={t("kitchen.createHousehold")}
+        onAction={() => router.push("/(app)/onboarding")}
+      />
+    );
+  }
+
+  if (gate.view === "error") {
     return (
       <GateMessage
         title={t("kitchen.errorTitle")}
-        body={shown.message}
-        reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+        body={gate.error?.message ?? t("common.loadFailed")}
+        reference={gate.error?.reference ? t("common.errorReference", { ref: gate.error.reference }) : undefined}
         actionTitle={t("common.tryAgain")}
-        onAction={() => void family.refetch()}
+        onAction={gate.retry}
       />
     );
   }
