@@ -56,7 +56,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
     other: "Шукати серед {count} рецептів",
   },
   "home.topRated": "Найкращі за оцінкою",
-  "home.seeAll": "Усі",
+  "home.seeAll": "Усі рецепти",
   "home.thisWeeksPlan": "План на цей тиждень",
   "home.nothingPlannedYet": "Поки нічого не заплановано — торкніться, щоб заповнити тиждень",
   "home.keepComingBackTo": "Ті, до яких ви повертаєтесь знову і знову",
@@ -90,7 +90,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "recipesList.favourites": "♥ Улюблені",
   "recipesList.ingredientPlaceholder": "інгредієнт, який у вас є",
   "recipesList.ingredient": "Інгредієнт",
-  "recipesList.reset": "Скинути",
+  "recipesList.reset": "Скинути фільтри",
   "recipesList.showRecipes": {
     one: "Показати {count} рецепт",
     few: "Показати {count} рецепти",
