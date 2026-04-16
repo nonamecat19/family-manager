@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { variants } from "./visual-variants.mjs";
 
 export const EACH_BYTES = 300 * 1024;
 export const TOTAL_BYTES = 25 * 1024 * 1024;
 
 export function expectedNames(indexFile) {
   const index = JSON.parse(fs.readFileSync(indexFile, "utf8"));
-  const names = [];
-  for (const entry of Object.values(index.entries)) {
-    if (entry.type !== "story") continue;
-    for (const scheme of ["light", "dark"]) for (const size of ["phone", "desktop"]) names.push(`${entry.id}-${scheme}-${size}.png`);
-  }
-  return names.sort();
+  return Object.values(index.entries)
+    .filter((entry) => entry.type === "story")
+    .flatMap((entry) => variants(entry).map((variant) => variant.name))
+    .sort();
 }
 
 export function audit(dir, indexFile) {

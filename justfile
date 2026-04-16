@@ -397,6 +397,9 @@ ui-visual *args: storybook-build
     bash packages/ui/visual/container.sh node node_modules/@playwright/test/cli.js test -c visual/playwright.config.ts {{args}}
     node tools/ui-stories/screenshot-budget.mjs
 
+ui-visual-optimize:
+    bash packages/ui/visual/container.sh node ../../tools/ui-stories/optimize-screenshots.mjs
+
 ui-stories-check *args:
     node tools/ui-stories/ui-stories-check.mjs {{args}}
 

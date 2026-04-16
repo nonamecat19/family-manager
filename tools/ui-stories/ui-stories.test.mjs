@@ -5,7 +5,9 @@ import path from "node:path";
 import test from "node:test";
 
 import { compare, components, count, readStory } from "./lib.mjs";
-import { audit, EACH_BYTES } from "./screenshot-budget.mjs";
+import { optimize } from "./optimize-screenshots.mjs";
+import { decode, encode, samePixels } from "./png.mjs";
+import { audit, EACH_BYTES, expectedNames } from "./screenshot-budget.mjs";
 import { run } from "./ui-stories-check.mjs";
 
 const finding = (key, rule, detail = "") => ({ key, rule, detail });
@@ -129,4 +131,39 @@ test("the screenshot set must equal the story set", () => {
   fs.rmSync(path.join(shots, "a--one-dark-phone.png"));
   fs.writeFileSync(path.join(shots, "old--story-light-phone.png"), "x");
   assert.deepEqual(audit(shots, index).problems, ["missing screenshot a--one-dark-phone.png", "orphan screenshot old--story-light-phone.png"]);
+});
+
+test("visual-only tags narrow the expected screenshots", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-only-"));
+  const index = path.join(dir, "index.json");
+  const entries = {
+    a: { id: "a--light", type: "story", tags: ["visual-only-light"] },
+    b: { id: "b--phone", type: "story", tags: ["visual-only-phone"] },
+    c: { id: "c--both", type: "story", tags: ["visual-only-dark", "visual-only-desktop"] },
+  };
+  fs.writeFileSync(index, JSON.stringify({ entries }));
+  assert.deepEqual(expectedNames(index), [
+    "a--light-light-desktop.png",
+    "a--light-light-phone.png",
+    "b--phone-dark-phone.png",
+    "b--phone-light-phone.png",
+    "c--both-dark-desktop.png",
+  ]);
+});
+
+test("re-encoded screenshots keep every pixel and never grow", () => {
+  const width = 37;
+  const height = 11;
+  const many = { width, height, data: Buffer.alloc(width * height * 4) };
+  for (let i = 0; i < many.data.length; i += 4) many.data.set([(i * 7) & 0xff, (i * 13) & 0xff, (i * 29) & 0xff, 255], i);
+  const few = { width, height, data: Buffer.alloc(width * height * 4) };
+  for (let i = 0; i < few.data.length; i += 4) few.data.set(i % 12 === 0 ? [10, 20, 30, 255] : [250, 250, 250, 255], i);
+  const clear = { width, height, data: few.data.map((v, i) => (i % 8 === 3 ? 128 : v)) };
+  for (const image of [many, few, clear]) assert.ok(samePixels(decode(encode(image)), image));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-png-"));
+  const file = path.join(dir, "shot.png");
+  fs.writeFileSync(file, encode(many));
+  const first = fs.readFileSync(file);
+  assert.equal(optimize(file).after, first.length);
+  assert.ok(fs.readFileSync(file).equals(first));
 });
