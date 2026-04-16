@@ -56,7 +56,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
     other: "Шукати серед {count} рецептів",
   },
   "home.topRated": "Найкращі за оцінкою",
-  "home.seeAllRecipes": "Усі рецепти",
   "home.seeAll": "Усі",
   "home.thisWeeksPlan": "План на цей тиждень",
   "home.nothingPlannedYet": "Поки нічого не заплановано — торкніться, щоб заповнити тиждень",
@@ -91,7 +90,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "recipesList.favourites": "♥ Улюблені",
   "recipesList.ingredientPlaceholder": "інгредієнт, який у вас є",
   "recipesList.ingredient": "Інгредієнт",
-  "recipesList.resetFilters": "Скинути фільтри",
   "recipesList.reset": "Скинути",
   "recipesList.showRecipes": {
     one: "Показати {count} рецепт",
@@ -102,7 +100,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
 
   "search.placeholder": "Пошук рецептів",
   "search.recent": "Нещодавні",
-  "search.searchFor": "Шукати {term}",
   "search.searching": "Шукаємо…",
   "search.noMatches": "Нічого не знайдено за запитом «{query}». Спробуйте назву інгредієнта замість страви.",
 
