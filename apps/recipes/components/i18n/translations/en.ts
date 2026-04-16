@@ -52,7 +52,7 @@ export const en = {
     other: "Search {count} recipes",
   },
   "home.topRated": "Top rated",
-  "home.seeAll": "See all",
+  "home.seeAll": "See all recipes",
   "home.thisWeeksPlan": "This week’s plan",
   "home.nothingPlannedYet": "Nothing planned yet — tap to fill the week",
   "home.keepComingBackTo": "The ones you keep coming back to",
@@ -86,7 +86,7 @@ export const en = {
   "recipesList.favourites": "♥ Favourites",
   "recipesList.ingredientPlaceholder": "an ingredient you have",
   "recipesList.ingredient": "Ingredient",
-  "recipesList.reset": "Reset",
+  "recipesList.reset": "Reset filters",
   "recipesList.showRecipes": {
     one: "Show {count} recipe",
     few: "Show {count} recipes",

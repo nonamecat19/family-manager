@@ -38,9 +38,8 @@ export function useRecipeDraft(id: string, onSaved: (recipeId: string) => void) 
   const current = draft.id === id ? draft : emptyDraft(id);
   if (draft.id !== id) setDraft(current);
 
-  const savingRef = useRef(false);
-  const saved = useRef<{ id: string; recipeId: string | null }>({ id, recipeId: isNew ? null : id });
-  if (saved.current.id !== id) saved.current = { id, recipeId: isNew ? null : id };
+  const saved = useRef<{ id: string; recipeId: string | null; saving: boolean }>({ id, recipeId: isNew ? null : id, saving: false });
+  if (saved.current.id !== id) saved.current = { id, recipeId: isNew ? null : id, saving: false };
 
   if (!isNew && recipe.data && !current.initialized) {
     setDraft({
@@ -68,11 +67,11 @@ export function useRecipeDraft(id: string, onSaved: (recipeId: string) => void) 
   };
 
   const submit = async () => {
-    if (savingRef.current || current.fields.title.trim() === "") return;
-    savingRef.current = true;
-    setDraft((d) => ({ ...d, saving: true, saveError: null }));
-    const payload = recipePayload(current.fields);
     const target = saved.current;
+    if (target.saving || current.fields.title.trim() === "") return;
+    target.saving = true;
+    setDraft((d) => (d.id === id ? { ...d, saving: true, saveError: null } : d));
+    const payload = recipePayload(current.fields);
     let failure: string | null = null;
     try {
       let recipeId = target.recipeId;
@@ -95,8 +94,8 @@ export function useRecipeDraft(id: string, onSaved: (recipeId: string) => void) 
     } catch (error) {
       failure = toErrorText(error, t("recipeEdit.saveFailed"));
     } finally {
-      savingRef.current = false;
-      setDraft((d) => ({ ...d, saving: false, saveError: failure }));
+      target.saving = false;
+      setDraft((d) => (d.id === id ? { ...d, saving: false, saveError: failure } : d));
     }
   };
 
