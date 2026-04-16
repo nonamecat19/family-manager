@@ -1,7 +1,7 @@
-import { TELEGRAM_PROVIDER, toErrorText, useIdentities, useUnlinkIdentity } from "@fm/api";
+import { TELEGRAM_PROVIDER } from "@fm/api";
+import { useConnectedAccounts } from "@fm/api/account";
 import type { Identity } from "@fm/sdk/auth/v1/auth_pb";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { ConnectedAccounts, Screen, ScreenHeader, ScrollBody, type ConnectedAccountView } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
@@ -13,11 +13,11 @@ function rowId(identity: Identity): string {
 export default function ConnectedAccountsScreen() {
   const router = useRouter();
   const { t, format } = useI18n();
-  const identities = useIdentities();
-  const unlink = useUnlinkIdentity();
-  const [unlinking, setUnlinking] = useState<Identity | null>(null);
+  const accounts = useConnectedAccounts({
+    unlinkFailed: t("connectedAccounts.unlinkFailed"),
+    loadFailed: t("connectedAccounts.loadFailed"),
+  });
 
-  const identityRows = identities.data ?? [];
   const view = (identity: Identity): ConnectedAccountView => ({
     id: rowId(identity),
     provider: identity.provider === TELEGRAM_PROVIDER ? t("connectedAccounts.providerTelegram") : identity.provider,
@@ -42,18 +42,18 @@ export default function ConnectedAccountsScreen() {
             unlinkConfirm: t("connectedAccounts.unlinkConfirm"),
             cancel: t("common.cancel"),
           }}
-          status={identities.isPending ? "loading" : identities.isError ? "error" : identityRows.length === 0 ? "empty" : "ready"}
-          rows={identityRows.map(view)}
-          confirming={unlinking ? view(unlinking) : null}
-          onAsk={(row) => setUnlinking(identityRows.find((identity) => rowId(identity) === row.id) ?? null)}
-          onDismiss={() => setUnlinking(null)}
-          onConfirm={() => {
-            if (!unlinking) return;
-            unlink.mutate({ provider: unlinking.provider, externalId: unlinking.externalId }, { onSuccess: () => setUnlinking(null) });
+          status={accounts.status}
+          rows={accounts.rows.map(view)}
+          confirming={accounts.unlinking ? view(accounts.unlinking) : null}
+          onAsk={(row) => {
+            const identity = accounts.rows.find((candidate) => rowId(candidate) === row.id);
+            if (identity) accounts.ask(identity);
           }}
-          loadError={identities.isError ? toErrorText(identities.error, t("connectedAccounts.loadFailed")) : null}
-          unlinkError={unlink.isError ? toErrorText(unlink.error, t("connectedAccounts.unlinkFailed")) : null}
-          unlinkBusy={unlink.isPending}
+          onDismiss={accounts.dismiss}
+          onConfirm={accounts.confirm}
+          loadError={accounts.loadError}
+          unlinkError={accounts.unlinkError}
+          unlinkBusy={accounts.unlinkBusy}
         />
       </ScrollBody>
     </Screen>
