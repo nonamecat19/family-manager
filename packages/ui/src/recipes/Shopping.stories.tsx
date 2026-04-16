@@ -25,18 +25,23 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Aisle: Story = {
+export const AllAisles: Story = {
   render: function Render(args) {
     const [items, setItems] = useState(args.items);
     return (
-      <ShoppingAisle
-        {...args}
-        items={items}
-        onToggle={(key) => {
-          args.onToggle(key);
-          setItems(items.map((item) => (item.key === key ? { ...item, checked: !item.checked } : item)));
-        }}
-      />
+      <Stack gap="lg">
+        <ShoppingAisle
+          {...args}
+          items={items}
+          onToggle={(key) => {
+            args.onToggle(key);
+            setItems(items.map((item) => (item.key === key ? { ...item, checked: !item.checked } : item)));
+          }}
+        />
+        {(["dairyAndEggs", "meatAndFish", "bakery", "pantry", "other"] as const).map((kind) => (
+          <ShoppingAisle key={kind} kind={kind} title={kind} items={[{ key: `${kind}|`, name: kind, amount: "1", checked: false }]} onToggle={fn()} />
+        ))}
+      </Stack>
     );
   },
   play: async ({ args, canvasElement }) => {
@@ -47,14 +52,4 @@ export const Aisle: Story = {
     await expect(args.onToggle).toHaveBeenCalledWith("Beetroot|g");
     await expect(beetroot).toHaveAttribute("aria-checked", "true");
   },
-};
-
-export const AllAisles: Story = {
-  render: (args) => (
-    <Stack gap="lg">
-      {(["produce", "dairyAndEggs", "meatAndFish", "bakery", "pantry", "other"] as const).map((kind) => (
-        <ShoppingAisle key={kind} {...args} kind={kind} title={kind} items={[{ key: `${kind}|`, name: kind, amount: "1", checked: false }]} itemTestID={undefined} testID={undefined} />
-      ))}
-    </Stack>
-  ),
 };
