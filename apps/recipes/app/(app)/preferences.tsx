@@ -1,4 +1,5 @@
 import { toErrorText, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
+import { appExtra } from "@fm/api/app-extra";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
@@ -14,7 +15,7 @@ import {
 
 import { useI18n } from "../../components/i18n/index.tsx";
 
-const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
+const { telegramBot } = appExtra(Constants.expoConfig?.extra, "");
 
 export default function PreferencesScreen() {
   const router = useRouter();

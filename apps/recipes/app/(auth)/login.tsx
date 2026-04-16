@@ -1,48 +1,22 @@
-import { toDisplayError, toErrorText, useClients, useTelegramLogin } from "@fm/api";
-import { tokensFromResponse, useAuth } from "@fm/auth";
+import { toErrorText, useTelegramLogin } from "@fm/api";
+import { useSignInForm } from "@fm/api/account";
+import { appExtra } from "@fm/api/app-extra";
+import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
-import { useState } from "react";
 import { KeyboardArea, Screen, ScrollArea, SignInForm } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { useScreenTitle } from "../../components/screenTitle.ts";
 
-const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
+const { telegramBot } = appExtra(Constants.expoConfig?.extra, "");
 
 export default function LoginScreen() {
-  const { auth } = useClients();
   const { signIn } = useAuth();
   const { t, locale, setLocale } = useI18n();
   useScreenTitle();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });
-
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [errorRef, setErrorRef] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setError(null);
-    setErrorRef(null);
-    setBusy(true);
-    try {
-      if (mode === "register") {
-        await auth.register({ email, password, name });
-      }
-      const res = await auth.login({ email, password });
-      await signIn(tokensFromResponse(res, Date.now()));
-    } catch (e) {
-      const shown = toDisplayError(e, mode === "register" ? t("login.registerError") : t("login.loginError"));
-      setError(shown.message);
-      setErrorRef(shown.reference ?? null);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const form = useSignInForm({ signIn, fallback: { login: t("login.loginError"), register: t("login.registerError") } });
 
   const failure =
     telegram.phase === "denied"
@@ -70,22 +44,19 @@ export default function LoginScreen() {
               switchToRegister: t("login.switchToRegister"),
               switchToLogin: t("auth.switchToLogin"),
             }}
-            mode={mode}
-            email={email}
-            password={password}
-            name={name}
-            onChangeEmail={setEmail}
-            onChangePassword={setPassword}
-            onChangeName={setName}
-            busy={busy}
-            canSubmit={email.trim() !== "" && password !== "" && !busy}
-            onSubmit={() => void submit()}
-            onToggleMode={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setError(null);
-            }}
-            error={error}
-            reference={errorRef ? t("common.errorReference", { ref: errorRef }) : null}
+            mode={form.mode}
+            email={form.email}
+            password={form.password}
+            name={form.name}
+            onChangeEmail={form.setEmail}
+            onChangePassword={form.setPassword}
+            onChangeName={form.setName}
+            busy={form.busy}
+            canSubmit={form.canSubmit}
+            onSubmit={() => void form.submit()}
+            onToggleMode={form.toggleMode}
+            error={form.error}
+            reference={form.reference ? t("common.errorReference", { ref: form.reference }) : null}
             telegram={
               telegram.available
                 ? {
