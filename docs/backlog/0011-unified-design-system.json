@@ -600,9 +600,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "645b43ef",
       "blocked_reason": null,
       "id": "d30",
       "title": "Add recipes blocks",
@@ -621,9 +621,9 @@
         "d37"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "58e8f580",
       "blocked_reason": null,
       "id": "d31",
       "title": "Migrate recipes and delete its UI components",
