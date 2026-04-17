@@ -69,7 +69,7 @@ function load(): HeldShare[] {
     try {
       const files = readHeld();
       current = parseHeld(files.current);
-      next = files.next === null ? null : parseHeld(files.next);
+      next = files.next === null || files.next === "" ? null : parseHeld(files.next);
     } catch (error) {
       console.warn("[notes] the held shared items could not be read", error);
     }

@@ -243,7 +243,7 @@ object ShareInbox {
       part.delete()
       return Outcome.Refused(if (total == 0L) UNREADABLE else UNSUPPORTED)
     }
-    if (type != "image/heic" && !fits(part)) {
+    if (!fits(part, type)) {
       part.delete()
       return Outcome.Refused(TOO_LARGE)
     }
@@ -257,14 +257,14 @@ object ShareInbox {
     return Outcome.Copied(json, total)
   }
 
-  private fun fits(file: File): Boolean {
+  private fun fits(file: File, type: String): Boolean {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     try {
       BitmapFactory.decodeFile(file.path, bounds)
     } catch (error: Exception) {
       return false
     }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return type == "image/heic" && Build.VERSION.SDK_INT < 28
     return bounds.outWidth.toLong() * bounds.outHeight.toLong() <= MAX_PIXELS
   }
 
