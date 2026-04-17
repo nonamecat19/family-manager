@@ -72,7 +72,7 @@
       "title": "Build the black-box parity harness and run it against Java",
       "kind": "test",
       "acceptance": "just notes-parity http://localhost:8085 TestWire",
-      "notes": "Build tag 'parity'. Takes a base URL; signs up two users plus a family through services/auth and services/family; Connect clients over both binary proto and proto3 JSON; asserts raw JSON bodies (int64 as string, default-value omission, enum names, timestamp format) with id/timestamp normalisation, plus codes and reason codes. Adds `just notes-parity url run='.*'` (go test -tags parity -run). Stack via `just up-all` with the Java image on :8085."
+      "notes": "Build tag 'parity'. Takes a base URL; signs up two users plus a family through services/auth and services/family; Connect clients over both binary proto and proto3 JSON; asserts raw JSON bodies (int64 as string, default-value omission, enum names, timestamp format) with id/timestamp normalisation, plus codes and reason codes. Adds `just notes-parity url run='.*'` (go test -tags parity -run). Stack via `just up-all` with the Java image on :8085. Start only after the reg-fix2 lane (E51/E52: client upload id, resolved locale, one pending attachment per upload id, confirm without a held transaction, home notebook named in the client locale) has landed on master, so the parity suite and fixtures record that behaviour, not the older one."
     },
     {
       "nodes": [
@@ -294,7 +294,7 @@
       "title": "Record merge golden fixtures from the Java NoteMerge",
       "kind": "test",
       "acceptance": "just check-java && test \"$(ls services/notes/internal/merge/testdata/*.json | wc -l)\" -ge 20",
-      "notes": "JSON fixtures: input document, concurrent op sets, merged document and conflicts as produced by NoteMerge/NoteDocument/InlineFormatting (ADR 0023). Must include same-block concurrent edits keeping both versions, edit vs delete, move vs edit, check-only changes, inline formatting splits, retries. Recorded before Java is deleted."
+      "notes": "JSON fixtures: input document, concurrent op sets, merged document and conflicts as produced by NoteMerge/NoteDocument/InlineFormatting (ADR 0023). Must include same-block concurrent edits keeping both versions, edit vs delete, move vs edit, check-only changes, inline formatting splits, retries. Recorded before Java is deleted. Start only after the reg-fix2 lane (E51/E52: client upload id, resolved locale, one pending attachment per upload id, confirm without a held transaction, home notebook named in the client locale) has landed on master, so the parity suite and fixtures record that behaviour, not the older one."
     },
     {
       "nodes": [
