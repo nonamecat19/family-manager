@@ -1,0 +1,1347 @@
+{
+  "brief": "0015-notes-in-go",
+  "base": null,
+  "created_at": "2026-12-09T14:36:05.080Z",
+  "units": [
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "docs/adr/0026-notes-in-go.md",
+        "docs/adr/0012-notes-connect-java.md",
+        "docs/adr/README.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g01",
+      "title": "Write ADR 0026: notes in Go, superseding 0012",
+      "kind": "docs",
+      "acceptance": "test -s docs/adr/0026-notes-in-go.md && grep -q 0026 docs/adr/README.md && grep -qi 'superseded' docs/adr/0012-notes-connect-java.md",
+      "notes": "Fix: same DB and tables, bigint ids as decimal strings, identical procedure paths, codes and ADR 0022 reason codes, REST API not ported, side-by-side then switch, rollback = previous image until the Java delete. Answer the open questions: one baseline file reproducing V1-V16 (no-op when flyway_schema_history is at V16); parity compares raw JSON bodies. Record: outbox follows services/family/internal/outbox (libs/go/events has no relay), sqlc emit_interface=false so area units touch disjoint generated files, Go config reads the same NOTES_* env names (accept the jdbc: URL form or add NOTES_DATABASE_URL), parity suite lives in services/notes/parity behind the 'parity' build tag."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/go.mod",
+        "services/notes/go.sum",
+        "services/notes/cmd/server/main.go",
+        "services/notes/internal/config/config.go",
+        "services/notes/internal/config/config_test.go"
+      ],
+      "depends_on": [
+        "g01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g02",
+      "title": "Scaffold the Go module in services/notes beside the Gradle tree",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go build ./... && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Layout of services/tasks: cmd/server, viper config with every NOTES_* key the Java service reads (db, jwks, nats, storage x2 buckets, cors, log json, port), replace directives for libs/go/* and sdk/go, health + Prometheus on :9090, Connect mux mounting notesv1connect with the Unimplemented handler. Do NOT touch go.work (STOP, see g36): use GOWORK=off. Must not collide with src/, build/ or the JVM Dockerfile."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "proto:libs/proto/notes/v1/notes.proto"
+      ],
+      "files": [
+        "services/notes/parity/harness.go",
+        "services/notes/parity/rawjson.go",
+        "services/notes/parity/wire_test.go",
+        "justfile"
+      ],
+      "depends_on": [
+        "g02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g03",
+      "title": "Build the black-box parity harness and run it against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 TestWire",
+      "notes": "Build tag 'parity'. Takes a base URL; signs up two users plus a family through services/auth and services/family; Connect clients over both binary proto and proto3 JSON; asserts raw JSON bodies (int64 as string, default-value omission, enum names, timestamp format) with id/timestamp normalisation, plus codes and reason codes. Adds `just notes-parity url run='.*'` (go test -tags parity -run). Stack via `just up-all` with the Java image on :8085."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.CreateNotebook",
+        "rpc:NotesService.ListNotebooks",
+        "rpc:NotesService.UpdateNotebook",
+        "rpc:NotesService.DeleteNotebook",
+        "rpc:NotesService.CreateNote",
+        "rpc:NotesService.GetNote",
+        "rpc:NotesService.ListNotes",
+        "rpc:NotesService.UpdateNote",
+        "rpc:NotesService.MoveNote",
+        "rpc:NotesService.ArchiveNote",
+        "rpc:NotesService.ToggleStar",
+        "rpc:NotesService.LinkBlockTask"
+      ],
+      "files": [
+        "services/notes/parity/notebooks_test.go",
+        "services/notes/parity/notes_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g04",
+      "title": "Parity: notebooks and note CRUD against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 'TestNotebooks|TestNotes'",
+      "notes": "12 rpcs incl. Home notebook first-open under concurrency, inbox/trash filters, personal stars, pagination cursors, client_id idempotency, read-only viewer errors. Must be green against Java; later changes to parity/ are forbidden."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.ShareNote",
+        "rpc:NotesService.ShareNotebook",
+        "rpc:NotesService.Unshare",
+        "rpc:NotesService.ListShares",
+        "rpc:NotesService.ListSharedWithMe"
+      ],
+      "files": [
+        "services/notes/parity/sharing_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g05",
+      "title": "Parity: sharing and access against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 TestSharing",
+      "notes": "Owner/editor/viewer matrix, notebook-inherited access, unshare revokes reads, reason codes on denial."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.AddComment",
+        "rpc:NotesService.ListComments",
+        "rpc:NotesService.ResolveComment",
+        "rpc:NotesService.ListActivity"
+      ],
+      "files": [
+        "services/notes/parity/comments_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g06",
+      "title": "Parity: comments and activity against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 'TestComments|TestActivity'"
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.DeleteNote",
+        "rpc:NotesService.RestoreNote",
+        "rpc:NotesService.PurgeNote",
+        "rpc:NotesService.ListNoteVersions",
+        "rpc:NotesService.GetNoteVersion",
+        "rpc:NotesService.RestoreNoteVersion"
+      ],
+      "files": [
+        "services/notes/parity/trash_test.go",
+        "services/notes/parity/versions_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g07",
+      "title": "Parity: trash and versions against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 'TestTrash|TestVersions'",
+      "notes": "Only owner restores/purges; versions visible to others only after the share; restore creates a new version."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.ListNoteChanges",
+        "rpc:NotesService.ApplyNoteOps"
+      ],
+      "files": [
+        "services/notes/parity/changes_test.go",
+        "services/notes/parity/ops_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g08",
+      "title": "Parity: change feed and ApplyNoteOps over the wire against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 'TestChanges|TestOps'",
+      "notes": "Cursors are client-stored state: assert the cursor string format, audience filtering after unshare, op-id retry idempotency, base-version conflicts."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.CreateAttachmentUpload",
+        "rpc:NotesService.ConfirmAttachmentUpload",
+        "rpc:NotesService.ListAttachments",
+        "rpc:NotesService.GetAttachmentUrl",
+        "rpc:NotesService.UploadNoteImage"
+      ],
+      "files": [
+        "services/notes/parity/attachments_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g09",
+      "title": "Parity: attachments and images against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 'TestAttachments|TestImages'",
+      "notes": "Private bucket notes-attachments vs public notes bucket, size limit, URL expiry shape (not exact URL). Keep current behaviour whatever state 0013/n14 is in."
+    },
+    {
+      "nodes": [
+        "rpc:NotesService.Search"
+      ],
+      "files": [
+        "services/notes/parity/search_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g10",
+      "title": "Parity: search against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 TestSearch",
+      "notes": "Ranking order, trash exclusion, shared-note visibility, Ukrainian and English text."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "service:notifications",
+        "service:family"
+      ],
+      "files": [
+        "services/notes/parity/events_test.go"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g11",
+      "title": "Parity: notes events and member revocation against Java",
+      "kind": "test",
+      "acceptance": "just notes-parity http://localhost:8085 TestEvents",
+      "notes": "Subscribe to local NATS: notes.note.shared and notes.comment.added payload bytes/headers; remove a member via the family rpc and assert access is revoked; joined restores family Home access."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/src/test/java/com/example/notesjava/note/merge/MergeGoldenRecorder.java",
+        "services/notes/internal/merge/testdata/"
+      ],
+      "depends_on": [
+        "g01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g12",
+      "title": "Record merge golden fixtures from the Java NoteMerge",
+      "kind": "test",
+      "acceptance": "just check-java && test \"$(ls services/notes/internal/merge/testdata/*.json | wc -l)\" -ge 20",
+      "notes": "JSON fixtures: input document, concurrent op sets, merged document and conflicts as produced by NoteMerge/NoteDocument/InlineFormatting (ADR 0023). Must include same-block concurrent edits keeping both versions, edit vs delete, move vs edit, check-only changes, inline formatting splits, retries. Recorded before Java is deleted."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "golib:auth",
+        "golib:rpc"
+      ],
+      "files": [
+        "services/notes/internal/handler/handler.go",
+        "services/notes/internal/handler/errors.go",
+        "services/notes/internal/handler/errors_test.go",
+        "services/notes/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "g02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g13",
+      "title": "Add Connect handler foundation: auth, interceptors, error and reason mapping",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... ./cmd/...",
+      "notes": "Handler embeds UnimplementedNotesServiceHandler so area units add methods in their own files. Uses libs/go/auth (JWKS ES256) and rpc.Recover/Observe, logger with request id; does not edit libs/go/auth. Domain errors -> connect codes and reason codes exactly as common/error in Java; table test lists every Java reason."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/sqlc.yaml",
+        "services/notes/internal/db/schema.sql",
+        "services/notes/internal/db/queries/meta.sql",
+        "services/notes/db/models.go",
+        "services/notes/db/db.go"
+      ],
+      "depends_on": [
+        "g02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g14",
+      "title": "Snapshot the Flyway V16 schema for sqlc and generate the base db package",
+      "kind": "service",
+      "acceptance": "cd services/notes && sqlc compile && sqlc diff && test \"$(grep -ci 'create table' internal/db/schema.sql)\" -ge 17",
+      "notes": "schema.sql is a pg_dump --schema-only of a local DB migrated by Flyway to V16, unqualified table names (extract.mjs would read 'public' as a table). Not a migration, applied nowhere. emit_interface=false; output to services/notes/db. Later area units regenerate identical models.go/db.go."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/access.sql",
+        "services/notes/db/access.sql.go",
+        "services/notes/internal/access/access.go",
+        "services/notes/internal/access/access_test.go"
+      ],
+      "depends_on": [
+        "g13",
+        "g14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g15",
+      "title": "Port access rules",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/access/...",
+      "notes": "Owner/share/notebook-share/family Home resolution and notes_member_revisions checks, mirroring share/service and member in Java."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "proto:libs/proto/notes/v1/notes.proto"
+      ],
+      "files": [
+        "services/notes/internal/convert/blocks.go",
+        "services/notes/internal/convert/notes.go",
+        "services/notes/internal/convert/cursors.go",
+        "services/notes/internal/convert/convert_test.go"
+      ],
+      "depends_on": [
+        "g14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g16",
+      "title": "Port wire codecs: blocks, mapper and cursors",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/convert/...",
+      "notes": "BlockCodec, NotesMapper, NoteCursor, ChangeCursor. Cursor strings must decode cursors issued by Java (test with literal Java-issued values)."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/journal.sql",
+        "services/notes/db/journal.sql.go",
+        "services/notes/internal/journal/changes.go",
+        "services/notes/internal/journal/activity.go",
+        "services/notes/internal/journal/journal_test.go"
+      ],
+      "depends_on": [
+        "g15"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g17",
+      "title": "Port change-feed and activity writers",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/journal/...",
+      "notes": "note_changes, note_change_audience, family_change_counters, note_activity; called inside the mutation tx (database.InTx)."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/derived.sql",
+        "services/notes/db/derived.sql.go",
+        "services/notes/internal/journal/versions.go",
+        "services/notes/internal/journal/search.go",
+        "services/notes/internal/journal/derived_test.go"
+      ],
+      "depends_on": [
+        "g15"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g18",
+      "title": "Port version-snapshot and search-index writers",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/journal/...",
+      "notes": "One snapshot per author per 10 minutes plus before restore/overwrite; note_search maintenance as in NoteSearch. Disjoint files from g17."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/merge/document.go",
+        "services/notes/internal/merge/inline.go",
+        "services/notes/internal/merge/merge.go",
+        "services/notes/internal/merge/merge_test.go"
+      ],
+      "depends_on": [
+        "g02",
+        "g12"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g19",
+      "title": "Port block merge and pass the Java golden fixtures",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/merge/...",
+      "notes": "Pure package. Every fixture in testdata must match byte for byte; plus a property test that replay/reorder never loses inserted text. Fixtures are not edited."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "golib:events"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/outbox.sql",
+        "services/notes/db/outbox.sql.go",
+        "services/notes/internal/outbox/outbox.go",
+        "services/notes/internal/outbox/relay.go",
+        "services/notes/internal/outbox/outbox_test.go"
+      ],
+      "depends_on": [
+        "g14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g20",
+      "title": "Port the event outbox and relay",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/outbox/...",
+      "notes": "Enqueue into note_event_outbox in the caller tx; relay mirrors EventRelay and the family outbox worker. Subjects notes.note.shared and notes.comment.added, payload and headers identical to Java so services/notifications is unchanged."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.CreateNotebook",
+        "rpc:NotesService.ListNotebooks",
+        "rpc:NotesService.UpdateNotebook",
+        "rpc:NotesService.DeleteNotebook"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/notebooks.sql",
+        "services/notes/db/notebooks.sql.go",
+        "services/notes/internal/handler/notebooks.go",
+        "services/notes/internal/handler/notebooks_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g21",
+      "title": "Serve notebook rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run Notebook",
+      "notes": "Includes the family Home notebook (family_homes), concurrency-safe first open, and what deleting a notebook does to its notes."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.CreateNote",
+        "rpc:NotesService.GetNote",
+        "rpc:NotesService.ListNotes",
+        "rpc:NotesService.UpdateNote",
+        "rpc:NotesService.MoveNote",
+        "rpc:NotesService.ArchiveNote",
+        "rpc:NotesService.ToggleStar",
+        "rpc:NotesService.LinkBlockTask"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/notes.sql",
+        "services/notes/db/notes.sql.go",
+        "services/notes/internal/handler/notes.go",
+        "services/notes/internal/handler/notes_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17",
+        "g18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g22",
+      "title": "Serve note CRUD, move, archive, star and task-link rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Note[^b]|Star|LinkBlock'"
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.ShareNote",
+        "rpc:NotesService.ShareNotebook",
+        "rpc:NotesService.Unshare",
+        "rpc:NotesService.ListShares",
+        "rpc:NotesService.ListSharedWithMe"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/shares.sql",
+        "services/notes/db/shares.sql.go",
+        "services/notes/internal/handler/sharing.go",
+        "services/notes/internal/handler/sharing_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17",
+        "g20"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g23",
+      "title": "Serve sharing rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Share'",
+      "notes": "Enqueues notes.note.shared through the outbox in the same tx."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.AddComment",
+        "rpc:NotesService.ListComments",
+        "rpc:NotesService.ResolveComment",
+        "rpc:NotesService.ListActivity"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/comments.sql",
+        "services/notes/db/comments.sql.go",
+        "services/notes/internal/handler/comments.go",
+        "services/notes/internal/handler/comments_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17",
+        "g20"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g24",
+      "title": "Serve comment and activity rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Comment|Activity'",
+      "notes": "Enqueues notes.comment.added through the outbox."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.DeleteNote",
+        "rpc:NotesService.RestoreNote",
+        "rpc:NotesService.PurgeNote"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/trash.sql",
+        "services/notes/db/trash.sql.go",
+        "services/notes/internal/handler/trash.go",
+        "services/notes/internal/handler/trash_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g25",
+      "title": "Serve trash rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Trash|DeleteNote|RestoreNote|PurgeNote'"
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.ListNoteVersions",
+        "rpc:NotesService.GetNoteVersion",
+        "rpc:NotesService.RestoreNoteVersion"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/versions.sql",
+        "services/notes/db/versions.sql.go",
+        "services/notes/internal/handler/versions.go",
+        "services/notes/internal/handler/versions_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17",
+        "g18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g26",
+      "title": "Serve version rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Version'",
+      "notes": "Others see only versions made after the share."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.ListNoteChanges"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/changes.sql",
+        "services/notes/db/changes.sql.go",
+        "services/notes/internal/handler/changes.go",
+        "services/notes/internal/handler/changes_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g27",
+      "title": "Serve the change feed",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Changes'"
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.ApplyNoteOps"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/ops.sql",
+        "services/notes/db/ops.sql.go",
+        "services/notes/internal/handler/ops.go",
+        "services/notes/internal/handler/ops_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17",
+        "g18",
+        "g19"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g28",
+      "title": "Serve ApplyNoteOps with server-side merge",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Ops'",
+      "notes": "Row lock (SELECT ... FOR UPDATE), note_ops op-id idempotency, internal/merge, version snapshot and change rows in one tx."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "golib:storage",
+        "rpc:NotesService.CreateAttachmentUpload",
+        "rpc:NotesService.ConfirmAttachmentUpload",
+        "rpc:NotesService.ListAttachments",
+        "rpc:NotesService.GetAttachmentUrl",
+        "rpc:NotesService.UploadNoteImage"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/attachments.sql",
+        "services/notes/db/attachments.sql.go",
+        "services/notes/internal/handler/attachments.go",
+        "services/notes/internal/handler/images.go",
+        "services/notes/internal/handler/attachments_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g17"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g29",
+      "title": "Serve attachment and image rpcs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Attachment|Image'",
+      "notes": "libs/go/storage; private notes-attachments bucket with presigned URLs, public notes bucket for images, same size limit as UploadSizeLimitIT. Keep current behaviour regardless of 0013/n14."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "rpc:NotesService.Search"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/search.sql",
+        "services/notes/db/search.sql.go",
+        "services/notes/internal/handler/search.go",
+        "services/notes/internal/handler/search_test.go"
+      ],
+      "depends_on": [
+        "g15",
+        "g16",
+        "g18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g30",
+      "title": "Serve search",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Search'"
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "service:family",
+        "golib:events"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/members.sql",
+        "services/notes/db/members.sql.go",
+        "services/notes/internal/members/subscriber.go",
+        "services/notes/internal/members/subscriber_test.go"
+      ],
+      "depends_on": [
+        "g15"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g31",
+      "title": "Consume family member joined/removed events",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/members/...",
+      "notes": "family.member.joined/removed into notes_member_revisions, idempotent, out-of-order safe, same revocation as MemberSubscriber; survives unreachable NATS at start."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/queries/maintenance.sql",
+        "services/notes/db/maintenance.sql.go",
+        "services/notes/internal/maintenance/maintenance.go",
+        "services/notes/internal/maintenance/maintenance_test.go"
+      ],
+      "depends_on": [
+        "g14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g32",
+      "title": "Port trash purge and version retention jobs",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/maintenance/...",
+      "notes": "Mirrors NoteMaintenance: daily purge after 30 days (incl. stored objects), versions kept 30 days then one a day for a year."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "proto:libs/proto/notes/v1/notes.proto"
+      ],
+      "files": [
+        "services/notes/cmd/server/main.go",
+        "services/notes/cmd/server/main_test.go"
+      ],
+      "depends_on": [
+        "g13",
+        "g20",
+        "g21",
+        "g22",
+        "g23",
+        "g24",
+        "g25",
+        "g26",
+        "g27",
+        "g28",
+        "g29",
+        "g30",
+        "g31",
+        "g32"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g33",
+      "title": "Wire the Go server and prove all 35 rpcs are implemented",
+      "kind": "service",
+      "acceptance": "cd services/notes && GOWORK=off go build ./... && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Pool, storage clients, outbox relay, member subscriber, maintenance scheduler, read limits. main_test walks the notesv1 service descriptor and fails if any procedure returns CodeUnimplemented. No migration call yet (g34)."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/migrations/000001_baseline.up.sql",
+        "services/notes/internal/db/migrations/000001_baseline.down.sql",
+        "services/notes/internal/db/embed.go",
+        "services/notes/internal/db/embed_test.go",
+        "services/notes/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "g14",
+        "g33"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g34",
+      "title": "Add the golang-migrate baseline that adopts the Flyway V16 schema",
+      "kind": "migration",
+      "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 GOWORK=off go test -race -count=1 -run Baseline ./internal/db/",
+      "notes": "Migration on a DB holding production data. One file: no-op when flyway_schema_history is at V16, full create on an empty DB; tests both and that the catalog equals internal/db/schema.sql. Down migration must not drop data tables. Needs NOTES_TEST_DATABASE_URL."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "proto:libs/proto/notes/v1/notes.proto"
+      ],
+      "files": [
+        "justfile",
+        "services/notes/internal/"
+      ],
+      "depends_on": [
+        "g33",
+        "g04",
+        "g05",
+        "g06",
+        "g07",
+        "g08",
+        "g09",
+        "g10",
+        "g11"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g35",
+      "title": "Pass the parity suite against the Go service with no test changes",
+      "kind": "test",
+      "acceptance": "just notes-parity-go && git diff --quiet HEAD -- services/notes/parity",
+      "notes": "Adds `just notes-parity-go`: runs the Go server on a side port against the local compose notes DB (Flyway V16, Java still owns :8085) and runs the full suite. Differences are fixed in Go, never in parity/ or notes.v1. If fixes exceed ~5 files, split them into follow-up units by area. The notes-parity-go recipe takes an optional database URL (default: the local notes DB) so g44 can point it at the restored production copy."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "go.work"
+      ],
+      "depends_on": [
+        "g02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g36",
+      "title": "Register services/notes in go.work",
+      "kind": "infra",
+      "acceptance": "just check-go && just graph && just graph-check && node tools/repo-graph/extract.mjs --impact service:notes | grep -q 'services/notes/go.mod'",
+      "notes": "go.work is STOP (workspace-wide). Turns service:notes into a go.work service in the graph (extractJvm skips it once the node exists) and puts the module under check-go. Can be approved as soon as g02 lands."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "justfile",
+        ".github/workflows/verify.yml"
+      ],
+      "depends_on": [
+        "g34"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g37",
+      "title": "Run notes integration tests in check-integration and CI",
+      "kind": "infra",
+      "acceptance": "NOTES_TEST_DATABASE_URL=${NOTES_TEST_DATABASE_URL:?} just check-integration",
+      "notes": "Adds NOTES to check-integration and a notes database to the integration job's postgres; .github is STOP."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/backlog/0013-notes-family-memory.json"
+      ],
+      "depends_on": [
+        "g03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g38",
+      "title": "Retarget 0013/n31 off services/notes/src/test",
+      "kind": "docs",
+      "acceptance": "node -e \"const u=require('./docs/backlog/0013-notes-family-memory.json').units.find(x=>x.id==='n31');process.exit(u.files.some(f=>f.startsWith('services/notes/src/'))?1:0)\"",
+      "notes": "Cross-brief: n31 is blocked and writes under services/notes/src/test/. Point its server side at services/notes/parity/ and its device side at .maestro/flows/notes/ so the Java delete (g48) does not strand it."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "docs/runbooks/notes-go-cutover.md"
+      ],
+      "depends_on": [
+        "g01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g39",
+      "title": "Write the notes cutover and rollback runbook",
+      "kind": "docs",
+      "acceptance": "test -s docs/runbooks/notes-go-cutover.md && grep -q '^Status: ' docs/runbooks/notes-go-cutover.md",
+      "notes": "Pre-checks (backup, prod-copy run), switch, what to watch (errors by reason, outbox lag, notifications), rollback = redeploy previous image (valid until g53), hold period. Status line starts as 'Status: pending'."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "docker-compose.services.yml",
+        "infra/docker-compose.prod.yml",
+        "infra/k8s/base/notes.yaml",
+        "infra/k8s/secrets/prod.template.yaml"
+      ],
+      "depends_on": [
+        "g02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g40",
+      "title": "Add Go-compatible notes runtime config alongside the Java env",
+      "kind": "infra",
+      "acceptance": "docker compose -f docker-compose.yml -f docker-compose.services.yml config -q && just infra-check && just k8s-secrets-check",
+      "notes": "Additive only, ignored by the Java image: postgres:// URL, metrics port 9090. Keeps the switch commit small."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/Dockerfile",
+        "services/notes/Dockerfile.jvm",
+        "infra/k8s/base/notes.yaml",
+        "infra/prometheus/prometheus.yml",
+        "infra/k8s/observability/scrape-services.yaml"
+      ],
+      "depends_on": [
+        "g34",
+        "g35",
+        "g36",
+        "g39",
+        "g40"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g41",
+      "title": "Switch the notes image to Go",
+      "kind": "infra",
+      "acceptance": "docker compose -f docker-compose.yml -f docker-compose.services.yml build notes && just infra-check && bash infra/k8s/check.sh",
+      "notes": "One commit. Dockerfile becomes the Go build (same shape as services/tasks; needs go.work registration), JVM one kept as Dockerfile.jvm for rollback builds. Probes /actuator/health/* -> Go health paths; scrape /actuator/prometheus -> :9090/metrics. deploy.yml matrix already builds notes and needs no change."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [],
+      "depends_on": [
+        "g41"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g42",
+      "title": "Run the parity suite against the Go image in compose",
+      "kind": "test",
+      "acceptance": "docker compose -f docker-compose.yml -f docker-compose.services.yml up -d --build notes && just notes-parity http://localhost:8085",
+      "notes": "Includes TestEvents: notes.note.shared and notes.comment.added reach services/notifications; member.removed revokes access."
+    },
+    {
+      "nodes": [
+        "service:notes",
+        "app:notes"
+      ],
+      "files": [],
+      "depends_on": [
+        "g41"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g43",
+      "title": "Run Maestro notes flows against the Go service",
+      "kind": "test",
+      "acceptance": "just test-android notes",
+      "notes": "Needs an Android device or booting emulator. Also run 0013/n31 here once it is unblocked."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [],
+      "depends_on": [
+        "g34"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g44",
+      "title": "Start the Go service on a restored copy of the production notes DB",
+      "kind": "test",
+      "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 NOTES_TEST_DATABASE_URL=\"${NOTES_PRODCOPY_DATABASE_URL:?}\" GOWORK=off go test -count=1 -run Baseline ./internal/db/ && just notes-parity-go \"$NOTES_PRODCOPY_DATABASE_URL\"",
+      "notes": "Owner restores the backup locally (infra/restore.sh); nothing here touches production. Baseline is a no-op at V16 and existing notes, shares, versions and attachments are served."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "docs/runbooks/notes-go-cutover.md"
+      ],
+      "depends_on": [
+        "g41",
+        "g42",
+        "g43",
+        "g44"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g45",
+      "title": "Cut production over to the Go notes service",
+      "kind": "infra",
+      "acceptance": "grep -q '^Status: held' docs/runbooks/notes-go-cutover.md",
+      "notes": "Owner only: push and deploy, watch for the hold period in the runbook, then set 'Status: held' with the deployed sha. Never by an unattended run."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml",
+        ".github/dependabot.yml"
+      ],
+      "depends_on": [
+        "g45"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g46",
+      "title": "Remove the Java CI job and Gradle dependabot entries",
+      "kind": "infra",
+      "acceptance": "! grep -qE 'check-java|setup-java|java-version' .github/workflows/verify.yml && ! grep -q 'gradle' .github/dependabot.yml",
+      "notes": "Drop the java job and its place in the final needs list."
+    },
+    {
+      "nodes": [
+        "proto:libs/proto/notes/v1/notes.proto"
+      ],
+      "files": [
+        "justfile",
+        "libs/proto/buf.gen.java.yaml"
+      ],
+      "depends_on": [
+        "g46"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g47",
+      "title": "Remove check-java and Java codegen from the justfile",
+      "kind": "infra",
+      "acceptance": "! grep -q 'check-java\\|buf.gen.java' justfile && test ! -e libs/proto/buf.gen.java.yaml && just proto-check",
+      "notes": "check-java out of verify, java step out of `just proto`. After g46 so CI never calls a missing recipe."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/src/",
+        "services/notes/build.gradle",
+        "services/notes/settings.gradle",
+        "services/notes/gradle/",
+        "services/notes/gradlew",
+        "services/notes/gradlew.bat",
+        "services/notes/HELP.md",
+        "services/notes/.java-version",
+        "services/notes/Dockerfile.jvm",
+        "sdk/java/"
+      ],
+      "depends_on": [
+        "g47",
+        "g38"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g48",
+      "title": "Delete the Spring tree and sdk/java",
+      "kind": "service",
+      "acceptance": "test -z \"$(git ls-files '*.gradle' '*.java' | grep -v '^apps/.*/android/\\|^packages/.*/android/')\" && test ! -e sdk/java && just check-go",
+      "notes": "Owner's call, after the cutover held. Ends rollback-by-image to Java. Merge goldens already live in internal/merge/testdata."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/repo-graph/extract.mjs"
+      ],
+      "depends_on": [
+        "g36",
+        "g45"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g49",
+      "title": "Remove JVM service discovery from the graph extractor",
+      "kind": "infra",
+      "acceptance": "! grep -qi 'jvm\\|gradle\\|pom.xml' tools/repo-graph/extract.mjs && just graph && just graph-check && node tools/repo-graph/extract.mjs --impact service:notes | grep -c 'rpc:NotesService' | grep -qx 35"
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/observability/grafana/dashboards/notes-jvm.json",
+        "infra/prometheus/rules/alerts.yml",
+        "infra/prometheus/tests/alerts_test.yml",
+        "infra/observability/collect/probes-production.yml",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "g45"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g50",
+      "title": "Remove the notes JVM dashboard, alerts, probes and env names",
+      "kind": "infra",
+      "acceptance": "test ! -e infra/observability/grafana/dashboards/notes-jvm.json && ! grep -rqiE 'jvm|notes-java' infra && just infra-check",
+      "notes": "Also notes-java-specific env names anywhere under infra/ and the Java references in infra/README.md."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/stack.md",
+        "docs/architecture.md",
+        "docs/adr/README.md",
+        "services/notes/README.md",
+        "AGENTS.md"
+      ],
+      "depends_on": [
+        "g48"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g51",
+      "title": "Drop Java from stack, architecture and ADR index docs",
+      "kind": "docs",
+      "acceptance": "! grep -qiE 'spring|gradle|check-java|sdk/java' docs/stack.md docs/architecture.md docs/adr/README.md services/notes/README.md AGENTS.md"
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [],
+      "depends_on": [
+        "g46",
+        "g47",
+        "g48",
+        "g49",
+        "g50",
+        "g51"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g52",
+      "title": "Prove the repo verifies with no Java toolchain",
+      "kind": "test",
+      "acceptance": "test -z \"$(git ls-files '*.gradle' '*.java' | grep -v '^apps/.*/android/\\|^packages/.*/android/')\" && test ! -e sdk/java && PATH=\"$(printf %s \"$PATH\" | tr : '\\n' | grep -vi 'java\\|jdk' | paste -sd:)\" just verify"
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/db/migrations/000002_drop_flyway_history.up.sql",
+        "services/notes/internal/db/migrations/000002_drop_flyway_history.down.sql",
+        "services/notes/internal/db/embed_test.go"
+      ],
+      "depends_on": [
+        "g34",
+        "g48"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "g53",
+      "title": "Drop flyway_schema_history",
+      "kind": "migration",
+      "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 GOWORK=off go test -race -count=1 -run 'Baseline|FlywayHistory' ./internal/db/",
+      "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
+    }
+  ],
+  "updated_at": "2026-12-09T14:36:06.096Z"
+}

@@ -36,7 +36,7 @@
 - [ ] The Go service starts against a copy of the production `notes` database at Flyway `V16`. It applies its baseline as a no-op and serves existing notes, shares, versions and attachments.
 - [ ] It starts against an empty database and creates the full schema.
 - [ ] `notes.note.shared` and `notes.comment.added` arrive in `services/notifications` the same as before. A `family.member.removed` revokes access the same as before.
-- [ ] `just impact service:notes` shows `service:notes` as a `gomod`/`go.work` service implementing all 35 rpcs. `just graph-health` reports no orphaned `notes.v1` rpc.
+- [ ] `just impact service:notes` shows `service:notes` as a `gomod`/`go.work` service implementing all 35 rpcs. `just graph-check` passes and no `notes.v1` rpc is orphaned.
 - [ ] `git ls-files '*.gradle' '*.java' | grep -v '^apps/.*/android/\|^packages/.*/android/'` prints nothing, and `sdk/java` does not exist.
 - [ ] `just verify` is green with no Java toolchain installed.
 - [ ] The Maestro notes flows and the 0013 two-person/offline flow (n31) pass against the Go service.
