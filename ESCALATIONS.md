@@ -990,10 +990,10 @@ additive `refreshAccessToken` on the auth context) and retries a unary, non-publ
 it fails with Unauthenticated and the refreshed token is different. This implements ADR 0005's
 "refreshes on 401". There is at most one forced refresh per rejected token, and scoped notes/tasks
 clients keep their scope check. Security verifier: pass (no loop, write applied once); its
-follow-ups landed as `bcb429a3`. Range: `3bcefbf2^..bcb429a3`. Device evidence: the
+follow-ups landed as `cff7df9a`. Range: `5bd3e7f7^..cff7df9a`. Device evidence: the
 `just test-android-token-expiry` flow fails on a build without the change (CompleteTask logged
 `unauthenticated`, "You are signed out") and passes with it (one 401, then saved).
-Owner to review: `git diff 3bcefbf2^..bcb429a3 -- packages/api packages/auth`, in particular the
+Owner to review: `git diff 5bd3e7f7^..cff7df9a -- packages/api packages/auth`, in particular the
 storm guard and that the retried write is applied once. Open: when another app on the device has
 already rotated the shared refresh token, the first 401 still forces one extra rotation (bounded,
 not a loop); fixing that needs a session.ts change, which C1 excluded.
