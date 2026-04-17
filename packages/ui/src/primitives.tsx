@@ -194,11 +194,12 @@ export interface EmptyStateProps {
   title: string;
   body?: string;
   action?: { label: string; onPress: () => void };
+  testID?: string;
 }
 
-export function EmptyState({ title, body, action }: EmptyStateProps) {
+export function EmptyState({ title, body, action, testID }: EmptyStateProps) {
   return (
-    <View style={{ alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 24 }}>
+    <View testID={testID} style={{ alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 24 }}>
       <Title>{title}</Title>
       {body ? <Body>{body}</Body> : null}
       {action ? <Button title={action.label} tone="quiet" onPress={action.onPress} /> : null}
