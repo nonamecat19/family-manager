@@ -532,6 +532,9 @@ func (h *Handler) postSubscriptionOccurrence(
 	if dueOn.Format(dateLayout) != pgconv.DateString(sub.NextDueOn) {
 		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonDueDateChanged, errors.New("this due date has changed"), nil)
 	}
+	if err := h.checkPostingMember(ctx, c.familyID, sub.MemberID, c.userID, sub.CreatedByUserID); err != nil {
+		return nil, err
+	}
 
 	amount := sub.AmountMinor
 	if msg.GetAmountOverride() != nil {
@@ -779,6 +782,9 @@ func (h *Handler) postNextSubscription(ctx context.Context, id pgtype.UUID) (pos
 	due := calendarDay(pre.NextDueOn.Time)
 	if due.After(calendarDay(h.now().In(loc))) {
 		return postStop, nil
+	}
+	if held, err := h.heldForMember(ctx, "subscription", pre.ID, pre.FamilyID, pre.MemberID, pre.CreatedByUserID); held || err != nil {
+		return postStop, err
 	}
 
 	c := caller{

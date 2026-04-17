@@ -516,6 +516,9 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 	if due.After(calendarDay(h.now().In(loc))) {
 		return postStop, nil
 	}
+	if held, err := h.heldForMember(ctx, "installment", pre.ID, pre.FamilyID, pre.MemberID, pre.CreatedByUserID); held || err != nil {
+		return postStop, err
+	}
 
 	c := caller{
 		family: pgconv.UUIDString(pre.FamilyID), user: pgconv.UUIDString(pre.CreatedByUserID),
