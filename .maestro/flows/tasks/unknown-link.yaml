@@ -8,3 +8,13 @@ tags:
     env:
       APP_ID: dev.familymanager.tasks
       SCHEME: fmtasks
+- openLink: "fmtasks://tasks/not-a-uuid"
+- extendedWaitUntil:
+    visible:
+      id: "task-not-found"
+    timeout: 30000
+- openLink: "fmtasks://tasks/00000000-0000-4000-8000-000000000000"
+- extendedWaitUntil:
+    visible:
+      id: "task-not-found"
+    timeout: 30000

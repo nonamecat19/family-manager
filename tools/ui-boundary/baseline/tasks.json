@@ -29,7 +29,7 @@
     "visual-import": 2
   },
   "app/(app)/tasks/[id].tsx": {
-    "class-name": 43,
+    "class-name": 39,
     "component": 2,
     "style": 7,
     "visual-import": 6

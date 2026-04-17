@@ -6,12 +6,13 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, ErrorText, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
+import { Button, Card, EmptyState, ErrorText, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
 import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
 import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.tsx";
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
+import { isMissingTask, isTaskId, queryableTaskId } from "../../../components/task/taskLink.ts";
 
 export default function TaskDetailScreen() {
   const { t } = useI18n();
@@ -20,7 +21,7 @@ export default function TaskDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const taskId = params.id;
 
-  const taskQuery = useTask(taskId);
+  const taskQuery = useTask(queryableTaskId(taskId));
   const { members, state: membersState, retry: retryMembers } = useTaskMembers();
   const updateTask = useUpdateTask();
   const completeTask = useCompleteTask();
@@ -31,7 +32,8 @@ export default function TaskDetailScreen() {
   const [showEditSheet, setShowEditSheet] = useState(false);
   const [editData, setEditData] = useState<TaskFormData>({ title: "", assigneeUserIds: [] });
 
-  const pending = taskQuery.isPending || membersState === "loading";
+  const linkValid = isTaskId(taskId);
+  const pending = linkValid && (taskQuery.isPending || membersState === "loading");
   const failed = taskQuery.isError ? taskQuery : membersState === "failed" ? members : null;
   const retry = () => {
     if (taskQuery.isError) void taskQuery.refetch();
@@ -49,21 +51,22 @@ export default function TaskDetailScreen() {
     );
   }
 
+  const taskErrorCode = taskQuery.isError ? (taskQuery.error as { code?: Code }).code : undefined;
+  if (!linkValid || isMissingTask({ id: taskId, errorCode: taskErrorCode })) {
+    return (
+      <Screen>
+        <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
+        <EmptyState
+          testID="task-not-found"
+          title={t("tasks.notFound")}
+          body={t("tasks.notFoundBody")}
+          action={{ label: t("tasks.backToList"), onPress: () => router.replace("/") }}
+        />
+      </Screen>
+    );
+  }
+
   if (failed || membersState === "missingFamily") {
-    const code = failed ? (failed.error as { code?: Code }).code : undefined;
-    if (code === Code.NotFound) {
-      return (
-        <Screen>
-          <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
-          <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
-            <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-              <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
-            </Pressable>
-          </View>
-        </Screen>
-      );
-    }
     const shown = failed ? toDisplayError(failed.error, t("common.loadFailed")) : { message: t("common.loadFailed"), reference: undefined };
     return (
       <Screen>

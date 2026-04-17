@@ -41,6 +41,9 @@ export const en = {
   "app.settings": "Settings",
 
   "tasks.title": "Tasks",
+  "tasks.notFound": "Task not found",
+  "tasks.notFoundBody": "It may have been deleted, or the link is wrong.",
+  "tasks.backToList": "Back to tasks",
   "tasks.empty": "No tasks yet. Tap + to add one.",
   "tasks.toggleFailed": "Could not save this change. Check your connection and try again.",
   "tasks.add": "Add task",
