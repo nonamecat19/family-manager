@@ -997,3 +997,53 @@ Owner to review: `git diff 5bd3e7f7^..cff7df9a -- packages/api packages/auth`, i
 storm guard and that the retried write is applied once. Open: when another app on the device has
 already rotated the shared refresh token, the first 401 still forces one extra rotation (bounded,
 not a loop); fixing that needs a session.ts change, which C1 excluded.
+
+## E51 — F8 notes upload retries: client upload id: delegated gate decision (landed locally, owner follow-ups)
+
+AGENT DECISION, 2026-12-09, under E31, delegated decision agent, not the owner. Local master only.
+No push, deploy or non-local database.
+
+Problem (F8, `docs/regression/2026-12-09-android.md`): every retry of a failed upload calls
+CreateAttachmentUpload again and adds an unconfirmed `note_attachments` row. The 24 h cleanup
+(`Attachments.cleanUp`, `NoteMaintenance.hourly`) already exists, so cleanup alone changes nothing;
+matching on name and size could make two files share one upload key and lose one.
+
+**Ruling: APPROVED, option A.** Conditions:
+- Proto: only `string client_upload_id = 5;` on `CreateAttachmentUploadRequest`, regenerated with
+  `just proto` (no hand edits); `buf breaking` passes.
+- V17: a nullable column plus a partial unique index; no backfill, V1-V16 unchanged.
+- Server: an empty id keeps today's behaviour; an id not matching `^[A-Za-z0-9_-]{1,64}$`, or a
+  reused id with a different name, type or size, is `invalid_argument`. Reuse only for the same
+  family, user and note while pending; handle the race in the same transaction; sign a fresh URL
+  with the size (S11).
+- UPLOAD_VALID, UNFINISHED_KEPT, the schedule, other apps and the lockfile do not change.
+- Client: only `clientUploadId: current.id`, with a TS test; notes Android stays under +5%.
+- Java tests: same id one row, different ids two, no id two, another user separate, bad id refused,
+  stale rows still cleaned. Then verify, gate-check and a fresh-context verifier.
+
+Owner follow-ups: a device run with storage down; older clients still leave rows for up to 24 h.
+
+## E52 — F6/W19 seeded names stay Ukrainian for English users: delegated gate decision (landed locally, owner follow-ups)
+
+AGENT DECISION, 2026-12-09, under E31, delegated decision agent, not the owner. Local master only.
+
+Evidence: the `locale` claim is family's `user_settings.locale`, written only by `UpdateMySettings`
+after an explicit language choice. Finance `caller()` and notes `HomeNotebook.ensure` read only the
+claim and fall back to `uk`. ADR 0022 orders account setting, then device choice, then system
+language; the servers see only the first.
+
+**Ruling: APPROVED, option 2.** An optional `string locale` on `BootstrapHouseholdRequest`,
+`ListNotebooksRequest` and `ListNoteChangesRequest`; the client sends the locale it resolved; the
+server order is claim, then field, then `uk`.
+- Not approved: saving the device language as the account locale (changes push and bot language
+  for existing users, a product choice), and an English server fallback (contradicts ADR 0022).
+- Conditions: additive only, `buf breaking` passes, stubs regenerated; the field goes through the
+  same matcher, unknown counts as empty; no rename, backfill or data migration of seeded rows;
+  nothing under `services/auth` or `libs/go/auth`; separate commits for proto, finance, notes,
+  clients.
+- Tests: finance claim wins, field used, fallback `uk`; notes home notebook "Home" from the field;
+  a client test that the resolved locale is sent; the F6 device repro shows English names;
+  a fresh-context contract reviewer passes.
+
+Owner decides separately whether the device language should become the account locale for bots
+and push.
