@@ -3,7 +3,7 @@ import { Directory, File, Paths } from "expo-file-system";
 export const SHARING = true;
 
 const MAX_MANIFEST_BYTES = 256 * 1024;
-const NAME = /^[0-9a-f-]{36}(-\d\.[a-z]+|\.json)$|^held\.json$|^refused\.json$/;
+const NAME = /^[0-9a-f-]{36}(-\d\.[a-z]+|\.json)$|^held(\.next)?\.json$|^refused\.json$/;
 
 function root(): Directory {
   return new Directory(Paths.document, "share-inbox");
@@ -50,15 +50,20 @@ export function removeIncoming(id: string): void {
   if (NAME.test(file.name) && file.exists) file.delete();
 }
 
-export function readHeld(): string | null {
-  const file = entry("held.json");
-  return file.exists ? file.textSync() : null;
+export function readHeld(): { current: string | null; next: string | null } {
+  const current = entry("held.json");
+  const next = entry("held.next.json");
+  return { current: current.exists ? current.textSync() : null, next: next.exists ? next.textSync() : null };
 }
 
 export async function writeHeld(data: string): Promise<void> {
   const folder = root();
   if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
-  await entry("held.json").write(data);
+  const next = entry("held.next.json");
+  await next.write(data);
+  const current = entry("held.json");
+  if (current.exists) current.delete();
+  next.move(current);
 }
 
 export function takeRefusals(): number {

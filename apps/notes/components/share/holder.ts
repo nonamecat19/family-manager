@@ -15,6 +15,7 @@ import {
   admit,
   expire,
   orphans,
+  ownedBy,
   parseHeld,
   parseManifest,
   refuse,
@@ -36,6 +37,7 @@ export interface HolderState {
 
 let state: HolderState = { held: [], refused: 0 };
 let loaded = false;
+let damaged = false;
 let chain: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
 
@@ -56,18 +58,24 @@ function drop(shares: readonly IncomingShare[]): void {
 
 async function persist(held: HeldShare[]): Promise<void> {
   await writeHeld(JSON.stringify(held));
+  damaged = false;
   publish({ held });
 }
 
 function load(): HeldShare[] {
   if (!loaded) {
-    let data: string | null = null;
+    let current: HeldShare[] | null = null;
+    let next: HeldShare[] | null = null;
     try {
-      data = readHeld();
+      const files = readHeld();
+      current = parseHeld(files.current);
+      next = files.next === null ? null : parseHeld(files.next);
     } catch (error) {
       console.warn("[notes] the held shared items could not be read", error);
     }
-    state = { ...state, held: parseHeld(data) };
+    const held = next ?? current;
+    damaged = held === null;
+    state = { ...state, held: held ?? [] };
     loaded = true;
   }
   return state.held;
@@ -91,12 +99,13 @@ export function scanShares(viewer: Viewer): Promise<number> {
         refused += 1;
       }
     }
-    const admitted = admit(kept.held, arrived, viewer.userId);
+    const admitted = admit(kept.held, arrived, viewer.userId, now);
+    const sweep = !damaged;
     await persist(admitted.held);
     for (const file of read) removeIncoming(file.id);
     drop(admitted.refused);
     refused += admitted.refused.length;
-    for (const name of orphans(listFiles(now - SWEEP_AFTER_MS), admitted.held, [])) removeFile(name);
+    if (sweep) for (const name of orphans(listFiles(now - SWEEP_AFTER_MS), admitted.held, [])) removeFile(name);
     if (refused > 0) publish({ refused: state.refused + refused });
     return admitted.held.length - kept.held.length;
   });
@@ -115,6 +124,21 @@ export function discardShare(id: string, viewer: Viewer): Promise<void> {
     const result = remove(load(), id, viewer);
     await persist(result.held);
     if (result.gone) drop([result.gone]);
+  });
+}
+
+export function countShares(userId: string): number {
+  if (!SHARING || userId === "") return 0;
+  return ownedBy(load(), userId).gone.length;
+}
+
+export function clearShares(userId: string): Promise<void> {
+  if (!SHARING || userId === "") return Promise.resolve();
+  return run(async () => {
+    const result = ownedBy(load(), userId);
+    if (result.gone.length === 0) return;
+    await persist(result.held);
+    drop(result.gone);
   });
 }
 

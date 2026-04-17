@@ -11,8 +11,8 @@ export function readIncoming(): IncomingFile[] {
 
 export function removeIncoming(): void {}
 
-export function readHeld(): string | null {
-  return null;
+export function readHeld(): { current: string | null; next: string | null } {
+  return { current: null, next: null };
 }
 
 export async function writeHeld(): Promise<void> {}

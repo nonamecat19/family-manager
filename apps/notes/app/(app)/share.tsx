@@ -30,6 +30,7 @@ const REASONS: Record<string, TranslationKey> = {
   too_large: "incoming.refused.too_large",
   unsupported_type: "incoming.refused.unsupported_type",
   too_many: "incoming.refused.too_many",
+  photo_failed: "incoming.refused.photo_failed",
 };
 
 function reasonKey(reason: string): TranslationKey {
@@ -157,13 +158,11 @@ export default function ShareScreen() {
                 : t("incoming.waitingUpload")
             }
           >
-            {item.saved?.rejection ? (
-              <Button
-                title={t("incoming.discard")}
-                tone="dangerLink"
-                onPress={() => void discardShare(item.id, viewer)}
-              />
-            ) : null}
+            <Button
+              title={t("incoming.discard")}
+              tone="dangerLink"
+              onPress={() => void discardShare(item.id, viewer)}
+            />
           </SettingsSection>
         ))}
       </ScrollBody>
