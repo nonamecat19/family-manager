@@ -84,7 +84,7 @@ function photo(value: unknown, id: string, index: number): SharedPhoto | null {
 }
 
 export function cleanName(name: string): string {
-  const flat = Array.from(name.replace(/[\u0000-\u001f\u007f/\\]/g, " ").replace(/\s+/g, " ").trim());
+  const flat = Array.from(name.replace(/[\p{Cc}/\\]/gu, " ").replace(/\s+/g, " ").trim());
   return flat.slice(0, MAX_NAME).join("");
 }
 
@@ -120,7 +120,7 @@ export function parseManifest(data: string): IncomingShare | null {
     id,
     receivedAt,
     text: body,
-    subject: subject.replace(/[\u0000-\u001f\u007f]/g, " ").trim(),
+    subject: subject.replace(/\p{Cc}/gu, " ").trim(),
     shortened: manifest.shortened === true,
     photos,
     refused,

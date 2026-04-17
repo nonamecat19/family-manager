@@ -30,6 +30,7 @@ import { useBootT } from "../components/i18n/index.ts";
 import { OfflineContext, useCaptureDelivery, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
 import { dropFromWidgets, reloadWidgets } from "../components/widgets/membership";
+import { useShareArrivals, useShareDelivery } from "../components/share/useShares.ts";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
@@ -180,6 +181,8 @@ function OfflineSync() {
   useNoteOfflineSync(useOnline());
   useCaptureDelivery();
   useUploadDelivery();
+  useShareArrivals();
+  useShareDelivery();
   return null;
 }
 

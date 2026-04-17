@@ -15,6 +15,7 @@ const ROUTES: readonly TitleRoute<TranslationKey>[] = [
   [/^\/search$/, "titles.search"],
   [/^\/settings$/, "titles.settings"],
   [/^\/shared$/, "titles.shared"],
+  [/^\/share$/, "titles.share"],
   [/^\/templates$/, "titles.templates"],
   [/^\/trash$/, "titles.trash"],
   [/^\/login$/, "titles.login"],
