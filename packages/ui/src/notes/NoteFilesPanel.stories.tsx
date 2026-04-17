@@ -31,6 +31,24 @@ export const ReadOnly: Story = {
   args: { sources: [], problem: "" },
 };
 
+export const CameraBlocked: Story = {
+  args: {
+    problem: "The camera is blocked for this app. Turn it on in Settings to take a photo.",
+    problemAction: { label: "Open settings", onPress: fn() },
+    items: [],
+  },
+};
+
+export const CameraBlockedUkrainian: Story = {
+  globals: { locale: "uk" },
+  args: {
+    title: "Файли",
+    problem: "Камеру для цього застосунку заблоковано. Увімкніть її в Налаштуваннях, щоб зробити фото.",
+    problemAction: { label: "Відкрити налаштування", onPress: fn() },
+    items: [],
+  },
+};
+
 export const Ukrainian: Story = {
   globals: { locale: "uk" },
   args: {

@@ -9,6 +9,7 @@ import {
 } from "expo-image-picker";
 
 import { fromBase64, toBase64 } from "./bytes.ts";
+import { CameraRefused, cameraAccess } from "./camera.ts";
 import { withoutMetadata } from "./metadata.ts";
 import { FILE_TYPES, PHOTO_EDGE, PHOTO_QUALITY, photoFileName, photoFormat, type PreparedFile } from "./uploads.ts";
 
@@ -37,8 +38,8 @@ function photos(result: ImagePickerResult): Picked[] {
 
 export async function pickFiles(source: PickSource): Promise<Picked[]> {
   if (source === "camera") {
-    const permission = await requestCameraPermissionsAsync();
-    if (!permission.granted) return [];
+    const access = cameraAccess(await requestCameraPermissionsAsync());
+    if (access !== "granted") throw new CameraRefused(access);
     return photos(await launchCameraAsync({ mediaTypes: ["images"], quality: 1, exif: false }));
   }
   if (source === "photos") {
