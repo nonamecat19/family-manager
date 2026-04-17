@@ -396,6 +396,10 @@ func (h *Handler) postRecurringOccurrence(
 		}), nil
 	}
 
+	if err := h.checkPostingMember(ctx, c.familyID, payment.MemberID, c.userID); err != nil {
+		return nil, err
+	}
+
 	next := advanceDue(dueOn, payment.IntervalCount, payment.IntervalUnit, payment.DayOfMonth)
 
 	var row db.Transaction

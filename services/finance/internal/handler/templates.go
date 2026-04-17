@@ -292,6 +292,9 @@ func (h *Handler) logTemplate(
 	if err != nil {
 		return nil, h.internal(ctx, err, "get template")
 	}
+	if err := h.checkPostingMember(ctx, c.familyID, tpl.MemberID, c.userID); err != nil {
+		return nil, err
+	}
 
 	amount := tpl.AmountMinor
 	if msg.GetAmountOverride() != nil {
