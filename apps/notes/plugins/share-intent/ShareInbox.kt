@@ -3,6 +3,7 @@ package dev.familymanager.notes
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +25,7 @@ object ShareInbox {
   private const val MAX_FILE_BYTES = 10L * 1024 * 1024
   private const val MAX_HELD_BYTES = 60L * 1024 * 1024
   private const val MAX_HELD_FILES = 120
+  private const val MAX_PIXELS = 50L * 1000 * 1000
   private const val TOO_LARGE = "too_large"
   private const val UNSUPPORTED = "unsupported_type"
   private const val UNREADABLE = "unreadable"
@@ -175,9 +177,16 @@ object ShareInbox {
 
   private fun copy(context: Context, uri: Uri, id: String, index: Int, root: File, tmp: File, room: Long): Outcome {
     if (uri.scheme != "content") return Outcome.Refused(UNSUPPORTED)
-    val authority = uri.authority ?: return Outcome.Refused(UNSUPPORTED)
+    val authority = uri.encodedAuthority ?: return Outcome.Refused(UNSUPPORTED)
+    if (authority.contains('@') || authority.contains('%')) return Outcome.Refused(UNSUPPORTED)
     val own = context.packageName
     if (authority == own || authority.startsWith("$own.")) return Outcome.Refused(UNSUPPORTED)
+    val owner = try {
+      context.packageManager.resolveContentProvider(authority, 0)?.packageName
+    } catch (error: Exception) {
+      null
+    }
+    if (owner == own) return Outcome.Refused(UNSUPPORTED)
     val resolver = context.contentResolver
     var name = ""
     var declared = -1L
@@ -234,6 +243,10 @@ object ShareInbox {
       part.delete()
       return Outcome.Refused(if (total == 0L) UNREADABLE else UNSUPPORTED)
     }
+    if (type != "image/heic" && !fits(part)) {
+      part.delete()
+      return Outcome.Refused(TOO_LARGE)
+    }
     val file = File(root, "$id-$index.$extension")
     if (!part.renameTo(file)) {
       part.delete()
@@ -242,6 +255,17 @@ object ShareInbox {
     val label = clip(name.replace(CONTROL, " ").replace('/', ' ').replace('\\', ' ').trim(), MAX_NAME)
     val json = JSONObject().put("file", file.name).put("type", type).put("size", total).put("name", label)
     return Outcome.Copied(json, total)
+  }
+
+  private fun fits(file: File): Boolean {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    try {
+      BitmapFactory.decodeFile(file.path, bounds)
+    } catch (error: Exception) {
+      return false
+    }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+    return bounds.outWidth.toLong() * bounds.outHeight.toLong() <= MAX_PIXELS
   }
 
   private fun sniff(head: ByteArray, size: Int): String? {

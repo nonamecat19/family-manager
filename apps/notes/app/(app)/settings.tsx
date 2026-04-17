@@ -45,6 +45,7 @@ import {
   useOfflineSnapshot,
 } from "../../components/offline/index.ts";
 import { useHiddenContent } from "../../components/widgets/useHiddenContent";
+import { clearShares, countShares } from "../../components/share/holder.ts";
 import { ActionSheet } from "./_layout.tsx";
 
 type Held = Awaited<ReturnType<NonNullable<ReturnType<typeof useOffline>>["held"]>>;
@@ -75,6 +76,7 @@ export default function SettingsScreen() {
     : null;
 
   const signOutNow = async (confirmed: Held) => {
+    const owner = session?.scope.userId ?? "";
     setSigningOut(true);
     try {
       await signOut();
@@ -85,6 +87,11 @@ export default function SettingsScreen() {
       await session?.wipe(confirmed);
     } catch (error) {
       console.warn("[notes] unsent text could not be deleted and stays on this device", error);
+    }
+    try {
+      await clearShares(owner);
+    } catch (error) {
+      console.warn("[notes] shared items could not be deleted and stay on this device", error);
     }
   };
 
@@ -108,7 +115,7 @@ export default function SettingsScreen() {
     }
     const unsent = Math.max(
       held?.length ?? 1,
-      unsentEdits.unsentIds().length + (session?.typed() ?? 0),
+      unsentEdits.unsentIds().length + (session?.typed() ?? 0) + countShares(session?.scope.userId ?? ""),
       session?.snapshot().broken ? 1 : 0,
     );
     setSigningOut(false);

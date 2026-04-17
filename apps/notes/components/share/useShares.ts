@@ -1,6 +1,6 @@
 import { queryKeys, useScopedNotesClient } from "@fm/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef } from "react";
 import { AppState } from "react-native";
 
@@ -12,7 +12,7 @@ import { terminalRefusal } from "../offline/queue.ts";
 import { useOnline } from "../offline/useOnline";
 import { SHARING } from "./files";
 import { discardShare, heldShares, photoUri, refuseShare, scanShares, useHeldShares } from "./holder.ts";
-import { UNREADABLE, deliverable, waiting, type HeldShare, type Viewer } from "./inbox.ts";
+import { PHOTO_FAILED, deliverable, waiting, type HeldShare, type Viewer } from "./inbox.ts";
 
 const RESCAN_MS = [1_500, 5_000, 15_000];
 const RETRY_MS = 15_000;
@@ -29,6 +29,9 @@ export function useShareArrivals(): void {
   const viewer = useShareViewer();
   const router = useRouter();
   const shown = useRef(false);
+  const pathname = usePathname();
+  const here = useRef(pathname);
+  here.current = pathname;
 
   useEffect(() => {
     if (!SHARING || viewer.userId === "") return;
@@ -40,6 +43,7 @@ export function useShareArrivals(): void {
           if (!live) return;
           const first = !shown.current;
           shown.current = true;
+          if (here.current === "/share") return;
           if (arrived > 0 || (first && waiting(heldShares(), viewer).length > 0)) router.push("/(app)/share");
         })
         .catch((error: unknown) => console.warn("[notes] shared items were not checked", error));
@@ -97,16 +101,21 @@ export function useShareDelivery(): void {
       }
       if (noteId === "") throw new Error("the server answered without the new note");
       for (const [index, photo] of item.photos.entries()) {
+        let prepared: Awaited<ReturnType<typeof prepareFile>>;
         try {
-          const prepared = await prepareFile({ uri: photoUri(photo.file), name: photo.name || photo.file, type: photo.type, size: photo.size });
-          const size = base64Size(prepared.data);
-          if (fileRefusal(prepared.contentType, size)) throw new Error("the prepared photo is refused");
-          await session.queueUpload({ ...prepared, id: `share-${item.id}-${index}`, noteId, size, afterBlockId: after, queuedAt: Date.now() });
+          prepared = await prepareFile({ uri: photoUri(photo.file), name: photo.name || photo.file, type: photo.type, size: photo.size });
         } catch (error) {
           console.warn("[notes] a shared photo could not be prepared", error);
-          await refuseShare(item.id, UNREADABLE);
+          await refuseShare(item.id, PHOTO_FAILED);
           return;
         }
+        const size = base64Size(prepared.data);
+        if (fileRefusal(prepared.contentType, size)) {
+          await refuseShare(item.id, PHOTO_FAILED);
+          return;
+        }
+        if (session.scope.familyId !== saved.familyId || !session.snapshot().ready) throw new Error("the session changed");
+        await session.queueUpload({ ...prepared, id: `share-${item.id}-${index}`, noteId, size, afterBlockId: after, queuedAt: Date.now() });
       }
       await discardShare(item.id, { userId: session.scope.userId, familyId: session.scope.familyId });
       void queryClient.invalidateQueries({ queryKey: queryKeys.notes });

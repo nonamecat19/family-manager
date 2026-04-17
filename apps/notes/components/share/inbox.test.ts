@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  ARRIVAL_MS,
   HELD_LIMIT,
   KEEP_MS,
   MAX_FILE_BYTES,
@@ -15,6 +16,7 @@ import {
   expire,
   linkOf,
   orphans,
+  ownedBy,
   parseHeld,
   parseManifest,
   refuse,
@@ -37,6 +39,7 @@ function share(id: string, receivedAt = 1_000, extra: Partial<IncomingShare> = {
   return { id, receivedAt, text: "hello", subject: "", shortened: false, photos: [], refused: [], ...extra };
 }
 
+const NOW = 2_000;
 const alice = { userId: "alice", familyId: "fam1" };
 const bob = { userId: "bob", familyId: "fam1" };
 
@@ -93,21 +96,21 @@ test("unknown refusal reasons read as unreadable and display names are flattened
 });
 
 test("admitted shares belong to the account that was signed in, up to the limit", () => {
-  const first = admit([], [share(ID)], "alice");
+  const first = admit([], [share(ID)], "alice", NOW);
   assert.equal(first.held[0]?.ownerId, "alice");
-  const again = admit(first.held, [share(ID)], "alice");
+  const again = admit(first.held, [share(ID)], "alice", NOW);
   assert.equal(again.held.length, 1);
   assert.equal(again.refused.length, 1);
-  assert.equal(admit([], [share(ID)], "").held.length, 0);
-  assert.equal(admit([], [share(ID, 1, { text: " ", subject: "" })], "alice").held.length, 0);
+  assert.equal(admit([], [share(ID)], "", NOW).held.length, 0);
+  assert.equal(admit([], [share(ID, 1, { text: " ", subject: "" })], "alice", NOW).held.length, 0);
   const full: HeldShare[] = Array.from({ length: HELD_LIMIT }, (_, i) => ({ ...share(`x${i}`), ownerId: "alice" }));
-  const over = admit(full, [share(ID)], "alice");
+  const over = admit(full, [share(ID)], "alice", NOW);
   assert.equal(over.held.length, HELD_LIMIT);
   assert.deepEqual(over.refused.map((item) => item.id), [ID]);
 });
 
 test("another account never sees, saves or removes a held share", () => {
-  const { held } = admit([], [share(ID)], "alice");
+  const { held } = admit([], [share(ID)], "alice", NOW);
   assert.equal(visibleTo(held, bob).length, 0);
   assert.equal(waiting(held, alice).length, 1);
   assert.equal(visibleTo(held, { userId: "", familyId: "fam1" }).length, 0);
@@ -117,7 +120,7 @@ test("another account never sees, saves or removes a held share", () => {
 });
 
 test("a saved share is delivered only in the family it was saved in", () => {
-  const { held } = admit([], [share(ID)], "alice");
+  const { held } = admit([], [share(ID)], "alice", NOW);
   assert.throws(() => save(held, ID, { userId: "alice", familyId: "" }, { notebookId: "", title: "t", body: "", clientId: "c1" }));
   const saved = save(held, ID, alice, { notebookId: "nb", title: "t", body: "b", clientId: "c1" });
   assert.equal(saved[0]?.saved?.familyId, "fam1");
@@ -132,8 +135,23 @@ test("a saved share is delivered only in the family it was saved in", () => {
   assert.equal(visibleTo(refused, alice)[0]?.saved?.rejection, "not_found");
 });
 
+test("a share that waited too long for someone to sign in is not given to the next account", () => {
+  const late = admit([], [share(ID, 1_000)], "alice", 1_000 + ARRIVAL_MS + 1);
+  assert.equal(late.held.length, 0);
+  assert.deepEqual(late.refused.map((item) => item.id), [ID]);
+});
+
+test("a chosen sign-out takes only that account's shares", () => {
+  const mine = admit([], [share(ID)], "alice", NOW).held;
+  const both = admit(mine, [share(OTHER)], "bob", NOW).held;
+  const result = ownedBy(both, "alice");
+  assert.deepEqual(result.gone.map((item) => item.id), [ID]);
+  assert.deepEqual(result.held.map((item) => item.id), [OTHER]);
+  assert.equal(ownedBy(both, "").gone.length, 0);
+});
+
 test("held shares expire after the keeping period", () => {
-  const { held } = admit([], [share(ID, 1_000), share(OTHER, 5_000)], "alice");
+  const { held } = admit([], [share(ID, 1_000), share(OTHER, 5_000)], "alice", NOW);
   const result = expire(held, 1_000 + KEEP_MS + 1);
   assert.deepEqual(result.gone.map((item) => item.id), [ID]);
   assert.deepEqual(result.held.map((item) => item.id), [OTHER]);
@@ -141,18 +159,19 @@ test("held shares expire after the keeping period", () => {
 
 test("the held list survives a round trip and drops damaged entries", () => {
   const photo = { file: `${ID}-0.jpg`, type: "image/jpeg", size: 9, name: "p.jpg" };
-  const { held } = admit([], [share(ID, 1_000, { photos: [photo] })], "alice");
+  const { held } = admit([], [share(ID, 1_000, { photos: [photo] })], "alice", NOW);
   const saved = save(held, ID, alice, { notebookId: "", title: "t", body: "", clientId: "c1" });
   assert.deepEqual(parseHeld(JSON.stringify(saved)), saved);
   assert.deepEqual(parseHeld(JSON.stringify([...saved, { id: OTHER }, null, { ...saved[0], ownerId: "" }])), saved);
-  assert.deepEqual(parseHeld("garbage"), []);
+  assert.equal(parseHeld("garbage"), null);
+  assert.equal(parseHeld("{}"), null);
   assert.deepEqual(parseHeld(null), []);
   assert.deepEqual(parseHeld(JSON.stringify([{ ...saved[0], saved: { familyId: "" } }])), []);
 });
 
 test("files that belong to no held or incoming share are orphans", () => {
   const photo = { file: `${ID}-0.jpg`, type: "image/jpeg", size: 9, name: "p.jpg" };
-  const { held } = admit([], [share(ID, 1_000, { photos: [photo] })], "alice");
+  const { held } = admit([], [share(ID, 1_000, { photos: [photo] })], "alice", NOW);
   assert.deepEqual(
     orphans([`${ID}-0.jpg`, `${OTHER}-0.jpg`, `${OTHER}.json`, "held.json", "refused.json", "stray.part"], held, []),
     [`${OTHER}-0.jpg`, `${OTHER}.json`, "stray.part"],

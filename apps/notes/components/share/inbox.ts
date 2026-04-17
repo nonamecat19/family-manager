@@ -7,12 +7,14 @@ export const MAX_FILES = 5;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const HELD_LIMIT = 20;
 export const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+export const ARRIVAL_MS = 24 * 60 * 60 * 1000;
 
 export const INBOX_FULL = "inbox_full";
 export const TOO_LARGE = "too_large";
 export const UNSUPPORTED = "unsupported_type";
 export const UNREADABLE = "unreadable";
 export const TOO_MANY = "too_many";
+export const PHOTO_FAILED = "photo_failed";
 
 const REASONS = new Set([INBOX_FULL, TOO_LARGE, UNSUPPORTED, UNREADABLE, TOO_MANY]);
 
@@ -140,7 +142,12 @@ export interface Admitted {
   refused: IncomingShare[];
 }
 
-export function admit(held: readonly HeldShare[], incoming: readonly IncomingShare[], ownerId: string): Admitted {
+export function admit(
+  held: readonly HeldShare[],
+  incoming: readonly IncomingShare[],
+  ownerId: string,
+  now: number,
+): Admitted {
   const next = [...held];
   const refused: IncomingShare[] = [];
   const known = new Set(held.map((item) => item.id));
@@ -150,7 +157,8 @@ export function admit(held: readonly HeldShare[], incoming: readonly IncomingSha
       refused.push(share);
       continue;
     }
-    if (ownerId === "" || isEmptyShare(share) || next.length >= HELD_LIMIT) {
+    const stale = now - share.receivedAt > ARRIVAL_MS;
+    if (ownerId === "" || stale || isEmptyShare(share) || next.length >= HELD_LIMIT) {
       refused.push(share);
       continue;
     }
@@ -207,8 +215,15 @@ export function remove(held: readonly HeldShare[], id: string, viewer: Viewer): 
   return { held: found ? held.filter((item) => item !== found) : [...held], gone: found };
 }
 
+export function ownedBy(held: readonly HeldShare[], userId: string): { held: HeldShare[]; gone: HeldShare[] } {
+  const keep: HeldShare[] = [];
+  const gone: HeldShare[] = [];
+  for (const item of held) (userId !== "" && item.ownerId === userId ? gone : keep).push(item);
+  return { held: keep, gone };
+}
+
 export function orphans(files: readonly string[], held: readonly HeldShare[], incoming: readonly string[]): string[] {
-  const kept = new Set<string>(["held.json", "refused.json"]);
+  const kept = new Set<string>(["held.json", "held.next.json", "refused.json"]);
   for (const item of held) for (const file of sharedFiles(item)) kept.add(file);
   const pending = new Set(incoming);
   return files.filter((file) => {
@@ -218,15 +233,15 @@ export function orphans(files: readonly string[], held: readonly HeldShare[], in
   });
 }
 
-export function parseHeld(data: string | null): HeldShare[] {
+export function parseHeld(data: string | null): HeldShare[] | null {
   if (data === null || data === "") return [];
   let value: unknown;
   try {
     value = JSON.parse(data);
   } catch {
-    return [];
+    return null;
   }
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) return null;
   const held: HeldShare[] = [];
   for (const entry of value) {
     if (typeof entry !== "object" || entry === null) continue;
