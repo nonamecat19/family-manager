@@ -105,10 +105,11 @@ export interface NoteFilesPanelProps {
   title: string;
   sources: FileSource[];
   problem: string;
+  problemAction?: { label: string; onPress: () => void };
   items: FileItem[];
 }
 
-export function NoteFilesPanel({ title, sources, problem, items }: NoteFilesPanelProps) {
+export function NoteFilesPanel({ title, sources, problem, problemAction, items }: NoteFilesPanelProps) {
   const t = useTheme();
   if (sources.length === 0 && problem === "" && items.length === 0) return null;
   return (
@@ -128,6 +129,11 @@ export function NoteFilesPanel({ title, sources, problem, items }: NoteFilesPane
         </View>
       ) : null}
       {problem !== "" ? <FailureNote message={problem} /> : null}
+      {problem !== "" && problemAction ? (
+        <View className="flex-row">
+          <InlineAction testID="files-problem-action" label={problemAction.label} onPress={problemAction.onPress} />
+        </View>
+      ) : null}
       <FileList title={title} items={items} />
     </View>
   );

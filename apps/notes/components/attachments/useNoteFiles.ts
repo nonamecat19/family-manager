@@ -5,6 +5,7 @@ import { Linking } from "react-native";
 
 import { useI18n } from "../i18n/index.ts";
 import { refusalText } from "../offline/queue.ts";
+import { cameraProblem } from "./camera.ts";
 import { CAN_TAKE_PHOTO, pickFiles, type PickSource, type Picked } from "./device";
 import { usePasteAndDrop } from "./paste";
 import { useAttachmentLink, useNoteUploads } from "./useAttachments.ts";
@@ -26,10 +27,12 @@ export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: str
   const attachments = useNoteAttachments(noteId);
   const link = useAttachmentLink();
   const [problem, setProblem] = useState("");
+  const [settingsOffered, setSettingsOffered] = useState(false);
 
   const add = (picked: Picked[]) => {
     if (picked.length === 0) return;
     setProblem("");
+    setSettingsOffered(false);
     uploads
       .add(picked, afterBlockId)
       .then((refused) => {
@@ -49,7 +52,14 @@ export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: str
     pickFiles(source)
       .then(add)
       .catch((error: unknown) => {
+        const camera = cameraProblem(error);
+        if (camera) {
+          setProblem(t(camera.key));
+          setSettingsOffered(camera.openSettings);
+          return;
+        }
         console.warn("[notes] the picker did not open", error);
+        setSettingsOffered(false);
         setProblem(t("files.unreadable"));
       });
   };
@@ -85,6 +95,14 @@ export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: str
       ? OFFERED.map(({ source, icon, label }) => ({ key: source, icon, label: t(label), onPress: () => pick(source) }))
       : [],
     problem,
+    problemAction: settingsOffered
+      ? {
+          label: t("files.openSettings"),
+          onPress: () => {
+            Linking.openSettings().catch((error: unknown) => console.warn("[notes] settings did not open", error));
+          },
+        }
+      : undefined,
     items: [...waiting, ...kept],
   };
 }
