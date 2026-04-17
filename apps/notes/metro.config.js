@@ -1,5 +1,6 @@
 const path = require("node:path");
 const { createMetroConfig } = require("@fm/config/metro.config.cjs");
+const { withSlimBarrels } = require("./metro/slim.js");
 
 const config = createMetroConfig(__dirname);
 
@@ -10,13 +11,16 @@ const webColors = require.resolve("@react-native/normalize-colors", {
 });
 
 const resolveRequest = config.resolver.resolveRequest;
+const resolveSlim = withSlimBarrels(__dirname, (context, moduleName, platform) =>
+  (resolveRequest ?? context.resolveRequest)(context, moduleName, platform),
+);
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (!context.dev && DEV_ONLY.has(moduleName)) return { type: "empty" };
   if (platform === "web" && moduleName === "@react-native/normalize-colors") {
     return { type: "sourceFile", filePath: webColors };
   }
-  return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+  return resolveSlim(context, moduleName, platform);
 };
 
 module.exports = config;
