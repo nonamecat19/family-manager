@@ -10,7 +10,7 @@
     "build": "expo export --platform all",
     "lint": "eslint app components",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"components/**/*.test.ts\""
+    "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"components/**/*.test.ts\" \"metro/*.test.mjs\""
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
