@@ -71,6 +71,7 @@ module.exports = {
         },
       ],
       ["@fm/widgets", { widgets }],
+      "./plugins/share-intent/index.cjs",
     ],
     experiments: {
       typedRoutes: true,
