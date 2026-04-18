@@ -38,6 +38,7 @@ type Querier interface {
 	DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error)
 	DeleteTaskAssigneesForUser(ctx context.Context, arg DeleteTaskAssigneesForUserParams) error
 	DeleteTaskAssigneesGeneration(ctx context.Context, arg DeleteTaskAssigneesGenerationParams) error
+	DeleteUndeliveredRemindersForItem(ctx context.Context, arg DeleteUndeliveredRemindersForItemParams) error
 	EnsureMembershipState(ctx context.Context, arg EnsureMembershipStateParams) error
 	EventStatus(ctx context.Context, eventID string) (string, error)
 	GetBirthday(ctx context.Context, arg GetBirthdayParams) (Birthday, error)
@@ -67,6 +68,7 @@ type Querier interface {
 	ListSyncableGoogleConnections(ctx context.Context) ([]GoogleConnection, error)
 	ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, error)
 	MarkDigestSent(ctx context.Context, arg MarkDigestSentParams) error
+	MarkReminderPushed(ctx context.Context, arg MarkReminderPushedParams) (int64, error)
 	RecordDelivery(ctx context.Context, arg RecordDeliveryParams) error
 	ReleaseEvent(ctx context.Context, eventID string) error
 	ReopenTask(ctx context.Context, arg ReopenTaskParams) (Task, error)

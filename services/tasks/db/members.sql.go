@@ -108,8 +108,15 @@ func (q *Queries) DeleteKnownMembersExcept(ctx context.Context, arg DeleteKnownM
 }
 
 const deletePendingRemindersGeneration = `-- name: DeletePendingRemindersGeneration :exec
-DELETE FROM task_reminders
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3 AND acked_at IS NULL
+WITH closed AS (
+    UPDATE task_reminders AS u
+    SET acked_at = COALESCE(u.acked_at, NOW()), push_delivered_at = COALESCE(u.push_delivered_at, NOW())
+    WHERE u.family_id = $1 AND u.user_id = $2 AND u.membership_generation = $3
+      AND (u.acked_at IS NULL) <> (u.push_delivered_at IS NULL)
+)
+DELETE FROM task_reminders AS d
+WHERE d.family_id = $1 AND d.user_id = $2 AND d.membership_generation = $3
+  AND d.acked_at IS NULL AND d.push_delivered_at IS NULL
 `
 
 type DeletePendingRemindersGenerationParams struct {

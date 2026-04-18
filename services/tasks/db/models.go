@@ -133,4 +133,5 @@ type TaskReminder struct {
 	AckedAt              pgtype.Timestamptz
 	CreatedAt            pgtype.Timestamptz
 	MembershipGeneration int64
+	PushDeliveredAt      pgtype.Timestamptz
 }

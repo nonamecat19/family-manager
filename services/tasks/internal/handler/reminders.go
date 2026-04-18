@@ -17,6 +17,8 @@ import (
 	"github.com/nnc/family-manager/services/tasks/internal/schedule"
 )
 
+const reminderMaxAge = 14 * 24 * time.Hour
+
 func (h *Handler) ListMyDueReminders(
 	ctx context.Context, req *connect.Request[tasksv1.ListMyDueRemindersRequest],
 ) (*connect.Response[tasksv1.ListMyDueRemindersResponse], error) {
@@ -30,10 +32,11 @@ func (h *Handler) ListMyDueReminders(
 
 	now := h.now()
 	rows, err := h.q.ListDueRemindersForUser(ctx, db.ListDueRemindersForUserParams{
-		FamilyID: c.familyID,
-		UserID:   c.userID,
-		Now:      pgTimestamptz(now),
-		Channel:  "telegram",
+		FamilyID:  c.familyID,
+		UserID:    c.userID,
+		Now:       pgTimestamptz(now),
+		NotBefore: pgTimestamptz(now.Add(-reminderMaxAge)),
+		Channel:   "telegram",
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "list due reminders")
