@@ -16,6 +16,8 @@ pinned_image() {
 	printf '%s' "$ref"
 }
 
+ALLOY_IMAGE="$(pinned_image docker-compose.observability.yml grafana/alloy)"
+ALERTMANAGER_IMAGE="$(pinned_image docker-compose.observability.yml prom/alertmanager)"
 CADDY_IMAGE="$(pinned_image infra/docker-compose.prod.yml caddy)"
 PROMETHEUS_IMAGE="$(pinned_image docker-compose.yml prom/prometheus)"
 
@@ -25,6 +27,8 @@ docker compose -f docker-compose.yml -f docker-compose.services.yml config -q ||
 docker compose -f docker-compose.yml -f docker-compose.services.yml -f docker-compose.tgemu.yml config -q || problem "telegram emulator overlay is invalid"
 docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml config -q || problem "production compose file is invalid"
 
+docker compose -f docker-compose.observability.yml config -q || problem "observability compose file is invalid"
+
 step "caddy validate"
 docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
 	"$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 ||
@@ -33,6 +37,16 @@ docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/cadd
 step "promtool"
 docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool \
 	"$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml || problem "prometheus.yml is invalid"
+
+docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint promtool \
+	"$PROMETHEUS_IMAGE" check config /etc/observability/prometheus.yml || problem "observability prometheus.yml is invalid"
+
+step "alloy and alertmanager"
+docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
+	-e PROMETHEUS_REMOTE_WRITE_URL=http://prometheus:9090/api/v1/write \
+	-v "$PWD/infra/observability/alloy:/etc/alloy:ro" "$ALLOY_IMAGE" validate /etc/alloy || problem "alloy configuration is invalid"
+docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
+	"$ALERTMANAGER_IMAGE" check-config /etc/observability/alertmanager.yml >/dev/null || problem "alertmanager.yml is invalid"
 
 step "shellcheck"
 mapfile -t scripts < <(find infra -type f -name '*.sh' | sort)

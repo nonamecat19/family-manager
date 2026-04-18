@@ -339,3 +339,12 @@ i18n-check *args:
 
 infra-check:
     bash infra/check.sh
+
+obs-up:
+    bash infra/observability/up.sh
+
+obs-smoke:
+    bash infra/observability/smoke.sh
+
+obs-down:
+    docker compose -f docker-compose.observability.yml down
