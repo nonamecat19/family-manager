@@ -568,7 +568,7 @@ Next scheduled drill: 2027-01-01
 
 | parameter | stack.md | prod compose | verified |
 |---|---|---|---|
-| Postgres image | 18-alpine | 18-alpine | ✓ |
+| Postgres image | 18-alpine | 18.7-alpine | ✓ |
 | Postgres shared_buffers | 128MB | 128MB | ✓ |
 | Postgres max_connections | 50 | 50 | ✓ |
 | NATS JetStream file limit | 512MB | 512MB | ✓ |
