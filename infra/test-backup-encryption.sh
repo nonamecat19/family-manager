@@ -139,11 +139,10 @@ NEW=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort |
 [[ "$(cat "$T/umask")" == "0077" ]] || fail "umask was $(cat "$T/umask"), want 0077"
 pass "only encrypted files remain; staging was 0700 under umask 077 and is gone"
 
-for f in "$NEW"; do
-  [[ "$(head -c 21 "$f")" == "age-encryption.org/v1" ]] || fail "$f is not an age file"
-  if gzip -t "$f" 2>/dev/null; then fail "$f is readable as gzip"; fi
-  if tar -tzf "$f" >/dev/null 2>&1; then fail "$f is readable as a tar archive"; fi
-done
+f=$NEW
+[[ "$(head -c 21 "$f")" == "age-encryption.org/v1" ]] || fail "$f is not an age file"
+if gzip -t "$f" 2>/dev/null; then fail "$f is readable as gzip"; fi
+if tar -tzf "$f" >/dev/null 2>&1; then fail "$f is readable as a tar archive"; fi
 pass "every stored backup is an age file, not a gzip or tar"
 
 if grep -rqa -- "$MARKER" "$ROOT"; then fail "plaintext marker found in the backup directory"; fi

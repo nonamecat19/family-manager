@@ -336,3 +336,6 @@ ui-boundary *args:
 
 i18n-check *args:
     node tools/i18n-check/i18n-check.mjs {{args}}
+
+infra-check:
+    bash infra/check.sh

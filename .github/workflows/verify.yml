@@ -210,8 +210,16 @@ jobs:
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: just check-desktop
 
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: just infra-check
+
   job-durations:
-    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop]
+    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop, infra]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
