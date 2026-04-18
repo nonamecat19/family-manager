@@ -28,3 +28,40 @@ jobs:
             echo "::endgroup::"
           done
           exit "$failed"
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Report every vulnerability in the service images
+        run: |
+          mkdir -p reports "$RUNNER_TEMP/trivy"
+          failed=0
+          for dockerfile in services/*/Dockerfile; do
+            service="$(basename "$(dirname "$dockerfile")")"
+            echo "::group::$service"
+            if docker build -t "scan/$service" -f "$dockerfile" . &&
+              docker save "scan/$service" -o "$RUNNER_TEMP/image.tar" &&
+              docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" \
+                "$TRIVY_IMAGE" image --input /image.tar --scanners vuln --no-progress >"reports/$service.txt"; then
+              {
+                printf '## %s\n\n```\n' "$service"
+                grep -E '^Total:' "reports/$service.txt" || echo 'no findings'
+                printf '```\n'
+              } >>"$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::could not scan $service"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: image-vulnerabilities
+          path: reports/
+          retention-days: 30
