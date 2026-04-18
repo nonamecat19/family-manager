@@ -16,6 +16,9 @@ BACKUP_OFFSITE="${BACKUP_OFFSITE:-}"
 BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 # Encryption key (age public key). Keep private key OFF-HOST.
 BACKUP_ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:-}"
+BACKUP_S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
+BACKUP_S3_STORAGE_CLASS="${BACKUP_S3_STORAGE_CLASS-}"
+METRICS_DIR="${METRICS_DIR:-/var/lib/family-manager/metrics}"
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
@@ -26,6 +29,7 @@ die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 [[ "$BACKUP_ENCRYPTION_KEY" != AGE-SECRET-KEY-* ]] || die "BACKUP_ENCRYPTION_KEY holds a private age identity — set the public recipient (age1...) and keep the identity off this host"
 command -v age >/dev/null 2>&1 || die "age not installed — cannot encrypt"
 [[ -r "$COMPOSE_FILE" ]] || die "no compose file at $COMPOSE_FILE"
+[[ -z "$BACKUP_OFFSITE" || -n "$BACKUP_OFFSITE_DEST" ]] || die "BACKUP_OFFSITE is set but BACKUP_OFFSITE_DEST is empty"
 
 cd "$DEPLOY_DIR"
 PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
@@ -105,12 +109,24 @@ log "Encrypted backup written to $OUT"
 ln -sfn "$OUT" "$BACKUP_ROOT/latest"
 
 # Off-host copy
-if [[ -n "$BACKUP_OFFSITE" && -n "$BACKUP_OFFSITE_DEST" ]]; then
+if [[ -n "$BACKUP_OFFSITE" ]]; then
   log "Copying backup off-site to $BACKUP_OFFSITE:$BACKUP_OFFSITE_DEST"
   case "$BACKUP_OFFSITE" in
     s3)
       command -v aws >/dev/null 2>&1 || die "aws CLI not installed"
-      aws s3 cp "$OUT" "$BACKUP_OFFSITE_DEST/" --storage-class STANDARD_IA \
+      s3_options=()
+      if [[ -n "$BACKUP_S3_ENDPOINT" ]]; then
+        s3_options+=(--endpoint-url "$BACKUP_S3_ENDPOINT")
+        export AWS_REQUEST_CHECKSUM_CALCULATION="${AWS_REQUEST_CHECKSUM_CALCULATION:-when_required}"
+        export AWS_RESPONSE_CHECKSUM_VALIDATION="${AWS_RESPONSE_CHECKSUM_VALIDATION:-when_required}"
+      else
+        BACKUP_S3_STORAGE_CLASS="${BACKUP_S3_STORAGE_CLASS:-STANDARD_IA}"
+      fi
+      if [[ -n "$BACKUP_S3_STORAGE_CLASS" ]]; then
+        s3_options+=(--storage-class "$BACKUP_S3_STORAGE_CLASS")
+      fi
+      s3_dest="s3://${BACKUP_OFFSITE_DEST#s3://}"
+      aws s3 cp "$OUT" "${s3_dest%/}/$STAMP.tar.gz.age" "${s3_options[@]}" \
         || die "S3 upload failed"
       ;;
     gs)
@@ -133,6 +149,16 @@ if [[ -n "$BACKUP_OFFSITE" && -n "$BACKUP_OFFSITE_DEST" ]]; then
   esac
   log "Off-site copy complete"
 fi
+
+write_metrics() {
+  local file="$METRICS_DIR/backup.prom"
+  ( umask 022 && mkdir -p "$METRICS_DIR" ) &&
+    printf 'family_manager_backup_last_success_timestamp_seconds %s\nfamily_manager_backup_last_size_bytes %s\nfamily_manager_backup_offsite_enabled %s\n' \
+      "$(date +%s)" "$(stat -c %s "$OUT")" "$([[ -n "$BACKUP_OFFSITE" ]] && echo 1 || echo 0)" >"$file.tmp" &&
+    chmod 0644 "$file.tmp" &&
+    mv -- "$file.tmp" "$file"
+}
+write_metrics 2>/dev/null || warn "could not write $METRICS_DIR/backup.prom — the backup is good but monitoring will report it as old"
 
 mapfile -t runs < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' -printf '%f\n' | sort)
 if (( ${#runs[@]} > KEEP_RUNS )); then

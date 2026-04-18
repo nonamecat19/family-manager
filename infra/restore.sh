@@ -9,18 +9,34 @@ log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 
+BACKUP_OFFSITE="${BACKUP_OFFSITE:-s3}"
+BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
+BACKUP_S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
+
 DRILL=0
-if [[ ${1:-} == "--drill" ]]; then DRILL=1; shift; fi
+OFFSITE=0
+while [[ ${1:-} == --* ]]; do
+  case "$1" in
+    --drill) DRILL=1 ;;
+    --offsite) OFFSITE=1 ;;
+    *) die "unknown option $1" ;;
+  esac
+  shift
+done
 
 DB="${1:-}"
 RUN="${2:-latest}"
-[[ -n "$DB" ]] || die "usage: $0 [--drill] <database> [backup-run]"
+[[ -n "$DB" ]] || die "usage: $0 [--drill] [--offsite] <database> [backup-run]"
 [[ ${EUID} -eq 0 || -n ${BACKUP_SKIP_ROOT_CHECK:-} ]] || die "run this as root"
 
 BACKUP_AGE_IDENTITY="${BACKUP_AGE_IDENTITY:-}"
-ARCHIVE="$BACKUP_ROOT/$RUN"
-[[ -L "$ARCHIVE" ]] && ARCHIVE=$(readlink -f "$ARCHIVE")
-[[ "$ARCHIVE" == *.tar.gz.age && -r "$ARCHIVE" ]] || die "no encrypted backup at $ARCHIVE (available: $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -name '*.tar.gz.age' -printf '%f ' | sort))"
+if (( ! OFFSITE )); then
+  ARCHIVE="$BACKUP_ROOT/$RUN"
+  [[ -L "$ARCHIVE" ]] && ARCHIVE=$(readlink -f "$ARCHIVE")
+  [[ "$ARCHIVE" == *.tar.gz.age && -r "$ARCHIVE" ]] || die "no encrypted backup at $ARCHIVE (available: $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -name '*.tar.gz.age' -printf '%f ' | sort))"
+else
+  [[ -n "$BACKUP_OFFSITE_DEST" ]] || die "set BACKUP_OFFSITE_DEST to fetch from off-site"
+fi
 [[ -n "$BACKUP_AGE_IDENTITY" && -r "$BACKUP_AGE_IDENTITY" ]] || die "set BACKUP_AGE_IDENTITY to the readable age identity file held off this host"
 command -v age >/dev/null 2>&1 || die "age not installed"
 
@@ -30,6 +46,39 @@ chmod 0700 "$STAGE"
 cleanup_stage() { rm -rf -- "$STAGE"; }
 trap cleanup_stage EXIT
 trap 'exit 1' ERR
+
+ARCHIVE_NAME='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}Z[.]tar[.]gz[.]age$'
+
+fetch_s3() {
+  command -v aws >/dev/null 2>&1 || die "aws CLI not installed"
+  local dest="s3://${BACKUP_OFFSITE_DEST#s3://}"
+  local options=()
+  if [[ -n "$BACKUP_S3_ENDPOINT" ]]; then
+    options+=(--endpoint-url "$BACKUP_S3_ENDPOINT")
+    export AWS_REQUEST_CHECKSUM_CALCULATION="${AWS_REQUEST_CHECKSUM_CALCULATION:-when_required}"
+    export AWS_RESPONSE_CHECKSUM_VALIDATION="${AWS_RESPONSE_CHECKSUM_VALIDATION:-when_required}"
+  fi
+  if [[ "$RUN" == latest ]]; then
+    RUN=$(aws s3 ls "${dest%/}/" "${options[@]}" | awk -v name="$ARCHIVE_NAME" '$NF ~ name {print $NF}' | sort | tail -n 1) \
+      || die "could not list $dest, or it is empty"
+    [[ -n "$RUN" ]] || die "no encrypted backup under $dest"
+  fi
+  [[ "$RUN" =~ $ARCHIVE_NAME ]] || die "$RUN is not a backup archive name"
+  aws s3 cp "${dest%/}/$RUN" "$STAGE/$RUN" "${options[@]}" || die "could not download $RUN"
+}
+
+if (( OFFSITE )); then
+  case "$BACKUP_OFFSITE" in
+    s3) fetch_s3 ;;
+    scp)
+      [[ "$RUN" =~ $ARCHIVE_NAME ]] || die "name the backup archive to fetch over scp"
+      scp "${BACKUP_OFFSITE_DEST%/}/$RUN" "$STAGE/$RUN" || die "could not download $RUN"
+      ;;
+    *) die "restore.sh cannot fetch from $BACKUP_OFFSITE — download the archive into BACKUP_ROOT by hand" ;;
+  esac
+  ARCHIVE="$STAGE/$RUN"
+  log "Fetched $RUN from off-site"
+fi
 
 age -d -i "$BACKUP_AGE_IDENTITY" "$ARCHIVE" | tar -xzf - -C "$STAGE" --wildcards "*/$DB.dump" \
   || die "could not decrypt $ARCHIVE or it holds no $DB dump"

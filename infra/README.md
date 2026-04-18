@@ -470,7 +470,7 @@ the repo, in `.env` on the backup host, or next to the backups.
 
 `infra/test-backup-encryption.sh` is the deterministic check: fake keys, a fake dump and a fake
 `docker`, covering encryption, restore, failure cleanup and retention. It needs `age`,
-`age-keygen`, `openssl` and `go`. Run it after any change to `backup.sh` or `restore.sh`. It does
+`age-keygen`, `openssl`, `go`, `docker` and `aws` (it starts a throwaway local S3 server). Run it after any change to `backup.sh` or `restore.sh`. It does
 not replace an operator restore drill with real data.
 
 ### Restoring
@@ -495,11 +495,56 @@ reported success.
 Restoring for real is destructive and asks for the database name back. Stop the service that
 writes to the database first, or it writes into a half-restored one.
 
+### Off-site copy
+
+`backup.sh` uploads each archive when `BACKUP_OFFSITE=s3` is set. A failed upload fails the run.
+`BACKUP_S3_ENDPOINT` selects R2 or another S3-compatible store, and then no storage class is sent
+unless `BACKUP_S3_STORAGE_CLASS` is set. Without an endpoint it is AWS S3 with `STANDARD_IA`.
+It needs the `aws` CLI on the host, which `bootstrap-vps.sh` does not install.
+
+Set up the destination once, in the Cloudflare dashboard:
+
+1. A new private bucket used for backups only, not the recipes bucket. No public URL, no custom
+   domain.
+2. A token with Object Read & Write on that bucket only. R2 has no write-only permission, so this
+   host can list and read the archives, which are encrypted. The next step limits deletion.
+3. A bucket lock rule retaining objects for 30 days, so those cannot be deleted or overwritten.
+   Older ones still can be until the lifecycle rule removes them.
+4. A lifecycle rule deleting objects after 90 days and aborting incomplete uploads after 7.
+5. A second token with Object Read only, kept off the host, for restores.
+
+Then on the host, in a root-only file that the repo and `.env` never hold:
+
+```sh
+install -d -m 0700 /etc/family-manager
+install -m 0600 /dev/null /etc/family-manager/backup.env
+```
+
+with `BACKUP_OFFSITE=s3`, `BACKUP_OFFSITE_DEST=<bucket>/postgres`,
+`BACKUP_S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `AWS_DEFAULT_REGION=auto`,
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, and load it into the timer's service:
+
+```sh
+mkdir -p /etc/systemd/system/family-manager-backup.service.d
+printf '[Service]\nEnvironmentFile=/etc/family-manager/backup.env\n' \
+  > /etc/systemd/system/family-manager-backup.service.d/offsite.conf
+systemctl daemon-reload
+```
+
+On a store with IAM policies, give the host `s3:PutObject` only.
+
+To restore from the bucket, export the endpoint, destination, `AWS_DEFAULT_REGION=auto` and the
+read-only token, then
+`./restore.sh --drill --offsite <database>`. It fetches the newest archive, or the one named as the
+last argument.
+
+Each successful run writes its time and size to `/var/lib/family-manager/metrics/backup.prom`, which
+the `BackupTooOld` alert reads.
+
 ### What this does not cover
 
-The dumps are on the same disk as the database. That is an undo button for a bad migration or a
-mistaken `DELETE`; it is **not** disaster recovery. If the disk or the VPS goes, the backups go
-with it. Shipping a copy off-box is still missing.
+Without an off-site destination the dumps are on the same disk as the database. That is an undo
+button for a bad migration or a mistaken `DELETE`; it is **not** disaster recovery.
 
 Recipe images are in R2 and outside the `pg_dump` story entirely. Cloudflare replicates them, but
 nothing here versions them or would notice a bucket being emptied — and `DeleteRecipe` already
@@ -512,9 +557,8 @@ is exactly the state the box is in mid-deploy.
 
 ## Known gaps
 
-- **Backups never leave the box.** Nightly dumps exist and restore cleanly (see above), but
-  they share a disk with the database they protect. Off-box copies are the highest-value
-  next piece of work.
+- **Backups have not left the box yet.** `backup.sh` can copy them off-site (see Off-site copy),
+  but the bucket, tokens and host configuration do not exist until the owner creates them.
 - **R2 has no backup and no lifecycle policy.** Deleted recipes orphan their photos; an
   emptied bucket would not be noticed.
 - **No rolling deploys.** A service restart is a brief outage; mobile clients retry. Not

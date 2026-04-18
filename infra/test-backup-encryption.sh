@@ -8,12 +8,16 @@ REPO=$(cd "$HERE/.." && pwd)
 fail() { printf '\033[1;31m[FAIL]\033[0m %s\n' "$*" >&2; exit 1; }
 pass() { printf '\033[1;32m[ ok ]\033[0m %s\n' "$*"; }
 
-for tool in age age-keygen tar openssl go; do
+for tool in age age-keygen tar openssl go docker aws; do
   command -v "$tool" >/dev/null 2>&1 || fail "$tool is required to run this test (age and age-keygen: https://github.com/FiloSottile/age)"
 done
 
+REAL_DOCKER=$(command -v docker)
+S3_IMAGE=chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
+S3_CONTAINER="fm-backup-test-s3-$$"
+
 T=$(mktemp -d)
-trap 'rm -rf -- "$T"' EXIT
+trap '"$REAL_DOCKER" rm -f -v "$S3_CONTAINER" >/dev/null 2>&1 || true; rm -rf -- "$T"' EXIT
 
 FAKEBIN="$T/bin"
 DEPLOY="$T/deploy"
@@ -99,6 +103,8 @@ export PATH="$FAKEBIN:$PATH"
 export FAKE_DUMP FAKE_RECORD="$T" FAKE_RESTORE_OUT="$T/restored.dump"
 export BACKUP_SKIP_ROOT_CHECK=1 DEPLOY_DIR="$DEPLOY" COMPOSE_FILE="$DEPLOY/docker-compose.prod.yml"
 export BACKUP_ROOT="$ROOT" BACKUP_STAGING_DIR="$STAGING" MIN_FREE_MB=0
+export METRICS_DIR="$T/metrics"
+unset BACKUP_OFFSITE BACKUP_OFFSITE_DEST BACKUP_S3_ENDPOINT BACKUP_S3_STORAGE_CLASS
 
 run_backup() { ( umask 022; "$REPO/infra/backup.sh" >"$T/backup.out" 2>&1 ); }
 
@@ -126,6 +132,15 @@ mapfile -t archives < <(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.ta
 (( ${#archives[@]} == 14 )) || fail "expected 14 retained archives, found ${#archives[@]}"
 [[ ! -e "$ROOT/2000-01-01T00-00-00Z.tar.gz.age" && ! -e "$ROOT/2000-01-02T00-00-00Z.tar.gz.age" ]] || fail "retention kept the oldest runs"
 pass "retention keeps 14 encrypted runs"
+
+NEWEST=$(readlink "$ROOT/latest")
+grep -qx "family_manager_backup_last_size_bytes $(stat -c %s "$NEWEST")" "$METRICS_DIR/backup.prom" || fail "backup size was not exported"
+stamp=$(awk '$1 == "family_manager_backup_last_success_timestamp_seconds" {print $2}' "$METRICS_DIR/backup.prom")
+(( $(date +%s) - stamp < 120 )) || fail "last success time was not exported"
+[[ "$(stat -c '%a' "$METRICS_DIR/backup.prom")" == "644" ]] || fail "the metrics file is not readable by the collector"
+[[ "$(stat -c '%a' "$METRICS_DIR")" == "755" ]] || fail "the metrics directory was created unreadable"
+grep -qx 'family_manager_backup_offsite_enabled 0' "$METRICS_DIR/backup.prom" || fail "a local-only run was not reported as such"
+pass "last success time and size are exported for monitoring"
 
 NEW=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | tail -n 1)
 [[ -n "$NEW" ]] || fail "no new encrypted archive"
@@ -202,13 +217,83 @@ pass "encryption failure leaves no plaintext and no partial archive"
 
 printf '#!/usr/bin/env bash\nexit 1\n' > "$FAKEBIN/scp"
 chmod 0755 "$FAKEBIN/scp"
+METRICS_BEFORE=$(md5sum "$METRICS_DIR/backup.prom")
+sleep 1.2
 if BACKUP_OFFSITE=scp BACKUP_OFFSITE_DEST=nowhere:/x run_backup; then fail "backup succeeded although the off-site copy failed"; fi
 rm -f "$FAKEBIN/scp"
 [[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "an off-site failure left plaintext staging"
 [[ -z "$(find "$ROOT" -name '*.partial')" ]] || fail "an off-site failure left a partial archive"
 LAST=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | tail -n 1)
 [[ "$(head -c 21 "$LAST")" == "age-encryption.org/v1" ]] || fail "off-site failure damaged the local encrypted archive"
+[[ "$(md5sum "$METRICS_DIR/backup.prom")" == "$METRICS_BEFORE" ]] || fail "a failed off-site copy was reported as a success"
 pass "off-site failure keeps the local encrypted archive and leaves no plaintext"
+
+if BACKUP_OFFSITE=s3 run_backup; then fail "backup succeeded with an off-site type and no destination"; fi
+pass "an off-site type without a destination is refused"
+
+cat > "$T/s3.json" <<'EOF'
+{"identities":[
+  {"name":"writer","credentials":[{"accessKey":"writer","secretKey":"writer-local-test"}],"actions":["Write:fm-backups"]},
+  {"name":"reader","credentials":[{"accessKey":"reader","secretKey":"reader-local-test"}],"actions":["Read:fm-backups","List:fm-backups"]},
+  {"name":"admin","credentials":[{"accessKey":"admin","secretKey":"admin-local-test"}],"actions":["Admin","Read","Write","List"]}
+]}
+EOF
+chmod 0644 "$T/s3.json"
+"$REAL_DOCKER" create --name "$S3_CONTAINER" -p 127.0.0.1::8333 "$S3_IMAGE" \
+  server -dir=/data -s3 -s3.config=/tmp/s3.json >/dev/null || fail "could not create the local S3 server"
+"$REAL_DOCKER" cp "$T/s3.json" "$S3_CONTAINER:/tmp/s3.json"
+"$REAL_DOCKER" start "$S3_CONTAINER" >/dev/null || fail "could not start the local S3 server"
+S3_ADDRESS=$("$REAL_DOCKER" port "$S3_CONTAINER" 8333/tcp | head -n 1)
+export BACKUP_S3_ENDPOINT="http://$S3_ADDRESS"
+export AWS_DEFAULT_REGION=us-east-1 AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null
+unset AWS_PROFILE AWS_SESSION_TOKEN
+as() { AWS_ACCESS_KEY_ID="$1" AWS_SECRET_ACCESS_KEY="$1-local-test" "${@:2}"; }
+ready=0
+for _ in $(seq 1 60); do
+  if as admin aws s3 mb s3://fm-backups --endpoint-url "$BACKUP_S3_ENDPOINT" >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+(( ready )) || fail "the local S3 server did not become ready"
+
+sleep 1.2
+export BACKUP_OFFSITE=s3 BACKUP_OFFSITE_DEST=fm-backups/postgres
+as writer run_backup || { cat "$T/backup.out" >&2; fail "backup to the S3 endpoint failed"; }
+UPLOADED=$(basename "$(readlink "$ROOT/latest")")
+grep -qx 'family_manager_backup_offsite_enabled 1' "$METRICS_DIR/backup.prom" || fail "an off-site run was not reported as such"
+as admin aws s3 cp "$ROOT/$UPLOADED" s3://fm-backups/postgres/zzz-stray.tar.gz.age --endpoint-url "$BACKUP_S3_ENDPOINT" >/dev/null || fail "could not plant a stray object"
+as reader aws s3 cp "s3://fm-backups/postgres/$UPLOADED" "$T/downloaded" --endpoint-url "$BACKUP_S3_ENDPOINT" >/dev/null || fail "the archive is not in the bucket"
+cmp -s "$T/downloaded" "$ROOT/$UPLOADED" || fail "the uploaded archive differs from the local one"
+pass "uploads to a custom S3 endpoint with a write-only identity"
+
+if as writer aws s3 cp "s3://fm-backups/postgres/$UPLOADED" "$T/stolen" --endpoint-url "$BACKUP_S3_ENDPOINT" >/dev/null 2>&1; then
+  fail "the write-only identity could read the archive back"
+fi
+pass "the write-only identity cannot read archives"
+
+mv "$ROOT" "$ROOT.lost"
+mkdir -p "$ROOT"
+rm -f "$FAKE_RESTORE_OUT"
+BACKUP_AGE_IDENTITY="$IDENTITY" as reader "$REPO/infra/restore.sh" --drill --offsite capture >"$T/restore.out" 2>&1 \
+  || { cat "$T/restore.out" >&2; fail "restore from off-site failed"; }
+grep -q "Fetched $UPLOADED from off-site" "$T/restore.out" || fail "restore did not pick the newest off-site archive"
+grep -qa -- "$MARKER" "$FAKE_RESTORE_OUT" || fail "the off-site dump did not reach pg_restore"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "off-site restore left files in the staging directory"
+rmdir "$ROOT"
+mv "$ROOT.lost" "$ROOT"
+pass "restore.sh fetches the newest archive from off-site when the local ones are gone"
+
+if BACKUP_AGE_IDENTITY="$IDENTITY" as reader "$REPO/infra/restore.sh" --drill --offsite capture ../escape.tar.gz.age >"$T/restore.out" 2>&1; then
+  fail "restore accepted a name that is not a backup archive"
+fi
+grep -q 'not a backup archive name' "$T/restore.out" || fail "a bad archive name was not refused by the explicit guard"
+pass "restore.sh ignores stray objects and refuses names that are not backup archives"
+
+sleep 1.2
+METRICS_BEFORE=$(md5sum "$METRICS_DIR/backup.prom")
+if BACKUP_OFFSITE_DEST=no-such-bucket/postgres as writer run_backup; then fail "backup succeeded although the bucket refused the upload"; fi
+[[ "$(md5sum "$METRICS_DIR/backup.prom")" == "$METRICS_BEFORE" ]] || fail "a refused upload was reported as a success"
+pass "a refused upload fails the run and is not reported as a success"
+unset BACKUP_OFFSITE BACKUP_OFFSITE_DEST BACKUP_S3_ENDPOINT
 
 sleep 1.2
 : > "$T/in-dump" && rm -f "$T/in-dump"

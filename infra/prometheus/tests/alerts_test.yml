@@ -638,3 +638,27 @@ tests:
       - eval_time: 20m
         alertname: DeployInProgress
         exp_alerts: []
+  - interval: 1m
+    name: BackupNotOffsite fires
+    input_series:
+      - series: "family_manager_backup_offsite_enabled{job=\"node\"}"
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: BackupNotOffsite
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "node"
+            exp_annotations:
+              summary: "Backups are not being copied off the host"
+              runbook: docs/runbooks/alerts.md#backupnotoffsite
+  - interval: 1m
+    name: BackupNotOffsite stays quiet
+    input_series:
+      - series: "family_manager_backup_offsite_enabled{job=\"node\"}"
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: BackupNotOffsite
+        exp_alerts: []
