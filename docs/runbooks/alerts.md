@@ -179,3 +179,12 @@ Warning. Production is probed but no backup has ever reported success.
 Check: That `backup.sh` can write `/var/lib/family-manager/metrics` and has run at least once.
 
 Fix: Install the current `backup.sh` and run it.
+
+## DeployInProgress
+
+Not sent anywhere. While it fires, ServiceDown, ProbeFailed, HighErrorRate and HighLatency are muted.
+
+Check: `deploy.prom` in `/var/lib/family-manager/metrics` on the application host.
+
+Fix: nothing to do. It ends five minutes after `deploy.sh` exits, or fifteen minutes after it
+started if it was killed.

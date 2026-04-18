@@ -614,3 +614,27 @@ tests:
       - eval_time: 3h
         alertname: BackupNeverReported
         exp_alerts: []
+  - interval: 1m
+    name: DeployInProgress fires
+    input_series:
+      - series: "family_manager_deploy_mute_until_seconds{job=\"node\"}"
+        values: "1500x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DeployInProgress
+        exp_alerts:
+          - exp_labels:
+              severity: "none"
+              job: "node"
+            exp_annotations:
+              summary: "A deploy is running, so alerts that a deploy causes are muted"
+              runbook: docs/runbooks/alerts.md#deployinprogress
+  - interval: 1m
+    name: DeployInProgress stays quiet
+    input_series:
+      - series: "family_manager_deploy_mute_until_seconds{job=\"node\"}"
+        values: "600x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DeployInProgress
+        exp_alerts: []

@@ -14,6 +14,16 @@ if [[ ! -s "$password" ]]; then
 fi
 chmod 0644 "$password"
 
+mkdir -p "$secrets/alertmanager"
+chmod 0755 "$secrets/alertmanager"
+for file in telegram-bot-token telegram-chat-id; do
+	if [[ -s "$secrets/alertmanager/$file" ]]; then
+		chmod 0644 "$secrets/alertmanager/$file"
+	else
+		printf 'alerts will not be delivered until %s exists\n' "$secrets/alertmanager/$file"
+	fi
+done
+
 files=(-f docker-compose.observability.yml)
 network="${OBS_APP_NETWORK:-family-manager_default}"
 if docker network inspect "$network" >/dev/null 2>&1; then
