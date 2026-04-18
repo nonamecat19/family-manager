@@ -197,6 +197,7 @@ graph LR
   app_tasks -->|DEPENDS_ON| pkg__fm_widgets
   golib_auth -->|DEPENDS_ON| golib_logger
   golib_events -->|DEPENDS_ON| golib_logger
+  golib_rpc -->|DEPENDS_ON| golib_logger
   pkg__fm_api -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   pkg__fm_api -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   pkg__fm_api -->|CONSUMES| proto_libs_proto_family_v1_family_proto
