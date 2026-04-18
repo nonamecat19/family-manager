@@ -14,9 +14,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "99f0f3c",
       "blocked_reason": null,
       "id": "o01",
       "title": "Serve RedeemLinkToken and auth metrics on a private listener",
@@ -72,9 +72,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fd7e9dc",
       "blocked_reason": null,
       "id": "o04",
       "title": "Fill the metric gaps left after 0007/p02",
@@ -95,9 +95,9 @@
         "o04"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8ec89a7",
       "blocked_reason": null,
       "id": "o05",
       "title": "Apply real connection pool limits",
@@ -113,9 +113,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d627c2e",
       "blocked_reason": null,
       "id": "o06",
       "title": "Build OpenTelemetry setup into libs/go/logger",
@@ -135,9 +135,9 @@
         "o06"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ba30ad8",
       "blocked_reason": null,
       "id": "o07",
       "title": "Trace RPC, Postgres and JetStream",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-07T15:48:41.956Z"
+  "updated_at": "2026-12-07T17:48:19.453Z"
 }

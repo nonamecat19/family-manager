@@ -34,9 +34,9 @@
         "k01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "73e5dc3",
       "blocked_reason": null,
       "id": "k02",
       "title": "Split liveness from readiness",
@@ -54,9 +54,9 @@
         "k01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "3d04f82",
       "blocked_reason": null,
       "id": "k03",
       "title": "Lock migrations and add a migrate-only mode",
@@ -73,9 +73,9 @@
         "k02"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4ee739b",
       "blocked_reason": null,
       "id": "k04",
       "title": "Check graceful shutdown in every service",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-07T15:27:16.579Z"
+  "updated_at": "2026-12-07T17:48:19.586Z"
 }
