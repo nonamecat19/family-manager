@@ -63,7 +63,7 @@ func (q *backlogQuerier) GetBirthday(_ context.Context, arg db.GetBirthdayParams
 	return db.Birthday{ID: arg.ID, Name: "x"}, nil
 }
 
-func (q *backlogQuerier) AckReminder(ctx context.Context, arg db.AckReminderParams) (int64, error) {
+func (q *backlogQuerier) MarkReminderPushed(ctx context.Context, arg db.MarkReminderPushedParams) (int64, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}

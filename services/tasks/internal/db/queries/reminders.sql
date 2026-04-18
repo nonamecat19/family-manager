@@ -7,13 +7,32 @@ SET remind_at = EXCLUDED.remind_at
 WHERE task_reminders.acked_at IS NULL AND task_reminders.snoozed_until IS NULL;
 
 -- name: DeletePendingRemindersForItem :exec
+WITH closed AS (
+    UPDATE task_reminders AS u
+    SET acked_at = COALESCE(u.acked_at, NOW()), push_delivered_at = COALESCE(u.push_delivered_at, NOW())
+    WHERE u.family_id = $1 AND u.kind = $2 AND u.item_id = $3
+      AND (u.acked_at IS NULL) <> (u.push_delivered_at IS NULL)
+)
+DELETE FROM task_reminders AS d
+WHERE d.family_id = $1 AND d.kind = $2 AND d.item_id = $3
+  AND d.acked_at IS NULL AND d.push_delivered_at IS NULL;
+
+-- name: DeleteUndeliveredRemindersForItem :exec
 DELETE FROM task_reminders
-WHERE family_id = $1 AND kind = $2 AND item_id = $3 AND acked_at IS NULL;
+WHERE family_id = $1 AND kind = $2 AND item_id = $3 AND acked_at IS NULL AND push_delivered_at IS NULL;
 
 -- name: DeletePendingRemindersForItemExcept :exec
-DELETE FROM task_reminders
-WHERE family_id = $1 AND kind = $2 AND item_id = $3 AND acked_at IS NULL
-  AND NOT (user_id = ANY(COALESCE(sqlc.arg(keep_users)::uuid[], '{}')) AND occurrence = sqlc.arg(keep_occurrence)::text);
+WITH closed AS (
+    UPDATE task_reminders AS u
+    SET acked_at = COALESCE(u.acked_at, NOW()), push_delivered_at = COALESCE(u.push_delivered_at, NOW())
+    WHERE u.family_id = $1 AND u.kind = $2 AND u.item_id = $3
+      AND (u.acked_at IS NULL) <> (u.push_delivered_at IS NULL)
+      AND NOT (u.user_id = ANY(COALESCE(sqlc.arg(keep_users)::uuid[], '{}')) AND u.occurrence = sqlc.arg(keep_occurrence)::text)
+)
+DELETE FROM task_reminders AS d
+WHERE d.family_id = $1 AND d.kind = $2 AND d.item_id = $3
+  AND d.acked_at IS NULL AND d.push_delivered_at IS NULL
+  AND NOT (d.user_id = ANY(COALESCE(sqlc.arg(keep_users)::uuid[], '{}')) AND d.occurrence = sqlc.arg(keep_occurrence)::text);
 
 -- name: GetReminder :one
 SELECT * FROM task_reminders
@@ -22,15 +41,14 @@ WHERE id = $1 AND family_id = $2 AND user_id = $3;
 -- name: ListDueRemindersForUser :many
 SELECT r.* FROM task_reminders r
 WHERE r.family_id = sqlc.arg(family_id) AND r.user_id = sqlc.arg(user_id)
-  AND r.acked_at IS NULL AND r.remind_at <= sqlc.arg(now)
+  AND r.acked_at IS NULL AND r.remind_at <= sqlc.arg(now) AND r.remind_at > sqlc.arg(not_before)
   AND NOT EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id = r.id AND d.channel = sqlc.arg(channel)::text)
 ORDER BY r.remind_at, r.id
 LIMIT 50;
 
 -- name: ListDueReminders :many
 SELECT r.* FROM task_reminders r
-WHERE r.acked_at IS NULL AND r.remind_at <= sqlc.arg(now)
-  AND NOT EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id = r.id AND d.channel = sqlc.arg(channel)::text)
+WHERE r.push_delivered_at IS NULL AND r.remind_at <= sqlc.arg(now)
 ORDER BY r.remind_at, r.id
 LIMIT sqlc.arg(max_rows);
 
@@ -39,9 +57,14 @@ UPDATE task_reminders
 SET acked_at = NOW()
 WHERE id = $1 AND family_id = $2 AND user_id = $3 AND acked_at IS NULL;
 
+-- name: MarkReminderPushed :execrows
+UPDATE task_reminders
+SET push_delivered_at = NOW()
+WHERE id = $1 AND family_id = $2 AND user_id = $3 AND remind_at = $4 AND push_delivered_at IS NULL;
+
 -- name: SnoozeReminder :one
 UPDATE task_reminders
-SET remind_at = $4, snoozed_until = $4, acked_at = NULL
+SET remind_at = $4, snoozed_until = $4, acked_at = NULL, push_delivered_at = NULL
 WHERE id = $1 AND family_id = $2 AND user_id = $3
 RETURNING *;
 
@@ -65,5 +88,12 @@ VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING;
 
 -- name: DeletePendingRemindersForUser :exec
-DELETE FROM task_reminders
-WHERE family_id = $1 AND user_id = $2 AND acked_at IS NULL;
+WITH closed AS (
+    UPDATE task_reminders AS u
+    SET acked_at = COALESCE(u.acked_at, NOW()), push_delivered_at = COALESCE(u.push_delivered_at, NOW())
+    WHERE u.family_id = $1 AND u.user_id = $2
+      AND (u.acked_at IS NULL) <> (u.push_delivered_at IS NULL)
+)
+DELETE FROM task_reminders AS d
+WHERE d.family_id = $1 AND d.user_id = $2
+  AND d.acked_at IS NULL AND d.push_delivered_at IS NULL;

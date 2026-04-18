@@ -216,10 +216,11 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 
 	ackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), reminderAckTimeout)
 	defer cancel()
-	_, err := p.q.AckReminder(ackCtx, db.AckReminderParams{
+	_, err := p.q.MarkReminderPushed(ackCtx, db.MarkReminderPushedParams{
 		ID:       r.ID,
 		FamilyID: r.FamilyID,
 		UserID:   r.UserID,
+		RemindAt: r.RemindAt,
 	})
 	return err
 }

@@ -87,8 +87,8 @@ func (s *fakeStore) DeleteTaskAssigneesGeneration(_ context.Context, arg db.Dele
 
 func (s *fakeStore) DeletePendingRemindersGeneration(_ context.Context, arg db.DeletePendingRemindersGenerationParams) error {
 	for k, r := range s.reminders {
-		if same(r.FamilyID, arg.FamilyID) && same(r.UserID, arg.UserID) && r.MembershipGeneration == arg.MembershipGeneration && !r.AckedAt.Valid {
-			delete(s.reminders, k)
+		if same(r.FamilyID, arg.FamilyID) && same(r.UserID, arg.UserID) && r.MembershipGeneration == arg.MembershipGeneration {
+			s.closeReminder(k, r)
 		}
 	}
 	return nil
@@ -512,6 +512,10 @@ func (s *fakeStore) UpsertReminder(_ context.Context, arg db.UpsertReminderParam
 		if existing.AckedAt.Valid || existing.SnoozedUntil.Valid {
 			return nil
 		}
+		existing.RemindAt = arg.RemindAt
+		existing.MembershipGeneration = arg.MembershipGeneration
+		s.reminders[key] = existing
+		return nil
 	}
 	s.reminders[key] = db.TaskReminder{
 		ID:           s.newUUID(),
@@ -530,8 +534,8 @@ func (s *fakeStore) UpsertReminder(_ context.Context, arg db.UpsertReminderParam
 
 func (s *fakeStore) DeletePendingRemindersForItem(_ context.Context, arg db.DeletePendingRemindersForItemParams) error {
 	for k, r := range s.reminders {
-		if same(r.FamilyID, arg.FamilyID) && r.Kind == arg.Kind && same(r.ItemID, arg.ItemID) && !r.AckedAt.Valid {
-			delete(s.reminders, k)
+		if same(r.FamilyID, arg.FamilyID) && r.Kind == arg.Kind && same(r.ItemID, arg.ItemID) {
+			s.closeReminder(k, r)
 		}
 	}
 	return nil
@@ -543,10 +547,10 @@ func (s *fakeStore) DeletePendingRemindersForItemExcept(_ context.Context, arg d
 		keep[id(u)+"|"+arg.KeepOccurrence] = true
 	}
 	for k, r := range s.reminders {
-		if same(r.FamilyID, arg.FamilyID) && r.Kind == arg.Kind && same(r.ItemID, arg.ItemID) && !r.AckedAt.Valid {
+		if same(r.FamilyID, arg.FamilyID) && r.Kind == arg.Kind && same(r.ItemID, arg.ItemID) {
 			key := id(r.UserID) + "|" + r.Occurrence
 			if !keep[key] {
-				delete(s.reminders, k)
+				s.closeReminder(k, r)
 			}
 		}
 	}
@@ -565,14 +569,10 @@ func (s *fakeStore) GetReminder(_ context.Context, arg db.GetReminderParams) (db
 func (s *fakeStore) ListDueReminders(_ context.Context, arg db.ListDueRemindersParams) ([]db.TaskReminder, error) {
 	var out []db.TaskReminder
 	for _, r := range s.reminders {
-		if r.AckedAt.Valid {
+		if r.PushDeliveredAt.Valid {
 			continue
 		}
 		if !r.RemindAt.Valid || r.RemindAt.Time.After(arg.Now.Time) {
-			continue
-		}
-		delKey := id(r.ID) + "|" + arg.Channel
-		if _, ok := s.deliveries[delKey]; ok {
 			continue
 		}
 		out = append(out, r)
@@ -598,7 +598,7 @@ func (s *fakeStore) ListDueRemindersForUser(_ context.Context, arg db.ListDueRem
 		if r.AckedAt.Valid {
 			continue
 		}
-		if !r.RemindAt.Valid || r.RemindAt.Time.After(arg.Now.Time) {
+		if !r.RemindAt.Valid || r.RemindAt.Time.After(arg.Now.Time) || !r.RemindAt.Time.After(arg.NotBefore.Time) {
 			continue
 		}
 		delKey := id(r.ID) + "|" + arg.Channel
@@ -633,12 +633,48 @@ func (s *fakeStore) AckReminder(_ context.Context, arg db.AckReminderParams) (in
 	return 0, nil
 }
 
+func (s *fakeStore) closeReminder(key string, r db.TaskReminder) {
+	if !r.AckedAt.Valid && !r.PushDeliveredAt.Valid {
+		delete(s.reminders, key)
+		return
+	}
+	if !r.AckedAt.Valid {
+		r.AckedAt = pgtype.Timestamptz{Time: testNow, Valid: true}
+	}
+	if !r.PushDeliveredAt.Valid {
+		r.PushDeliveredAt = pgtype.Timestamptz{Time: testNow, Valid: true}
+	}
+	s.reminders[key] = r
+}
+
+func (s *fakeStore) DeleteUndeliveredRemindersForItem(_ context.Context, arg db.DeleteUndeliveredRemindersForItemParams) error {
+	for k, r := range s.reminders {
+		if same(r.FamilyID, arg.FamilyID) && r.Kind == arg.Kind && same(r.ItemID, arg.ItemID) && !r.AckedAt.Valid && !r.PushDeliveredAt.Valid {
+			delete(s.reminders, k)
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) MarkReminderPushed(_ context.Context, arg db.MarkReminderPushedParams) (int64, error) {
+	for k, r := range s.reminders {
+		if same(r.ID, arg.ID) && same(r.FamilyID, arg.FamilyID) && same(r.UserID, arg.UserID) &&
+			r.RemindAt.Time.Equal(arg.RemindAt.Time) && !r.PushDeliveredAt.Valid {
+			r.PushDeliveredAt = pgtype.Timestamptz{Time: arg.RemindAt.Time, Valid: true}
+			s.reminders[k] = r
+			return 1, nil
+		}
+	}
+	return 0, nil
+}
+
 func (s *fakeStore) SnoozeReminder(_ context.Context, arg db.SnoozeReminderParams) (db.TaskReminder, error) {
 	for k, r := range s.reminders {
 		if same(r.ID, arg.ID) && same(r.FamilyID, arg.FamilyID) && same(r.UserID, arg.UserID) {
 			r.RemindAt = arg.RemindAt
 			r.SnoozedUntil = arg.RemindAt
 			r.AckedAt = pgtype.Timestamptz{}
+			r.PushDeliveredAt = pgtype.Timestamptz{}
 			s.reminders[k] = r
 			return r, nil
 		}

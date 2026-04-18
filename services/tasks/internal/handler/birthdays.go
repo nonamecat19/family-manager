@@ -186,7 +186,7 @@ func (h *Handler) UpdateBirthday(
 			if innerErr != nil {
 				return h.internal(ctx, innerErr, "update birthday")
 			}
-			if innerErr = q.DeletePendingRemindersForItem(ctx, db.DeletePendingRemindersForItemParams{
+			if innerErr = q.DeleteUndeliveredRemindersForItem(ctx, db.DeleteUndeliveredRemindersForItemParams{
 				FamilyID: c.familyID, Kind: kindBirthday, ItemID: birthdayID,
 			}); innerErr != nil {
 				return h.internal(ctx, innerErr, "delete birthday reminders")
