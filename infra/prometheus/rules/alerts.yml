@@ -185,3 +185,11 @@ groups:
         annotations:
           summary: "A deploy is running, so alerts that a deploy causes are muted"
           runbook: docs/runbooks/alerts.md#deployinprogress
+      - alert: BackupNotOffsite
+        expr: "family_manager_backup_offsite_enabled == 0"
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backups are not being copied off the host"
+          runbook: docs/runbooks/alerts.md#backupnotoffsite

@@ -188,3 +188,12 @@ Check: `deploy.prom` in `/var/lib/family-manager/metrics` on the application hos
 
 Fix: nothing to do. It ends five minutes after `deploy.sh` exits, or fifteen minutes after it
 started if it was killed.
+
+## BackupNotOffsite
+
+Warning. Backups are not being copied off the host.
+
+Check: `systemctl cat family-manager-backup.service` for the `EnvironmentFile` drop-in, and
+`BACKUP_OFFSITE` in `/etc/family-manager/backup.env`.
+
+Fix: follow Off-site copy in `infra/README.md`, then run the backup by hand.
