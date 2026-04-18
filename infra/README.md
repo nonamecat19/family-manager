@@ -289,6 +289,50 @@ no rebuild. Note that **a rollback does not roll back migrations** — services 
 schema at boot and nothing reverses that. A schema change that is not backwards compatible with
 the previous image cannot be rolled back this way, which is why migrations carry a human gate.
 
+## Upgrading NATS
+
+The compose file pins NATS 2.15.3; a box set up earlier runs 2.10. The new server starts when the
+new compose file reaches the box, so **snapshot the `natsdata` volume before copying it**. Without
+the snapshot there is no supported way back.
+
+1. Save the old compose file, stop NATS and archive the volume. Events wait in the services'
+   outboxes while NATS is down.
+
+   ```sh
+   ssh root@79.108.160.103 'cd /opt/family-manager &&
+     cp docker-compose.prod.yml docker-compose.prod.yml.nats-2.10 &&
+     docker compose -p family-manager -f docker-compose.prod.yml stop nats &&
+     docker run --rm -v family-manager_natsdata:/data:ro -v /var/backups/family-manager:/out \
+       alpine:3 tar -C /data -czf /out/natsdata-before-2.15.tgz . &&
+     tar -tzf /var/backups/family-manager/natsdata-before-2.15.tgz >/dev/null'
+   ```
+
+2. Copy the new compose file and recreate NATS:
+
+   ```sh
+   scp infra/docker-compose.prod.yml root@79.108.160.103:/opt/family-manager/
+   ssh root@79.108.160.103 'cd /opt/family-manager &&
+     IMAGE_TAG="$(cat .deployed-tag)" docker compose -p family-manager -f docker-compose.prod.yml up -d --no-deps nats'
+   ```
+
+3. Check that `docker compose -p family-manager -f docker-compose.prod.yml logs nats` has no `ERR`
+   line and that the service is healthy.
+
+**Downgrade.** NATS documents no way for 2.10 to read a store written by 2.15 (upstream only
+recommends going back to 2.14.7 or later). In a local test 2.10.29 did open such a store, after
+reporting `corrupt state file` and rebuilding the stream state, and kept the messages and consumer
+positions. Do not rely on that. Roll back by restoring the snapshot, which discards everything NATS
+stored after it:
+
+```sh
+ssh root@79.108.160.103 'cd /opt/family-manager &&
+  docker compose -p family-manager -f docker-compose.prod.yml stop nats &&
+  docker run --rm -v family-manager_natsdata:/data -v /var/backups/family-manager:/in:ro alpine:3 \
+    sh -c "rm -rf /data/* && tar -C /data -xzf /in/natsdata-before-2.15.tgz" &&
+  cp docker-compose.prod.yml.nats-2.10 docker-compose.prod.yml &&
+  IMAGE_TAG="$(cat .deployed-tag)" docker compose -p family-manager -f docker-compose.prod.yml up -d --no-deps nats'
+```
+
 ## Memory budget
 
 The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap adds.
