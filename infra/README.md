@@ -350,6 +350,10 @@ Grafana listens on `127.0.0.1:3300` only (`GRAFANA_PORT`). The user is `admin` a
 in `infra/observability/secrets/grafana-admin-password`, which git ignores. OTLP is accepted on
 `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP).
 
+Dashboards come from `infra/observability/grafana/dashboards` and cannot be edited in the UI.
+`obs-smoke` and `infra-check` fail when a panel or rule queries a metric that is neither declared in
+`libs/go` nor listed in `infra/observability/metrics-external.txt`.
+
 ### Collecting from the application host
 
 When the application network exists (`OBS_APP_NETWORK`, default `family-manager_default`),
