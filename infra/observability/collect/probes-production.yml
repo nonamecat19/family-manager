@@ -1,0 +1,7 @@
+- {name: auth, address: "https://auth.nonamecat.pp.ua/healthz", module: https}
+- {name: family, address: "https://family.nonamecat.pp.ua/healthz", module: https}
+- {name: finance, address: "https://finance.nonamecat.pp.ua/healthz", module: https}
+- {name: recipes, address: "https://recipes.nonamecat.pp.ua/healthz", module: https}
+- {name: notes, address: "https://notes.nonamecat.pp.ua/healthz", module: https}
+- {name: notifications, address: "https://notifications.nonamecat.pp.ua/healthz", module: https}
+- {name: tasks, address: "https://tasks.nonamecat.pp.ua/healthz", module: https}

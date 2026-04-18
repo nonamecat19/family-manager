@@ -1,0 +1,192 @@
+prometheus.scrape "services" {
+  targets = [
+    {"__address__" = "auth:8080", "job" = "auth"},
+    {"__address__" = "family:9090", "job" = "family"},
+    {"__address__" = "finance:9090", "job" = "finance"},
+    {"__address__" = "recipes:9090", "job" = "recipes"},
+    {"__address__" = "notifications:8080", "job" = "notifications"},
+    {"__address__" = "telegram:8080", "job" = "telegram"},
+    {"__address__" = "tasks:9090", "job" = "tasks"},
+    {"__address__" = "capture:9090", "job" = "capture"},
+    {"__address__" = "notes:8080", "job" = "notes", "__metrics_path__" = "/actuator/prometheus"},
+    {"__address__" = "caddy:2020", "job" = "caddy"},
+  ]
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.scrape "nats" {
+  targets         = [{"__address__" = "nats-exporter:7777", "job" = "nats"}]
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.exporter.unix "host" {
+  rootfs_path = "/rootfs"
+  procfs_path = "/rootfs/proc"
+  sysfs_path  = "/sys"
+
+  textfile {
+    directory = "/rootfs/var/lib/family-manager/metrics"
+  }
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  job_name        = "node"
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.host.receiver]
+}
+
+prometheus.relabel "host" {
+  forward_to = [prometheus.remote_write.default.receiver]
+
+  rule {
+    target_label = "job"
+    replacement  = "node"
+  }
+}
+
+prometheus.exporter.cadvisor "containers" {
+  docker_host                  = "unix:///var/run/docker.sock"
+  store_container_labels       = false
+  allowlisted_container_labels = ["com.docker.compose.service", "com.docker.compose.project"]
+  docker_only                  = true
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.containers.receiver]
+}
+
+prometheus.relabel "containers" {
+  forward_to = [prometheus.remote_write.default.receiver]
+
+  rule {
+    source_labels = ["container_label_com_docker_compose_project"]
+    regex         = sys.env("OBS_APP_PROJECT")
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    regex  = "id|image|name|container_label_.*"
+    action = "labeldrop"
+  }
+
+  rule {
+    source_labels = ["__name__"]
+    regex         = "container_(memory_working_set_bytes|memory_rss|spec_memory_limit_bytes|cpu_usage_seconds_total|oom_events_total|start_time_seconds|network_receive_bytes_total|network_transmit_bytes_total)"
+    action        = "keep"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "containers"
+  }
+}
+
+local.file "postgres_dsn" {
+  filename  = "/run/secrets/postgres-monitoring-dsn"
+  is_secret = true
+}
+
+prometheus.exporter.postgres "database" {
+  data_source_names = [local.file.postgres_dsn.content]
+}
+
+prometheus.scrape "postgres" {
+  targets         = prometheus.exporter.postgres.database.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.postgres.receiver]
+}
+
+prometheus.relabel "postgres" {
+  forward_to = [prometheus.remote_write.default.receiver]
+
+  rule {
+    target_label = "job"
+    replacement  = "postgres"
+  }
+
+  rule {
+    target_label = "instance"
+    replacement  = "postgres"
+  }
+}
+
+local.file "probes" {
+  filename = "/etc/fm-probes.yml"
+}
+
+prometheus.exporter.blackbox "https" {
+  config  = "{ modules: { https: { prober: http, timeout: 10s, http: { fail_if_not_ssl: true } } } }"
+  targets = encoding.from_yaml(local.file.probes.content)
+}
+
+prometheus.scrape "probes" {
+  targets         = prometheus.exporter.blackbox.https.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "logs" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = sys.env("OBS_APP_PROJECT")
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service_name"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.logs.output
+  forward_to = [loki.process.redact.receiver]
+}
+
+loki.process "redact" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.replace {
+    expression = "(?i)(?:bearer|basic)\\s+([A-Za-z0-9._~+/=-]{8,})"
+    replace    = "REDACTED"
+  }
+
+  stage.replace {
+    expression = "(?i)\"(?:authorization|proxy-authorization|cookie|set-cookie)\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"
+    replace    = "[\"REDACTED\"]"
+  }
+
+  stage.replace {
+    expression = "/[^\\s\"?]*(\\?[^\\s\"]+)"
+    replace    = ""
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_URL") + "/loki/api/v1/push"
+  }
+}

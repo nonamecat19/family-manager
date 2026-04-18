@@ -28,6 +28,8 @@ docker compose -f docker-compose.yml -f docker-compose.services.yml -f docker-co
 docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml config -q || problem "production compose file is invalid"
 
 docker compose -f docker-compose.observability.yml config -q || problem "observability compose file is invalid"
+docker compose --project-directory . -f docker-compose.observability.yml -f infra/observability/compose.apps.yml config -q ||
+	problem "observability collection overlay is invalid"
 
 step "caddy validate"
 docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
@@ -44,7 +46,10 @@ docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint
 step "alloy and alertmanager"
 docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
 	-e PROMETHEUS_REMOTE_WRITE_URL=http://prometheus:9090/api/v1/write \
-	-v "$PWD/infra/observability/alloy:/etc/alloy:ro" "$ALLOY_IMAGE" validate /etc/alloy || problem "alloy configuration is invalid"
+	-e OBS_APP_PROJECT=family-manager \
+	-v "$PWD/infra/observability/alloy/otlp.alloy:/etc/fm-alloy/otlp.alloy:ro" \
+	-v "$PWD/infra/observability/collect/collect.alloy:/etc/fm-alloy/collect.alloy:ro" \
+	"$ALLOY_IMAGE" validate /etc/fm-alloy || problem "alloy configuration is invalid"
 docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
 	"$ALERTMANAGER_IMAGE" check-config /etc/observability/alertmanager.yml >/dev/null || problem "alertmanager.yml is invalid"
 
@@ -85,6 +90,7 @@ for dockerfile in services/*/Dockerfile; do
 	require "$service" .env.example grep -qE "^${upper}_DB_PASSWORD=" infra/.env.example
 	require "$service" caddy grep -qE "^${upper}_HOST=" infra/.env.example
 	require "$service" postgres-init grep -qE "^$service:$service:${upper}_DB_PASSWORD\$" infra/postgres/init/init-services.sh
+	require "$service" alloy-scrape grep -qF "\"job\" = \"$service\"" infra/observability/collect/collect.alloy
 	require "$service" prometheus grep -qE "^[[:space:]]*- job_name: $service\$" infra/prometheus/prometheus.yml
 done
 

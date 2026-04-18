@@ -21,6 +21,9 @@ services:
       - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - promdata:/prometheus
     mem_limit: 512m
+    networks:
+      default:
+        aliases: [obs-prometheus]
 
   alertmanager:
     <<: *service
@@ -80,16 +83,16 @@ services:
       - --server.http.listen-addr=0.0.0.0:12345
       - --storage.path=/var/lib/alloy/data
       - --disable-reporting
-      - /etc/alloy
+      - /etc/fm-alloy
     environment:
-      PROMETHEUS_REMOTE_WRITE_URL: ${PROMETHEUS_REMOTE_WRITE_URL:-http://prometheus:9090/api/v1/write}
+      PROMETHEUS_REMOTE_WRITE_URL: ${PROMETHEUS_REMOTE_WRITE_URL:-http://obs-prometheus:9090/api/v1/write}
       LOKI_URL: ${LOKI_URL:-http://loki:3100}
       TEMPO_OTLP_ENDPOINT: ${TEMPO_OTLP_ENDPOINT:-tempo:4317}
     ports:
       - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
       - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"
     volumes:
-      - ./infra/observability/alloy:/etc/alloy:ro
+      - ./infra/observability/alloy/otlp.alloy:/etc/fm-alloy/otlp.alloy:ro
       - alloydata:/var/lib/alloy/data
     mem_limit: 256m
 
