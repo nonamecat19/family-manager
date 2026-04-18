@@ -7,9 +7,14 @@ updates:
       interval: monthly
     commit-message:
       prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: gomod
     directories:
+      - /apps/tui
       - /libs/go/auth
       - /libs/go/database
       - /libs/go/events
@@ -18,17 +23,22 @@ updates:
       - /libs/go/storage
       - /sdk/go
       - /services/auth
+      - /services/capture
       - /services/family
       - /services/finance
+      - /services/notifications
       - /services/recipes
+      - /services/tasks
+      - /services/telegram
+      - /tools/release
     schedule:
       interval: monthly
     commit-message:
       prefix: "build(go)"
     groups:
-      golang-x:
+      go:
         patterns:
-          - "golang.org/x/*"
+          - "*"
 
   - package-ecosystem: npm
     directory: "/"
@@ -41,11 +51,65 @@ updates:
         patterns:
           - "expo"
           - "expo-*"
+          - "react"
+          - "react-dom"
+          - "@types/react"
           - "react-native*"
-    ignore:
-      - dependency-name: "react"
-        versions: ["19.x"]
-      - dependency-name: "react-dom"
-        versions: ["19.x"]
-      - dependency-name: "@types/react"
-        versions: ["19.x"]
+      npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: gradle
+    directory: /services/notes
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(gradle)"
+    groups:
+      gradle:
+        patterns:
+          - "*"
+
+  - package-ecosystem: cargo
+    directory: /apps/notes/desktop/src-tauri
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(cargo)"
+    groups:
+      cargo:
+        patterns:
+          - "*"
+
+  - package-ecosystem: docker
+    directories:
+      - /services/auth
+      - /services/capture
+      - /services/family
+      - /services/finance
+      - /services/notes
+      - /services/notifications
+      - /services/recipes
+      - /services/tasks
+      - /services/telegram
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(docker)"
+    groups:
+      docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /infra
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(compose)"
+    groups:
+      docker-compose:
+        patterns:
+          - "*"
