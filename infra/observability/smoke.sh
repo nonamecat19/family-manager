@@ -92,4 +92,19 @@ else
 	printf 'skipped: no application network, so no collection checks\n'
 fi
 
+dashboards_loaded() {
+	local file uid
+	for file in infra/observability/grafana/dashboards/*.json; do
+		uid="$(basename "$file" .json)"
+		grafana_get "$grafana/api/dashboards/uid/$uid" >/dev/null || return 1
+	done
+}
+
+wait_for "dashboards provisioned" dashboards_loaded
+
+names="$(mktemp)"
+trap 'rm -f "$names"' EXIT
+grafana_get "$grafana/api/datasources/proxy/uid/prometheus/api/v1/label/__name__/values" >"$names"
+python3 infra/observability/check_metrics.py "$names" || fail "a dashboard or rule queries a metric that does not exist"
+
 printf 'obs-smoke: ok\n'

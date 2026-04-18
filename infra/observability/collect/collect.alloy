@@ -45,6 +45,11 @@ prometheus.relabel "host" {
     target_label = "job"
     replacement  = "node"
   }
+
+  rule {
+    target_label = "instance"
+    replacement  = "host"
+  }
 }
 
 prometheus.exporter.cadvisor "containers" {
