@@ -19,6 +19,7 @@ services:
       - --web.enable-remote-write-receiver
     volumes:
       - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/rules:/etc/prometheus/rules:ro
       - promdata:/prometheus
     mem_limit: 512m
     networks:

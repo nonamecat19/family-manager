@@ -502,7 +502,8 @@ is exactly the state the box is in mid-deploy.
   emptied bucket would not be noticed.
 - **No rolling deploys.** A service restart is a brief outage; mobile clients retry. Not
   acceptable during a migration, which is why migrations get a human gate.
-- **Observability** is `docker compose logs` and nothing else. See ADR 0006 for the intent.
+- **Production has no monitoring yet.** The stack and alerts exist (see Monitoring stack) but
+  have no host to run on, and production logs are still `docker compose logs`.
 - **Adding a service touches several files, not one.** A service belongs in
   `docker-compose.prod.yml`, in the `service:` matrix of `.github/workflows/deploy.yml`, in
   `SERVICES=` in `deploy.sh`, in `Caddyfile`, in `.env.example`, and in
@@ -597,18 +598,12 @@ The global `max_connections=50` is intentionally lower than the sum of pool size
 
 **Action if connections saturate**: Increase `max_connections` to 100 and resize pools proportionally, OR add PgBouncer.
 
-### Alerting rules (Prometheus)
+### Alerts
 
-| alert | condition | severity | runbook |
-|---|---|---|---|
-| BackupAge | `time() - backup_timestamp > 25h` | critical | Run backup manually, check cron |
-| DiskSpace | `disk_free_bytes / disk_total_bytes < 0.15` | warning | Prune Docker images, check backup retention |
-| PostgresConnections | `pg_stat_activity_count > 45` | warning | Check for leaked connections, consider PgBouncer |
-| ServiceMemory | `container_memory_rss / container_spec_memory_limit > 0.85` | warning | Check for memory leak, restart if needed |
-| NATSJetStreamDisk | `jetstream_disk_used > 450MB` | warning | Check consumer lag, purge old streams |
-| OutboxAge | `outbox_max_age_seconds > 300` | warning | Check NATS connectivity, consumer health |
-| DeliveryExhaustion | `nats_delivery_exhausted_total > 0` | critical | Check consumer, replay from last good |
-| HealthcheckFailure | `healthcheck_status != "healthy"` | critical | `deploy.sh` auto-rolls back, investigate logs |
+Alert rules are in [prometheus/rules/alerts.yml](prometheus/rules/alerts.yml), each with a
+`promtool` test in [prometheus/tests/](prometheus/tests/) and a runbook in
+[docs/runbooks/alerts.md](../docs/runbooks/alerts.md). `just infra-check` runs the tests. The
+monitoring stack loads the rules.
 
 ### Verified restore drill results (quarterly)
 

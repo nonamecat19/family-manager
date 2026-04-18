@@ -1,0 +1,616 @@
+rule_files:
+  - ../rules/alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    name: ServiceDown fires
+    input_series:
+      - series: "up{job=\"auth\",instance=\"auth:8080\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "auth"
+              instance: "auth:8080"
+            exp_annotations:
+              summary: "A service has stopped answering scrapes"
+              runbook: docs/runbooks/alerts.md#servicedown
+  - interval: 1m
+    name: ServiceDown stays quiet
+    input_series:
+      - series: "up{job=\"auth\",instance=\"auth:8080\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ServiceDown
+        exp_alerts: []
+  - interval: 1m
+    name: PostgresDown fires
+    input_series:
+      - series: "pg_up{job=\"postgres\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresDown
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "postgres"
+            exp_annotations:
+              summary: "Postgres cannot be queried"
+              runbook: docs/runbooks/alerts.md#postgresdown
+  - interval: 1m
+    name: PostgresDown stays quiet
+    input_series:
+      - series: "pg_up{job=\"postgres\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresDown
+        exp_alerts: []
+  - interval: 1m
+    name: CollectionStopped fires
+    input_series:
+      - series: "up{job=\"auth\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CollectionStopped
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "node"
+            exp_annotations:
+              summary: "No host metrics are arriving, so most other alerts cannot fire"
+              runbook: docs/runbooks/alerts.md#collectionstopped
+  - interval: 1m
+    name: CollectionStopped stays quiet
+    input_series:
+      - series: "up{job=\"node\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CollectionStopped
+        exp_alerts: []
+  - interval: 1m
+    name: ProbeFailed fires
+    input_series:
+      - series: "probe_success{instance=\"auth\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ProbeFailed
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              instance: "auth"
+            exp_annotations:
+              summary: "A public health endpoint is failing over HTTPS"
+              runbook: docs/runbooks/alerts.md#probefailed
+  - interval: 1m
+    name: ProbeFailed stays quiet
+    input_series:
+      - series: "probe_success{instance=\"auth\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ProbeFailed
+        exp_alerts: []
+  - interval: 1m
+    name: HighErrorRate fires
+    input_series:
+      - series: "rpc_server_requests_total{job=\"auth\",code=\"ok\"}"
+        values: "0+60x30"
+      - series: "rpc_server_requests_total{job=\"auth\",code=\"internal\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "auth"
+            exp_annotations:
+              summary: "More than 5 percent of requests to a service fail with a server error"
+              runbook: docs/runbooks/alerts.md#higherrorrate
+  - interval: 1m
+    name: HighErrorRate fires
+    input_series:
+      - series: "http_server_requests_seconds_count{job=\"notes\",status=\"500\",uri=\"/x\"}"
+        values: "0+60x30"
+      - series: "http_server_requests_seconds_count{job=\"notes\",status=\"200\",uri=\"/x\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "notes"
+            exp_annotations:
+              summary: "More than 5 percent of requests to a service fail with a server error"
+              runbook: docs/runbooks/alerts.md#higherrorrate
+  - interval: 1m
+    name: HighErrorRate stays quiet
+    input_series:
+      - series: "rpc_server_requests_total{job=\"auth\",code=\"ok\"}"
+        values: "0+60x30"
+      - series: "rpc_server_requests_total{job=\"auth\",code=\"not_found\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighErrorRate
+        exp_alerts: []
+  - interval: 1m
+    name: HighLatency fires
+    input_series:
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"1\"}"
+        values: "0x30"
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"2.5\"}"
+        values: "0+60x30"
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"+Inf\"}"
+        values: "0+60x30"
+      - series: "rpc_server_request_duration_seconds_count{job=\"auth\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "auth"
+            exp_annotations:
+              summary: "Requests to a service are slow"
+              runbook: docs/runbooks/alerts.md#highlatency
+  - interval: 1m
+    name: HighLatency fires
+    input_series:
+      - series: "http_server_requests_seconds_sum{job=\"notes\",uri=\"/x\"}"
+        values: "0+120x30"
+      - series: "http_server_requests_seconds_count{job=\"notes\",uri=\"/x\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "notes"
+            exp_annotations:
+              summary: "Requests to a service are slow"
+              runbook: docs/runbooks/alerts.md#highlatency
+  - interval: 1m
+    name: HighLatency stays quiet
+    input_series:
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"1\"}"
+        values: "0+60x30"
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"2.5\"}"
+        values: "0+60x30"
+      - series: "rpc_server_request_duration_seconds_bucket{job=\"auth\",le=\"+Inf\"}"
+        values: "0+60x30"
+      - series: "rpc_server_request_duration_seconds_count{job=\"auth\"}"
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HighLatency
+        exp_alerts: []
+  - interval: 1m
+    name: OutboxStale fires
+    input_series:
+      - series: "worker_oldest_pending_age_seconds{job=\"family\",worker=\"family_outbox\"}"
+        values: "600x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OutboxStale
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "family"
+              worker: "family_outbox"
+            exp_annotations:
+              summary: "Domain events have waited more than five minutes to be published"
+              runbook: docs/runbooks/alerts.md#outboxstale
+  - interval: 1m
+    name: OutboxStale stays quiet
+    input_series:
+      - series: "worker_oldest_pending_age_seconds{job=\"family\",worker=\"family_outbox\"}"
+        values: "20x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OutboxStale
+        exp_alerts: []
+  - interval: 1m
+    name: RemindersStale fires
+    input_series:
+      - series: "worker_oldest_pending_age_seconds{job=\"tasks\",worker=\"tasks_reminders\"}"
+        values: "1200x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RemindersStale
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "tasks"
+              worker: "tasks_reminders"
+            exp_annotations:
+              summary: "Task reminders are more than fifteen minutes late"
+              runbook: docs/runbooks/alerts.md#remindersstale
+  - interval: 1m
+    name: RemindersStale stays quiet
+    input_series:
+      - series: "worker_oldest_pending_age_seconds{job=\"tasks\",worker=\"tasks_reminders\"}"
+        values: "60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RemindersStale
+        exp_alerts: []
+  - interval: 1m
+    name: WorkerFailing fires
+    input_series:
+      - series: "worker_batch_errors_total{job=\"finance\",worker=\"finance_outbox\"}"
+        values: "0+1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: WorkerFailing
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "finance"
+              worker: "finance_outbox"
+            exp_annotations:
+              summary: "A background worker keeps failing whole batches"
+              runbook: docs/runbooks/alerts.md#workerfailing
+  - interval: 1m
+    name: WorkerFailing stays quiet
+    input_series:
+      - series: "worker_batch_errors_total{job=\"finance\",worker=\"finance_outbox\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: WorkerFailing
+        exp_alerts: []
+  - interval: 1m
+    name: CalendarPushDropped fires
+    input_series:
+      - series: "worker_items_total{job=\"tasks\",worker=\"tasks_calendar_sync\",result=\"dropped\"}"
+        values: "0+1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CalendarPushDropped
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "tasks"
+              worker: "tasks_calendar_sync"
+            exp_annotations:
+              summary: "Calendar pushes were dropped because the retry queue is full"
+              runbook: docs/runbooks/alerts.md#calendarpushdropped
+  - interval: 1m
+    name: CalendarPushDropped stays quiet
+    input_series:
+      - series: "worker_items_total{job=\"tasks\",worker=\"tasks_calendar_sync\",result=\"dropped\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CalendarPushDropped
+        exp_alerts: []
+  - interval: 1m
+    name: FailedDeliveries fires
+    input_series:
+      - series: "events_handled_total{job=\"finance\",subject=\"family.member.joined\",result=\"error\"}"
+        values: "0+2x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FailedDeliveries
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "finance"
+              subject: "family.member.joined"
+            exp_annotations:
+              summary: "A consumer keeps failing to handle events"
+              runbook: docs/runbooks/alerts.md#faileddeliveries
+  - interval: 1m
+    name: FailedDeliveries stays quiet
+    input_series:
+      - series: "events_handled_total{job=\"finance\",subject=\"family.member.joined\",result=\"error\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FailedDeliveries
+        exp_alerts: []
+  - interval: 1m
+    name: ConsumerBacklog fires
+    input_series:
+      - series: "jetstream_consumer_num_pending{stream_name=\"FAMILY\",consumer_name=\"c\"}"
+        values: "500x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ConsumerBacklog
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              stream_name: "FAMILY"
+              consumer_name: "c"
+            exp_annotations:
+              summary: "Events are piling up in front of a consumer"
+              runbook: docs/runbooks/alerts.md#consumerbacklog
+  - interval: 1m
+    name: ConsumerBacklog stays quiet
+    input_series:
+      - series: "jetstream_consumer_num_pending{stream_name=\"FAMILY\",consumer_name=\"c\"}"
+        values: "3x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ConsumerBacklog
+        exp_alerts: []
+  - interval: 1m
+    name: NATSStorageHigh fires
+    input_series:
+      - series: "jetstream_server_total_message_bytes{job=\"nats\"}"
+        values: "90x30"
+      - series: "jetstream_server_max_storage{job=\"nats\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: NATSStorageHigh
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "nats"
+            exp_annotations:
+              summary: "JetStream is close to its file store limit"
+              runbook: docs/runbooks/alerts.md#natsstoragehigh
+  - interval: 1m
+    name: NATSStorageHigh stays quiet
+    input_series:
+      - series: "jetstream_server_total_message_bytes{job=\"nats\"}"
+        values: "10x30"
+      - series: "jetstream_server_max_storage{job=\"nats\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: NATSStorageHigh
+        exp_alerts: []
+  - interval: 1m
+    name: PostgresConnectionsHigh fires
+    input_series:
+      - series: "pg_stat_activity_count{datname=\"finance\"}"
+        values: "46x30"
+      - series: "pg_settings_max_connections"
+        values: "50x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresConnectionsHigh
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+            exp_annotations:
+              summary: "Postgres is close to max_connections"
+              runbook: docs/runbooks/alerts.md#postgresconnectionshigh
+  - interval: 1m
+    name: PostgresConnectionsHigh stays quiet
+    input_series:
+      - series: "pg_stat_activity_count{datname=\"finance\"}"
+        values: "20x30"
+      - series: "pg_settings_max_connections"
+        values: "50x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresConnectionsHigh
+        exp_alerts: []
+  - interval: 1m
+    name: PoolSaturated fires
+    input_series:
+      - series: "db_pool_connections{job=\"finance\",state=\"acquired\"}"
+        values: "10x30"
+      - series: "db_pool_max_connections{job=\"finance\"}"
+        values: "10x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PoolSaturated
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "finance"
+            exp_annotations:
+              summary: "A service uses nearly its whole connection pool"
+              runbook: docs/runbooks/alerts.md#poolsaturated
+  - interval: 1m
+    name: PoolSaturated stays quiet
+    input_series:
+      - series: "db_pool_connections{job=\"finance\",state=\"acquired\"}"
+        values: "2x30"
+      - series: "db_pool_max_connections{job=\"finance\"}"
+        values: "10x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PoolSaturated
+        exp_alerts: []
+  - interval: 1m
+    name: DiskSpaceLow fires
+    input_series:
+      - series: "node_filesystem_avail_bytes{mountpoint=\"/\",fstype=\"ext4\"}"
+        values: "5x30"
+      - series: "node_filesystem_size_bytes{mountpoint=\"/\",fstype=\"ext4\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: DiskSpaceLow
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              mountpoint: "/"
+              fstype: "ext4"
+            exp_annotations:
+              summary: "Less than 15 percent of a filesystem is free"
+              runbook: docs/runbooks/alerts.md#diskspacelow
+  - interval: 1m
+    name: DiskSpaceLow stays quiet
+    input_series:
+      - series: "node_filesystem_avail_bytes{mountpoint=\"/\",fstype=\"ext4\"}"
+        values: "60x30"
+      - series: "node_filesystem_size_bytes{mountpoint=\"/\",fstype=\"ext4\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: DiskSpaceLow
+        exp_alerts: []
+  - interval: 1m
+    name: HostMemoryLow fires
+    input_series:
+      - series: "node_memory_MemAvailable_bytes{job=\"node\"}"
+        values: "5x30"
+      - series: "node_memory_MemTotal_bytes{job=\"node\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HostMemoryLow
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              job: "node"
+            exp_annotations:
+              summary: "The host has less than 10 percent of memory available"
+              runbook: docs/runbooks/alerts.md#hostmemorylow
+  - interval: 1m
+    name: HostMemoryLow stays quiet
+    input_series:
+      - series: "node_memory_MemAvailable_bytes{job=\"node\"}"
+        values: "50x30"
+      - series: "node_memory_MemTotal_bytes{job=\"node\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: HostMemoryLow
+        exp_alerts: []
+  - interval: 1m
+    name: ContainerMemoryHigh fires
+    input_series:
+      - series: "container_memory_working_set_bytes{service=\"finance\"}"
+        values: "90x30"
+      - series: "container_spec_memory_limit_bytes{service=\"finance\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ContainerMemoryHigh
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              service: "finance"
+            exp_annotations:
+              summary: "A container uses more than 85 percent of its memory limit"
+              runbook: docs/runbooks/alerts.md#containermemoryhigh
+  - interval: 1m
+    name: ContainerMemoryHigh stays quiet
+    input_series:
+      - series: "container_memory_working_set_bytes{service=\"finance\"}"
+        values: "90x30"
+      - series: "container_spec_memory_limit_bytes{service=\"finance\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ContainerMemoryHigh
+        exp_alerts: []
+  - interval: 1m
+    name: ContainerOOMKilled fires
+    input_series:
+      - series: "container_oom_events_total{service=\"notes\"}"
+        values: "0+1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ContainerOOMKilled
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              service: "notes"
+            exp_annotations:
+              summary: "A container was killed for running out of memory"
+              runbook: docs/runbooks/alerts.md#containeroomkilled
+  - interval: 1m
+    name: ContainerOOMKilled stays quiet
+    input_series:
+      - series: "container_oom_events_total{service=\"notes\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ContainerOOMKilled
+        exp_alerts: []
+  - interval: 1m
+    name: CertificateExpiring fires
+    input_series:
+      - series: "probe_ssl_earliest_cert_expiry{instance=\"auth\"}"
+        values: "259200x90"
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: CertificateExpiring
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              instance: "auth"
+            exp_annotations:
+              summary: "A TLS certificate expires within fourteen days"
+              runbook: docs/runbooks/alerts.md#certificateexpiring
+  - interval: 1m
+    name: CertificateExpiring stays quiet
+    input_series:
+      - series: "probe_ssl_earliest_cert_expiry{instance=\"auth\"}"
+        values: "5184000x90"
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: CertificateExpiring
+        exp_alerts: []
+  - interval: 1m
+    name: BackupTooOld fires
+    input_series:
+      - series: "family_manager_backup_last_success_timestamp_seconds{job=\"node\"}"
+        values: "0x1700"
+    alert_rule_test:
+      - eval_time: 27h
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "node"
+            exp_annotations:
+              summary: "The last successful backup is more than 25 hours old"
+              runbook: docs/runbooks/alerts.md#backuptooold
+  - interval: 1m
+    name: BackupTooOld stays quiet
+    input_series:
+      - series: "family_manager_backup_last_success_timestamp_seconds{job=\"node\"}"
+        values: "0+60x1700"
+    alert_rule_test:
+      - eval_time: 27h
+        alertname: BackupTooOld
+        exp_alerts: []
+  - interval: 1m
+    name: BackupNeverReported fires
+    input_series:
+      - series: "probe_success{instance=\"auth\"}"
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: BackupNeverReported
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+            exp_annotations:
+              summary: "Production is probed but no backup has ever reported success"
+              runbook: docs/runbooks/alerts.md#backupneverreported
+  - interval: 1m
+    name: BackupNeverReported stays quiet
+    input_series:
+      - series: "probe_success{instance=\"auth\"}"
+        values: "1x200"
+      - series: "family_manager_backup_last_success_timestamp_seconds"
+        values: "1x200"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: BackupNeverReported
+        exp_alerts: []

@@ -40,8 +40,18 @@ step "promtool"
 docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool \
 	"$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml || problem "prometheus.yml is invalid"
 
-docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint promtool \
-	"$PROMETHEUS_IMAGE" check config /etc/observability/prometheus.yml || problem "observability prometheus.yml is invalid"
+docker run --rm -v "$PWD/infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+	-v "$PWD/infra/prometheus/rules:/etc/prometheus/rules:ro" --entrypoint promtool \
+	"$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml || problem "observability prometheus.yml is invalid"
+
+step "alert rules"
+docker run --rm -v "$PWD/infra/prometheus:/etc/alerting:ro" -w /etc/alerting/tests --entrypoint promtool \
+	"$PROMETHEUS_IMAGE" test rules alerts_test.yml || problem "alert rule tests fail"
+while read -r name; do
+	grep -qxF "## $name" docs/runbooks/alerts.md || problem "alert $name has no runbook"
+	(($(grep -cF "alertname: $name" infra/prometheus/tests/alerts_test.yml) >= 2)) ||
+		problem "alert $name needs a firing and a quiet test"
+done < <(sed -n 's/^[[:space:]]*- alert: //p' infra/prometheus/rules/alerts.yml)
 
 step "alloy and alertmanager"
 docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
