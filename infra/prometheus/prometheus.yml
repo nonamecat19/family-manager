@@ -27,6 +27,14 @@ scrape_configs:
     static_configs:
       - targets: ["telegram:8080"]
 
+  - job_name: tasks
+    static_configs:
+      - targets: ["tasks:9090"]
+
+  - job_name: capture
+    static_configs:
+      - targets: ["capture:9090"]
+
   - job_name: notes
     metrics_path: /actuator/prometheus
     static_configs:

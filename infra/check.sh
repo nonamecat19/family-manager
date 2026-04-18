@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+SHELLCHECK_IMAGE=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+
+problems=0
+step() { printf '==> %s\n' "$*"; }
+problem() { printf 'infra-check: %s\n' "$*" >&2; problems=$((problems + 1)); }
+
+pinned_image() {
+	local ref
+	ref="$(grep -E "^[[:space:]]*image: $2:" "$1" | head -n 1 | awk '{print $2}')"
+	[[ "$ref" == *@sha256:* ]] || { printf 'infra-check: no pinned %s image in %s\n' "$2" "$1" >&2; exit 1; }
+	printf '%s' "$ref"
+}
+
+CADDY_IMAGE="$(pinned_image infra/docker-compose.prod.yml caddy)"
+PROMETHEUS_IMAGE="$(pinned_image docker-compose.yml prom/prometheus)"
+
+step "compose config"
+export CAPTURE_SEAL_KEY="${CAPTURE_SEAL_KEY:-config-check-only}"
+docker compose -f docker-compose.yml -f docker-compose.services.yml config -q || problem "development compose files are invalid"
+docker compose -f docker-compose.yml -f docker-compose.services.yml -f docker-compose.tgemu.yml config -q || problem "telegram emulator overlay is invalid"
+docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml config -q || problem "production compose file is invalid"
+
+step "caddy validate"
+docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
+	"$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 ||
+	problem "Caddyfile is invalid"
+
+step "promtool"
+docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool \
+	"$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml || problem "prometheus.yml is invalid"
+
+step "shellcheck"
+mapfile -t scripts < <(find infra -type f -name '*.sh' | sort)
+docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" --severity=warning "${scripts[@]}" ||
+	problem "shellcheck found problems"
+
+step "service coverage"
+declare -A exempt=(
+	[telegram:caddy]=1
+	[capture:deploy-matrix]=1
+	[capture:deploy.sh]=1
+)
+
+listed() { grep -qxF -- "$1" <<<"$2"; }
+
+require() {
+	local service="$1" place="$2"
+	shift 2
+	[[ -n "${exempt[$service:$place]:-}" ]] && return 0
+	"$@" || problem "$service is missing from $place"
+}
+
+dev_services="$(docker compose -f docker-compose.yml -f docker-compose.services.yml config --services)"
+prod_services="$(docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml config --services)"
+matrix="$(sed -n 's/^[[:space:]]*service: \[\(.*\)\]$/\1/p' .github/workflows/deploy.yml | tr ',' '\n' | tr -d ' ')"
+deployed="$(sed -n 's/^SERVICES=(\(.*\))$/\1/p' infra/deploy.sh | tr ' ' '\n')"
+
+for dockerfile in services/*/Dockerfile; do
+	service="$(basename "$(dirname "$dockerfile")")"
+	upper="${service^^}"
+	require "$service" docker-compose.services.yml listed "$service" "$dev_services"
+	require "$service" docker-compose.prod.yml listed "$service" "$prod_services"
+	require "$service" deploy-matrix listed "$service" "$matrix"
+	require "$service" deploy.sh listed "$service" "$deployed"
+	require "$service" caddy grep -qE "^[[:space:]]*import api $service:" infra/Caddyfile
+	require "$service" .env.example grep -qE "^${upper}_DB_PASSWORD=" infra/.env.example
+	require "$service" caddy grep -qE "^${upper}_HOST=" infra/.env.example
+	require "$service" postgres-init grep -qE "^$service:$service:${upper}_DB_PASSWORD\$" infra/postgres/init/init-services.sh
+	require "$service" prometheus grep -qE "^[[:space:]]*- job_name: $service\$" infra/prometheus/prometheus.yml
+done
+
+if ((problems)); then
+	printf 'infra-check: %s problem(s)\n' "$problems" >&2
+	exit 1
+fi
+printf 'infra-check: ok\n'

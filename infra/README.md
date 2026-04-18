@@ -21,6 +21,7 @@ being a deploy. CI builds; the VPS only pulls.
 | `backup.sh` | VPS, nightly at 03:20 | `pg_dump` every database, verify it reads back, prune old runs |
 | `restore.sh` | VPS, on demand | restore one database, or `--drill` to rehearse without touching it |
 | `wizards/r2-setup.sh` | your workstation | walks Cloudflare's dashboard, validates the credentials |
+| `check.sh` | CI and your workstation | `just infra-check`: validates compose, Caddy, Prometheus and shell scripts, and that every service is wired everywhere |
 
 `.github/workflows/deploy.yml` is the other half: it builds the service images, pushes them to
 GHCR, and SSHes in to run `deploy.sh`. It runs when the `verify` workflow completes green on a
