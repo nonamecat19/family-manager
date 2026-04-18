@@ -347,4 +347,4 @@ obs-smoke:
     bash infra/observability/smoke.sh
 
 obs-down:
-    docker compose -f docker-compose.observability.yml down
+    docker compose -f docker-compose.observability.yml down --remove-orphans

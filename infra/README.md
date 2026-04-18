@@ -350,6 +350,28 @@ Grafana listens on `127.0.0.1:3300` only (`GRAFANA_PORT`). The user is `admin` a
 in `infra/observability/secrets/grafana-admin-password`, which git ignores. OTLP is accepted on
 `127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP).
 
+### Collecting from the application host
+
+When the application network exists (`OBS_APP_NETWORK`, default `family-manager_default`),
+`just obs-up` also applies `infra/observability/compose.apps.yml`. Alloy then collects service
+metrics, container logs, host, container, Postgres, NATS and Caddy signals from the compose
+project `OBS_APP_PROJECT` (default `family-manager`). It needs the Docker and containerd sockets
+and a read-only view of the host, which is root-equivalent access: run it only on a host you
+trust with that. Bearer tokens, cookie and authorization headers and query strings are removed
+before storage.
+
+Postgres is read through the `fm_monitor` role, which holds `pg_monitor` and nothing else. Create
+it once after the first `just obs-up`:
+
+```sh
+bash infra/observability/monitoring-role.sh family-manager-postgres-1
+```
+
+Certificate expiry is probed only with
+`OBS_PROBE_TARGETS_FILE=infra/observability/collect/probes-production.yml`.
+
+Caddy serves its metrics on `:2020` inside the compose network. That port is not published.
+
 ## Memory budget
 
 The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap adds.

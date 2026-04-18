@@ -40,18 +40,21 @@ now="$(date +%s)000000000"
 started="$(($(date +%s) - 1))000000000"
 resource='"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"obs-smoke"}}]}'
 
-metric="{\"resourceMetrics\":[{$resource,\"scopeMetrics\":[{\"metrics\":[{\"name\":\"obs_smoke\",\"gauge\":{\"dataPoints\":[{\"timeUnixNano\":\"$now\",\"asDouble\":1,\"attributes\":[{\"key\":\"run\",\"value\":{\"stringValue\":\"$run\"}}]}]}}]}]}]}"
+metric_payload() {
+	printf '%s' "{\"resourceMetrics\":[{$resource,\"scopeMetrics\":[{\"metrics\":[{\"name\":\"obs_smoke\",\"gauge\":{\"dataPoints\":[{\"timeUnixNano\":\"$(date +%s)000000000\",\"asDouble\":1,\"attributes\":[{\"key\":\"run\",\"value\":{\"stringValue\":\"$run\"}}]}]}}]}]}]}"
+}
 log="{\"resourceLogs\":[{$resource,\"scopeLogs\":[{\"logRecords\":[{\"timeUnixNano\":\"$now\",\"severityText\":\"INFO\",\"body\":{\"stringValue\":\"obs-smoke $run\"},\"traceId\":\"$trace_id\",\"spanId\":\"$span_id\"}]}]}]}"
 trace="{\"resourceSpans\":[{$resource,\"scopeSpans\":[{\"spans\":[{\"traceId\":\"$trace_id\",\"spanId\":\"$span_id\",\"name\":\"obs-smoke\",\"kind\":1,\"startTimeUnixNano\":\"$started\",\"endTimeUnixNano\":\"$now\"}]}]}]}"
 
 wait_for "grafana is up" grafana_get "$grafana/api/datasources"
 wait_for "loki is ready" grafana_get "$grafana/api/datasources/proxy/uid/loki/loki/api/v1/labels"
 wait_for "tempo is ready" grafana_get "$grafana/api/datasources/proxy/uid/tempo/ready"
-wait_for "metric sent" send metrics "$metric"
+wait_for "metric sent" send metrics "$(metric_payload)"
 wait_for "log sent" send logs "$log"
 wait_for "trace sent" send traces "$trace"
 
 metric_stored() {
+	send metrics "$(metric_payload)" &&
 	grafana_get -G "$grafana/api/datasources/proxy/uid/prometheus/api/v1/query" \
 		--data-urlencode "query=obs_smoke{run=\"$run\"}" | grep -q "$run"
 }
@@ -68,5 +71,25 @@ trace_stored() {
 wait_for "metric read back from Prometheus" metric_stored
 wait_for "log read back from Loki" log_stored
 wait_for "trace read back from Tempo" trace_stored
+
+series_present() {
+	grafana_get -G "$grafana/api/datasources/proxy/uid/prometheus/api/v1/query" \
+		--data-urlencode "query=$1" | grep -q '"metric"'
+}
+
+container_logs_stored() {
+	grafana_get -G "$grafana/api/datasources/proxy/uid/loki/loki/api/v1/query_range" \
+		--data-urlencode 'query={service="nats"}' | grep -q '"stream"'
+}
+
+if docker network inspect "${OBS_APP_NETWORK:-family-manager_default}" >/dev/null 2>&1; then
+	wait_for "host metrics" series_present 'node_filesystem_avail_bytes'
+	wait_for "container metrics" series_present 'container_memory_working_set_bytes{service!=""}'
+	wait_for "postgres metrics (run monitoring-role.sh once if this fails)" series_present 'pg_up == 1'
+	wait_for "nats metrics" series_present 'up{job="nats"} == 1'
+	wait_for "container logs" container_logs_stored
+else
+	printf 'skipped: no application network, so no collection checks\n'
+fi
 
 printf 'obs-smoke: ok\n'

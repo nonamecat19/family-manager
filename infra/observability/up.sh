@@ -14,5 +14,19 @@ if [[ ! -s "$password" ]]; then
 fi
 chmod 0644 "$password"
 
-docker compose -f docker-compose.observability.yml up -d --remove-orphans
+files=(-f docker-compose.observability.yml)
+network="${OBS_APP_NETWORK:-family-manager_default}"
+if docker network inspect "$network" >/dev/null 2>&1; then
+	monitor_password="$secrets/postgres-monitoring-password"
+	if [[ ! -s "$monitor_password" ]]; then
+		openssl rand -hex 24 >"$monitor_password"
+	fi
+	printf 'postgresql://fm_monitor:%s@postgres:5432/postgres?sslmode=disable\n' "$(cat "$monitor_password")" |
+		tr -d '\n' >"$secrets/postgres-monitoring-dsn"
+	chmod 0600 "$monitor_password" "$secrets/postgres-monitoring-dsn"
+	files+=(-f infra/observability/compose.apps.yml)
+	printf 'collecting from the application network %s\n' "$network"
+fi
+
+docker compose --project-directory . "${files[@]}" up -d --remove-orphans
 printf 'Grafana: http://127.0.0.1:%s (user admin)\n' "${GRAFANA_PORT:-3300}"

@@ -1,0 +1,47 @@
+services:
+  alloy:
+    user: root
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/fm-alloy
+    environment:
+      OBS_APP_PROJECT: ${OBS_APP_PROJECT:-family-manager}
+    networks:
+      - default
+      - apps
+    secrets:
+      - postgres-monitoring-dsn
+    volumes:
+      - ./infra/observability/collect/collect.alloy:/etc/fm-alloy/collect.alloy:ro
+      - ./${OBS_PROBE_TARGETS_FILE:-infra/observability/collect/probes-none.yml}:/etc/fm-probes.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /:/rootfs:ro,rslave
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    mem_limit: 384m
+
+  nats-exporter:
+    image: natsio/prometheus-nats-exporter:0.20.3@sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255
+    command: ["-varz", "-jsz=all", "http://nats:8222"]
+    networks:
+      - apps
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  apps:
+    external: true
+    name: ${OBS_APP_NETWORK:-family-manager_default}
+
+secrets:
+  postgres-monitoring-dsn:
+    file: ./infra/observability/secrets/postgres-monitoring-dsn

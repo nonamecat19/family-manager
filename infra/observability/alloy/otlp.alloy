@@ -10,7 +10,25 @@ otelcol.receiver.otlp "default" {
   output {
     metrics = [otelcol.processor.batch.default.input]
     logs    = [otelcol.processor.batch.default.input]
-    traces  = [otelcol.processor.batch.default.input]
+    traces  = [otelcol.processor.transform.redact.input]
+  }
+}
+
+otelcol.processor.transform "redact" {
+  error_mode = "ignore"
+
+  trace_statements {
+    context    = "span"
+    statements = [
+      `delete_matching_keys(attributes, "(?i)^(url\\.query|http\\.(request|response)\\.header\\..*)$")`,
+      `replace_pattern(attributes["url.full"], "\\?.*", "")`,
+      `replace_pattern(attributes["http.url"], "\\?.*", "")`,
+      `replace_pattern(attributes["http.target"], "\\?.*", "")`,
+    ]
+  }
+
+  output {
+    traces = [otelcol.processor.batch.default.input]
   }
 }
 
