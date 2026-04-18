@@ -334,6 +334,22 @@ ssh root@79.108.160.103 'cd /opt/family-manager &&
   IMAGE_TAG="$(cat .deployed-tag)" docker compose -p family-manager -f docker-compose.prod.yml up -d --no-deps nats'
 ```
 
+## Monitoring stack
+
+`docker-compose.observability.yml` runs Prometheus, Loki, Tempo, Grafana, Alertmanager and Alloy.
+It is separate from the application stacks and does not fit on the application VPS. Metrics are
+kept for 14 days, logs for 14 and traces for 7.
+
+```sh
+just obs-up       # starts the stack, generating the Grafana password on first run
+just obs-smoke    # sends one metric, log and trace and reads each back through Grafana
+just obs-down     # stops it and keeps the data
+```
+
+Grafana listens on `127.0.0.1:3300` only (`GRAFANA_PORT`). The user is `admin` and the password is
+in `infra/observability/secrets/grafana-admin-password`, which git ignores. OTLP is accepted on
+`127.0.0.1:4317` (gRPC) and `127.0.0.1:4318` (HTTP).
+
 ## Memory budget
 
 The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap adds.
