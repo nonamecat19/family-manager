@@ -51,6 +51,10 @@ def queried():
                         break
                     block.append(follow)
                 expr = " ".join(block)
+            elif expr.startswith('"'):
+                expr = json.loads(expr)
+            elif expr.startswith("'"):
+                expr = expr[1:-1].replace("''", "'")
             for name in metric_names(expr):
                 used.setdefault(name, f"{path.name}:{number + 1}")
     return used

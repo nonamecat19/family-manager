@@ -1,0 +1,179 @@
+groups:
+  - name: family-manager
+    rules:
+      - alert: ServiceDown
+        expr: "up{job=~\"auth|family|finance|recipes|notes|notifications|tasks|telegram|capture|caddy|nats\"} == 0"
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A service has stopped answering scrapes"
+          runbook: docs/runbooks/alerts.md#servicedown
+      - alert: PostgresDown
+        expr: "pg_up == 0"
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Postgres cannot be queried"
+          runbook: docs/runbooks/alerts.md#postgresdown
+      - alert: CollectionStopped
+        expr: "absent(up{job=\"node\"})"
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No host metrics are arriving, so most other alerts cannot fire"
+          runbook: docs/runbooks/alerts.md#collectionstopped
+      - alert: ProbeFailed
+        expr: "probe_success == 0"
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A public health endpoint is failing over HTTPS"
+          runbook: docs/runbooks/alerts.md#probefailed
+      - alert: HighErrorRate
+        expr: "(sum by (job) (rate(rpc_server_requests_total{code=~\"unknown|internal|unavailable|data_loss|deadline_exceeded|unimplemented|resource_exhausted\"}[5m])) / sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05 and sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05) or (sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",status=~\"5..\"}[5m])) / sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05 and sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05)"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5 percent of requests to a service fail with a server error"
+          runbook: docs/runbooks/alerts.md#higherrorrate
+      - alert: HighLatency
+        expr: "(histogram_quantile(0.95, sum by (job, le) (rate(rpc_server_request_duration_seconds_bucket[5m]))) > 1 and sum by (job) (rate(rpc_server_request_duration_seconds_count[5m])) > 0.05) or (sum by (job) (rate(http_server_requests_seconds_sum{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) / sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 1 and sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05)"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Requests to a service are slow"
+          runbook: docs/runbooks/alerts.md#highlatency
+      - alert: OutboxStale
+        expr: "worker_oldest_pending_age_seconds{worker=~\".*_outbox\"} > 300"
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Domain events have waited more than five minutes to be published"
+          runbook: docs/runbooks/alerts.md#outboxstale
+      - alert: RemindersStale
+        expr: "worker_oldest_pending_age_seconds{worker=\"tasks_reminders\"} > 900"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Task reminders are more than fifteen minutes late"
+          runbook: docs/runbooks/alerts.md#remindersstale
+      - alert: WorkerFailing
+        expr: "sum by (job, worker) (increase(worker_batch_errors_total[15m])) > 3"
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A background worker keeps failing whole batches"
+          runbook: docs/runbooks/alerts.md#workerfailing
+      - alert: CalendarPushDropped
+        expr: "sum by (job, worker) (increase(worker_items_total{result=\"dropped\"}[15m])) > 0"
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Calendar pushes were dropped because the retry queue is full"
+          runbook: docs/runbooks/alerts.md#calendarpushdropped
+      - alert: FailedDeliveries
+        expr: "sum by (job, subject) (increase(events_handled_total{result=\"error\"}[15m])) > 5"
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A consumer keeps failing to handle events"
+          runbook: docs/runbooks/alerts.md#faileddeliveries
+      - alert: ConsumerBacklog
+        expr: "max by (stream_name, consumer_name) (jetstream_consumer_num_pending) > 100"
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Events are piling up in front of a consumer"
+          runbook: docs/runbooks/alerts.md#consumerbacklog
+      - alert: NATSStorageHigh
+        expr: "jetstream_server_total_message_bytes / jetstream_server_max_storage > 0.85"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JetStream is close to its file store limit"
+          runbook: docs/runbooks/alerts.md#natsstoragehigh
+      - alert: PostgresConnectionsHigh
+        expr: "sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.85"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres is close to max_connections"
+          runbook: docs/runbooks/alerts.md#postgresconnectionshigh
+      - alert: PoolSaturated
+        expr: "db_pool_connections{state=\"acquired\"} / ignoring (state) db_pool_max_connections >= 0.9"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A service uses nearly its whole connection pool"
+          runbook: docs/runbooks/alerts.md#poolsaturated
+      - alert: DiskSpaceLow
+        expr: "node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|fuse.*|vfat\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|fuse.*|vfat\"} < 0.15"
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Less than 15 percent of a filesystem is free"
+          runbook: docs/runbooks/alerts.md#diskspacelow
+      - alert: HostMemoryLow
+        expr: "node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The host has less than 10 percent of memory available"
+          runbook: docs/runbooks/alerts.md#hostmemorylow
+      - alert: ContainerMemoryHigh
+        expr: "sum by (service) (container_memory_working_set_bytes) / (sum by (service) (container_spec_memory_limit_bytes) > 0) > 0.85"
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A container uses more than 85 percent of its memory limit"
+          runbook: docs/runbooks/alerts.md#containermemoryhigh
+      - alert: ContainerOOMKilled
+        expr: "sum by (service) (increase(container_oom_events_total[10m])) > 0"
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A container was killed for running out of memory"
+          runbook: docs/runbooks/alerts.md#containeroomkilled
+      - alert: CertificateExpiring
+        expr: "probe_ssl_earliest_cert_expiry - time() < 14 * 86400"
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "A TLS certificate expires within fourteen days"
+          runbook: docs/runbooks/alerts.md#certificateexpiring
+      - alert: BackupTooOld
+        expr: "time() - family_manager_backup_last_success_timestamp_seconds > 90000"
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last successful backup is more than 25 hours old"
+          runbook: docs/runbooks/alerts.md#backuptooold
+      - alert: BackupNeverReported
+        expr: "absent(family_manager_backup_last_success_timestamp_seconds) and on () (count(probe_success) > 0)"
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Production is probed but no backup has ever reported success"
+          runbook: docs/runbooks/alerts.md#backupneverreported
