@@ -1,9 +1,11 @@
+alertmanager_config_last_reload_successful
 caddy_http_request_duration_seconds_count
 container_cpu_usage_seconds_total
 container_memory_working_set_bytes
 container_oom_events_total
 container_spec_memory_limit_bytes
 family_manager_backup_last_success_timestamp_seconds
+family_manager_deploy_mute_until_seconds
 gnatsd_varz_connections
 hikaricp_connections_active
 hikaricp_connections_max
@@ -33,4 +35,5 @@ pg_up
 probe_ssl_earliest_cert_expiry
 probe_success
 process_cpu_usage
+prometheus_notifications_alertmanagers_discovered
 up

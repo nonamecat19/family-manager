@@ -177,3 +177,11 @@ groups:
         annotations:
           summary: "Production is probed but no backup has ever reported success"
           runbook: docs/runbooks/alerts.md#backupneverreported
+      - alert: DeployInProgress
+        expr: "family_manager_deploy_mute_until_seconds > time()"
+        for: 0m
+        labels:
+          severity: none
+        annotations:
+          summary: "A deploy is running, so alerts that a deploy causes are muted"
+          runbook: docs/runbooks/alerts.md#deployinprogress

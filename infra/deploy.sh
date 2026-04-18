@@ -47,6 +47,21 @@ fi
 previous="$(cat "$STATE_FILE" 2>/dev/null || true)"
 export IMAGE_TAG="$tag"
 
+METRICS_DIR="${METRICS_DIR:-/var/lib/family-manager/metrics}"
+
+mute_alerts_for() {
+	local file="$METRICS_DIR/deploy.prom"
+	if ! { mkdir -p "$METRICS_DIR" &&
+		printf 'family_manager_deploy_mute_until_seconds %s\n' "$(($(date +%s) + $1))" >"$file.tmp" &&
+		chmod 0644 "$file.tmp" &&
+		mv "$file.tmp" "$file"; } 2>/dev/null; then
+		log "cannot write $file; deploy alerts are not muted"
+	fi
+}
+
+mute_alerts_for 900
+trap 'mute_alerts_for 300' EXIT
+
 health_of() {
 	local cid
 	cid="$(compose ps -q "$1" 2>/dev/null | head -n1)"

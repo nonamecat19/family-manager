@@ -354,6 +354,23 @@ Dashboards come from `infra/observability/grafana/dashboards` and cannot be edit
 `obs-smoke` and `infra-check` fail when a panel or rule queries a metric that is neither declared in
 `libs/go` nor listed in `infra/observability/metrics-external.txt`.
 
+### Alert delivery
+
+Alertmanager sends to Telegram with its own bot, not `services/telegram`, which may be what is down.
+Create a bot with BotFather, then put its token in
+`infra/observability/secrets/alertmanager/telegram-bot-token` and the numeric chat id in
+`telegram-chat-id` next to it. Git ignores both. Until they exist, alerts are not delivered and
+Alertmanager logs the failure.
+
+Alerts are grouped by name and job. Critical ones repeat every 6 hours and the rest every 24.
+`deploy.sh` mutes the alerts a deploy causes by writing `deploy.prom` into
+`/var/lib/family-manager/metrics`, which the deploy user must be able to write. To mute by hand:
+
+```sh
+docker compose -f docker-compose.observability.yml exec alertmanager \
+  amtool silence add --alertmanager.url=http://localhost:9093 --duration=1h --comment=maintenance severity=~".+"
+```
+
 ### Collecting from the application host
 
 When the application network exists (`OBS_APP_NETWORK`, default `family-manager_default`),

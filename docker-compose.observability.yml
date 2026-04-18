@@ -34,6 +34,7 @@ services:
       - --storage.path=/alertmanager
     volumes:
       - ./infra/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infra/observability/secrets/alertmanager:/etc/alertmanager/secrets:ro
       - alertdata:/alertmanager
     mem_limit: 64m
 

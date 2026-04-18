@@ -72,15 +72,22 @@ wait_for "metric read back from Prometheus" metric_stored
 wait_for "log read back from Loki" log_stored
 wait_for "trace read back from Tempo" trace_stored
 
+container_logs_stored() {
+	grafana_get -G "$grafana/api/datasources/proxy/uid/loki/loki/api/v1/query_range" \
+		--data-urlencode 'query={service="nats"}' | grep -q '"stream"'
+}
+
 series_present() {
 	grafana_get -G "$grafana/api/datasources/proxy/uid/prometheus/api/v1/query" \
 		--data-urlencode "query=$1" | grep -q '"metric"'
 }
 
-container_logs_stored() {
-	grafana_get -G "$grafana/api/datasources/proxy/uid/loki/loki/api/v1/query_range" \
-		--data-urlencode 'query={service="nats"}' | grep -q '"stream"'
-}
+wait_for "alertmanager loaded its configuration" series_present 'alertmanager_config_last_reload_successful == 1'
+wait_for "prometheus can reach alertmanager" series_present 'prometheus_notifications_alertmanagers_discovered >= 1'
+for file in telegram-bot-token telegram-chat-id; do
+	[[ -s "infra/observability/secrets/alertmanager/$file" ]] ||
+		printf 'warning: %s is missing, so alerts are not delivered\n' "$file"
+done
 
 if docker network inspect "${OBS_APP_NETWORK:-family-manager_default}" >/dev/null 2>&1; then
 	wait_for "host metrics" series_present 'node_filesystem_avail_bytes'
