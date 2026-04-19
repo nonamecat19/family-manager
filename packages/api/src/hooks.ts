@@ -54,10 +54,14 @@ export function useFamily() {
   });
 }
 
-export function useFamilyGateView(status: FamilyGateInput["status"], isOnboarding: boolean): FamilyGateView {
+export function useFamilyGateView(
+  status: FamilyGateInput["status"],
+  isOnboarding: boolean,
+  offline: { hasLocalFamily?: boolean; unreachable?: boolean } = {},
+): FamilyGateView {
   const { memberId } = useSessionScope();
   const [mountedFor, setMountedFor] = useState<string | null>(null);
-  const view = familyGateView({ status, isOnboarding, memberId, mountedFor });
+  const view = familyGateView({ status, isOnboarding, memberId, mountedFor, ...offline });
   const nextMountedFor = view === "navigator" ? memberId : null;
   if (mountedFor !== nextMountedFor) setMountedFor(nextMountedFor);
   return view;
