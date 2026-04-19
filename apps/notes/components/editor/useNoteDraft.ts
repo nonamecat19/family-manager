@@ -19,6 +19,8 @@ export interface NoteDraft {
   flush: () => void;
   save: () => Promise<void>;
   jump: NoteSyncView["jump"];
+  rejected: boolean;
+  unstored: boolean;
 }
 
 const noSubscription = () => () => {};
@@ -69,6 +71,8 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
 
   return {
     jump: view?.jump ?? null,
+    rejected: view?.rejected != null,
+    unstored: view?.unstored ?? false,
     title: view?.title ?? note?.title ?? "",
     blocks,
     state: view?.state ?? "clean",

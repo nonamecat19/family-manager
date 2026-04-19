@@ -1,11 +1,14 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { errorReason, translateFailure, useCreateNote } from "@fm/api";
+import { errorReason, queryKeys, translateFailure, useScopedNotesClient } from "@fm/api";
 import { useAuth } from "@fm/auth";
-import NetInfo from "@react-native-community/netinfo";
+import { useQueryClient } from "@tanstack/react-query";
 import { File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { ownerFileKey, userIdFromToken } from "./identity.ts";
+import { ownerFileKey } from "./identity.ts";
+import { localNoteStore } from "./localStore";
+import { storeBackedQueue } from "./queueStorage.ts";
+import { useOnline } from "./useOnline.ts";
 import {
   QueueOwnerError,
   createQueueStore,
@@ -43,7 +46,15 @@ const fileStorage: QueueStorage = {
   },
 };
 
-const store = createQueueStore(fileStorage);
+const legacyFiles = {
+  read: fileStorage.read,
+  remove: async (ownerId: string) => {
+    const file = handle(ownerId);
+    if (file?.exists) file.delete();
+  },
+};
+
+const store = createQueueStore(localNoteStore ? storeBackedQueue(localNoteStore, legacyFiles) : fileStorage);
 
 let flushing = false;
 let retryAfter = 0;
@@ -77,44 +88,27 @@ export interface CaptureQueue {
   capture: (note: Omit<QueuedNote, "clientId" | "capturedAt" | "rejection">) => Promise<void>;
   flush: () => Promise<void>;
   refile: (clientId: string, notebookId?: string) => Promise<void>;
+  discard: (clientId: string) => Promise<void>;
 }
 
 export function useCaptureQueue(): CaptureQueue {
-  const { status, getAccessToken } = useAuth();
+  const { status, claims } = useAuth();
   const [queued, setQueued] = useState<QueuedNote[]>(queueSnapshot);
-  const [online, setOnline] = useState(true);
+  const online = useOnline();
   const [syncing, setSyncing] = useState(flushing);
-  const [ownerId, setOwnerId] = useState<string | null>(queueOwner);
-  const createNote = useCreateNote();
-  const createNoteRef = useRef(createNote);
+  const notesClient = useScopedNotesClient();
+  const queryClient = useQueryClient();
+  const clientRef = useRef(notesClient);
+  const ownerId = status === "authenticated" && claims?.userId ? claims.userId : null;
+  const familyId = claims?.familyId ?? "";
   const ownerRef = useRef<string | null>(ownerId);
+  const familyRef = useRef(familyId);
 
   useEffect(() => {
-    createNoteRef.current = createNote;
-  });
-
-  useEffect(() => {
+    clientRef.current = notesClient;
+    familyRef.current = familyId;
     ownerRef.current = ownerId;
-  }, [ownerId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (status !== "authenticated") {
-      setOwnerId(null);
-      return;
-    }
-    void getAccessToken().then(
-      (token) => {
-        if (!cancelled) setOwnerId(userIdFromToken(token));
-      },
-      (error) => {
-        console.warn("[notes] could not read the signed-in user for the capture queue", error);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [status, getAccessToken]);
+  });
 
   useEffect(() => subscribeToQueue(setQueued), []);
 
@@ -134,17 +128,11 @@ export function useCaptureQueue(): CaptureQueue {
     };
   }, []);
 
-  useEffect(
-    () =>
-      NetInfo.addEventListener((state) => {
-        setOnline(state.isConnected !== false);
-      }),
-    [],
-  );
-
   const flush = useCallback(async () => {
     const owner = ownerRef.current;
-    if (!owner) return;
+    const client = clientRef.current;
+    const family = familyRef.current;
+    if (!owner || family === "") return;
     if (flushing || Date.now() < retryAfter) return;
     setFlushing(true);
     try {
@@ -153,8 +141,12 @@ export function useCaptureQueue(): CaptureQueue {
       const pending = queueSnapshot().filter((item) => !item.rejection);
       if (pending.length === 0) return;
       for (const item of pending) {
+        if (item.familyId && item.familyId !== family) {
+          await store.reject(owner, item.clientId, { reason: FAMILY_CHANGED, at: Date.now() });
+          continue;
+        }
         try {
-          await createNoteRef.current.mutateAsync({
+          await client.createNote({
             notebookId: item.notebookId,
             title: item.title,
             blocks: item.blocks,
@@ -167,6 +159,7 @@ export function useCaptureQueue(): CaptureQueue {
           continue;
         }
         await dequeueNote(owner, item.clientId);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.notes });
       }
     } catch (error) {
       if (error instanceof QueueOwnerError) {
@@ -178,14 +171,19 @@ export function useCaptureQueue(): CaptureQueue {
     } finally {
       setFlushing(false);
     }
-  }, []);
+  }, [queryClient]);
 
   const capture = useCallback(
     async (note: Omit<QueuedNote, "clientId" | "capturedAt" | "rejection">) => {
       const owner = ownerRef.current;
       if (!owner) throw new QueueOwnerError("the signed-in user", null);
       await hydrateQueue(owner);
-      await enqueueNote(owner, { ...note, clientId: newClientId(), capturedAt: Date.now() });
+      await enqueueNote(owner, {
+        ...note,
+        clientId: newClientId(),
+        capturedAt: Date.now(),
+        familyId: familyRef.current,
+      });
       if (online) await flush();
     },
     [flush, online],
@@ -202,6 +200,11 @@ export function useCaptureQueue(): CaptureQueue {
     [flush],
   );
 
+  const discard = useCallback(async (clientId: string) => {
+    const owner = ownerRef.current;
+    if (owner) await dequeueNote(owner, clientId);
+  }, []);
+
   useEffect(() => {
     if (online && ownerId && queued.some((item) => !item.rejection)) void flush();
   }, [online, ownerId, queued, flush]);
@@ -209,8 +212,10 @@ export function useCaptureQueue(): CaptureQueue {
   const pending = useMemo(() => queued.filter((item) => !item.rejection), [queued]);
   const rejected = useMemo(() => queued.filter((item) => item.rejection), [queued]);
 
-  return { queued, pending, rejected, online, syncing, ownerId, capture, flush, refile };
+  return { queued, pending, rejected, online, syncing, ownerId, capture, flush, refile, discard };
 }
+
+export const FAMILY_CHANGED = "family_changed";
 
 export function refusalText(reason: string, fallback: string): string {
   return translateFailure(Code[reason as keyof typeof Code], reason) ?? fallback;

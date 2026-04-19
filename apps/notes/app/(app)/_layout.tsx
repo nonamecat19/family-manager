@@ -1,5 +1,6 @@
 import { Code } from "@connectrpc/connect";
 import {
+  isUnreachable,
   toDisplayError,
   useCreateNote,
   useCreateNotebook,
@@ -48,7 +49,9 @@ import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
-import type { QueuedNote } from "../../components/offline/index.ts";
+import { useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
+import { useAuth } from "@fm/auth";
+import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
 import { newNoteTitle } from "../../components/newNote.ts";
 
@@ -161,7 +164,12 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
-  const view = useFamilyGateView(family.status, isOnboarding);
+  const { claims } = useAuth();
+  const offline = useOffline();
+  const view = useFamilyGateView(family.status, isOnboarding, {
+    hasLocalFamily: offline !== null && (claims?.familyId ?? "") !== "",
+    unreachable: isUnreachable(family.error),
+  });
 
   if (view === "loading") return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
 
@@ -829,6 +837,7 @@ function NoteListPane() {
   const notes = useNotes(filtersFor(shell.view, shell.notebookId, shell.sort));
   const selectedId = pathname.startsWith("/note/") ? pathname.slice("/note/".length) : "";
   const rows = notes.data ?? [];
+  const status = useSyncStatus();
 
   const notebook = shell.notebooks.find((n) => n.id === shell.notebookId);
   const title = shell.view === "notebook" ? (notebook?.name ?? t("list.title")) : headingFor(shell.view, t);
@@ -864,6 +873,8 @@ function NoteListPane() {
           />
         </View>
       </View>
+
+      {status ? <StatusStrip label={status.label} tone={status.tone} onPress={status.press} /> : null}
 
       <NoteListBody
         notes={rows}
