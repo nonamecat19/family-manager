@@ -5,6 +5,7 @@ import {
   createQueryClient,
   isRefreshRejection,
   noteTapTarget,
+  useNoteOfflineSync,
   useNotificationTap,
   usePushRegistration,
 } from "@fm/api";
@@ -21,7 +22,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { useBootT } from "../components/i18n/index.ts";
-import { resetCaptureQueue } from "../components/offline/index.ts";
+import { OfflineContext, resetCaptureQueue, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
@@ -114,13 +115,14 @@ function ApiGate() {
     })();
   }, [status, queryClient]);
 
+  const { session, ready } = useOfflineSession(status === "authenticated", memberId, familyId);
+
   useEffect(() => {
-    if (status === "loading") return;
-    const keep = status === "authenticated" ? { userId: memberId, familyId } : undefined;
+    if (status !== "anonymous") return;
     void localNoteStore
-      ?.wipeReplica(keep)
+      ?.wipeReplica()
       .catch((error) => console.warn("[notes] could not erase the local copy of notes", error));
-  }, [status, memberId, familyId]);
+  }, [status]);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -133,7 +135,7 @@ function ApiGate() {
     }
   }, [status, segments, router]);
 
-  if (status === "loading") return <Loading label={bootT("app.restoring")} />;
+  if (status === "loading" || !ready) return <Loading label={bootT("app.restoring")} />;
 
   return (
     <ApiProvider
@@ -144,13 +146,23 @@ function ApiGate() {
       sessionGeneration={sessionGeneration}
       familyId={familyId}
       memberId={memberId}
+      noteJournal={session ?? undefined}
+      noteReplica={session ?? undefined}
     >
+      <OfflineContext.Provider value={session}>
+      {session ? <OfflineSync /> : null}
       <PushRegistration />
       <NotificationTaps enabled={status === "authenticated"} familyId={familyId} />
       <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
+      </OfflineContext.Provider>
     </ApiProvider>
   );
+}
+
+function OfflineSync() {
+  useNoteOfflineSync(useOnline());
+  return null;
 }
 
 function PushRegistration() {

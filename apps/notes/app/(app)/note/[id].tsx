@@ -60,6 +60,7 @@ import {
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
 import { ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
+import { useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
@@ -82,6 +83,8 @@ export default function NoteScreen() {
   const note = query.data ?? null;
   const canEdit = note?.canEdit ?? false;
   const draft = useNoteDraft(note, canEdit);
+  const online = useOnline();
+  const label = saveLabel(draft.state, { offline: !online, rejected: draft.rejected, unstored: draft.unstored });
 
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -392,7 +395,7 @@ export default function NoteScreen() {
               </View>
             ) : null}
 
-            <SyncState label={t(saveLabel(draft.state))} failed={draft.state === "error"} />
+            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || draft.unstored} />
 
             <IconButton
               icon="star"
@@ -532,7 +535,7 @@ export default function NoteScreen() {
 
         <ScrollView contentContainerClassName="px-5 pb-xl">
           <View className="flex-row items-center gap-sm pb-2.5">
-            <SyncState label={t(saveLabel(draft.state))} failed={draft.state === "error"} />
+            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || draft.unstored} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
@@ -938,7 +941,10 @@ function shareNamesOf(note: Note, nameOf: (id: string) => string): string[] {
   return names.filter((name) => name !== "");
 }
 
-function saveLabel(state: SaveState) {
+function saveLabel(state: SaveState, flags: { offline: boolean; rejected: boolean; unstored: boolean }) {
+  if (flags.unstored) return "note.notStored" as const;
+  if (flags.rejected) return "note.notSent" as const;
+  if (flags.offline && state !== "clean" && state !== "saved") return "note.savedOnDevice" as const;
   if (state === "saving") return "note.saving" as const;
   if (state === "dirty") return "note.unsaved" as const;
   return state === "error" ? ("note.saveFailed" as const) : ("note.saved" as const);

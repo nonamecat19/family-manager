@@ -1,4 +1,12 @@
-import { toErrorText, useFamily, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
+import {
+  blocksToPlainText,
+  toErrorText,
+  useFamily,
+  useNotificationPreferences,
+  useSetNotificationPreferences,
+  useTelegramLink,
+  useUnsentNoteEdits,
+} from "@fm/api";
 import { useAuth } from "@fm/auth";
 import {
   Avatar,
@@ -15,6 +23,7 @@ import {
   SettingsToggleRow,
   TelegramSection,
 } from "@fm/ui";
+import { UnsentList, type UnsentItem } from "@fm/ui/notes";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
@@ -22,8 +31,16 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { refusalText, useCaptureQueue } from "../../components/offline/index.ts";
+import {
+  FAMILY_CHANGED,
+  refusalText,
+  resetCaptureQueue,
+  useCaptureQueue,
+  useOffline,
+  useOfflineSnapshot,
+} from "../../components/offline/index.ts";
 import { useHiddenContent } from "../../components/widgets/useHiddenContent";
+import { ActionSheet } from "./_layout.tsx";
 
 const SIGN_OUT_FLUSH_MS = 4_000;
 
@@ -36,6 +53,11 @@ export default function SettingsScreen() {
   const { signOut } = useAuth();
   const queue = useCaptureQueue();
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(0);
+  const [discarding, setDiscarding] = useState<(() => Promise<void>) | null>(null);
+  const session = useOffline();
+  const snapshot = useOfflineSnapshot();
+  const unsentEdits = useUnsentNoteEdits();
   const widgetContent = useHiddenContent();
   const telegram = useTelegramLink({ bot: telegramBot, open: Linking.openURL });
   const notifications = useNotificationPreferences();
@@ -45,17 +67,13 @@ export default function SettingsScreen() {
     ? toErrorText(telegram.error, t("settings.telegramFailed"))
     : null;
 
-  const endSession = async () => {
+  const signOutNow = async () => {
     setSigningOut(true);
     try {
-      if (queue.online && queue.pending.length > 0) {
-        await Promise.race([
-          queue.flush(),
-          new Promise((resolve) => setTimeout(resolve, SIGN_OUT_FLUSH_MS)),
-        ]);
-      }
+      await session?.wipeOwn();
+      await resetCaptureQueue();
     } catch (error) {
-      console.warn("[notes] the last sync before sign-out did not finish", error);
+      console.warn("[notes] unsent text could not be deleted and stays on this device", error);
     }
     try {
       await signOut();
@@ -64,7 +82,105 @@ export default function SettingsScreen() {
     }
   };
 
-  const unsynced = queue.queued.length;
+  const endSession = async () => {
+    setSigningOut(true);
+    try {
+      if (queue.online) {
+        await Promise.race([
+          Promise.all([queue.flush(), unsentEdits.send()]),
+          new Promise((resolve) => setTimeout(resolve, SIGN_OUT_FLUSH_MS)),
+        ]);
+      }
+    } catch (error) {
+      console.warn("[notes] the last sync before sign-out did not finish", error);
+    }
+    const unsent = new Set([...unsentEdits.unsentIds(), ...snapshot.unreadable]).size + queue.queued.length;
+    setSigningOut(false);
+    if (unsent > 0) {
+      setConfirmOut(unsent);
+      return;
+    }
+    await signOutNow();
+  };
+
+  const reasonOf = (code: string) =>
+    code === "InvalidArgument" ? t("offline.reasonInvalid") : t("offline.reasonLostAccess");
+
+  const refusedEdits: UnsentItem[] = snapshot.edits
+    .filter((edit) => edit.rejected)
+    .map((edit) => ({
+      id: `edit-${edit.noteId}`,
+      title: edit.draft.title || t("common.untitled"),
+      text: blocksToPlainText(edit.draft.blocks),
+      reason: reasonOf(edit.rejected ?? ""),
+      actions: [
+        {
+          label: t("offline.saveAsNew"),
+          onPress: () => {
+            void (async () => {
+              try {
+                await queue.capture({ notebookId: "", title: edit.draft.title, blocks: edit.draft.blocks });
+                await unsentEdits.discard(edit.noteId);
+              } catch (error) {
+                console.warn("[notes] the unsent edit was kept because it could not be saved as a note", error);
+              }
+            })();
+          },
+        },
+        {
+          label: t("offline.discard"),
+          tone: "danger" as const,
+          onPress: () => setDiscarding(() => () => unsentEdits.discard(edit.noteId)),
+        },
+      ],
+    }));
+
+  const refusedCaptures: UnsentItem[] = queue.rejected.map((item) => {
+    const wrongFamily = item.rejection?.reason === FAMILY_CHANGED;
+    return {
+      id: `capture-${item.clientId}`,
+      title: item.title || t("common.untitled"),
+      text: blocksToPlainText(item.blocks),
+      reason: wrongFamily
+        ? t("offline.reasonFamily")
+        : item.rejection
+          ? refusalText(item.rejection.reason, t("offline.refusedReason"))
+          : "",
+      actions: [
+        ...(wrongFamily
+          ? []
+          : [
+              {
+                label: t("offline.refile"),
+                disabled: queue.syncing || !queue.online,
+                onPress: () => void queue.refile(item.clientId),
+              },
+            ]),
+        {
+          label: t("offline.discard"),
+          tone: "danger" as const,
+          onPress: () => setDiscarding(() => () => queue.discard(item.clientId)),
+        },
+      ],
+    };
+  });
+
+  const unreadable: UnsentItem[] = snapshot.unreadable.map((id) => ({
+    id,
+    title: t("offline.unreadable"),
+    text: "",
+    reason: t("offline.reasonUnreadable"),
+    actions: [
+      {
+        label: t("offline.discard"),
+        tone: "danger" as const,
+        onPress: () => setDiscarding(() => () => session?.discardUnreadable(id) ?? Promise.resolve()),
+      },
+    ],
+  }));
+
+  const waitingEdits = snapshot.edits.filter((edit) => !edit.rejected).length;
+  const waiting = queue.pending.length + waitingEdits;
 
   return (
     <Screen>
@@ -101,9 +217,7 @@ export default function SettingsScreen() {
         <SettingsSection title={t("settings.offlineQueue")}>
           <SettingsGroup className="gap-2.5 py-3.5">
             <Text className="font-fig text-13.5 text-neutral-700">
-              {queue.pending.length === 0
-                ? t("settings.queueEmpty")
-                : t("capture.queued", { count: queue.pending.length })}
+              {waiting === 0 ? t("settings.queueEmpty") : t("capture.queued", { count: waiting })}
             </Text>
             {queue.pending.length > 0 ? (
               <PrimaryButton
@@ -115,30 +229,11 @@ export default function SettingsScreen() {
           </SettingsGroup>
         </SettingsSection>
 
-        {queue.rejected.length > 0 ? (
-          <SettingsSection title={t("offline.refusedTitle")}>
-            <SettingsGroup className="gap-3 py-3.5">
-              <Text className="font-fig text-13.5 text-neutral-700">
-                {t("offline.refusedBody", { count: queue.rejected.length })}
-              </Text>
-              {queue.rejected.map((item) => (
-                <View key={item.clientId} className="gap-1.5">
-                  <Text className="font-fig-bold text-14 text-fg">
-                    {item.title || t("common.untitled")}
-                  </Text>
-                  <Text className="font-fig text-11.5 text-neutral-600">
-                    {item.rejection ? refusalText(item.rejection.reason, t("offline.refusedReason")) : ""}
-                  </Text>
-                  <PrimaryButton
-                    title={t("offline.refile")}
-                    disabled={queue.syncing || !queue.online}
-                    onPress={() => void queue.refile(item.clientId)}
-                  />
-                </View>
-              ))}
-            </SettingsGroup>
-          </SettingsSection>
-        ) : null}
+        <UnsentList
+          title={t("offline.unsentTitle")}
+          body={t("offline.unsentBody")}
+          items={[...refusedEdits, ...refusedCaptures, ...unreadable]}
+        />
 
         <LanguageSection
           hint={t("settings.languageHint")}
@@ -203,11 +298,6 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         <View className="gap-sm">
-          {unsynced > 0 ? (
-            <Text className="text-center font-fig text-12 text-neutral-700">
-              {t("offline.unsyncedOnSignOut", { count: unsynced })}
-            </Text>
-          ) : null}
           <DangerLink
             title={signingOut ? t("offline.signingOut") : t("settings.signOut")}
             onPress={() => {
@@ -217,6 +307,41 @@ export default function SettingsScreen() {
           />
         </View>
       </ScrollBody>
+      <ActionSheet
+        visible={confirmOut > 0}
+        title={t("offline.confirmSignOutTitle", { count: confirmOut })}
+        onClose={() => setConfirmOut(0)}
+        actions={[
+          {
+            key: "delete",
+            label: t("offline.deleteAndSignOut"),
+            icon: "trash",
+            tone: "danger",
+            onPress: () => {
+              setConfirmOut(0);
+              void signOutNow();
+            },
+          },
+        ]}
+      />
+      <ActionSheet
+        visible={discarding !== null}
+        title={t("offline.discardTitle")}
+        onClose={() => setDiscarding(null)}
+        actions={[
+          {
+            key: "discard",
+            label: t("offline.discard"),
+            icon: "trash",
+            tone: "danger",
+            onPress: () => {
+              const run = discarding;
+              setDiscarding(null);
+              void run?.().catch((error: unknown) => console.warn("[notes] could not discard", error));
+            },
+          },
+        ]}
+      />
     </Screen>
   );
 }

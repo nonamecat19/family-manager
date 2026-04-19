@@ -38,7 +38,7 @@
     "visual-import": 5
   },
   "app/(app)/settings.tsx": {
-    "class-name": 18,
+    "class-name": 12,
     "visual-import": 2
   },
   "app/(app)/shared.tsx": {

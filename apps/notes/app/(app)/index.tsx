@@ -3,8 +3,9 @@ import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { CaptureSheet, useCaptureQueue } from "../../components/offline/index.ts";
+import { CaptureSheet, useCaptureQueue, useSyncStatus } from "../../components/offline/index.ts";
 import { EmptyState, Screen } from "@fm/ui";
+import { StatusStrip } from "@fm/ui/notes";
 import {
   CaptureFab,
   MobileListHeader,
@@ -22,6 +23,7 @@ export default function NotesScreen() {
   const queue = useCaptureQueue();
   const notes = useNotes(filtersFor(shell.view, shell.notebookId, shell.sort));
   const rows = notes.data ?? [];
+  const status = useSyncStatus();
 
   if (desktop) {
     return (
@@ -38,6 +40,7 @@ export default function NotesScreen() {
   return (
     <Screen>
       <MobileListHeader title={t("list.title")} count={rows.length} archiveLink />
+      {status ? <StatusStrip label={status.label} tone={status.tone} onPress={status.press} /> : null}
       <NoteListBody
         notes={rows}
         loading={notes.isPending}
