@@ -12,6 +12,7 @@ export {
   type VersionEntry,
 } from "./History.tsx";
 export {
+  FailureNote,
   StatusStrip,
   UnsentList,
   type StatusStripProps,

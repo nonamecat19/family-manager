@@ -36,6 +36,15 @@ export function StatusStrip({ label, tone = "busy", onPress }: StatusStripProps)
   );
 }
 
+export function FailureNote({ message }: { message: string }) {
+  const t = useTheme();
+  return (
+    <Text accessibilityLiveRegion="polite" className="text-11.5 text-error" style={{ fontFamily: t.fonts?.body }}>
+      {message}
+    </Text>
+  );
+}
+
 export interface UnsentAction {
   label: string;
   onPress: () => void;
@@ -72,7 +81,7 @@ export function UnsentList({ title, body, items }: UnsentListProps) {
               {item.title}
             </Text>
             {item.text !== "" ? (
-              <Text selectable numberOfLines={8} className="text-13 text-neutral-800" style={{ fontFamily: t.fonts?.body }}>
+              <Text selectable className="text-13 text-neutral-800" style={{ fontFamily: t.fonts?.body }}>
                 {item.text}
               </Text>
             ) : null}
