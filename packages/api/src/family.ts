@@ -33,10 +33,20 @@ export interface FamilyGateInput {
   isOnboarding: boolean;
   memberId: string;
   mountedFor: string | null;
+  hasLocalFamily?: boolean;
+  unreachable?: boolean;
 }
 
-export function familyGateView({ status, isOnboarding, memberId, mountedFor }: FamilyGateInput): FamilyGateView {
+export function familyGateView({
+  status,
+  isOnboarding,
+  memberId,
+  mountedFor,
+  hasLocalFamily = false,
+  unreachable = false,
+}: FamilyGateInput): FamilyGateView {
   if (isOnboarding || status === "success") return "navigator";
+  if (hasLocalFamily && (status === "pending" || unreachable)) return "navigator";
   if (status === "error") return "blocked";
   return mountedFor === memberId ? "navigator" : "loading";
 }

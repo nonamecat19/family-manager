@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
   Block,
@@ -12,8 +12,16 @@ import type {
 
 import { blocksToPlainText, countTasks } from "./noteBlocks.ts";
 import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.ts";
-import { NoteSync, acquireNoteSync, releaseNoteSync } from "./noteSync.ts";
-import { useClients, useNoteHost } from "./provider.tsx";
+import type { PendingEdit } from "./noteJournal.ts";
+import {
+  filterReplicaNotes,
+  isAccessRefusal,
+  noteFromEdit,
+  syncReplica,
+  withPendingEdit,
+} from "./noteOffline.ts";
+import { NoteSync, acquireNoteSync, peekNoteSync, pendingNoteSyncs, releaseNoteSync } from "./noteSync.ts";
+import { useClients, useNoteHost, type NoteHost } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
 import { newRequestId } from "./requestId.ts";
 
@@ -26,14 +34,37 @@ export {
 } from "./noteBlocks.ts";
 
 const FACET_ALL: SearchFacet = 1;
+const REPLICA_SYNC_MS = 30_000;
+const REPLICA_KEY = [...queryKeys.notes, "replica"] as const;
+
+function useReplicaQuery<T>(key: readonly unknown[], read: (host: NoteHost) => Promise<T>) {
+  const host = useNoteHost();
+  return useQuery({
+    queryKey: [...REPLICA_KEY, host.scope, ...key],
+    queryFn: () => read(host),
+    enabled: host.replica !== undefined,
+    networkMode: "always",
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined {
+  return host.journal?.restore(noteId);
+}
 
 
 export function useNotebooks(includeArchived = false) {
   const { notes } = useClients();
-  return useQuery({
+  const network = useQuery({
     queryKey: queryKeys.notebooks(includeArchived),
     queryFn: async () => (await notes.listNotebooks({ includeArchived })).notebooks,
   });
+  const local = useReplicaQuery(["notebooks", includeArchived], async (host) =>
+    (await host.replica!.notebooks()).filter((notebook) => includeArchived || !notebook.archived),
+  );
+  const fallback = isAccessRefusal(network.error) ? undefined : local.data;
+  return { ...network, data: network.data ?? fallback };
 }
 
 export function useCreateNotebook() {
@@ -96,7 +127,9 @@ const NOTE_LISTS = { queryKey: [...queryKeys.notes, "list"] } as const;
 
 export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolean } = {}) {
   const { notes } = useClients();
-  return useInfiniteQuery({
+  const host = useNoteHost();
+  const enabled = opts.enabled ?? true;
+  const network = useInfiniteQuery({
     queryKey: [...queryKeys.notesList(filters), "pages"] as const,
     initialPageParam: "",
     queryFn: ({ pageParam }) =>
@@ -112,13 +145,23 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
       }),
     getNextPageParam: (page) => page.nextPageToken || undefined,
     select: flattenNotePages,
-    enabled: opts.enabled ?? true,
+    enabled,
   });
+  const local = useReplicaQuery(["list", filters], async (current) =>
+    filterReplicaNotes(await current.replica!.notes(), filters, current.userId),
+  );
+  const fallback = !enabled || isAccessRefusal(network.error) ? undefined : local.data;
+  const found = network.data ?? fallback;
+  return {
+    ...network,
+    data: found?.map((note) => withPendingEdit(note, pendingEditOf(host, note.id))),
+    isPending: network.isPending && found === undefined,
+  };
 }
 
 export function useNote(id: string, opts: { pollMs?: number } = {}) {
   const { notes } = useClients();
-  return useQuery({
+  const network = useQuery({
     queryKey: queryKeys.note(id),
     queryFn: async () => {
       const res = await notes.getNote({ noteId: id });
@@ -127,10 +170,105 @@ export function useNote(id: string, opts: { pollMs?: number } = {}) {
     enabled: id !== "",
     refetchInterval: opts.pollMs ?? false,
   });
+  const local = useReplicaQuery(["note", id], async (host) => {
+    const stored = await host.replica!.note(id);
+    if (stored) return stored;
+    const edit = pendingEditOf(host, id);
+    return edit ? noteFromEdit(edit, host.familyId) : null;
+  });
+  const fallback = isAccessRefusal(network.error) ? undefined : (local.data ?? undefined);
+  const data = network.data === undefined ? fallback : network.data;
+  return { ...network, data, isPending: network.isPending && data === undefined };
+}
+
+function makeNoteSync(host: NoteHost, initial: Note): NoteSync<Note> {
+  const noteId = initial.id;
+  const journal = host.journal;
+  const prefix = newRequestId();
+  let issued = 0;
+  return new NoteSync<Note>(initial, {
+    noteId,
+    restored: journal?.restore(noteId),
+    store: journal ? (edit) => journal.save(noteId, edit) : undefined,
+    send: (ops) => host.notes.applyNoteOps({ noteId, ops }),
+    nextId: () => `${prefix}-${++issued}`,
+    onSaved: (saved) => {
+      void host.replica?.put(saved).catch((error: unknown) => console.warn("[notes] local copy not updated", error));
+      const qc = host.client;
+      if (!qc) return;
+      void qc.cancelQueries({ queryKey: queryKeys.note(noteId) });
+      qc.setQueryData(queryKeys.note(noteId), saved);
+      void qc.invalidateQueries({
+        queryKey: queryKeys.notes,
+        predicate: (query) => !query.queryKey.includes("detail"),
+      });
+    },
+  });
+}
+
+function sendPendingEdits(host: NoteHost): Promise<unknown> {
+  const sends: Promise<void>[] = [];
+  for (const edit of host.journal?.entries() ?? []) {
+    if (edit.rejected) continue;
+    const sync = acquireNoteSync(host, edit.noteId, () => makeNoteSync(host, noteFromEdit(edit, host.familyId)));
+    sends.push(sync.flush());
+    releaseNoteSync(host, edit.noteId);
+  }
+  return Promise.allSettled(sends);
+}
+
+export function useNoteOfflineSync(online: boolean) {
+  const host = useNoteHost();
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (!online) return;
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try {
+        await sendPendingEdits(host);
+        const replica = host.replica;
+        if (!replica) return;
+        await syncReplica((cursor) => host.notes.listNoteChanges({ cursor }), replica);
+        await qc.invalidateQueries({ queryKey: REPLICA_KEY });
+      } catch (error) {
+        console.warn("[notes] sync did not finish", error);
+      } finally {
+        running = false;
+      }
+    };
+    void run();
+    const timer = setInterval(() => void run(), REPLICA_SYNC_MS);
+    return () => clearInterval(timer);
+  }, [online, host, qc]);
+}
+
+export function useUnsentNoteEdits() {
+  const host = useNoteHost();
+  const send = useCallback(() => sendPendingEdits(host), [host]);
+  const unsentIds = useCallback(
+    () => [...new Set([...(host.journal?.entries() ?? []).map((edit) => edit.noteId), ...pendingNoteSyncs(host)])],
+    [host],
+  );
+  const discard = useCallback(
+    async (noteId: string) => {
+      const sync = peekNoteSync<NoteSync<Note>>(host, noteId);
+      sync?.revert();
+      await sync?.stored();
+      await host.journal?.save(noteId, null);
+    },
+    [host],
+  );
+  return { send, unsentIds, discard };
+}
+
+export function useScopedNotesClient() {
+  return useNoteHost().notes;
 }
 
 export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | null {
-  const { notes } = useClients();
   const host = useNoteHost();
   const [session, setSession] = useState<NoteSync<Note> | null>(null);
   const first = useRef(note);
@@ -140,30 +278,13 @@ export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | nul
   useEffect(() => {
     const initial = first.current;
     if (noteId === "" || !initial) return;
-    const sync = acquireNoteSync(host, noteId, () => {
-      const prefix = newRequestId();
-      let issued = 0;
-      return new NoteSync<Note>(initial, {
-        send: (ops) => notes.applyNoteOps({ noteId, ops }),
-        nextId: () => `${prefix}-${++issued}`,
-        onSaved: (saved) => {
-          const qc = host.client;
-          if (!qc) return;
-          void qc.cancelQueries({ queryKey: queryKeys.note(noteId) });
-          qc.setQueryData(queryKeys.note(noteId), saved);
-          void qc.invalidateQueries({
-            queryKey: queryKeys.notes,
-            predicate: (query) => !query.queryKey.includes("detail"),
-          });
-        },
-      });
-    });
+    const sync = acquireNoteSync(host, noteId, () => makeNoteSync(host, initial));
     setSession(sync);
     return () => {
       setSession(null);
       releaseNoteSync(host, noteId);
     };
-  }, [noteId, notes, host]);
+  }, [noteId, host]);
 
   useEffect(() => {
     if (session && note && note.id === noteId) session.receive(note);

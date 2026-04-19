@@ -1,7 +1,10 @@
+import { decodeAccessClaims } from "@fm/auth";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
+import type { NoteJournal } from "./noteJournal.ts";
+import { scopedToken, type NoteReplica } from "./noteOffline.ts";
 import { disposeNoteSyncs } from "./noteSync.ts";
 import { queryCacheScope, queryClientForScope, retireQueryClient } from "./providerCache.ts";
 import { applyQueryRetentionDefaults, installQueryCacheRetention, queryRetentionPolicy } from "./queryKeys.ts";
@@ -22,6 +25,8 @@ export interface ApiProviderProps extends ClientsOptions {
   sessionGeneration: number;
   familyId: string;
   memberId: string;
+  noteJournal?: NoteJournal;
+  noteReplica?: NoteReplica;
   children: ReactNode;
 }
 
@@ -29,11 +34,12 @@ export type { Clients, ClientsOptions };
 
 export interface NoteHost {
   scope: string;
+  userId: string;
+  familyId: string;
   client: QueryClient | null;
-}
-
-function createNoteHost(scope: string): NoteHost {
-  return { scope, client: null };
+  notes: Clients["notes"];
+  journal?: NoteJournal;
+  replica?: NoteReplica;
 }
 
 const NoteHostContext = createContext<NoteHost | null>(null);
@@ -71,6 +77,8 @@ export function ApiProvider({
   sessionGeneration,
   familyId,
   memberId,
+  noteJournal,
+  noteReplica,
   children,
 }: ApiProviderProps) {
   const clients = useMemo(
@@ -85,7 +93,18 @@ export function ApiProvider({
   );
   const previousClient = useRef<QueryClient | null>(null);
   const noteScope = JSON.stringify([memberId ?? "", familyId ?? ""]);
-  const noteHost = useMemo(() => createNoteHost(noteScope), [noteScope]);
+  const noteHost = useMemo<NoteHost>(() => {
+    const scope = { userId: memberId ?? "", familyId: familyId ?? "" };
+    const token = scopedToken(getAccessToken, decodeAccessClaims, scope);
+    return {
+      ...scope,
+      scope: noteScope,
+      client: null,
+      notes: createClients({ baseUrl, serviceUrls, getAccessToken: token }).notes,
+    };
+  }, [noteScope, memberId, familyId, baseUrl, serviceUrls, getAccessToken]);
+  noteHost.journal = noteJournal;
+  noteHost.replica = noteReplica;
 
   useEffect(() => {
     retireQueryClient(previousClient.current, qc);

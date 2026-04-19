@@ -88,6 +88,8 @@ export {
 } from "./family.ts";
 export * from "./hooks.ts";
 export * from "./notes.ts";
+export { decodePendingEdit, encodePendingEdit, type NoteJournal, type PendingEdit } from "./noteJournal.ts";
+export { isUnreachable, type NoteReplica, type NoteScope, type ReplicaChanges } from "./noteOffline.ts";
 export {
   NoteSync,
   SAVE_DEBOUNCE_MS,
