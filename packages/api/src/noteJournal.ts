@@ -13,10 +13,16 @@ export interface PendingEdit {
   rejected?: string;
 }
 
+export interface JournalEntry {
+  key: string;
+  edit: PendingEdit;
+}
+
 export interface NoteJournal {
-  restore: (noteId: string) => PendingEdit | undefined;
-  entries: () => PendingEdit[];
-  save: (noteId: string, edit: PendingEdit | null) => Promise<void>;
+  restore: (key: string) => PendingEdit | undefined;
+  entries: () => JournalEntry[];
+  save: (key: string, edit: PendingEdit | null) => Promise<void>;
+  adopt?: () => Promise<void>;
 }
 
 interface EncodedSnapshot {

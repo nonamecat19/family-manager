@@ -16,6 +16,7 @@ import type { PendingEdit } from "./noteJournal.ts";
 import {
   filterReplicaNotes,
   isAccessRefusal,
+  keepShown,
   noteFromEdit,
   syncReplica,
   withPendingEdit,
@@ -170,6 +171,7 @@ export function useNote(id: string, opts: { pollMs?: number } = {}) {
     enabled: id !== "",
     refetchInterval: opts.pollMs ?? false,
   });
+  const shown = useRef<Note | null>(null);
   const local = useReplicaQuery(["note", id], async (host) => {
     const stored = await host.replica!.note(id);
     if (stored) return stored;
@@ -177,19 +179,21 @@ export function useNote(id: string, opts: { pollMs?: number } = {}) {
     return edit ? noteFromEdit(edit, host.familyId) : null;
   });
   const fallback = isAccessRefusal(network.error) ? undefined : (local.data ?? undefined);
-  const data = network.data === undefined ? fallback : network.data;
+  const found = network.data === undefined ? fallback : network.data;
+  const data = keepShown(id, found, network.isPending, shown.current);
+  shown.current = data ?? null;
   return { ...network, data, isPending: network.isPending && data === undefined };
 }
 
-function makeNoteSync(host: NoteHost, initial: Note): NoteSync<Note> {
+function makeNoteSync(host: NoteHost, initial: Note, key = initial.id): NoteSync<Note> {
   const noteId = initial.id;
   const journal = host.journal;
   const prefix = newRequestId();
   let issued = 0;
   return new NoteSync<Note>(initial, {
     noteId,
-    restored: journal?.restore(noteId),
-    store: journal ? (edit) => journal.save(noteId, edit) : undefined,
+    restored: journal?.restore(key),
+    store: journal ? (edit) => journal.save(key, edit) : undefined,
     send: (ops) => host.notes.applyNoteOps({ noteId, ops }),
     nextId: () => `${prefix}-${++issued}`,
     onSaved: (saved) => {
@@ -208,11 +212,11 @@ function makeNoteSync(host: NoteHost, initial: Note): NoteSync<Note> {
 
 function sendPendingEdits(host: NoteHost): Promise<unknown> {
   const sends: Promise<void>[] = [];
-  for (const edit of host.journal?.entries() ?? []) {
+  for (const { key, edit } of host.journal?.entries() ?? []) {
     if (edit.rejected) continue;
-    const sync = acquireNoteSync(host, edit.noteId, () => makeNoteSync(host, noteFromEdit(edit, host.familyId)));
+    const sync = acquireNoteSync(host, key, () => makeNoteSync(host, noteFromEdit(edit, host.familyId), key));
     sends.push(sync.flush());
-    releaseNoteSync(host, edit.noteId);
+    releaseNoteSync(host, key);
   }
   return Promise.allSettled(sends);
 }
@@ -228,6 +232,7 @@ export function useNoteOfflineSync(online: boolean) {
       if (running) return;
       running = true;
       try {
+        await host.journal?.adopt?.().catch((error: unknown) => console.warn("[notes] held text not picked up", error));
         await sendPendingEdits(host);
         const replica = host.replica;
         if (!replica) return;
@@ -249,15 +254,15 @@ export function useUnsentNoteEdits() {
   const host = useNoteHost();
   const send = useCallback(() => sendPendingEdits(host), [host]);
   const unsentIds = useCallback(
-    () => [...new Set([...(host.journal?.entries() ?? []).map((edit) => edit.noteId), ...pendingNoteSyncs(host)])],
+    () => [...new Set([...(host.journal?.entries() ?? []).map((entry) => entry.key), ...pendingNoteSyncs(host)])],
     [host],
   );
   const discard = useCallback(
-    async (noteId: string) => {
-      const sync = peekNoteSync<NoteSync<Note>>(host, noteId);
+    async (key: string) => {
+      const sync = peekNoteSync<NoteSync<Note>>(host, key);
       sync?.revert();
       await sync?.stored();
-      await host.journal?.save(noteId, null);
+      await host.journal?.save(key, null);
     },
     [host],
   );
@@ -589,6 +594,7 @@ export function useAddNoteComment() {
   const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async (input: { noteId: string; body: string }) => {
       const res = await notes.addComment(input);
       return res.comment;

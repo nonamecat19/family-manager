@@ -19,6 +19,7 @@ export interface Changes {
   notebooks: readonly StoredRecord[];
   removedNoteIds: readonly string[];
   removedNotebookIds: readonly string[];
+  from: string;
   cursor: string;
   reset?: boolean;
 }
@@ -32,9 +33,9 @@ export interface NoteStore {
   putNote: (scope: Scope, note: StoredRecord) => Promise<void>;
   pending: (userId: string) => Promise<PendingEntry[]>;
   putPending: (userId: string, entry: PendingEntry) => Promise<void>;
-  removePending: (userId: string, id: string) => Promise<void>;
+  movePending: (userId: string, from: string, to: string, data?: string) => Promise<PendingEntry | null>;
+  removePending: (userId: string, ids: readonly string[]) => Promise<void>;
   wipeReplica: (keep?: Scope) => Promise<void>;
-  wipeOutbox: (userId: string) => Promise<void>;
 }
 
 export const TABLES = ["notes", "notebooks", "cursors", "outbox"] as const;
@@ -62,6 +63,22 @@ function outboxPrefix(userId: string): string {
   return `${userId}${SEPARATOR}`;
 }
 
+function decodeEntry(id: string, value: string): PendingEntry {
+  try {
+    const entry = JSON.parse(value) as Partial<PendingEntry> | null;
+    if (typeof entry?.familyId === "string" && typeof entry.data === "string") {
+      return { id, familyId: entry.familyId, data: entry.data };
+    }
+  } catch (error) {
+    console.warn("[notes] an unsent entry is damaged and is kept as it is", error);
+  }
+  return { id, familyId: "", data: value };
+}
+
+function encodeEntry(familyId: string, data: string): string {
+  return JSON.stringify({ familyId, data });
+}
+
 async function values(tx: Transaction, table: Table, prefix: string): Promise<StoredRecord[]> {
   const found = await tx.entries(table, prefix);
   return found.map(([key, data]) => ({ id: key.slice(prefix.length), data }));
@@ -80,6 +97,9 @@ export function createNoteStore(backend: Backend): NoteStore {
     applyChanges: (scope, changes) =>
       backend.run(async (tx) => {
         const prefix = replicaPrefix(scope);
+        if (((await tx.get("cursors", prefix)) ?? "") !== changes.from) {
+          throw new Error("the local copy changed during the sync");
+        }
         if (changes.reset) {
           for (const table of ["notes", "notebooks"] as const) {
             for (const [key] of await tx.entries(table, prefix)) await tx.remove(table, key);
@@ -91,21 +111,36 @@ export function createNoteStore(backend: Backend): NoteStore {
         for (const notebook of changes.notebooks) await tx.put("notebooks", prefix + notebook.id, notebook.data);
         await tx.put("cursors", prefix, changes.cursor);
       }),
-    putNote: (scope, note) => backend.run((tx) => tx.put("notes", replicaPrefix(scope) + note.id, note.data)),
+    putNote: (scope, note) =>
+      backend.run(async (tx) => {
+        const key = replicaPrefix(scope) + note.id;
+        if ((await tx.get("notes", key)) !== undefined) await tx.put("notes", key, note.data);
+      }),
     pending: (userId) =>
       backend.run(async (tx) => {
         const prefix = outboxPrefix(userId);
         const found = await tx.entries("outbox", prefix);
-        return found.map(([key, value]) => {
-          const entry = JSON.parse(value) as PendingEntry;
-          return { ...entry, id: key.slice(prefix.length) };
-        });
+        return found.map(([key, value]) => decodeEntry(key.slice(prefix.length), value));
       }),
     putPending: (userId, entry) =>
       backend.run((tx) =>
-        tx.put("outbox", outboxPrefix(userId) + entry.id, JSON.stringify({ familyId: entry.familyId, data: entry.data })),
+        tx.put("outbox", outboxPrefix(userId) + entry.id, encodeEntry(entry.familyId, entry.data)),
       ),
-    removePending: (userId, id) => backend.run((tx) => tx.remove("outbox", outboxPrefix(userId) + id)),
+    movePending: (userId, from, to, data) =>
+      backend.run(async (tx) => {
+        const prefix = outboxPrefix(userId);
+        const value = await tx.get("outbox", prefix + from);
+        if (value === undefined) return null;
+        const held = decodeEntry(to, value);
+        const moved = { ...held, data: data ?? held.data };
+        await tx.put("outbox", prefix + to, encodeEntry(moved.familyId, moved.data));
+        await tx.remove("outbox", prefix + from);
+        return moved;
+      }),
+    removePending: (userId, ids) =>
+      backend.run(async (tx) => {
+        for (const id of ids) await tx.remove("outbox", outboxPrefix(userId) + id);
+      }),
     wipeReplica: (keep) =>
       backend.run(async (tx) => {
         const kept = keep ? replicaPrefix(keep) : null;
@@ -114,10 +149,6 @@ export function createNoteStore(backend: Backend): NoteStore {
             if (kept === null || !key.startsWith(kept)) await tx.remove(table, key);
           }
         }
-      }),
-    wipeOutbox: (userId) =>
-      backend.run(async (tx) => {
-        for (const [key] of await tx.entries("outbox", outboxPrefix(userId))) await tx.remove("outbox", key);
       }),
   };
 }

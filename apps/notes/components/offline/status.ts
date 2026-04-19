@@ -17,8 +17,10 @@ export function useSyncStatus(): SyncStatus | null {
   const review = () => router.push("/(app)/settings");
   const snapshot = useOfflineSnapshot();
   const queue = useCaptureQueue();
-  const failed = snapshot.edits.filter((edit) => edit.rejected).length + queue.rejected.length + snapshot.unreadable.length;
-  const waiting = snapshot.edits.length - snapshot.edits.filter((edit) => edit.rejected).length + queue.pending.length;
+  const refused = snapshot.edits.filter(({ edit }) => edit.rejected).length;
+  const stray = snapshot.drafts.filter((draft) => draft.stray).length;
+  const failed = refused + queue.rejected.length + snapshot.unreadable.length + stray;
+  const waiting = snapshot.edits.length - refused + queue.pending.length;
   if (snapshot.broken) return { tone: "failed", label: t("note.notStored"), press: review };
   if (failed > 0) return { tone: "failed", label: t("offline.notSent", { count: failed }), press: review };
   if (snapshot.notice > 0) {

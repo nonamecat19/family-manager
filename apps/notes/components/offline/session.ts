@@ -1,29 +1,38 @@
-import type { PendingEdit } from "@fm/api/journal";
+import type { JournalEntry, PendingEdit } from "@fm/api/journal";
 import type { Note, Notebook } from "@fm/sdk/notes/v1/notes_pb";
 
+import { FAMILY_CHANGED, FAMILY_UNKNOWN, decodeCapture, readLegacyQueue, type QueuedNote } from "./captures.ts";
 import type { NoteStore, Scope } from "./noteStore.ts";
+import { Outbox, type OutboxKind, type OutboxRow } from "./outbox.ts";
+import type { Presence } from "./presence.ts";
 
 export interface ReplicaChanges {
   notes: Note[];
   notebooks: Notebook[];
   removedNoteIds: string[];
   removedNotebookIds: string[];
+  from: string;
   cursor: string;
   reset: boolean;
+}
+
+export interface Draft {
+  key: string;
+  familyId: string;
+  text: string;
+  stray: boolean;
 }
 
 export interface SessionSnapshot {
   ready: boolean;
   broken: boolean;
-  edits: PendingEdit[];
+  sending: boolean;
+  edits: JournalEntry[];
+  captures: QueuedNote[];
+  drafts: Draft[];
   unreadable: string[];
   notice: number;
 }
-
-const EDIT = "edit:";
-const NOTICE = "notice";
-const UNREADABLE = "unreadable:";
-const CAPTURES_UNREADABLE = "captures-unreadable-";
 
 export interface SessionCodec {
   encodeEdit: (edit: PendingEdit) => string;
@@ -34,60 +43,58 @@ export interface SessionCodec {
   decodeNotebook: (data: string) => Notebook;
 }
 
+export interface LegacyQueueFiles {
+  read: (ownerId: string) => Promise<string | null>;
+  remove: (ownerId: string) => Promise<void>;
+}
+
+export interface SessionDeps {
+  store: NoteStore;
+  codec: SessionCodec;
+  presence: Presence;
+  legacy?: LegacyQueueFiles;
+}
+
+export type Deliver = (note: QueuedNote) => Promise<string | null>;
+
+const COPY = "~";
+
 export class OfflineSession {
   readonly scope: Scope;
+  readonly created = new Map<string, string>();
   private readonly store: NoteStore;
   private readonly codec: SessionCodec;
+  private readonly legacy?: LegacyQueueFiles;
+  private readonly outbox: Outbox;
   private edits = new Map<string, PendingEdit>();
+  private captures = new Map<string, QueuedNote>();
+  private drafts = new Map<string, Draft>();
   private unreadable: string[] = [];
-  private notice = 0;
+  private notices: string[] = [];
   private ready = false;
   private failed = false;
   private closed = false;
-  private wiped = false;
-  private static draining: Promise<unknown> = Promise.resolve();
-  private tail: Promise<unknown> = Promise.resolve();
-  private latest = new Map<string, string | null>();
+  private copies = 0;
+  private adopting: Promise<void> | null = null;
+  private sending: Promise<void> | null = null;
   private listeners = new Set<() => void>();
   private current: SessionSnapshot;
 
-  constructor(store: NoteStore, scope: Scope, codec: SessionCodec) {
-    this.store = store;
-    this.codec = codec;
+  constructor(scope: Scope, deps: SessionDeps) {
     this.scope = scope;
+    this.store = deps.store;
+    this.codec = deps.codec;
+    this.legacy = deps.legacy;
+    this.outbox = new Outbox(deps.store, scope.userId, deps.presence);
     this.current = this.build();
   }
 
   async load(): Promise<void> {
     try {
-      await OfflineSession.draining;
+      await this.outbox.open();
       await this.store.wipeReplica(this.scope);
-      const sameFamily = this.scope.familyId !== "";
-      for (const entry of await this.store.pending(this.scope.userId)) {
-        if (entry.id === NOTICE) {
-          this.notice = Number(entry.data) || 0;
-        } else if (entry.id.startsWith(EDIT)) {
-          if (!sameFamily) continue;
-          if (entry.familyId !== this.scope.familyId) {
-            this.notice += 1;
-            await this.store.putPending(this.scope.userId, { id: NOTICE, familyId: "", data: String(this.notice) });
-            await this.store.removePending(this.scope.userId, entry.id);
-            continue;
-          }
-          try {
-            const edit = this.codec.decodeEdit(entry.data);
-            this.edits.set(edit.noteId, edit);
-          } catch (error) {
-            console.warn("[notes] an unsent edit could not be read and is kept", error);
-            const aside = `${UNREADABLE}${entry.id}:${Date.now()}`;
-            await this.store.putPending(this.scope.userId, { id: aside, familyId: entry.familyId, data: entry.data });
-            await this.store.removePending(this.scope.userId, entry.id);
-            this.unreadable.push(aside);
-          }
-        } else if (entry.id.startsWith(UNREADABLE) || entry.id.startsWith(CAPTURES_UNREADABLE)) {
-          this.unreadable.push(entry.id);
-        }
-      }
+      for (const row of await this.outbox.abandoned()) await this.place(row, true);
+      await this.importLegacy();
       this.ready = true;
     } catch (error) {
       this.failed = true;
@@ -97,13 +104,17 @@ export class OfflineSession {
     }
   }
 
-  get loaded(): boolean {
-    return this.ready;
-  }
-
-  get broken(): boolean {
-    return this.failed;
-  }
+  adopt = (): Promise<void> => {
+    if (!this.ready || this.closed) return Promise.resolve();
+    this.adopting ??= (async () => {
+      const rows = await this.outbox.abandoned();
+      for (const row of rows) await this.place(row, false);
+      if (rows.length > 0) this.publish();
+    })().finally(() => {
+      this.adopting = null;
+    });
+    return this.adopting;
+  };
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -112,66 +123,97 @@ export class OfflineSession {
 
   snapshot = (): SessionSnapshot => this.current;
 
-  restore = (noteId: string): PendingEdit | undefined => this.edits.get(noteId);
+  restore = (key: string): PendingEdit | undefined => this.edits.get(key);
 
-  entries = (): PendingEdit[] => [...this.edits.values()];
+  entries = (): JournalEntry[] => [...this.edits].map(([key, edit]) => ({ key, edit }));
 
-  save = (noteId: string, edit: PendingEdit | null): Promise<void> => {
+  save = (key: string, edit: PendingEdit | null): Promise<void> => {
     if (this.closed || !this.ready) return Promise.reject(new Error("the local store is not available"));
-    if (edit) this.edits.set(noteId, edit);
-    else this.edits.delete(noteId);
+    if (edit) this.edits.set(key, edit);
+    else this.edits.delete(key);
     this.publish();
-    this.latest.set(noteId, edit ? this.codec.encodeEdit(edit) : null);
-    const run = this.tail.then(() => this.write(noteId));
-    this.tail = run.catch(() => undefined);
-    OfflineSession.draining = Promise.all([OfflineSession.draining, this.tail]).then(() => undefined);
-    return run;
+    return this.outbox.write("edit", key, this.scope.familyId, edit ? this.codec.encodeEdit(edit) : null);
   };
 
-  private async write(noteId: string): Promise<void> {
-    if (this.wiped || !this.latest.has(noteId)) return;
-    const data = this.latest.get(noteId) ?? null;
-    this.latest.delete(noteId);
-    try {
-      if (data === null) await this.store.removePending(this.scope.userId, EDIT + noteId);
-      else await this.store.putPending(this.scope.userId, { id: EDIT + noteId, familyId: this.scope.familyId, data });
-    } catch (error) {
-      if (!this.latest.has(noteId)) this.latest.set(noteId, data);
-      throw error;
+  capture = async (note: Omit<QueuedNote, "familyId" | "rejection">): Promise<void> => {
+    if (this.closed || !this.ready || this.scope.familyId === "") {
+      throw new Error("the local store is not available");
     }
-  }
-
-  stored(): Promise<unknown> {
-    return this.tail;
-  }
-
-  async dismissNotice(): Promise<void> {
-    this.notice = 0;
+    const item: QueuedNote = { ...note, familyId: this.scope.familyId };
+    await this.outbox.add("capture", item.clientId, item.familyId ?? "", JSON.stringify(item));
+    this.captures.set(item.clientId, item);
     this.publish();
-    await this.store.removePending(this.scope.userId, NOTICE);
-  }
+  };
 
-  async discardUnreadable(id: string): Promise<void> {
-    await this.store.removePending(this.scope.userId, id);
-    this.unreadable = this.unreadable.filter((kept) => kept !== id);
+  sendCaptures = (deliver: Deliver): Promise<void> => {
+    if (!this.ready || this.closed || this.scope.familyId === "") return Promise.resolve();
+    if (!this.sending) {
+      this.sending = this.deliverAll(deliver).finally(() => {
+        this.sending = null;
+        this.publish();
+      });
+      this.publish();
+    }
+    return this.sending;
+  };
+
+  refile = async (clientId: string): Promise<void> => {
+    const item = this.captures.get(clientId);
+    if (!item) return;
+    const { rejection: _rejection, ...rest } = item;
+    await this.updateCapture({ ...rest, notebookId: "", familyId: item.familyId || this.scope.familyId });
+  };
+
+  discardCapture = async (clientId: string): Promise<void> => {
+    this.captures.delete(clientId);
     this.publish();
-  }
+    await this.outbox.write("capture", clientId, "", null);
+  };
 
-  async held(): Promise<number> {
-    const found = await this.store.pending(this.scope.userId);
-    return found.filter((entry) => entry.id !== NOTICE).length;
+  draft = (key: string): string => {
+    const found = this.drafts.get(key);
+    return found && !found.stray ? found.text : "";
+  };
+
+  setDraft = (key: string, text: string): void => {
+    if (text === (this.drafts.get(key)?.text ?? "")) return;
+    const familyId = this.drafts.get(key)?.familyId ?? this.scope.familyId;
+    if (text === "") this.drafts.delete(key);
+    else this.drafts.set(key, { key, familyId, text, stray: false });
+    this.publish();
+    this.outbox
+      .write("draft", key, familyId, text.trim() === "" ? null : text)
+      .catch((error: unknown) => console.warn("[notes] typed text is not on this device yet", error));
+  };
+
+  clearDraft = (key: string, sent: string): void => {
+    if (this.draft(key).trim() === sent.trim()) this.setDraft(key, "");
+  };
+
+  dismissNotice = async (): Promise<void> => {
+    const shown = this.notices;
+    this.notices = [];
+    this.publish();
+    for (const key of shown) await this.outbox.write("notice", key, "", null);
+  };
+
+  discardUnreadable = async (key: string): Promise<void> => {
+    await this.outbox.write("unreadable", key, "", null);
+    this.unreadable = this.unreadable.filter((kept) => kept !== key);
+    this.publish();
+  };
+
+  held = (): Promise<string[]> => this.outbox.held();
+
+  wipe(ids: readonly string[]): Promise<void> {
+    this.close();
+    return this.outbox.wipe(ids);
   }
 
   close(): void {
     this.closed = true;
+    this.outbox.close();
     this.listeners.clear();
-  }
-
-  async wipeOwn(): Promise<void> {
-    await this.tail;
-    this.wiped = true;
-    this.close();
-    await this.store.wipeOutbox(this.scope.userId);
   }
 
   notes = async (): Promise<Note[]> =>
@@ -194,6 +236,7 @@ export class OfflineSession {
       notebooks: changes.notebooks.map((notebook) => ({ id: notebook.id, data: this.codec.encodeNotebook(notebook) })),
       removedNoteIds: changes.removedNoteIds,
       removedNotebookIds: changes.removedNotebookIds,
+      from: changes.from,
       cursor: changes.cursor,
       reset: changes.reset,
     });
@@ -204,13 +247,115 @@ export class OfflineSession {
     await this.store.putNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
   };
 
+  private async place(row: OutboxRow, first: boolean): Promise<void> {
+    const base = row.key.split(COPY)[0] ?? "";
+    const keyFor = (taken: boolean) => (first && !taken ? base : `${base}${COPY}${++this.copies}`);
+    const claim = async (kind: OutboxKind, key: string, data?: string) =>
+      (await this.outbox.claim(row, kind, key, data)) !== null;
+
+    if (row.kind === "notice") {
+      const key = keyFor(true);
+      if (await claim("notice", key)) this.notices.push(key);
+      return;
+    }
+    if (row.kind === "draft") {
+      const stray = !first || this.drafts.has(base) || row.familyId !== this.scope.familyId;
+      const key = keyFor(stray);
+      if (await claim("draft", key)) this.drafts.set(key, { key, familyId: row.familyId, text: row.data, stray });
+      return;
+    }
+    const capture = row.kind === "capture" ? decodeCapture(row.data) : null;
+    if (capture) {
+      const known = this.captures.get(capture.clientId) ?? capture;
+      if (await claim("capture", capture.clientId, JSON.stringify(known))) this.captures.set(capture.clientId, known);
+      return;
+    }
+    const edit = row.kind === "edit" ? this.decodeEdit(row.data) : null;
+    if (edit) {
+      if (this.scope.familyId === "") return;
+      if (row.familyId !== this.scope.familyId) {
+        const key = keyFor(true);
+        if (await claim("notice", key, "")) this.notices.push(key);
+        return;
+      }
+      const key = keyFor(this.edits.has(base));
+      if (await claim("edit", key)) this.edits.set(key, edit);
+      return;
+    }
+    const key = keyFor(true);
+    if (await claim("unreadable", key)) this.unreadable.push(key);
+  }
+
+  private decodeEdit(data: string): PendingEdit | null {
+    try {
+      return this.codec.decodeEdit(data);
+    } catch (error) {
+      console.warn("[notes] an unsent edit could not be read and is kept", error);
+      return null;
+    }
+  }
+
+  private async importLegacy(): Promise<void> {
+    if (!this.legacy) return;
+    try {
+      const text = await this.legacy.read(this.scope.userId);
+      const found = text === null ? null : readLegacyQueue(text, this.scope.userId);
+      if (!found) return;
+      for (const note of found.notes) {
+        if (this.captures.has(note.clientId)) continue;
+        await this.outbox.add("capture", note.clientId, note.familyId ?? "", JSON.stringify(note));
+        this.captures.set(note.clientId, note);
+      }
+      if (found.unreadable !== null) {
+        const key = `file${COPY}${++this.copies}`;
+        await this.outbox.add("unreadable", key, "", found.unreadable);
+        this.unreadable.push(key);
+      }
+      await this.legacy.remove(this.scope.userId);
+    } catch (error) {
+      console.warn("[notes] the earlier capture queue was not moved and is kept", error);
+    }
+  }
+
+  private async deliverAll(deliver: Deliver): Promise<void> {
+    for (;;) {
+      const item = [...this.captures.values()].find((waiting) => !waiting.rejection);
+      if (!item || this.closed) return;
+      const refusal =
+        item.familyId === this.scope.familyId
+          ? await deliver(item)
+          : item.familyId
+            ? FAMILY_CHANGED
+            : FAMILY_UNKNOWN;
+      if (refusal !== null) {
+        if (!this.captures.has(item.clientId)) continue;
+        await this.updateCapture({ ...item, rejection: { reason: refusal, at: Date.now() } }).catch(
+          (error: unknown) => console.warn("[notes] a refusal was not recorded", error),
+        );
+        continue;
+      }
+      await this.discardCapture(item.clientId).catch((error: unknown) =>
+        console.warn("[notes] a sent capture stays on this device and will be sent again", error),
+      );
+    }
+  }
+
+  private async updateCapture(item: QueuedNote): Promise<void> {
+    this.captures.set(item.clientId, item);
+    this.publish();
+    await this.outbox.write("capture", item.clientId, item.familyId ?? "", JSON.stringify(item));
+  }
+
   private build(): SessionSnapshot {
     return {
       ready: this.ready,
       broken: this.failed,
-      edits: [...this.edits.values()],
+      sending: this.sending !== null,
+      edits: this.entries(),
+      captures: [...this.captures.values()],
+      drafts: [...this.drafts.values()],
       unreadable: [...this.unreadable],
-      notice: this.notice,
+      notice: this.notices.length,
     };
   }
 
