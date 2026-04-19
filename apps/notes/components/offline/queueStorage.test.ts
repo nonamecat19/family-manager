@@ -112,3 +112,13 @@ test("captures are kept per person and wiped with the person's unsent entries", 
   await after.hydrate("ann");
   assert.deepEqual(after.snapshot(), []);
 });
+
+test("an emptied capture file leaves no row behind to be counted", async () => {
+  const { queue, store } = setup({ ann: JSON.stringify({ version: 2, ownerId: "ann", notes: [] }) });
+  const first = queue();
+  await first.hydrate("ann");
+  assert.equal((await store.pending("ann")).length, 0);
+  await first.enqueue("ann", note("a"));
+  await first.dequeue("ann", "a");
+  assert.equal((await store.pending("ann")).length, 0);
+});

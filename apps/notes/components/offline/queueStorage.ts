@@ -21,10 +21,16 @@ export function storeBackedQueue(store: NoteStore, legacy: LegacyQueueFiles): Qu
   const put = (ownerId: string, contents: string) =>
     store.putPending(ownerId, { id: CAPTURES, familyId: "", data: contents });
 
+  const write = async (ownerId: string, contents: string) => {
+    if (parse(contents, ownerId)?.notes.length === 0) await store.removePending(ownerId, CAPTURES);
+    else await put(ownerId, contents);
+  };
+
   return {
     read: async (ownerId) => {
       const held = (await store.pending(ownerId)).find((entry) => entry.id === CAPTURES);
       let file = held ? parse(held.data, ownerId) : null;
+      if (held && file && file.notes.length === 0) await store.removePending(ownerId, CAPTURES);
       if (held && !file) {
         await store.putPending(ownerId, { id: `${CAPTURES}-unreadable-${Date.now()}`, familyId: "", data: held.data });
         await store.removePending(ownerId, CAPTURES);
@@ -44,14 +50,11 @@ export function storeBackedQueue(store: NoteStore, legacy: LegacyQueueFiles): Qu
           ownerId,
           notes: [...(file?.notes ?? []), ...old.notes.filter((note) => !known.has(note.clientId))],
         };
-        await put(ownerId, JSON.stringify(file));
+        await write(ownerId, JSON.stringify(file));
         await legacy.remove(ownerId);
       }
       return file ? JSON.stringify(file) : null;
     },
-    write: async (ownerId, contents) => {
-      if (parse(contents, ownerId)?.notes.length === 0) await store.removePending(ownerId, CAPTURES);
-      else await put(ownerId, contents);
-    },
+    write,
   };
 }
