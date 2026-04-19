@@ -10,6 +10,7 @@ export interface ReplicaChanges {
   notebooks: Notebook[];
   removedNoteIds: string[];
   removedNotebookIds: string[];
+  from: string;
   cursor: string;
   reset: boolean;
 }
@@ -63,6 +64,16 @@ export function isUnreachable(error: unknown): boolean {
   );
 }
 
+export function keepShown<T extends { id: string }>(
+  id: string,
+  found: T | null | undefined,
+  loading: boolean,
+  shown: T | null,
+): T | null | undefined {
+  if (found !== undefined) return found;
+  return loading && shown?.id === id ? shown : undefined;
+}
+
 export interface ChangePage {
   notes: Note[];
   notebooks: Notebook[];
@@ -77,6 +88,7 @@ export async function syncReplica(
   replica: Pick<NoteReplica, "cursor" | "apply">,
 ): Promise<void> {
   let cursor = await replica.cursor();
+  let from = cursor;
   let reset = false;
   for (;;) {
     let page: ChangePage;
@@ -94,12 +106,14 @@ export async function syncReplica(
       notebooks: page.notebooks,
       removedNoteIds: page.removedNoteIds,
       removedNotebookIds: page.removedNotebookIds,
+      from,
       cursor: page.nextCursor,
       reset,
     });
     reset = false;
     if (!page.hasMore || page.nextCursor === cursor) return;
     cursor = page.nextCursor;
+    from = cursor;
   }
 }
 

@@ -1,12 +1,18 @@
 import { BlockType, type Notebook } from "@fm/sdk/notes/v1/notes_pb";
-import { useState } from "react";
+import { TITLE_LIMIT } from "@fm/api";
+import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { makeBlock } from "../editor/index.ts";
 import { useI18n } from "../i18n/index.ts";
 import { Chip, Icon, IconButton, PrimaryButton, organic } from "@fm/ui";
+import { splitTitle } from "../newNote.ts";
+import { useDraft } from "./context.ts";
 import { useCaptureQueue } from "./queue.ts";
 
+
+const CAPTURE_TITLE = "capture-title";
+const CAPTURE_BODY = "capture-body";
 
 export interface CaptureSheetProps {
   visible: boolean;
@@ -18,15 +24,18 @@ export interface CaptureSheetProps {
 export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = "" }: CaptureSheetProps) {
   const { t } = useI18n();
   const queue = useCaptureQueue();
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const titleDraft = useDraft(CAPTURE_TITLE);
+  const bodyDraft = useDraft(CAPTURE_BODY);
+  const { text: title, setText: setTitle } = titleDraft;
+  const { text: body, setText: setBody } = bodyDraft;
+  const saving = useRef(false);
   const [asTask, setAsTask] = useState(false);
   const [notebookId, setNotebookId] = useState(defaultNotebookId);
   const [failed, setFailed] = useState(false);
 
   const reset = () => {
-    setTitle("");
-    setBody("");
+    titleDraft.clear(title);
+    bodyDraft.clear(body);
     setAsTask(false);
     setFailed(false);
   };
@@ -34,12 +43,15 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
   const save = async () => {
     const trimmedTitle = title.trim();
     const trimmedBody = body.trim();
-    if (trimmedTitle === "" && trimmedBody === "") return;
+    if (saving.current || (trimmedTitle === "" && trimmedBody === "")) return;
+    const named = splitTitle(trimmedTitle, TITLE_LIMIT);
+    saving.current = true;
     try {
       await queue.capture({
         notebookId,
-        title: trimmedTitle === "" ? firstLine(trimmedBody, t("common.untitled")) : trimmedTitle,
+        title: named.title === "" ? firstLine(trimmedBody, t("common.untitled")) : named.title,
         blocks: [
+          ...(named.rest === "" ? [] : [makeBlock({ type: BlockType.PARAGRAPH, text: named.rest })]),
           makeBlock({
             type: asTask ? BlockType.TODO : BlockType.PARAGRAPH,
             text: trimmedBody,
@@ -50,6 +62,8 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
       console.warn("[notes] the capture was not saved", error);
       setFailed(true);
       return;
+    } finally {
+      saving.current = false;
     }
     reset();
     onClose();

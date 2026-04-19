@@ -7,6 +7,7 @@ import { NoteSchema, NoteSort, type Note } from "@fm/sdk/notes/v1/notes_pb";
 
 import {
   filterReplicaNotes,
+  keepShown,
   scopedToken,
   syncReplica,
   type ChangePage,
@@ -28,6 +29,14 @@ test("a token is handed out only while the session is the one the edit belongs t
     current = other;
     await assert.rejects(token(), (error: ConnectError) => error.code === Code.Unauthenticated);
   }
+});
+
+test("an open note stays on screen while a renewed session loads it again, and only that note", () => {
+  const open = { id: "1" };
+  assert.equal(keepShown("1", undefined, true, open), open);
+  assert.equal(keepShown("2", undefined, true, open), undefined);
+  assert.equal(keepShown("1", undefined, false, open), undefined);
+  assert.equal(keepShown("1", null, true, open), null);
 });
 
 const page = (nextCursor: string, hasMore = false): ChangePage => ({
@@ -60,7 +69,7 @@ test("the change feed is followed to the end", async () => {
     return cursor === "c0" ? page("c1", true) : page("c2");
   }, store);
   assert.deepEqual(asked, ["c0", "c1"]);
-  assert.deepEqual(store.applied.map((changes) => changes.reset), [false, false]);
+  assert.deepEqual(store.applied.map((changes) => [changes.from, changes.reset]), [["c0", false], ["c1", false]]);
 });
 
 test("a refused cursor starts over and replaces the copy", async () => {
@@ -69,7 +78,7 @@ test("a refused cursor starts over and replaces the copy", async () => {
     if (cursor === "old") throw new ConnectError("again", Code.FailedPrecondition);
     return cursor === "" ? page("c1", true) : page("c2");
   }, store);
-  assert.deepEqual(store.applied.map((changes) => changes.reset), [true, false]);
+  assert.deepEqual(store.applied.map((changes) => [changes.from, changes.reset]), [["old", true], ["c1", false]]);
 });
 
 test("a failure without a cursor, or offline, changes nothing", async () => {

@@ -6,7 +6,9 @@ import type { PendingEdit } from "@fm/api/journal";
 import type { Note } from "@fm/sdk/notes/v1/notes_pb";
 
 import { createNoteStore, type NoteStore } from "./noteStore.ts";
-import { OfflineSession, type SessionCodec } from "./session.ts";
+import { FAMILY_CHANGED, FAMILY_UNKNOWN } from "./captures.ts";
+import { localPresence, lockPresence, type LockManagerLike } from "./presence.ts";
+import { OfflineSession, type LegacyQueueFiles, type SessionCodec } from "./session.ts";
 import { sqliteBackend, type SqliteDriver } from "./sqliteBackend.ts";
 
 function driver(database: DatabaseSync): SqliteDriver {
@@ -53,67 +55,90 @@ function edit(noteId: string, text: string): PendingEdit {
   return { noteId, version: 3n, base: snapshot, queue: [], draft: snapshot, placeholder: "" } as unknown as PendingEdit;
 }
 
-async function started(store: NoteStore, scope = ann): Promise<OfflineSession> {
-  const session = new OfflineSession(store, scope, codec);
+const moved = { userId: "ann", familyId: "new" };
+
+interface Options {
+  scope?: typeof ann;
+  presence?: ReturnType<typeof localPresence>;
+  legacy?: LegacyQueueFiles;
+}
+
+async function started(store: NoteStore, options: Options = {}): Promise<OfflineSession> {
+  const { scope = ann, presence = localPresence(), legacy } = options;
+  const session = new OfflineSession(scope, { store, codec, presence, legacy });
   await session.load();
   return session;
 }
+
+function browser() {
+  const names = new Set<string>();
+  const locks: LockManagerLike = {
+    request: async (name, callback) => {
+      names.add(name);
+      try {
+        await callback();
+      } finally {
+        names.delete(name);
+      }
+    },
+    query: async () => ({ held: [...names].map((name) => ({ name })) }),
+  };
+  const store = open(new DatabaseSync(":memory:"));
+  return {
+    tab: (scope = ann) => started(store, { scope, presence: lockPresence(locks) }),
+    crash: () => names.clear(),
+  };
+}
+
+const textOf = (session: OfflineSession, key: string) => session.restore(key)?.draft.blocks[0]?.text;
+const note = (clientId: string) => ({ clientId, notebookId: "", title: clientId, blocks: [], capturedAt: 1 });
+const captured = (session: OfflineSession) => session.snapshot().captures.map((item) => item.clientId);
 
 test("an unsent edit survives a restart and only its owner sees it", async () => {
   const database = new DatabaseSync(":memory:");
   const first = await started(open(database));
   await first.save("7", edit("7", "typed offline"));
-  first.close();
-
   const again = await started(open(database));
-  assert.equal(again.restore("7")?.draft.blocks[0]?.text, "typed offline");
-  assert.equal(again.snapshot().edits.length, 1);
-  assert.equal((await started(open(database), bob)).entries().length, 0);
-});
-
-test("a cleared edit is gone after a restart", async () => {
-  const database = new DatabaseSync(":memory:");
-  const first = await started(open(database));
-  await first.save("7", edit("7", "x"));
-  await first.save("7", null);
+  assert.equal(textOf(again, "7"), "typed offline");
+  assert.equal((await started(open(database), { scope: bob })).entries().length, 0);
+  await again.save("7", null);
   assert.equal((await started(open(database))).entries().length, 0);
 });
 
-test("an edit made in another family is deleted with a notice that stays until dismissed", async () => {
+test("edits made in another family are deleted with a notice that adds up until dismissed", async () => {
   const database = new DatabaseSync(":memory:");
   const old = await started(open(database));
   await old.save("7", edit("7", "old family"));
   await old.save("8", edit("8", "old family too"));
-
-  const moved = await started(open(database), { userId: "ann", familyId: "new" });
-  assert.equal(moved.entries().length, 0);
-  assert.equal(moved.snapshot().notice, 2);
-
-  const later = await started(open(database), { userId: "ann", familyId: "new" });
-  assert.equal(later.snapshot().notice, 2);
+  const first = await started(open(database), { scope: moved });
+  assert.equal(first.entries().length, 0);
+  assert.equal(first.snapshot().notice, 2);
+  await first.save("9", edit("9", "new family"));
+  const later = await started(open(database));
+  assert.equal(later.snapshot().notice, 3);
+  assert.equal((await later.held()).length, 0);
   await later.dismissNotice();
-  assert.equal((await started(open(database), { userId: "ann", familyId: "new" })).snapshot().notice, 0);
+  assert.equal((await started(open(database))).snapshot().notice, 0);
 });
 
-test("without a family nothing is loaded and nothing is deleted", async () => {
+test("without a family no edit is loaded and none is deleted", async () => {
   const database = new DatabaseSync(":memory:");
-  const old = await started(open(database));
-  await old.save("7", edit("7", "held"));
-  const none = await started(open(database), { userId: "ann", familyId: "" });
+  await (await started(open(database))).save("7", edit("7", "held"));
+  const none = await started(open(database), { scope: { userId: "ann", familyId: "" } });
   assert.equal(none.entries().length, 0);
   assert.equal(none.snapshot().notice, 0);
+  assert.equal((await none.held()).length, 1);
   assert.equal((await started(open(database))).entries().length, 1);
 });
 
 test("starting a session erases the cached notes of everyone else and keeps its own", async () => {
   const store = open(new DatabaseSync(":memory:"));
-  const note = { id: "1", title: "mine" } as unknown as Note;
+  const mine = { id: "1", title: "mine" } as unknown as Note;
   const session = await started(store);
-  await session.apply({ notes: [note], notebooks: [], removedNoteIds: [], removedNotebookIds: [], cursor: "c", reset: false });
+  await session.apply({ notes: [mine], notebooks: [], removedNoteIds: [], removedNotebookIds: [], from: "", cursor: "c", reset: false });
   const restarted = await started(store);
   assert.equal((await restarted.notes())[0]?.title, "mine");
-  assert.equal(await restarted.cursor(), "c");
-  const other = await started(store, bob);
+  const other = await started(store, { scope: bob });
   assert.equal((await other.notes()).length, 0);
   assert.equal((await restarted.notes()).length, 0);
   assert.equal(await restarted.cursor(), "");
@@ -122,9 +147,8 @@ test("starting a session erases the cached notes of everyone else and keeps its 
 test("saving fails until the store is read, and a failed write is retried by the next save", async () => {
   const database = new DatabaseSync(":memory:");
   const base = open(database);
-  const session = new OfflineSession(base, ann, codec);
-  await assert.rejects(session.save("7", edit("7", "x")));
-
+  const unread = new OfflineSession(ann, { store: base, codec, presence: localPresence() });
+  await assert.rejects(unread.save("7", edit("7", "x")));
   let failing = true;
   const flaky: NoteStore = {
     ...base,
@@ -132,53 +156,221 @@ test("saving fails until the store is read, and a failed write is retried by the
   };
   const live = await started(flaky);
   await assert.rejects(live.save("7", edit("7", "first")));
+  await assert.rejects(live.capture(note("a")));
+  assert.deepEqual(captured(live), []);
   failing = false;
   await live.save("7", edit("7", "second"));
-  assert.equal((await started(open(database))).restore("7")?.draft.blocks[0]?.text, "second");
+  assert.equal(textOf(await started(open(database)), "7"), "second");
 });
 
-test("a confirmed sign-out deletes the owner's edits and no one else's", async () => {
+test("a confirmed sign-out deletes what was counted and nothing that came later", async () => {
   const database = new DatabaseSync(":memory:");
-  const mine = await started(open(database));
-  const theirs = await started(open(database), bob);
-  await mine.save("7", edit("7", "mine"));
+  const theirs = await started(open(database), { scope: bob });
   await theirs.save("9", edit("9", "theirs"));
-  await mine.wipeOwn();
+  const mine = await started(open(database));
+  await mine.save("7", edit("7", "mine"));
+  await mine.capture(note("a"));
+  await mine.capture(note("b"));
+  mine.setDraft("comment-7", "half a comment");
+  const counted = await mine.held();
+  assert.equal(counted.length, 4);
+  await mine.save("8", edit("8", "typed after the question"));
+  await mine.wipe(counted);
   await assert.rejects(mine.save("7", edit("7", "late")));
-  assert.equal((await started(open(database))).entries().length, 0);
-  assert.equal((await started(open(database), bob)).entries().length, 1);
+  const after = await started(open(database));
+  assert.deepEqual(after.entries().map((entry) => entry.key), ["8"]);
+  assert.deepEqual(captured(after), []);
+  assert.equal(after.draft("comment-7"), "");
+  assert.equal((await started(open(database), { scope: bob })).entries().length, 1);
 });
 
-test("an edit that cannot be read is kept and listed", async () => {
+test("damaged entries are kept, listed and discarded one by one", async () => {
   const database = new DatabaseSync(":memory:");
   const store = open(database);
-  await store.putPending("ann", { id: "edit:7", familyId: "home", data: "{broken" });
+  await store.putPending("ann", { id: "w0:edit:7", familyId: "home", data: "{broken" });
+  await store.putPending("ann", { id: "w0:capture:a", familyId: "home", data: "[]" });
+  database.prepare("INSERT INTO outbox (key, value) VALUES (?, ?)").run("ann\u001fw0:edit:8", "not json");
   const session = await started(store);
-  const [aside] = session.snapshot().unreadable;
-  assert.match(aside ?? "", /^unreadable:edit:7:/);
-  assert.deepEqual((await store.pending("ann")).map((entry) => entry.id), [aside]);
-  await session.save("7", edit("7", "typed again"));
-  assert.equal((await store.pending("ann")).length, 2);
-  assert.deepEqual((await started(store)).snapshot().unreadable, [aside]);
-  await session.discardUnreadable(aside ?? "");
-  assert.equal((await store.pending("ann")).length, 1);
+  assert.equal(session.snapshot().unreadable.length, 3);
+  assert.equal(session.snapshot().notice, 0);
+  const again = await started(store);
+  assert.equal(again.snapshot().unreadable.length, 3);
+  await again.discardUnreadable(again.snapshot().unreadable[0] ?? "");
+  assert.equal((await started(store)).snapshot().unreadable.length, 2);
 });
 
-test("closing a session still writes what was queued, and the next session sees it", async () => {
+test("closing a session still writes what was queued, and the next session waits for it", async () => {
+  const database = new DatabaseSync(":memory:");
+  const presence = localPresence();
+  const first = await started(open(database), { presence });
+  void first.save("7", edit("7", "last words"));
+  first.close();
+  await assert.rejects(first.save("7", edit("7", "too late")));
+  assert.equal(textOf(await started(open(database), { presence }), "7"), "last words");
+});
+
+test("two tabs editing one note keep their own rows, and both texts are found afterwards", async () => {
+  const { tab, crash } = browser();
+  const one = await tab();
+  const two = await tab();
+  await one.save("7", edit("7", "from one"));
+  await two.save("7", edit("7", "from two"));
+  await one.save("7", edit("7", "from one, more"));
+  await two.adopt();
+  assert.equal(two.entries().length, 1);
+  crash();
+  const next = await tab();
+  assert.deepEqual(next.entries().map(({ key }) => key), ["7", "7~1"]);
+  assert.deepEqual(next.entries().map(({ key }) => textOf(next, key)).sort(), ["from one, more", "from two"]);
+  await next.save("7", null);
+  crash();
+  const last = await tab();
+  assert.equal(last.entries().length, 1);
+  assert.equal(last.entries()[0]?.key, "7");
+});
+
+test("one tab finishing an edit or signing out leaves the other tab's text alone", async () => {
+  const { tab, crash } = browser();
+  const one = await tab();
+  const two = await tab();
+  await one.save("7", edit("7", "one"));
+  await two.save("7", edit("7", "two"));
+  await two.capture(note("b"));
+  two.setDraft("comment-7", "typing");
+  await one.save("7", null);
+  assert.deepEqual(await one.held(), []);
+  await one.save("7", edit("7", "one again"));
+  const counted = await one.held();
+  assert.equal(counted.length, 1);
+  await one.wipe(counted);
+  crash();
+  const next = await tab();
+  assert.equal(textOf(next, "7"), "two");
+  assert.deepEqual(captured(next), ["b"]);
+  assert.equal(next.draft("comment-7"), "typing");
+});
+
+test("a tab picks up what a closed tab left without touching its own open note", async () => {
+  const { tab } = browser();
+  const one = await tab();
+  const two = await tab();
+  await one.save("7", edit("7", "left behind"));
+  one.setDraft("comment-7", "left comment");
+  await one.capture(note("a"));
+  await two.save("7", edit("7", "open here"));
+  one.close();
+  await new Promise((resolve) => setImmediate(resolve));
+  await two.adopt();
+  assert.equal(textOf(two, "7"), "open here");
+  assert.equal(two.entries().length, 2);
+  assert.deepEqual(captured(two), ["a"]);
+  assert.equal(two.draft("comment-7"), "");
+  assert.deepEqual(two.snapshot().drafts.map((draft) => [draft.text, draft.stray]), [["left comment", true]]);
+});
+
+test("typed text survives a restart and is cleared only if it did not change while sending", async () => {
   const database = new DatabaseSync(":memory:");
   const first = await started(open(database));
-  const saving = first.save("7", edit("7", "last words"));
+  first.setDraft("comment-7", "hello");
+  first.clearDraft("comment-7", "hel");
   first.close();
-  await saving;
-  await assert.rejects(first.save("7", edit("7", "too late")));
-  const moved = await started(open(database), { userId: "ann", familyId: "new" });
-  assert.equal(moved.snapshot().notice, 1);
+  const again = await started(open(database));
+  assert.equal(again.draft("comment-7"), "hello");
+  assert.equal((await started(open(database), { scope: bob })).snapshot().drafts.length, 0);
+  const elsewhere = await started(open(database), { scope: moved });
+  assert.equal(elsewhere.draft("comment-7"), "");
+  assert.equal(elsewhere.snapshot().drafts[0]?.stray, true);
+  elsewhere.close();
+  const home = await started(open(database));
+  assert.equal(home.draft("comment-7"), "hello");
+  home.clearDraft("comment-7", " hello ");
+  assert.equal((await home.held()).length, 0);
 });
 
-test("the count of held entries comes from the store", async () => {
+test("captures are sent once each, refused ones stay, and other families' are never sent", async () => {
   const database = new DatabaseSync(":memory:");
-  const session = await started(open(database));
-  await session.save("7", edit("7", "a"));
-  assert.equal(await session.held(), 1);
-  assert.equal(await (await started(open(database), bob)).held(), 0);
+  const store = open(database);
+  const old = await started(store);
+  await old.capture(note("old"));
+  const session = await started(store, { scope: moved });
+  await session.capture(note("a"));
+  await session.capture(note("refused"));
+  const sent: string[] = [];
+  const deliver = async (item: { clientId: string }) => {
+    sent.push(item.clientId);
+    if (sent.length === 1) await session.capture(note("during"));
+    return item.clientId === "refused" ? "NotFound" : null;
+  };
+  await Promise.all([session.sendCaptures(deliver), session.sendCaptures(deliver)]);
+  assert.deepEqual(sent, ["a", "refused", "during"]);
+  const reasons = (await started(store, { scope: moved })).snapshot().captures.map((item) => item.rejection?.reason);
+  assert.deepEqual(reasons.sort(), ["NotFound", FAMILY_CHANGED]);
+});
+
+test("a send answered after the session closed sends nothing more and shows nothing to the next person", async () => {
+  const store = open(new DatabaseSync(":memory:"));
+  const presence = localPresence();
+  const mine = await started(store, { presence });
+  await mine.capture(note("a"));
+  await mine.capture(note("b"));
+  let answer = () => {};
+  const sent: string[] = [];
+  const sending = mine.sendCaptures((item) => {
+    sent.push(item.clientId);
+    return new Promise((resolve) => {
+      answer = () => resolve(null);
+    });
+  });
+  mine.close();
+  const theirs = await started(store, { presence, scope: bob });
+  answer();
+  await sending;
+  assert.deepEqual(sent, ["a"]);
+  assert.deepEqual(captured(theirs), []);
+  assert.deepEqual(captured(await started(store, { presence })), ["b"]);
+});
+
+test("a capture that could not be sent waits", async () => {
+  const session = await started(open(new DatabaseSync(":memory:")));
+  await session.capture(note("a"));
+  await assert.rejects(session.sendCaptures(() => Promise.reject(new Error("offline"))));
+  assert.equal(session.snapshot().captures[0]?.rejection, undefined);
+  assert.equal(session.snapshot().sending, false);
+});
+
+test("the earlier capture file moves into the store, is not sent without a family stamp, and is then removed", async () => {
+  const store = open(new DatabaseSync(":memory:"));
+  let file: string | null = JSON.stringify({ version: 2, ownerId: "ann", notes: [note("a"), note("b"), { text: "odd" }] });
+  const legacy = {
+    read: async () => file,
+    remove: async () => {
+      file = null;
+    },
+  };
+  const session = await started(store, { legacy });
+  assert.deepEqual(captured(session), ["a", "b"]);
+  assert.equal(session.snapshot().unreadable.length, 1);
+  assert.equal(file, null);
+  await session.sendCaptures(() => assert.fail("sent without a family"));
+  assert.equal(session.snapshot().captures[0]?.rejection?.reason, FAMILY_UNKNOWN);
+  await session.refile("a");
+  const sent: string[] = [];
+  await session.sendCaptures(async (item) => {
+    sent.push(`${item.clientId} ${item.familyId}`);
+    return null;
+  });
+  assert.deepEqual(sent, ["a home"]);
+});
+
+test("a capture file that fails to move, or is someone else's, is left alone", async () => {
+  const remove = () => assert.fail("removed");
+  for (const read of [
+    async () => JSON.stringify({ version: 2, ownerId: "bob", notes: [note("x")] }),
+    async () => JSON.stringify([note("x")]),
+    () => Promise.reject(new Error("no files")),
+  ]) {
+    const session = await started(open(new DatabaseSync(":memory:")), { legacy: { read, remove } });
+    assert.deepEqual(captured(session), []);
+    await session.capture(note("a"));
+  }
 });

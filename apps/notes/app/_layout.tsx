@@ -22,7 +22,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { useBootT } from "../components/i18n/index.ts";
-import { OfflineContext, resetCaptureQueue, useOfflineSession, useOnline } from "../components/offline/index.ts";
+import { OfflineContext, useCaptureDelivery, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
@@ -119,7 +119,6 @@ function ApiGate() {
         console.warn("[notes] could not cancel in-flight queries on sign-out", error);
       }
       queryClient.clear();
-      await resetCaptureQueue();
     })();
   }, [status, queryClient]);
 
@@ -171,6 +170,7 @@ function ApiGate() {
 
 function OfflineSync() {
   useNoteOfflineSync(useOnline());
+  useCaptureDelivery();
   return null;
 }
 
