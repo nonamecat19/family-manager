@@ -51,7 +51,7 @@ export default function SettingsScreen() {
   const { t, locale, setLocale } = useI18n();
   const family = useFamily();
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { signOut, claims } = useAuth();
   const queue = useCaptureQueue();
   const [signingOut, setSigningOut] = useState(false);
   const [confirmOut, setConfirmOut] = useState(0);
@@ -147,7 +147,8 @@ export default function SettingsScreen() {
     }));
 
   const refusedCaptures: UnsentItem[] = queue.rejected.map((item) => {
-    const wrongFamily = item.rejection?.reason === FAMILY_CHANGED;
+    const wrongFamily =
+      item.rejection?.reason === FAMILY_CHANGED || (!!item.familyId && item.familyId !== claims?.familyId);
     const unknownFamily = item.rejection?.reason === FAMILY_UNKNOWN;
     return {
       id: `capture-${item.clientId}`,

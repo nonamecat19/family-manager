@@ -608,9 +608,15 @@ function CommentsColumn({
   const submit = () => {
     const text = body.trim();
     if (text === "") return;
-    add.mutate({ noteId, body: text });
-    setBody("");
-    onCloseComposer();
+    add.mutate(
+      { noteId, body: text },
+      {
+        onSuccess: () => {
+          setBody("");
+          onCloseComposer();
+        },
+      },
+    );
   };
 
   return (
@@ -788,8 +794,7 @@ function StackedComments({
           color={organic.accent.DEFAULT}
           disabled={body.trim() === ""}
           onPress={() => {
-            add.mutate({ noteId, body: body.trim() });
-            setBody("");
+            add.mutate({ noteId, body: body.trim() }, { onSuccess: () => setBody("") });
           }}
         />
       </View>

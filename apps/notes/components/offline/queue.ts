@@ -103,6 +103,16 @@ export function useCaptureQueue(): CaptureQueue {
   const familyId = claims?.familyId ?? "";
   const ownerRef = useRef<string | null>(ownerId);
   const familyRef = useRef(familyId);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      ownerRef.current = null;
+      familyRef.current = "";
+    },
+    [],
+  );
 
   useEffect(() => {
     clientRef.current = notesClient;
@@ -137,7 +147,7 @@ export function useCaptureQueue(): CaptureQueue {
     setFlushing(true);
     try {
       await hydrateQueue(owner);
-      if (queueOwner() !== owner) return;
+      if (queueOwner() !== owner || ownerRef.current !== owner) return;
       const pending = queueSnapshot().filter((item) => !item.rejection);
       if (pending.length === 0) return;
       for (const item of pending) {
@@ -170,7 +180,8 @@ export function useCaptureQueue(): CaptureQueue {
       }
       console.warn("[notes] capture queue flush stopped", error);
       retryAfter = Date.now() + RETRY_COOLDOWN_MS;
-      setTimeout(() => void flush(), RETRY_COOLDOWN_MS);
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = setTimeout(() => void flush(), RETRY_COOLDOWN_MS);
     } finally {
       setFlushing(false);
     }
