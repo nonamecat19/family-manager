@@ -8,12 +8,10 @@ export interface StoredRecord {
   data: string;
 }
 
-export interface OutboxEntry {
-  opId: string;
-  noteId: string;
+export interface PendingEntry {
+  id: string;
   familyId: string;
   data: string;
-  rejected?: string;
 }
 
 export interface Changes {
@@ -22,6 +20,7 @@ export interface Changes {
   removedNoteIds: readonly string[];
   removedNotebookIds: readonly string[];
   cursor: string;
+  reset?: boolean;
 }
 
 export interface NoteStore {
@@ -30,12 +29,12 @@ export interface NoteStore {
   listNotebooks: (scope: Scope) => Promise<StoredRecord[]>;
   cursor: (scope: Scope) => Promise<string>;
   applyChanges: (scope: Scope, changes: Changes) => Promise<void>;
-  commitEdit: (scope: Scope, note: StoredRecord, entries: readonly OutboxEntry[]) => Promise<void>;
-  outbox: (userId: string) => Promise<OutboxEntry[]>;
-  ack: (scope: Scope, opId: string) => Promise<void>;
-  reject: (scope: Scope, opId: string, reason: string) => Promise<void>;
+  putNote: (scope: Scope, note: StoredRecord) => Promise<void>;
+  pending: (userId: string) => Promise<PendingEntry[]>;
+  putPending: (userId: string, entry: PendingEntry) => Promise<void>;
+  removePending: (userId: string, id: string) => Promise<void>;
   wipeReplica: (keep?: Scope) => Promise<void>;
-  wipeOutbox: (userId: string, familyId?: string) => Promise<void>;
+  wipeOutbox: (userId: string) => Promise<void>;
 }
 
 export const TABLES = ["notes", "notebooks", "cursors", "outbox"] as const;
@@ -54,7 +53,6 @@ export interface Backend {
 }
 
 const SEPARATOR = "\u001f";
-const ORDER_DIGITS = 12;
 
 function replicaPrefix(scope: Scope): string {
   return `${scope.userId}${SEPARATOR}${scope.familyId}${SEPARATOR}`;
@@ -67,11 +65,6 @@ function outboxPrefix(userId: string): string {
 async function values(tx: Transaction, table: Table, prefix: string): Promise<StoredRecord[]> {
   const found = await tx.entries(table, prefix);
   return found.map(([key, data]) => ({ id: key.slice(prefix.length), data }));
-}
-
-async function queued(tx: Transaction, userId: string): Promise<[string, OutboxEntry][]> {
-  const found = await tx.entries("outbox", outboxPrefix(userId));
-  return found.map(([key, value]) => [key, JSON.parse(value) as OutboxEntry]);
 }
 
 export function createNoteStore(backend: Backend): NoteStore {
@@ -87,42 +80,32 @@ export function createNoteStore(backend: Backend): NoteStore {
     applyChanges: (scope, changes) =>
       backend.run(async (tx) => {
         const prefix = replicaPrefix(scope);
+        if (changes.reset) {
+          for (const table of ["notes", "notebooks"] as const) {
+            for (const [key] of await tx.entries(table, prefix)) await tx.remove(table, key);
+          }
+        }
         for (const id of changes.removedNoteIds) await tx.remove("notes", prefix + id);
         for (const id of changes.removedNotebookIds) await tx.remove("notebooks", prefix + id);
         for (const note of changes.notes) await tx.put("notes", prefix + note.id, note.data);
         for (const notebook of changes.notebooks) await tx.put("notebooks", prefix + notebook.id, notebook.data);
         await tx.put("cursors", prefix, changes.cursor);
       }),
-    commitEdit: (scope, note, entries) =>
+    putNote: (scope, note) => backend.run((tx) => tx.put("notes", replicaPrefix(scope) + note.id, note.data)),
+    pending: (userId) =>
       backend.run(async (tx) => {
-        await tx.put("notes", replicaPrefix(scope) + note.id, note.data);
-        const prefix = outboxPrefix(scope.userId);
-        const last = (await queued(tx, scope.userId)).at(-1)?.[0];
-        let order = last === undefined ? 0 : Number(last.slice(prefix.length));
-        for (const entry of entries) {
-          order += 1;
-          await tx.put(
-            "outbox",
-            prefix + String(order).padStart(ORDER_DIGITS, "0"),
-            JSON.stringify({ ...entry, familyId: scope.familyId }),
-          );
-        }
+        const prefix = outboxPrefix(userId);
+        const found = await tx.entries("outbox", prefix);
+        return found.map(([key, value]) => {
+          const entry = JSON.parse(value) as PendingEntry;
+          return { ...entry, id: key.slice(prefix.length) };
+        });
       }),
-    outbox: (userId) => backend.run(async (tx) => (await queued(tx, userId)).map(([, entry]) => entry)),
-    ack: (scope, opId) =>
-      backend.run(async (tx) => {
-        for (const [key, entry] of await queued(tx, scope.userId)) {
-          if (entry.opId === opId && entry.familyId === scope.familyId) await tx.remove("outbox", key);
-        }
-      }),
-    reject: (scope, opId, reason) =>
-      backend.run(async (tx) => {
-        for (const [key, entry] of await queued(tx, scope.userId)) {
-          if (entry.opId === opId && entry.familyId === scope.familyId) {
-            await tx.put("outbox", key, JSON.stringify({ ...entry, rejected: reason }));
-          }
-        }
-      }),
+    putPending: (userId, entry) =>
+      backend.run((tx) =>
+        tx.put("outbox", outboxPrefix(userId) + entry.id, JSON.stringify({ familyId: entry.familyId, data: entry.data })),
+      ),
+    removePending: (userId, id) => backend.run((tx) => tx.remove("outbox", outboxPrefix(userId) + id)),
     wipeReplica: (keep) =>
       backend.run(async (tx) => {
         const kept = keep ? replicaPrefix(keep) : null;
@@ -132,11 +115,9 @@ export function createNoteStore(backend: Backend): NoteStore {
           }
         }
       }),
-    wipeOutbox: (userId, familyId) =>
+    wipeOutbox: (userId) =>
       backend.run(async (tx) => {
-        for (const [key, entry] of await queued(tx, userId)) {
-          if (familyId === undefined || entry.familyId === familyId) await tx.remove("outbox", key);
-        }
+        for (const [key] of await tx.entries("outbox", outboxPrefix(userId))) await tx.remove("outbox", key);
       }),
   };
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 
-import { createNoteStore, type NoteStore, type OutboxEntry } from "./noteStore.ts";
+import { createNoteStore, type NoteStore } from "./noteStore.ts";
 import { sqliteBackend, type SqliteDriver } from "./sqliteBackend.ts";
 
 function driver(database: DatabaseSync): SqliteDriver {
@@ -33,8 +33,6 @@ const ann = { userId: "ann", familyId: "home" };
 const bob = { userId: "bob", familyId: "home" };
 const moved = { userId: "ann", familyId: "new" };
 
-const entry = (opId: string): OutboxEntry => ({ opId, noteId: "1", familyId: "", data: opId });
-
 const changes = (cursor: string, ...ids: string[]) => ({
   notes: ids.map((id) => ({ id, data: `note ${id}` })),
   notebooks: [{ id: "n1", data: "book" }],
@@ -54,60 +52,76 @@ test("changes and the cursor are stored per person and family", async () => {
   assert.equal(await store.cursor(moved), "");
 });
 
-test("unsent edits keep their order, survive a reopen and are not removed by a sync", async () => {
+const held = (id: string, familyId = "home") => ({ id, familyId, data: `data ${id}` });
+
+test("unsent entries survive a reopen, are replaced by key and are kept apart per person", async () => {
   const database = new DatabaseSync(":memory:");
   const store = open(database);
-  await store.commitEdit(ann, { id: "1", data: "a" }, Array.from({ length: 11 }, (_, i) => entry(`op${i}`)));
+  await store.putPending("ann", held("edit:1"));
+  await store.putPending("ann", { ...held("edit:1"), data: "newer" });
+  await store.putPending("ann", held("captures"));
+  await store.putPending("bob", held("edit:1"));
   await store.applyChanges(ann, { ...changes("c"), removedNoteIds: ["1"] });
-  await store.commitEdit(ann, { id: "1", data: "b" }, [entry("last")]);
-  const reopened = await open(database).outbox("ann");
-  assert.deepEqual(
-    reopened.map((item) => item.opId),
-    [...Array.from({ length: 11 }, (_, i) => `op${i}`), "last"],
-  );
-  assert.equal(reopened[0]?.familyId, "home");
+  const reopened = open(database);
+  assert.deepEqual(await reopened.pending("ann"), [
+    { id: "captures", familyId: "home", data: "data captures" },
+    { id: "edit:1", familyId: "home", data: "newer" },
+  ]);
+  assert.equal((await reopened.pending("bob")).length, 1);
+  assert.deepEqual(await reopened.pending("an"), []);
 });
 
-test("sent edits are removed and refused ones are kept with the reason", async () => {
+test("an entry is removed on its own", async () => {
   const store = open();
-  await store.commitEdit(ann, { id: "1", data: "a" }, [entry("one"), entry("two")]);
-  await store.ack(ann, "one");
-  await store.reject(ann, "two", "no access");
-  assert.deepEqual(await store.outbox("ann"), [{ ...entry("two"), familyId: "home", rejected: "no access" }]);
+  await store.putPending("ann", held("edit:1"));
+  await store.putPending("ann", held("edit:2"));
+  await store.removePending("ann", "edit:1");
+  assert.deepEqual((await store.pending("ann")).map((item) => item.id), ["edit:2"]);
 });
 
 test("a write that fails leaves nothing behind", async () => {
   const store = open();
-  const broken = { ...entry("x"), data: 1n as unknown as string };
-  await assert.rejects(store.commitEdit(ann, { id: "1", data: "a" }, [broken]));
-  assert.equal(await store.getNote(ann, "1"), null);
-  assert.deepEqual(await store.outbox("ann"), []);
+  const unwritable = {} as unknown as string;
+  await store.applyChanges(ann, changes("c", "1"));
+  await assert.rejects(
+    store.applyChanges(ann, { ...changes("d", "2"), notes: [{ id: "2", data: "ok" }, { id: "3", data: unwritable }] }),
+  );
+  assert.deepEqual((await store.listNotes(ann)).map((item) => item.id), ["1"]);
+  assert.equal(await store.cursor(ann), "c");
 });
 
-test("wiping the cache leaves other people's unsent edits and a chosen scope", async () => {
+test("a reset replaces the copy of one scope only", async () => {
+  const store = open();
+  await store.applyChanges(ann, changes("a", "1", "2"));
+  await store.applyChanges(bob, changes("b", "9"));
+  await store.applyChanges(ann, { ...changes("c", "3"), reset: true });
+  assert.deepEqual((await store.listNotes(ann)).map((item) => item.id), ["3"]);
+  assert.equal((await store.listNotes(bob)).length, 1);
+});
+
+test("wiping the cache leaves unsent entries and a chosen scope", async () => {
   const store = open();
   await store.applyChanges(ann, changes("a", "1"));
   await store.applyChanges(bob, changes("b", "2"));
-  await store.commitEdit(ann, { id: "1", data: "a" }, [entry("mine")]);
+  await store.putPending("ann", held("edit:1"));
   await store.wipeReplica(bob);
   assert.deepEqual(await store.listNotes(ann), []);
   assert.equal(await store.cursor(ann), "");
   assert.equal((await store.listNotes(bob)).length, 1);
   await store.wipeReplica();
   assert.deepEqual(await store.listNotes(bob), []);
-  assert.equal((await store.outbox("ann")).length, 1);
+  assert.equal((await store.pending("ann")).length, 1);
 });
 
-test("unsent edits are dropped per person, or per family they left", async () => {
+test("a saved note shows in the list and unsent entries are dropped per person", async () => {
   const store = open();
-  await store.commitEdit(ann, { id: "1", data: "a" }, [entry("old")]);
-  await store.commitEdit(moved, { id: "2", data: "b" }, [entry("new")]);
-  await store.commitEdit(bob, { id: "1", data: "a" }, [entry("bobs")]);
-  await store.wipeOutbox("ann", "home");
-  assert.deepEqual((await store.outbox("ann")).map((item) => item.opId), ["new"]);
+  await store.putNote(ann, { id: "5", data: "five" });
+  assert.deepEqual(await store.getNote(ann, "5"), { id: "5", data: "five" });
+  await store.putPending("ann", held("edit:1"));
+  await store.putPending("bob", held("edit:1"));
   await store.wipeOutbox("ann");
-  assert.deepEqual(await store.outbox("ann"), []);
-  assert.equal((await store.outbox("bob")).length, 1);
+  assert.deepEqual(await store.pending("ann"), []);
+  assert.equal((await store.pending("bob")).length, 1);
 });
 
 test("five thousand notes are written and listed", async () => {

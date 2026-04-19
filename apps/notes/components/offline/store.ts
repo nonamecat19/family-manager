@@ -12,6 +12,7 @@ export interface QueuedNote {
   title: string;
   blocks: Block[];
   capturedAt: number;
+  familyId?: string;
   rejection?: QueueRejection;
 }
 
@@ -154,7 +155,14 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
       mutate(ownerId, (current) =>
         current.map((item) =>
           item.clientId === clientId
-            ? { clientId: item.clientId, notebookId, title: item.title, blocks: item.blocks, capturedAt: item.capturedAt }
+            ? {
+                clientId: item.clientId,
+                notebookId,
+                title: item.title,
+                blocks: item.blocks,
+                capturedAt: item.capturedAt,
+                familyId: item.familyId,
+              }
             : item,
         ),
       ),
