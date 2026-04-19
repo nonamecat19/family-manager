@@ -1,10 +1,12 @@
 import { useNoteSearch } from "@fm/api";
 import { SearchFacet, type SearchHit } from "@fm/sdk/notes/v1/notes_pb";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n, type Translate, type TranslationKey } from "./i18n/index.ts";
 import { Icon, organic, type IconName } from "@fm/ui";
+import { FailureNote } from "@fm/ui/notes";
+import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
 
 
@@ -13,7 +15,7 @@ export interface PaletteProps {
   onClose: () => void;
   onOpenNote: (noteId: string) => void;
   onOpenNotebook: (notebookId: string) => void;
-  onCreateNote: (title: string) => void;
+  onCreateNote: (title: string) => Promise<void>;
 }
 
 export function FacetPill({
@@ -54,6 +56,8 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
   const [query, setQuery] = useState("");
   const [facet, setFacet] = useState<SearchFacet>(SearchFacet.ALL);
   const [cursor, setCursor] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const creating = useRef(false);
 
   const search = useNoteSearch(query, facet, { limit: 20, enabled: visible });
   const hits = useMemo(() => search.data?.hits ?? [], [search.data]);
@@ -65,6 +69,7 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
   useEffect(() => {
     if (!visible) {
       setQuery("");
+      setFailed(false);
       setFacet(SearchFacet.ALL);
     }
   }, [visible]);
@@ -80,9 +85,12 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
 
   const create = useCallback(() => {
     const title = query.trim();
-    if (title === "") return;
-    onCreateNote(title);
-    onClose();
+    if (title === "" || creating.current) return;
+    creating.current = true;
+    setFailed(false);
+    void onceSaved(() => onCreateNote(title), onClose, () => setFailed(true)).finally(() => {
+      creating.current = false;
+    });
   }, [onClose, onCreateNote, query]);
 
   useEffect(() => {
@@ -200,6 +208,10 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
               <Text className="px-2.5 py-3.5 font-fig text-12.5 text-neutral-700">
                 {t("palette.empty")}
               </Text>
+            ) : null}
+
+            {failed ? (
+              <FailureNote message={t("offline.captureNotSaved")} />
             ) : null}
 
             {query.trim() !== "" ? (
