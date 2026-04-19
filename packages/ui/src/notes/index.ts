@@ -11,4 +11,12 @@ export {
   type TrashEntry,
   type VersionEntry,
 } from "./History.tsx";
+export {
+  StatusStrip,
+  UnsentList,
+  type StatusStripProps,
+  type UnsentAction,
+  type UnsentItem,
+  type UnsentListProps,
+} from "./Unsent.tsx";
 export { SharePanel, type AccessLevel, type Audience, type SharePanelProps, type SharePerson } from "./SharePanel.tsx";
