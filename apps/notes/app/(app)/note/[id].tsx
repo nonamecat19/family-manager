@@ -59,8 +59,8 @@ import {
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
-import { ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
-import { useOnline } from "../../../components/offline/index.ts";
+import { FailureNote, ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
+import { useDraft, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
@@ -600,29 +600,27 @@ function CommentsColumn({
   const { t } = useI18n();
   const comments = useNoteComments(noteId, true);
   const add = useAddNoteComment();
-  const [body, setBody] = useState("");
+  const { text: body, setText: setBody, clear } = useDraft(`comment-${noteId}`);
+  const failed = add.isError && add.variables.noteId === noteId;
   const rows = comments.data ?? [];
 
-  if (rows.length === 0 && !composing) return null;
+  const open = composing || body !== "";
+  if (rows.length === 0 && !open) return null;
 
   const submit = () => {
     const text = body.trim();
     if (text === "") return;
     if (add.isPending) return;
-    add.mutate(
-      { noteId, body: text },
-      {
-        onSuccess: () => {
-          setBody((now) => (now.trim() === text ? "" : now));
-          onCloseComposer();
-        },
-      },
-    );
+    const sent = () => {
+      clear(text);
+      onCloseComposer();
+    };
+    void onceSaved(() => add.mutateAsync({ noteId, body: text }), sent, () => undefined);
   };
 
   return (
     <View className="flex-none gap-2.5 px-2.5 py-11" style={{ width: PANE.comments }}>
-      {composing ? (
+      {open ? (
         <View className="gap-sm rounded-xl bg-surface px-3 py-2.75">
           <TextInput
             value={body}
@@ -635,6 +633,7 @@ function CommentsColumn({
             onSubmitEditing={submit}
             className="min-h-[54px] font-fig text-12.5 leading-[19px] text-fg"
           />
+          {failed ? <FailureNote message={t("note.commentFailed")} /> : null}
           <View className="flex-row items-center gap-2.5">
             <Pressable
               accessibilityRole="button"
@@ -761,7 +760,8 @@ function StackedComments({
   const { t } = useI18n();
   const comments = useNoteComments(noteId, true);
   const add = useAddNoteComment();
-  const [body, setBody] = useState("");
+  const { text: body, setText: setBody, clear } = useDraft(`comment-${noteId}`);
+  const failed = add.isError && add.variables.noteId === noteId;
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const rows = comments.data ?? [];
 
@@ -796,10 +796,11 @@ function StackedComments({
           disabled={body.trim() === "" || add.isPending}
           onPress={() => {
             const text = body.trim();
-            add.mutate({ noteId, body: text }, { onSuccess: () => setBody((now) => (now.trim() === text ? "" : now)) });
+            void onceSaved(() => add.mutateAsync({ noteId, body: text }), () => clear(text), () => undefined);
           }}
         />
       </View>
+      {failed ? <FailureNote message={t("note.commentFailed")} /> : null}
     </View>
   );
 }
