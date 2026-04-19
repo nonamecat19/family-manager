@@ -124,7 +124,7 @@ export class OfflineSession {
     this.latest.set(noteId, edit ? this.codec.encodeEdit(edit) : null);
     const run = this.tail.then(() => this.write(noteId));
     this.tail = run.catch(() => undefined);
-    OfflineSession.draining = Promise.all([OfflineSession.draining, this.tail]);
+    OfflineSession.draining = Promise.all([OfflineSession.draining, this.tail]).then(() => undefined);
     return run;
   };
 

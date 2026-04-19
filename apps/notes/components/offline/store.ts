@@ -161,7 +161,7 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
                 title: item.title,
                 blocks: item.blocks,
                 capturedAt: item.capturedAt,
-                familyId: familyId ?? item.familyId,
+                familyId: item.familyId || familyId,
               }
             : item,
         ),

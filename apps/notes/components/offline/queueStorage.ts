@@ -49,6 +49,9 @@ export function storeBackedQueue(store: NoteStore, legacy: LegacyQueueFiles): Qu
       }
       return file ? JSON.stringify(file) : null;
     },
-    write: (ownerId, contents) => put(ownerId, contents),
+    write: async (ownerId, contents) => {
+      if (parse(contents, ownerId)?.notes.length === 0) await store.removePending(ownerId, CAPTURES);
+      else await put(ownerId, contents);
+    },
   };
 }
