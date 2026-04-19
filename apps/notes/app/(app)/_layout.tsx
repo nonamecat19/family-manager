@@ -1,5 +1,6 @@
 import { Code } from "@connectrpc/connect";
 import {
+  TITLE_LIMIT,
   isUnreachable,
   toDisplayError,
   useCreateNote,
@@ -49,11 +50,11 @@ import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
-import { useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
+import { useCaptureQueue, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
 import { useAuth } from "@fm/auth";
 import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
-import { newNoteTitle } from "../../components/newNote.ts";
+import { newNoteTitle, splitTitle } from "../../components/newNote.ts";
 
 
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -236,6 +237,23 @@ function Shell() {
     [createNote, notebookId, router, t],
   );
 
+  const captures = useCaptureQueue();
+  const offline = useOffline();
+  const createTitled = async (typed: string) => {
+    const { title, rest } = splitTitle(typed, TITLE_LIMIT);
+    const blocks = [makeBlock({ text: rest })];
+    if (!offline || offline.snapshot().broken) {
+      const note = await createNote.mutateAsync({ notebookId, title, blocks });
+      if (note) router.push(`/(app)/note/${note.id}`);
+      return;
+    }
+    const clientId = await captures.capture({ notebookId, title, blocks });
+    void captures.flush().then(() => {
+      const id = offline.created.get(clientId);
+      if (id) router.push(`/(app)/note/${id}`);
+    });
+  };
+
   const openPalette = useCallback(() => setPaletteVisible(true), []);
   const openCapture = useCallback(() => setCaptureVisible(true), []);
   const closeCapture = useCallback(() => setCaptureVisible(false), []);
@@ -284,7 +302,7 @@ function Shell() {
           select("notebook", id);
           router.push(`/(app)/notebook/${id}`);
         }}
-        onCreateNote={(title) => newNote(title)}
+        onCreateNote={createTitled}
       />
     </ShellContext.Provider>
   );
