@@ -93,7 +93,9 @@ export interface CaptureQueue {
 
 export function useCaptureQueue(): CaptureQueue {
   const { status, claims } = useAuth();
-  const [queued, setQueued] = useState<QueuedNote[]>(queueSnapshot);
+  const [queued, setQueued] = useState<QueuedNote[]>(() =>
+    status === "authenticated" && claims?.userId && queueOwner() === claims.userId ? queueSnapshot() : [],
+  );
   const online = useOnline();
   const [syncing, setSyncing] = useState(flushing);
   const notesClient = useScopedNotesClient();
@@ -143,7 +145,15 @@ export function useCaptureQueue(): CaptureQueue {
     const client = clientRef.current;
     const family = familyRef.current;
     if (!owner || family === "") return;
-    if (flushing || Date.now() < retryAfter) return;
+    if (flushing || Date.now() < retryAfter) {
+      if (!retryTimer.current) {
+        retryTimer.current = setTimeout(() => {
+          retryTimer.current = null;
+          void flush();
+        }, RETRY_COOLDOWN_MS);
+      }
+      return;
+    }
     setFlushing(true);
     try {
       await hydrateQueue(owner);
@@ -190,13 +200,14 @@ export function useCaptureQueue(): CaptureQueue {
   const capture = useCallback(
     async (note: Omit<QueuedNote, "clientId" | "capturedAt" | "rejection">) => {
       const owner = ownerRef.current;
-      if (!owner || familyRef.current === "") throw new QueueOwnerError("the signed-in user", null);
+      const family = familyRef.current;
+      if (!owner || family === "") throw new QueueOwnerError("the signed-in user", null);
       await hydrateQueue(owner);
       await enqueueNote(owner, {
         ...note,
         clientId: newClientId(),
         capturedAt: Date.now(),
-        familyId: familyRef.current,
+        familyId: family,
       });
       if (online) void flush();
     },

@@ -608,11 +608,12 @@ function CommentsColumn({
   const submit = () => {
     const text = body.trim();
     if (text === "") return;
+    if (add.isPending) return;
     add.mutate(
       { noteId, body: text },
       {
         onSuccess: () => {
-          setBody("");
+          setBody((now) => (now.trim() === text ? "" : now));
           onCloseComposer();
         },
       },
@@ -792,9 +793,10 @@ function StackedComments({
           label={t("note.addComment")}
           size={18}
           color={organic.accent.DEFAULT}
-          disabled={body.trim() === ""}
+          disabled={body.trim() === "" || add.isPending}
           onPress={() => {
-            add.mutate({ noteId, body: body.trim() }, { onSuccess: () => setBody("") });
+            const text = body.trim();
+            add.mutate({ noteId, body: text }, { onSuccess: () => setBody((now) => (now.trim() === text ? "" : now)) });
           }}
         />
       </View>
