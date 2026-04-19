@@ -14,6 +14,7 @@ export interface ReplicaChanges {
 
 export interface SessionSnapshot {
   ready: boolean;
+  broken: boolean;
   edits: PendingEdit[];
   unreadable: string[];
   notice: number;
@@ -21,6 +22,8 @@ export interface SessionSnapshot {
 
 const EDIT = "edit:";
 const NOTICE = "notice";
+const UNREADABLE = "unreadable:";
+const CAPTURES_UNREADABLE = "captures-unreadable-";
 
 export interface SessionCodec {
   encodeEdit: (edit: PendingEdit) => string;
@@ -41,6 +44,8 @@ export class OfflineSession {
   private ready = false;
   private failed = false;
   private closed = false;
+  private wiped = false;
+  private static draining: Promise<unknown> = Promise.resolve();
   private tail: Promise<unknown> = Promise.resolve();
   private latest = new Map<string, string | null>();
   private listeners = new Set<() => void>();
@@ -55,6 +60,7 @@ export class OfflineSession {
 
   async load(): Promise<void> {
     try {
+      await OfflineSession.draining;
       await this.store.wipeReplica(this.scope);
       const sameFamily = this.scope.familyId !== "";
       for (const entry of await this.store.pending(this.scope.userId)) {
@@ -73,8 +79,13 @@ export class OfflineSession {
             this.edits.set(edit.noteId, edit);
           } catch (error) {
             console.warn("[notes] an unsent edit could not be read and is kept", error);
-            this.unreadable.push(entry.id);
+            const aside = `${UNREADABLE}${entry.id}:${Date.now()}`;
+            await this.store.putPending(this.scope.userId, { id: aside, familyId: entry.familyId, data: entry.data });
+            await this.store.removePending(this.scope.userId, entry.id);
+            this.unreadable.push(aside);
           }
+        } else if (entry.id.startsWith(UNREADABLE) || entry.id.startsWith(CAPTURES_UNREADABLE)) {
+          this.unreadable.push(entry.id);
         }
       }
       this.ready = true;
@@ -106,19 +117,19 @@ export class OfflineSession {
   entries = (): PendingEdit[] => [...this.edits.values()];
 
   save = (noteId: string, edit: PendingEdit | null): Promise<void> => {
-    if (this.closed) return Promise.resolve();
-    if (!this.ready) return Promise.reject(new Error("the local store is not available"));
+    if (this.closed || !this.ready) return Promise.reject(new Error("the local store is not available"));
     if (edit) this.edits.set(noteId, edit);
     else this.edits.delete(noteId);
     this.publish();
     this.latest.set(noteId, edit ? this.codec.encodeEdit(edit) : null);
     const run = this.tail.then(() => this.write(noteId));
     this.tail = run.catch(() => undefined);
+    OfflineSession.draining = Promise.all([OfflineSession.draining, this.tail]);
     return run;
   };
 
   private async write(noteId: string): Promise<void> {
-    if (this.closed || !this.latest.has(noteId)) return;
+    if (this.wiped || !this.latest.has(noteId)) return;
     const data = this.latest.get(noteId) ?? null;
     this.latest.delete(noteId);
     try {
@@ -146,6 +157,11 @@ export class OfflineSession {
     this.publish();
   }
 
+  async held(): Promise<number> {
+    const found = await this.store.pending(this.scope.userId);
+    return found.filter((entry) => entry.id !== NOTICE).length;
+  }
+
   close(): void {
     this.closed = true;
     this.listeners.clear();
@@ -153,6 +169,7 @@ export class OfflineSession {
 
   async wipeOwn(): Promise<void> {
     await this.tail;
+    this.wiped = true;
     this.close();
     await this.store.wipeOutbox(this.scope.userId);
   }
@@ -190,6 +207,7 @@ export class OfflineSession {
   private build(): SessionSnapshot {
     return {
       ready: this.ready,
+      broken: this.failed,
       edits: [...this.edits.values()],
       unreadable: [...this.unreadable],
       notice: this.notice,

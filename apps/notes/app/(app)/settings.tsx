@@ -33,6 +33,7 @@ import { Text, View } from "react-native";
 import { useI18n } from "../../components/i18n/index.ts";
 import {
   FAMILY_CHANGED,
+  FAMILY_UNKNOWN,
   refusalText,
   resetCaptureQueue,
   useCaptureQueue,
@@ -94,7 +95,17 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn("[notes] the last sync before sign-out did not finish", error);
     }
-    const unsent = new Set([...unsentEdits.unsentIds(), ...snapshot.unreadable]).size + queue.queued.length;
+    let held = 1;
+    try {
+      held = (await session?.held()) ?? 0;
+    } catch (error) {
+      console.warn("[notes] could not count the text held on this device", error);
+    }
+    const unsent = Math.max(
+      held,
+      new Set([...unsentEdits.unsentIds(), ...snapshot.unreadable]).size + queue.queued.length,
+      session?.broken ? 1 : 0,
+    );
     setSigningOut(false);
     if (unsent > 0) {
       setConfirmOut(unsent);
@@ -120,7 +131,7 @@ export default function SettingsScreen() {
             void (async () => {
               try {
                 await queue.capture({ notebookId: "", title: edit.draft.title, blocks: edit.draft.blocks });
-                await unsentEdits.discard(edit.noteId);
+                if (session?.restore(edit.noteId) === edit) await unsentEdits.discard(edit.noteId);
               } catch (error) {
                 console.warn("[notes] the unsent edit was kept because it could not be saved as a note", error);
               }
@@ -137,11 +148,14 @@ export default function SettingsScreen() {
 
   const refusedCaptures: UnsentItem[] = queue.rejected.map((item) => {
     const wrongFamily = item.rejection?.reason === FAMILY_CHANGED;
+    const unknownFamily = item.rejection?.reason === FAMILY_UNKNOWN;
     return {
       id: `capture-${item.clientId}`,
       title: item.title || t("common.untitled"),
       text: blocksToPlainText(item.blocks),
-      reason: wrongFamily
+      reason: unknownFamily
+        ? t("offline.reasonFamilyUnknown")
+        : wrongFamily
         ? t("offline.reasonFamily")
         : item.rejection
           ? refusalText(item.rejection.reason, t("offline.refusedReason"))

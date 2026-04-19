@@ -10,7 +10,7 @@ export function useOffline(): OfflineSession | null {
   return useContext(OfflineContext);
 }
 
-const none: SessionSnapshot = { ready: false, edits: [], unreadable: [], notice: 0 };
+const none: SessionSnapshot = { ready: false, broken: false, edits: [], unreadable: [], notice: 0 };
 const never = () => () => {};
 
 export function useOfflineSnapshot(): SessionSnapshot {

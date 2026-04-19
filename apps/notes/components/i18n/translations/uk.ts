@@ -213,6 +213,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "offline.reasonLostAccess": "У вас більше немає доступу до цієї нотатки.",
   "offline.reasonInvalid": "Сервер не прийняв цю правку.",
   "offline.reasonFamily": "Написано для іншої родини, тому не буде надіслано.",
+  "offline.reasonFamilyUnknown": "Невідомо, для якої родини це написано. Можна зберегти до поточної родини.",
   "offline.reasonUnreadable": "Цю збережену правку не може прочитати ця версія застосунку.",
   "offline.unreadable": "Нечитабла збережена правка",
   "offline.saveAsNew": "Зберегти як нову нотатку",

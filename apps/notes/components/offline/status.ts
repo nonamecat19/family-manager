@@ -19,6 +19,7 @@ export function useSyncStatus(): SyncStatus | null {
   const queue = useCaptureQueue();
   const failed = snapshot.edits.filter((edit) => edit.rejected).length + queue.rejected.length + snapshot.unreadable.length;
   const waiting = snapshot.edits.length - snapshot.edits.filter((edit) => edit.rejected).length + queue.pending.length;
+  if (snapshot.broken) return { tone: "failed", label: t("note.notStored"), press: review };
   if (failed > 0) return { tone: "failed", label: t("offline.notSent", { count: failed }), press: review };
   if (snapshot.notice > 0) {
     return {
