@@ -19,6 +19,7 @@ export const SAVE_DEBOUNCE_MS = 800;
 export const TYPING_HOLD_MS = 5000;
 const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000];
 const BATCH_LIMIT = 500;
+const STORE_WAIT_MS = 2000;
 
 export type NoteSyncState = "clean" | "dirty" | "saving" | "saved" | "error";
 
@@ -206,7 +207,15 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
   private async transmit(sent: NoteOp[]): Promise<void> {
     await Promise.resolve();
     if (this.deps.store) {
-      await this.written;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          this.noteStored(true);
+          resolve();
+        }, STORE_WAIT_MS);
+      });
+      await Promise.race([this.written, limit]);
+      clearTimeout(timer);
       if (this.disposed) return;
     }
     try {

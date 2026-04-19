@@ -144,7 +144,7 @@ test("a confirmed sign-out deletes the owner's edits and no one else's", async (
   await mine.save("7", edit("7", "mine"));
   await theirs.save("9", edit("9", "theirs"));
   await mine.wipeOwn();
-  await mine.save("7", edit("7", "late"));
+  await assert.rejects(mine.save("7", edit("7", "late")));
   assert.equal((await started(open(database))).entries().length, 0);
   assert.equal((await started(open(database), bob)).entries().length, 1);
 });
@@ -154,8 +154,31 @@ test("an edit that cannot be read is kept and listed", async () => {
   const store = open(database);
   await store.putPending("ann", { id: "edit:7", familyId: "home", data: "{broken" });
   const session = await started(store);
-  assert.deepEqual(session.snapshot().unreadable, ["edit:7"]);
+  const [aside] = session.snapshot().unreadable;
+  assert.match(aside ?? "", /^unreadable:edit:7:/);
+  assert.deepEqual((await store.pending("ann")).map((entry) => entry.id), [aside]);
+  await session.save("7", edit("7", "typed again"));
+  assert.equal((await store.pending("ann")).length, 2);
+  assert.deepEqual((await started(store)).snapshot().unreadable, [aside]);
+  await session.discardUnreadable(aside ?? "");
   assert.equal((await store.pending("ann")).length, 1);
-  await session.discardUnreadable("edit:7");
-  assert.equal((await store.pending("ann")).length, 0);
+});
+
+test("closing a session still writes what was queued, and the next session sees it", async () => {
+  const database = new DatabaseSync(":memory:");
+  const first = await started(open(database));
+  const saving = first.save("7", edit("7", "last words"));
+  first.close();
+  await saving;
+  await assert.rejects(first.save("7", edit("7", "too late")));
+  const moved = await started(open(database), { userId: "ann", familyId: "new" });
+  assert.equal(moved.snapshot().notice, 1);
+});
+
+test("the count of held entries comes from the store", async () => {
+  const database = new DatabaseSync(":memory:");
+  const session = await started(open(database));
+  await session.save("7", edit("7", "a"));
+  assert.equal(await session.held(), 1);
+  assert.equal(await (await started(open(database), bob)).held(), 0);
 });

@@ -141,8 +141,11 @@ export function useCaptureQueue(): CaptureQueue {
       const pending = queueSnapshot().filter((item) => !item.rejection);
       if (pending.length === 0) return;
       for (const item of pending) {
-        if (item.familyId && item.familyId !== family) {
-          await store.reject(owner, item.clientId, { reason: FAMILY_CHANGED, at: Date.now() });
+        if (!item.familyId || item.familyId !== family) {
+          await store.reject(owner, item.clientId, {
+            reason: item.familyId ? FAMILY_CHANGED : FAMILY_UNKNOWN,
+            at: Date.now(),
+          });
           continue;
         }
         try {
@@ -176,7 +179,7 @@ export function useCaptureQueue(): CaptureQueue {
   const capture = useCallback(
     async (note: Omit<QueuedNote, "clientId" | "capturedAt" | "rejection">) => {
       const owner = ownerRef.current;
-      if (!owner) throw new QueueOwnerError("the signed-in user", null);
+      if (!owner || familyRef.current === "") throw new QueueOwnerError("the signed-in user", null);
       await hydrateQueue(owner);
       await enqueueNote(owner, {
         ...note,
@@ -184,7 +187,7 @@ export function useCaptureQueue(): CaptureQueue {
         capturedAt: Date.now(),
         familyId: familyRef.current,
       });
-      if (online) await flush();
+      if (online) void flush();
     },
     [flush, online],
   );
@@ -193,7 +196,7 @@ export function useCaptureQueue(): CaptureQueue {
     async (clientId: string, notebookId = "") => {
       const owner = ownerRef.current;
       if (!owner) return;
-      await store.refile(owner, clientId, notebookId);
+      await store.refile(owner, clientId, notebookId, familyRef.current);
       retryAfter = 0;
       await flush();
     },
@@ -216,6 +219,7 @@ export function useCaptureQueue(): CaptureQueue {
 }
 
 export const FAMILY_CHANGED = "family_changed";
+export const FAMILY_UNKNOWN = "family_unknown";
 
 export function refusalText(reason: string, fallback: string): string {
   return translateFailure(Code[reason as keyof typeof Code], reason) ?? fallback;

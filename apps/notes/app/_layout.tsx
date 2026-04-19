@@ -93,8 +93,16 @@ function ApiGate() {
   const familyId = claims?.familyId ?? "";
   const memberId = claims?.userId ?? "";
 
-  const queryClient = useMemo(() => createQueryClient(), []);
+  const queryClient = useMemo(() => createQueryClient(), [memberId, familyId]);
   const wasAuthenticated = useRef(false);
+
+  useEffect(
+    () => () => {
+      void queryClient.cancelQueries();
+      queryClient.clear();
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -139,6 +147,7 @@ function ApiGate() {
 
   return (
     <ApiProvider
+      key={`${memberId}:${familyId}`}
       baseUrl={API_BASE_URL}
       serviceUrls={SERVICE_URLS}
       getAccessToken={getToken}

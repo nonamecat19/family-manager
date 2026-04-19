@@ -209,6 +209,7 @@ export const en = {
   "offline.reasonLostAccess": "You no longer have access to this note.",
   "offline.reasonInvalid": "The server did not accept this edit.",
   "offline.reasonFamily": "Written for another family, so it will not be sent.",
+  "offline.reasonFamilyUnknown": "We cannot tell which family this was written for. Choose to save it to your current family.",
   "offline.reasonUnreadable": "This saved edit cannot be read by this version of the app.",
   "offline.unreadable": "Unreadable saved edit",
   "offline.saveAsNew": "Save as a new note",

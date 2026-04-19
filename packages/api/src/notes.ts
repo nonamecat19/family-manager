@@ -21,7 +21,7 @@ import {
   withPendingEdit,
 } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync, peekNoteSync, pendingNoteSyncs, releaseNoteSync } from "./noteSync.ts";
-import { useClients, useNoteHost, type NoteHost } from "./provider.tsx";
+import { useNoteHost, type NoteHost } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
 import { newRequestId } from "./requestId.ts";
 
@@ -55,7 +55,7 @@ function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined 
 
 
 export function useNotebooks(includeArchived = false) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const network = useQuery({
     queryKey: queryKeys.notebooks(includeArchived),
     queryFn: async () => (await notes.listNotebooks({ includeArchived })).notebooks,
@@ -68,7 +68,7 @@ export function useNotebooks(includeArchived = false) {
 }
 
 export function useCreateNotebook() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { name: string; parentId?: string }) => {
@@ -87,7 +87,7 @@ export interface UpdateNotebookInput {
 }
 
 export function useUpdateNotebook() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateNotebookInput) => {
@@ -104,7 +104,7 @@ export function useUpdateNotebook() {
 }
 
 export function useDeleteNotebook() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (notebookId: string) => notes.deleteNotebook({ notebookId }),
@@ -126,7 +126,7 @@ export interface NoteListFilters {
 const NOTE_LISTS = { queryKey: [...queryKeys.notes, "list"] } as const;
 
 export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolean } = {}) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const host = useNoteHost();
   const enabled = opts.enabled ?? true;
   const network = useInfiniteQuery({
@@ -160,7 +160,7 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
 }
 
 export function useNote(id: string, opts: { pollMs?: number } = {}) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const network = useQuery({
     queryKey: queryKeys.note(id),
     queryFn: async () => {
@@ -301,7 +301,7 @@ export interface CreateNoteInput {
 }
 
 export function useCreateNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: CreateNoteInput) => {
@@ -326,7 +326,7 @@ export interface UpdateNoteInput {
 }
 
 export function useUpdateNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateNoteInput) => {
@@ -358,7 +358,7 @@ export function useUpdateNote() {
 }
 
 export function useMoveNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; notebookId: string }) => {
@@ -370,7 +370,7 @@ export function useMoveNote() {
 }
 
 export function useToggleStar() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; starred: boolean }) => {
@@ -388,7 +388,7 @@ export function useToggleStar() {
 }
 
 export function useArchiveNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; archived: boolean }) => {
@@ -400,7 +400,7 @@ export function useArchiveNote() {
 }
 
 export function useDeleteNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (noteId: string) => notes.deleteNote({ noteId }),
@@ -409,7 +409,7 @@ export function useDeleteNote() {
 }
 
 export function useTrashedNotes() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.noteTrash(),
     queryFn: async () => (await notes.listNotes({ trashedOnly: true, pageSize: 200 })).notes,
@@ -417,7 +417,7 @@ export function useTrashedNotes() {
 }
 
 export function useRestoreNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (noteId: string) => (await notes.restoreNote({ noteId })).note,
@@ -426,7 +426,7 @@ export function useRestoreNote() {
 }
 
 export function usePurgeNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (noteId: string) => notes.purgeNote({ noteId }),
@@ -435,7 +435,7 @@ export function usePurgeNote() {
 }
 
 export function useNoteVersions(noteId: string) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.noteVersions(noteId),
     queryFn: async () => (await notes.listNoteVersions({ noteId, pageSize: 50 })).versions,
@@ -444,7 +444,7 @@ export function useNoteVersions(noteId: string) {
 }
 
 export function useNoteVersion(noteId: string, versionId: string) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.noteVersion(noteId, versionId),
     queryFn: async () => (await notes.getNoteVersion({ noteId, versionId })).version ?? null,
@@ -453,7 +453,7 @@ export function useNoteVersion(noteId: string, versionId: string) {
 }
 
 export function useRestoreNoteVersion() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; versionId: string }) =>
@@ -463,7 +463,7 @@ export function useRestoreNoteVersion() {
 }
 
 export function useUploadNoteImage() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useMutation({
     mutationFn: async (input: { noteId: string; image: Uint8Array; contentType: string }) => {
       const res = await notes.uploadNoteImage(input);
@@ -478,7 +478,7 @@ export function useNoteSearch(
   facet: SearchFacet = FACET_ALL,
   opts: { limit?: number; enabled?: boolean } = {},
 ) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const trimmed = query.trim();
   return useQuery({
     queryKey: queryKeys.noteSearch(trimmed, facet),
@@ -494,7 +494,7 @@ export interface ShareTarget {
 }
 
 export function useShares(target: ShareTarget) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const noteId = target.noteId ?? "";
   const notebookId = target.notebookId ?? "";
   return useQuery({
@@ -507,7 +507,7 @@ export function useShares(target: ShareTarget) {
 }
 
 export function useNotebookShareCheck() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useMutation({
     mutationFn: async (notebookId: string) => (await notes.listShares({ noteId: "", notebookId })).shares,
   });
@@ -520,7 +520,7 @@ export interface ShareInput {
 }
 
 export function useShareNote() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: ShareInput & { noteId: string }) => {
@@ -537,7 +537,7 @@ export function useShareNote() {
 }
 
 export function useShareNotebook() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: ShareInput & { notebookId: string }) => {
@@ -554,7 +554,7 @@ export function useShareNotebook() {
 }
 
 export function useUnshare() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: ShareTarget & { shareId: string }) =>
@@ -568,7 +568,7 @@ export function useUnshare() {
 }
 
 export function useSharedWithMe(pageSize = 0) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.sharedWithMe(),
     queryFn: () => notes.listSharedWithMe({ pageSize }),
@@ -577,7 +577,7 @@ export function useSharedWithMe(pageSize = 0) {
 
 
 export function useNoteComments(noteId: string, includeResolved = false) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.noteComments(noteId, includeResolved),
     queryFn: async () => (await notes.listComments({ noteId, includeResolved })).comments,
@@ -586,7 +586,7 @@ export function useNoteComments(noteId: string, includeResolved = false) {
 }
 
 export function useAddNoteComment() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; body: string }) => {
@@ -598,7 +598,7 @@ export function useAddNoteComment() {
 }
 
 export function useResolveComment() {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { commentId: string; resolved: boolean }) => {
@@ -611,7 +611,7 @@ export function useResolveComment() {
 
 
 export function useActivity(noteId: string, limit = 0) {
-  const { notes } = useClients();
+  const notes = useNoteHost().notes;
   return useQuery({
     queryKey: queryKeys.noteActivity(noteId),
     queryFn: async () => (await notes.listActivity({ noteId, limit })).activity,

@@ -45,7 +45,7 @@ export interface QueueStore {
   enqueue: (ownerId: string, note: QueuedNote) => Promise<void>;
   dequeue: (ownerId: string, clientId: string) => Promise<void>;
   reject: (ownerId: string, clientId: string, rejection: QueueRejection) => Promise<void>;
-  refile: (ownerId: string, clientId: string, notebookId: string) => Promise<void>;
+  refile: (ownerId: string, clientId: string, notebookId: string, familyId?: string) => Promise<void>;
 }
 
 export function createQueueStore(storage: QueueStorage): QueueStore {
@@ -151,7 +151,7 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
       mutate(ownerId, (current) =>
         current.map((item) => (item.clientId === clientId ? { ...item, rejection } : item)),
       ),
-    refile: (ownerId, clientId, notebookId) =>
+    refile: (ownerId, clientId, notebookId, familyId) =>
       mutate(ownerId, (current) =>
         current.map((item) =>
           item.clientId === clientId
@@ -161,7 +161,7 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
                 title: item.title,
                 blocks: item.blocks,
                 capturedAt: item.capturedAt,
-                familyId: item.familyId,
+                familyId: familyId ?? item.familyId,
               }
             : item,
         ),
