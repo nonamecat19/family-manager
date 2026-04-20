@@ -599,10 +599,10 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "done",
+      "status": "blocked",
       "attempts": 0,
-      "commit": "1ceeb926",
-      "blocked_reason": null,
+      "commit": null,
+      "blocked_reason": "implemented-in-1ceeb926-waits-on-n22",
       "id": "n29",
       "title": "Add note templates",
       "kind": "app",
