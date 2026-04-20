@@ -512,10 +512,10 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "implemented-through-fe791310-waits-on-n22",
       "id": "n25",
       "title": "Add trash and history screens",
       "kind": "app",
@@ -533,10 +533,10 @@
         "n22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "implemented-through-4a7c374c-waits-on-n22",
       "id": "n26",
       "title": "Make sharing clear",
       "kind": "app",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T13:42:02.974Z"
+  "updated_at": "2026-12-08T13:44:16.479Z"
 }
