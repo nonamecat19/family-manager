@@ -155,9 +155,9 @@
         "o06"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9f786537",
       "blocked_reason": null,
       "id": "o08",
       "title": "Trace and JSON-log the notes service",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-08T10:16:01.771Z"
+  "updated_at": "2026-12-08T13:42:02.687Z"
 }
