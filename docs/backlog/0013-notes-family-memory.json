@@ -448,10 +448,10 @@
         "n01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "blocks-built-acceptance-needs-ui-test-recipes-from-0011-d07-d10",
       "id": "n22",
       "title": "Build the new notes blocks in @fm/ui",
       "kind": "package",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T13:42:02.902Z"
+  "updated_at": "2026-12-08T13:42:02.974Z"
 }
