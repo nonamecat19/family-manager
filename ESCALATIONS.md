@@ -653,3 +653,25 @@ module needs a go.work edit (STOP), so locale and date logic is duplicated with 
   and `production-k8s` environments with required reviewers, supply the age key, `ACME_EMAIL` and a
   cluster.
 - The second round of k8s secret-handling fixes was not re-reviewed.
+
+## E36 — 0013/n11: local note storage (open, owner may change)
+
+Agent decision, not an owner decision. 2026-12-08. Within E31; authorizes no push, deploy or
+gate-check STOP.
+
+- Storage: `expo-sqlite` on Android, IndexedDB on web and Tauri, behind `NoteStore`. `expo-sqlite`
+  is not installed; the adapter is written against an injected driver. To add: `expo-sqlite` in
+  `apps/notes`.
+- No app-level encryption. Web/Tauri: a key kept beside the data adds little. Android relies on the
+  app sandbox and device encryption. Notes are not for bank or password secrets (brief 0013).
+- Android backup: the `expo-secure-store` plugin rules include only SharedPreferences, so the
+  database and files stay out of cloud backup and transfer (read from source, not checked on an APK).
+- Cached notes are erased on session end, user change or family change, and at startup if they do not
+  match the session. Never on offline or a failed refresh.
+- Unsent edits: chosen sign-out tries to send and asks before deleting; a forced session end holds
+  them under their owner; a family change deletes old-family edits with a notice; lost access keeps
+  them as rejected.
+- **Owner to confirm:** holding unsent edits after a forced session end reads E31's "wipe on
+  sign-out" as covering the cached copy, not the only copy of typed text. Held text stays unencrypted.
+- Only the cache wipe is built. The startup check, sign-out confirmation and held edits belong to n12.
+- Unmeasured: 5,000 notes, browsers, WebKitGTK, Android.
