@@ -54,6 +54,7 @@ import { useDates, useI18n, type Translate } from "../../../components/i18n/inde
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, UndoBar, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
+import { widensAudience } from "../../../components/sharing.ts";
 import { duplicateBlocks } from "../../../components/templates/templates.ts";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
 
@@ -151,12 +152,8 @@ export default function NoteScreen() {
     : BlockType.UNSPECIFIED;
   const moveInto = (notebook: { id: string; name: string }) => {
     const move = () => moveNote.mutate({ noteId: note.id, notebookId: notebook.id });
-    if (note.shared || note.shares.length > 0) {
-      move();
-      return;
-    }
     shareCheck.mutate(notebook.id, {
-      onSuccess: (shares) => (shares.length > 0 ? setSharedTarget(notebook) : move()),
+      onSuccess: (shares) => (widensAudience(shares, note.shares) ? setSharedTarget(notebook) : move()),
       onError: () => setSharedTarget(notebook),
     });
   };
