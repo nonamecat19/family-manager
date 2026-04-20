@@ -62,7 +62,10 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, 
   const revoke = (shareId: string) => unshare.mutateAsync({ ...target, shareId });
 
   const report = (work: Promise<unknown>) =>
-    void work.catch((error) => console.warn("[notes] sharing did not change", error));
+    void work.catch((error) => {
+      setPicked(null);
+      console.warn("[notes] sharing did not change", error);
+    });
 
   const choose = async (next: Audience) => {
     setPicked(next);
@@ -88,12 +91,12 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, 
       {failed ? <ErrorText>{toErrorText(failed, t("share.failed"))}</ErrorText> : null}
       <SharePanel
         intro={members.length > 1 ? t("share.body") : t("share.noMembers")}
-        audience={picked ?? audienceOf(rows)}
+        audience={shares.data ? (picked ?? audienceOf(rows)) : undefined}
         audienceLabels={{ me: t("share.onlyMe"), family: t("share.wholeFamily"), people: t("share.chosen") }}
         accessLabels={accessLabels}
         removeLabel={t("share.removeShare")}
         familyAccess={familyShare ? level(familyShare.permission) : undefined}
-        busy={shares.isPending || shareNote.isPending || shareNotebook.isPending || unshare.isPending}
+        busy={!shares.data || shareNote.isPending || shareNotebook.isPending || unshare.isPending}
         people={members.map((member) => {
           const existing = memberShare(member.userId);
           return {

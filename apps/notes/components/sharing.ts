@@ -22,5 +22,19 @@ export function changeAudience(shares: readonly Grant[], next: Audience): Audien
     shares.filter((share) => subject === undefined || share.subject === subject).map((share) => share.id);
   if (next === "me") return { grantFamily: false, revoke: ids() };
   if (next === "people") return { grantFamily: false, revoke: ids(FAMILY) };
-  return { grantFamily: !shares.some((share) => share.subject === FAMILY), revoke: ids(MEMBER) };
+  return { grantFamily: !shares.some((share) => share.subject === FAMILY), revoke: [] };
+}
+
+type Access = Pick<Share, "subject" | "memberUserId" | "permission">;
+
+export function widensAudience(target: readonly Access[], current: readonly Access[]): boolean {
+  return target.some(
+    (wanted) =>
+      !current.some(
+        (held) =>
+          (held.subject === FAMILY ||
+            (held.subject === wanted.subject && held.memberUserId === wanted.memberUserId)) &&
+          held.permission >= wanted.permission,
+      ),
+  );
 }
