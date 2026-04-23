@@ -28,6 +28,7 @@ export default function AppLayout() {
 
 function Gate() {
   const { t } = useI18n();
+  const tabScreenOptions = useTabScreenOptions();
   useScreenTitle();
   const family = useFamily();
   const pendingSuggestions = usePendingSuggestionsCount();
@@ -76,7 +77,7 @@ function Gate() {
   }
 
   return (
-    <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
+    <Tabs screenOptions={tabScreenOptions} backBehavior="history">
       <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.home"), tabBarIcon: tabIcon("squares-four") }} />
       <Tabs.Screen
         name="transactions"
