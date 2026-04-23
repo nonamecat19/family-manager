@@ -12,6 +12,7 @@ import {
   base64Size,
   decodeUpload,
   deliverUpload,
+  uploadRequest,
   fileRefusal,
   photoFileName,
   photoFormat,
@@ -243,4 +244,16 @@ test("a photo that finishes loading after access ended is not kept", async () =>
   release("signed");
   await assert.rejects(other);
   assert.equal(files.size, 0);
+});
+
+test("every attempt of one queued upload sends the same client upload id", () => {
+  const first = uploadRequest(queued);
+  const retry = uploadRequest({ ...queued, attachmentId: undefined, uploaded: false });
+  assert.equal(first.clientUploadId, queued.id);
+  assert.equal(retry.clientUploadId, queued.id);
+  assert.match(first.clientUploadId, /^[A-Za-z0-9_-]{1,64}$/);
+  assert.deepEqual(
+    { noteId: first.noteId, fileName: first.fileName, contentType: first.contentType, sizeBytes: first.sizeBytes },
+    { noteId: queued.noteId, fileName: queued.fileName, contentType: queued.contentType, sizeBytes: queued.size },
+  );
 });
