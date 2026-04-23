@@ -27,4 +27,16 @@ public interface ListNoteChangesRequestOrBuilder extends
    * @return The pageSize.
    */
   int getPageSize();
+
+  /**
+   * <code>string locale = 3 [json_name = "locale"];</code>
+   * @return The locale.
+   */
+  java.lang.String getLocale();
+  /**
+   * <code>string locale = 3 [json_name = "locale"];</code>
+   * @return The bytes for locale.
+   */
+  com.google.protobuf.ByteString
+      getLocaleBytes();
 }

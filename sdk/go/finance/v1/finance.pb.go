@@ -4605,6 +4605,7 @@ type BootstrapHouseholdRequest struct {
 	SeedDefaultTaxonomy bool                   `protobuf:"varint,3,opt,name=seed_default_taxonomy,json=seedDefaultTaxonomy,proto3" json:"seed_default_taxonomy,omitempty"`
 	WeekStartsOn        Weekday                `protobuf:"varint,4,opt,name=week_starts_on,json=weekStartsOn,proto3,enum=finance.v1.Weekday" json:"week_starts_on,omitempty"`
 	IdempotencyKey      string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	Locale              string                 `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -4670,6 +4671,13 @@ func (x *BootstrapHouseholdRequest) GetWeekStartsOn() Weekday {
 func (x *BootstrapHouseholdRequest) GetIdempotencyKey() string {
 	if x != nil {
 		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *BootstrapHouseholdRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
 	}
 	return ""
 }
@@ -15992,13 +16000,14 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"categories\x18\x02 \x03(\v2\x14.finance.v1.CategoryR\n" +
 	"categories\x120\n" +
 	"\x06budget\x18\x03 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\x12%\n" +
-	"\x0ecategory_count\x18\x04 \x01(\x05R\rcategoryCount\"\xfd\x01\n" +
+	"\x0ecategory_count\x18\x04 \x01(\x05R\rcategoryCount\"\x95\x02\n" +
 	"\x19BootstrapHouseholdRequest\x12,\n" +
 	"\x12base_currency_code\x18\x01 \x01(\tR\x10baseCurrencyCode\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x122\n" +
 	"\x15seed_default_taxonomy\x18\x03 \x01(\bR\x13seedDefaultTaxonomy\x129\n" +
 	"\x0eweek_starts_on\x18\x04 \x01(\x0e2\x13.finance.v1.WeekdayR\fweekStartsOn\x12'\n" +
-	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"\xc7\x01\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\x12\x16\n" +
+	"\x06locale\x18\x06 \x01(\tR\x06locale\"\xc7\x01\n" +
 	"\x1aBootstrapHouseholdResponse\x12@\n" +
 	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\x121\n" +
 	"\x06groups\x18\x02 \x03(\v2\x19.finance.v1.CategoryGroupR\x06groups\x124\n" +

@@ -217,6 +217,7 @@ message CreateNotebookResponse {
 
 message ListNotebooksRequest {
   bool include_archived = 1;
+  string locale = 2;
 }
 message ListNotebooksResponse {
   repeated Notebook notebooks = 1;
@@ -275,6 +276,7 @@ message ListNotesResponse {
 message ListNoteChangesRequest {
   string cursor = 1;
   int32 page_size = 2;
+  string locale = 3;
 }
 message ListNoteChangesResponse {
   repeated Note notes = 1;
@@ -465,6 +467,7 @@ message CreateAttachmentUploadRequest {
   string file_name = 2;
   string content_type = 3;
   int32 size_bytes = 4;
+  string client_upload_id = 5;
 }
 message CreateAttachmentUploadResponse {
   Attachment attachment = 1;

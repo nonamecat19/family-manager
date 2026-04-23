@@ -1473,6 +1473,7 @@ func (x *CreateNotebookResponse) GetNotebook() *Notebook {
 type ListNotebooksRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	IncludeArchived bool                   `protobuf:"varint,1,opt,name=include_archived,json=includeArchived,proto3" json:"include_archived,omitempty"`
+	Locale          string                 `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1512,6 +1513,13 @@ func (x *ListNotebooksRequest) GetIncludeArchived() bool {
 		return x.IncludeArchived
 	}
 	return false
+}
+
+func (x *ListNotebooksRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
 }
 
 type ListNotebooksResponse struct {
@@ -2122,6 +2130,7 @@ type ListNoteChangesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cursor        string                 `protobuf:"bytes,1,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Locale        string                 `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2168,6 +2177,13 @@ func (x *ListNoteChangesRequest) GetPageSize() int32 {
 		return x.PageSize
 	}
 	return 0
+}
+
+func (x *ListNoteChangesRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
 }
 
 type ListNoteChangesResponse struct {
@@ -4161,13 +4177,14 @@ func (x *Attachment) GetCreatedAt() *timestamppb.Timestamp {
 }
 
 type CreateAttachmentUploadRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NoteId        string                 `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
-	FileName      string                 `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
-	ContentType   string                 `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	SizeBytes     int32                  `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	NoteId         string                 `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	FileName       string                 `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	ContentType    string                 `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	SizeBytes      int32                  `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	ClientUploadId string                 `protobuf:"bytes,5,opt,name=client_upload_id,json=clientUploadId,proto3" json:"client_upload_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateAttachmentUploadRequest) Reset() {
@@ -4226,6 +4243,13 @@ func (x *CreateAttachmentUploadRequest) GetSizeBytes() int32 {
 		return x.SizeBytes
 	}
 	return 0
+}
+
+func (x *CreateAttachmentUploadRequest) GetClientUploadId() string {
+	if x != nil {
+		return x.ClientUploadId
+	}
+	return ""
 }
 
 type CreateAttachmentUploadResponse struct {
@@ -5961,9 +5985,10 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
 	"\tparent_id\x18\x02 \x01(\tR\bparentId\"H\n" +
 	"\x16CreateNotebookResponse\x12.\n" +
-	"\bnotebook\x18\x01 \x01(\v2\x12.notes.v1.NotebookR\bnotebook\"A\n" +
+	"\bnotebook\x18\x01 \x01(\v2\x12.notes.v1.NotebookR\bnotebook\"Y\n" +
 	"\x14ListNotebooksRequest\x12)\n" +
-	"\x10include_archived\x18\x01 \x01(\bR\x0fincludeArchived\"I\n" +
+	"\x10include_archived\x18\x01 \x01(\bR\x0fincludeArchived\x12\x16\n" +
+	"\x06locale\x18\x02 \x01(\tR\x06locale\"I\n" +
 	"\x15ListNotebooksResponse\x120\n" +
 	"\tnotebooks\x18\x01 \x03(\v2\x12.notes.v1.NotebookR\tnotebooks\"\x85\x01\n" +
 	"\x15UpdateNotebookRequest\x12\x1f\n" +
@@ -6008,10 +6033,11 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	" \x01(\bR\tinboxOnly\"a\n" +
 	"\x11ListNotesResponse\x12$\n" +
 	"\x05notes\x18\x01 \x03(\v2\x0e.notes.v1.NoteR\x05notes\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"M\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"e\n" +
 	"\x16ListNoteChangesRequest\x12\x16\n" +
 	"\x06cursor\x18\x01 \x01(\tR\x06cursor\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"\x89\x02\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x16\n" +
+	"\x06locale\x18\x03 \x01(\tR\x06locale\"\x89\x02\n" +
 	"\x17ListNoteChangesResponse\x12$\n" +
 	"\x05notes\x18\x01 \x03(\v2\x0e.notes.v1.NoteR\x05notes\x120\n" +
 	"\tnotebooks\x18\x02 \x03(\v2\x12.notes.v1.NotebookR\tnotebooks\x12(\n" +
@@ -6139,13 +6165,14 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	"size_bytes\x18\x05 \x01(\x05R\tsizeBytes\x12-\n" +
 	"\x13uploaded_by_user_id\x18\x06 \x01(\tR\x10uploadedByUserId\x129\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x97\x01\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xc1\x01\n" +
 	"\x1dCreateAttachmentUploadRequest\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x1b\n" +
 	"\tfile_name\x18\x02 \x01(\tR\bfileName\x12!\n" +
 	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x04 \x01(\x05R\tsizeBytes\"\xb0\x01\n" +
+	"size_bytes\x18\x04 \x01(\x05R\tsizeBytes\x12(\n" +
+	"\x10client_upload_id\x18\x05 \x01(\tR\x0eclientUploadId\"\xb0\x01\n" +
 	"\x1eCreateAttachmentUploadResponse\x124\n" +
 	"\n" +
 	"attachment\x18\x01 \x01(\v2\x14.notes.v1.AttachmentR\n" +
