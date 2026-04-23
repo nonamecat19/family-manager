@@ -17,6 +17,7 @@ export default function AppLayout() {
 
 function Gate() {
   const { t } = useI18n();
+  const tabScreenOptions = useTabScreenOptions();
   useScreenTitle();
   const family = useFamily();
   const router = useRouter();
@@ -64,7 +65,7 @@ function Gate() {
   return (
     <>
       {family.status === "success" ? <FamilySettingsWarmup /> : null}
-      <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
+      <Tabs screenOptions={tabScreenOptions} backBehavior="history">
         <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
         <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
         <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
