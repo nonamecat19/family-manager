@@ -116,7 +116,13 @@ public class Attachments {
     }
 
     public boolean uploaded(AttachmentStore store, Attachment attachment) {
-        return attachment.confirmed() || store.size(attachment.uploadKey()).isPresent();
+        return attachment.confirmed() || store.size(attachment.uploadKey()).isPresent() || verifiedEarlier(store, attachment);
+    }
+
+    private boolean verifiedEarlier(AttachmentStore store, Attachment attachment) {
+        return store.size(attachment.objectKey()).orElse(-1) == attachment.sizeBytes()
+                && AttachmentRules.looksLike(attachment.contentType(),
+                store.head(attachment.objectKey(), AttachmentRules.HEADER_BYTES));
     }
 
     public Attachment confirm(AttachmentStore store, Attachment attachment) {
@@ -129,6 +135,9 @@ public class Attachments {
 
     public void verify(AttachmentStore store, Attachment attachment) {
         if (attachment.confirmed()) {
+            return;
+        }
+        if (store.size(attachment.uploadKey()).isEmpty() && verifiedEarlier(store, attachment)) {
             return;
         }
         store.copy(attachment.uploadKey(), attachment.objectKey());

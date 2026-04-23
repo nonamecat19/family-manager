@@ -381,6 +381,21 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aConfirmRetriedAfterTheStoreStepSucceededStillConfirms() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+        CreateAttachmentUploadResponse upload = begin(noteId, "retry.pdf", "application/pdf", pdf.length);
+        put(upload.getUploadUrl(), pdf);
+        Attachments.Attachment pending = attachments.find(FAMILY, Long.parseLong(upload.getAttachment().getId())).orElseThrow();
+        attachments.verify(attachmentStore, pending);
+
+        confirm(upload.getAttachment().getId());
+
+        assertThat(attachmentsOf(noteId)).extracting(Attachment::getFileName).containsExactly("retry.pdf");
+        assertThat(send(HttpRequest.newBuilder(URI.create(link(upload.getAttachment().getId()))).GET()).body()).isEqualTo(pdf);
+    }
+
+    @Test
     void confirmTalksToStorageOutsideAnyTransaction() throws Exception {
         String noteId = createNote();
         byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
