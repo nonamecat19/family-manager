@@ -77,6 +77,7 @@ export default function OnboardingScreen() {
       }
 
       await bootstrap.mutateAsync({
+        locale,
         baseCurrencyCode: BASE_CURRENCY,
         timezone: getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE,
       });

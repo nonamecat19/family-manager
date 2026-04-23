@@ -91,12 +91,12 @@ function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined 
 }
 
 
-export function useNotebooks(includeArchived = false) {
+export function useNotebooks(includeArchived = false, locale = "") {
   const host = useWatchedHost();
   const notes = host.notes;
   const network = useQuery({
     queryKey: queryKeys.notebooks(includeArchived),
-    queryFn: async () => (await notes.listNotebooks({ includeArchived })).notebooks,
+    queryFn: async () => (await notes.listNotebooks({ includeArchived, locale })).notebooks,
   });
   const local = useReplicaQuery(["notebooks", includeArchived], async (host) =>
     (await host.replica!.notebooks()).filter((notebook) => includeArchived || !notebook.archived),
@@ -267,7 +267,7 @@ function sendPendingEdits(host: NoteHost): Promise<unknown> {
   return Promise.allSettled(sends);
 }
 
-export function useNoteOfflineSync(online: boolean) {
+export function useNoteOfflineSync(online: boolean, locale = "") {
   const host = useNoteHost();
   const qc = useQueryClient();
 
@@ -281,7 +281,7 @@ export function useNoteOfflineSync(online: boolean) {
         await host.journal?.adopt?.().catch((error: unknown) => console.warn("[notes] held text not picked up", error));
         await sendPendingEdits(host);
         if (!host.replica) return;
-        await syncNotes(host, (cursor) => host.notes.listNoteChanges({ cursor }));
+        await syncNotes(host, (cursor) => host.notes.listNoteChanges({ cursor, locale }));
         await qc.invalidateQueries({ queryKey: REPLICA_KEY });
       } catch (error) {
         console.warn("[notes] sync did not finish", error);
@@ -292,7 +292,7 @@ export function useNoteOfflineSync(online: boolean) {
     void run();
     const timer = setInterval(() => void run(), REPLICA_SYNC_MS);
     return () => clearInterval(timer);
-  }, [online, host, qc]);
+  }, [online, host, qc, locale]);
 }
 
 export function useUnsentNoteEdits() {

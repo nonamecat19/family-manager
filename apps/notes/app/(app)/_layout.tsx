@@ -219,7 +219,7 @@ function Gate() {
 }
 
 function Shell({ bare }: { bare: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const desktop = useIsDesktop();
   const router = useRouter();
   const createNote = useCreateNote();
@@ -232,7 +232,7 @@ function Shell({ bare }: { bare: boolean }) {
   const [sort, setSort] = useState<NoteSort>(NoteSort.UPDATED);
   const [showArchivedNotebooks, setShowArchivedNotebooks] = useState(false);
 
-  const notebooks = useNotebooks(showArchivedNotebooks);
+  const notebooks = useNotebooks(showArchivedNotebooks, locale);
 
   const select = useCallback((next: ListView, id = "") => {
     setView(next);

@@ -43,29 +43,19 @@ import {
 } from "./queryKeys.ts";
 import { familyScope, type PeriodGranularityInput, type PeriodInput, type ScopeInput } from "./scope.ts";
 import { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
+import { bootstrapHouseholdRequest, type BootstrapHouseholdInput } from "./householdRequest.ts";
 import "./services/finance.ts";
 
 export { toWire } from "./convert.ts";
 export { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
 
-export interface BootstrapHouseholdInput {
-  baseCurrencyCode: string;
-  timezone: string;
-  seedDefaultTaxonomy?: boolean;
-  weekStartsOn?: Weekday;
-}
+export { bootstrapHouseholdRequest, type BootstrapHouseholdInput } from "./householdRequest.ts";
 
 export function useBootstrapHousehold() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: BootstrapHouseholdInput) =>
-      finance.bootstrapHousehold({
-        baseCurrencyCode: input.baseCurrencyCode,
-        timezone: input.timezone,
-        seedDefaultTaxonomy: input.seedDefaultTaxonomy ?? true,
-        weekStartsOn: input.weekStartsOn ?? Weekday.MONDAY,
-      }),
+    mutationFn: (input: BootstrapHouseholdInput) => finance.bootstrapHousehold(bootstrapHouseholdRequest(input)),
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.finance]),
   });
 }
