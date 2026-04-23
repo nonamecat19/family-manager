@@ -188,6 +188,7 @@ function WeekTab() {
                     accessibilityRole="button"
                     accessibilityLabel={t("mealPlan.removeMealFromDay", {
                       title: recipe?.title ?? t("mealPlan.unknownRecipe"),
+                      slot: t(SLOT_LABEL_KEYS[entry.slot] ?? "mealPlan.slotMeal"),
                       day: day.name,
                     })}
                     onPress={() =>
@@ -208,10 +209,9 @@ function WeekTab() {
                       style={{ color: tint.fg }}
                       numberOfLines={1}
                     >
-                      {recipe?.title ?? t("mealPlan.unknownRecipe")}
+                      {recipe?.title ?? t("mealPlan.unknownRecipe")}{" "}
                     </Text>
                     <Text
-                      aria-hidden
                       className="font-fig-bold text-12.5 opacity-70"
                       style={{ color: tint.fg }}
                     >
