@@ -55,9 +55,60 @@ public class Attachments {
     }
 
     public Attachment begin(UUID familyId, Long noteId, UUID userId, String fileName, String contentType, int size) {
+        return begin(familyId, noteId, userId, fileName, contentType, size, "");
+    }
+
+    public Attachment begin(UUID familyId, Long noteId, UUID userId, String fileName, String contentType, int size,
+                            String clientUploadId) {
         String object = UUID.randomUUID().toString();
-        return insert(familyId, noteId, userId, fileName, contentType, size,
-                familyId + "/" + noteId + "/" + object, "uploads/" + object, false);
+        String objectKey = familyId + "/" + noteId + "/" + object;
+        String uploadKey = "uploads/" + object;
+        if (clientUploadId.isEmpty()) {
+            return insert(familyId, noteId, userId, fileName, contentType, size, objectKey, uploadKey, false);
+        }
+        Optional<Attachment> pending = pending(familyId, noteId, userId, clientUploadId);
+        if (pending.isEmpty()) {
+            pending = jdbc.query("INSERT INTO note_attachments (family_id, note_id, uploaded_by_user_id, file_name,"
+                            + " content_type, size_bytes, object_key, upload_key, client_upload_id) VALUES (:familyId,"
+                            + " :noteId, :userId, :fileName, :contentType, :size, :objectKey, :uploadKey, :clientUploadId)"
+                            + " ON CONFLICT (family_id, uploaded_by_user_id, note_id, client_upload_id)"
+                            + " WHERE confirmed_at IS NULL AND client_upload_id IS NOT NULL DO NOTHING"
+                            + " RETURNING " + COLUMNS,
+                    new MapSqlParameterSource()
+                            .addValue("familyId", familyId, Types.OTHER)
+                            .addValue("noteId", noteId)
+                            .addValue("userId", userId, Types.OTHER)
+                            .addValue("fileName", fileName)
+                            .addValue("contentType", contentType)
+                            .addValue("size", size)
+                            .addValue("objectKey", objectKey)
+                            .addValue("uploadKey", uploadKey)
+                            .addValue("clientUploadId", clientUploadId), MAPPER)
+                    .stream().findFirst();
+            if (pending.isPresent()) {
+                return pending.get();
+            }
+            pending = pending(familyId, noteId, userId, clientUploadId);
+        }
+        Attachment existing = pending.orElseThrow(
+                () -> new IllegalStateException("a pending upload vanished while it was being reused"));
+        if (!existing.fileName().equals(fileName) || !existing.contentType().equals(contentType)
+                || existing.sizeBytes() != size) {
+            throw new IllegalArgumentException("client_upload_id was already used for another file");
+        }
+        return existing;
+    }
+
+    private Optional<Attachment> pending(UUID familyId, Long noteId, UUID userId, String clientUploadId) {
+        return jdbc.query("SELECT " + COLUMNS + " FROM note_attachments WHERE family_id = :familyId"
+                        + " AND uploaded_by_user_id = :userId AND note_id = :noteId"
+                        + " AND client_upload_id = :clientUploadId AND confirmed_at IS NULL FOR UPDATE",
+                new MapSqlParameterSource()
+                        .addValue("familyId", familyId, Types.OTHER)
+                        .addValue("noteId", noteId)
+                        .addValue("userId", userId, Types.OTHER)
+                        .addValue("clientUploadId", clientUploadId), MAPPER)
+                .stream().findFirst();
     }
 
     public String uploadUrl(AttachmentStore store, Attachment attachment) {

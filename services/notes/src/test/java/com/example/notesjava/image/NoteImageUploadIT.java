@@ -39,6 +39,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.scheduling.config.FixedDelayTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -49,6 +51,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -100,6 +103,9 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
 
     @Autowired
     private Attachments attachments;
+
+    @Autowired
+    private ScheduledTaskHolder scheduledTasks;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -270,9 +276,99 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     }
 
     private CreateAttachmentUploadResponse begin(String noteId, String name, String type, int size) {
+        return begin(noteId, name, type, size, "");
+    }
+
+    private CreateAttachmentUploadResponse begin(String noteId, String name, String type, int size,
+                                                 String clientUploadId) {
         return (CreateAttachmentUploadResponse) rpc.procedure("CreateAttachmentUpload").invoke(
                 CreateAttachmentUploadRequest.newBuilder().setNoteId(noteId).setFileName(name)
-                        .setContentType(type).setSizeBytes(size).build());
+                        .setContentType(type).setSizeBytes(size).setClientUploadId(clientUploadId).build());
+    }
+
+    private int pendingRows(String noteId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM note_attachments WHERE note_id = ? AND confirmed_at IS NULL",
+                Integer.class, Long.valueOf(noteId));
+    }
+
+    @Test
+    void aRetryWithTheSameClientUploadIdReusesThePendingRow() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+
+        CreateAttachmentUploadResponse first = begin(noteId, "r.pdf", "application/pdf", pdf.length, "u-retry_1");
+        CreateAttachmentUploadResponse second = begin(noteId, "r.pdf", "application/pdf", pdf.length, "u-retry_1");
+        CreateAttachmentUploadResponse third = begin(noteId, "r.pdf", "application/pdf", pdf.length, "u-retry_1");
+
+        assertThat(second.getAttachment().getId()).isEqualTo(first.getAttachment().getId());
+        assertThat(third.getAttachment().getId()).isEqualTo(first.getAttachment().getId());
+        assertThat(pendingRows(noteId)).isEqualTo(1);
+        assertThat(put(third.getUploadUrl(), pdf)).isEqualTo(200);
+        confirm(third.getAttachment().getId());
+        assertThat(attachmentsOf(noteId)).extracting(Attachment::getFileName).containsExactly("r.pdf");
+
+        CreateAttachmentUploadResponse after = begin(noteId, "r.pdf", "application/pdf", pdf.length, "u-retry_1");
+        assertThat(after.getAttachment().getId()).isNotEqualTo(first.getAttachment().getId());
+    }
+
+    @Test
+    void differentOrMissingClientUploadIdsGetTheirOwnRows() {
+        String noteId = createNote();
+
+        begin(noteId, "a.pdf", "application/pdf", 10, "u1");
+        begin(noteId, "a.pdf", "application/pdf", 10, "u2");
+        assertThat(pendingRows(noteId)).isEqualTo(2);
+        begin(noteId, "a.pdf", "application/pdf", 10);
+        begin(noteId, "a.pdf", "application/pdf", 10);
+        assertThat(pendingRows(noteId)).isEqualTo(4);
+
+        rpc.procedure("ShareNote").invoke(ShareNoteRequest.newBuilder()
+                .setNoteId(noteId)
+                .setSubject(ShareSubject.SHARE_SUBJECT_MEMBER)
+                .setMemberUserId(OTHER)
+                .setPermission(SharePermission.SHARE_PERMISSION_EDIT)
+                .build());
+        actAs(OTHER);
+        begin(noteId, "a.pdf", "application/pdf", 10, "u1");
+        assertThat(pendingRows(noteId)).isEqualTo(5);
+    }
+
+    @Test
+    void aBadOrReusedClientUploadIdIsRefused() {
+        String noteId = createNote();
+
+        for (String bad : List.of("has space", "slash/id", "\u0456\u0434", "x".repeat(65))) {
+            assertThat(code(() -> begin(noteId, "a.pdf", "application/pdf", 10, bad)))
+                    .isEqualTo(ConnectCode.INVALID_ARGUMENT);
+        }
+        begin(noteId, "a.pdf", "application/pdf", 10, "u1");
+        assertThat(code(() -> begin(noteId, "a.pdf", "application/pdf", 11, "u1")))
+                .isEqualTo(ConnectCode.INVALID_ARGUMENT);
+        assertThat(code(() -> begin(noteId, "b.pdf", "application/pdf", 10, "u1")))
+                .isEqualTo(ConnectCode.INVALID_ARGUMENT);
+        assertThat(pendingRows(noteId)).isEqualTo(1);
+    }
+
+    @Test
+    void staleRowsWithAClientUploadIdAreStillCleanedUp() {
+        String noteId = createNote();
+        begin(noteId, "a.pdf", "application/pdf", 10, "u-stale");
+        jdbc.update("UPDATE note_attachments SET created_at = now() - INTERVAL '2 days' WHERE client_upload_id = 'u-stale'");
+
+        attachments.cleanUp();
+
+        assertThat(pendingRows(noteId)).isZero();
+        assertThat(begin(noteId, "a.pdf", "application/pdf", 10, "u-stale").getAttachment().getId()).isNotEmpty();
+    }
+
+    @Test
+    void unfinishedUploadsAreCleanedOnTheHourlySchedule() {
+        assertThat(Attachments.UNFINISHED_KEPT).isEqualTo(Duration.ofHours(24));
+        assertThat(scheduledTasks.getScheduledTasks()).anySatisfy(scheduled -> {
+            assertThat(scheduled.getTask()).isInstanceOf(FixedDelayTask.class);
+            assertThat(((FixedDelayTask) scheduled.getTask()).getIntervalDuration()).isEqualTo(Duration.ofHours(1));
+            assertThat(scheduled.getTask().getRunnable().toString()).contains("NoteMaintenance.hourly");
+        });
     }
 
     private void confirm(String attachmentId) {

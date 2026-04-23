@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class AttachmentRules {
 
@@ -13,6 +14,8 @@ public final class AttachmentRules {
     public static final int HEADER_BYTES = 12;
 
     private static final int MAX_NAME_CODE_POINTS = 255;
+
+    private static final Pattern CLIENT_UPLOAD_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private static final Set<String> TYPES = Set.of(
             "image/jpeg",
@@ -44,6 +47,16 @@ public final class AttachmentRules {
             throw new IllegalArgumentException("unsupported content_type \"" + type + "\"");
         }
         return type;
+    }
+
+    public static String clientUploadId(String requested) {
+        if (requested.isEmpty()) {
+            return "";
+        }
+        if (!CLIENT_UPLOAD_ID.matcher(requested).matches()) {
+            throw new IllegalArgumentException("client_upload_id holds 1 to 64 letters, digits, '-' or '_'");
+        }
+        return requested;
     }
 
     public static int size(int bytes) {
