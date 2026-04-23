@@ -6,7 +6,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, EmptyState, ErrorText, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
+import { BADGE_TEXT_MAX_SCALE, Button, Card, EmptyState, ErrorText, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
 import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
@@ -224,14 +224,14 @@ export default function TaskDetailScreen() {
                         <View className="flex-row items-center -ml-1">
                           {assignees.slice(0, 3).map((member, index) => (
                             <View key={member!.userId} className="h-7 w-7 flex-none items-center justify-center rounded-full border-2 border-bg" style={{ backgroundColor: memberColor(index), marginLeft: index > 0 ? -8 : 0 }}>
-                              <Text className="text-11 font-fig-bold" style={{ color: theme.neutral[100] }}>
+                              <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-11 font-fig-bold" style={{ color: theme.neutral[100] }}>
                                 {member!.displayName.slice(0, 2).toUpperCase()}
                               </Text>
                             </View>
                           ))}
                           {assignees.length > 3 && (
                             <View className="h-7 w-7 flex-none items-center justify-center rounded-full border-2 border-bg bg-neutral-200" style={{ marginLeft: -8 }}>
-                              <Text className="text-11 font-fig-bold text-neutral-600">+{assignees.length - 3}</Text>
+                              <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-11 font-fig-bold text-neutral-600">+{assignees.length - 3}</Text>
                             </View>
                           )}
                         </View>

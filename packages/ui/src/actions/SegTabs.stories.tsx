@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { FontScaleProvider } from "../fontScale.tsx";
+import { LongTextFrame } from "../longText/frame.tsx";
+import { layoutProblems } from "../longText/fit.ts";
 import { Stack } from "../layout/Box.tsx";
 import { Button } from "./Button.tsx";
 import { SegTabs } from "./SegTabs.tsx";
@@ -80,5 +83,22 @@ export const ArrowKeys: Story = {
     await expect(canvas.getByTestId("after")).toHaveFocus();
     await userEvent.tab({ shift: true });
     await expect(canvas.getByTestId("period-week")).toHaveFocus();
+  },
+};
+
+export const LargeFont: Story = {
+  args: { labels: { week: "Цього тижня", month: "Цього місяця", year: "Цього року" } },
+  render: (args) => (
+    <FontScaleProvider scale={2}>
+      <LongTextFrame narrow>
+        <SegTabs options={periods} value={args.value} onChange={args.onChange} labels={args.labels} testID={args.testID} />
+      </LongTextFrame>
+    </FontScaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tops = periods.map((period) => Math.round(canvas.getByTestId(`period-${period}`).getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
+    await expect(layoutProblems(canvas.getByRole("tablist"))).toEqual([]);
   },
 };

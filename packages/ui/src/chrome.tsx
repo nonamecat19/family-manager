@@ -1,16 +1,26 @@
 import type { ReactNode } from "react";
 import { Text, View, type ColorValue } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "./icons.tsx";
+import { useFontScale } from "./fontScale.tsx";
 import { Display } from "./primitives.tsx";
 import { PrimaryButton } from "./actions/deprecated.tsx";
 import { RoundButton } from "./actions/IconButton.tsx";
 import { useUiTranslate } from "./labels.tsx";
-import { TAB_BAR } from "./tabBar.ts";
+import { TAB_BAR, tabBarMetrics } from "./tabBar.ts";
 import { useTheme } from "./theme.tsx";
 
 export function useTabScreenOptions() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const metrics = tabBarMetrics(useFontScale(), insets.bottom);
+  const labelStyle = {
+    fontFamily: t.fonts?.heavy,
+    fontSize: TAB_BAR.labelFontSize,
+    lineHeight: TAB_BAR.labelLineHeight,
+    letterSpacing: 0.2,
+  };
   return {
     headerShown: false,
     tabBarActiveTintColor: t.accent[700],
@@ -19,17 +29,27 @@ export function useTabScreenOptions() {
       backgroundColor: t.neutral[100],
       borderTopColor: t.neutral[300],
       borderTopWidth: TAB_BAR.borderTopWidth,
-      height: TAB_BAR.height,
+      height: metrics.height,
       paddingTop: TAB_BAR.paddingTop,
-      paddingBottom: TAB_BAR.paddingBottom,
+      paddingBottom: metrics.paddingBottom,
       elevation: 0,
     },
-    tabBarLabelStyle: {
-      fontFamily: t.fonts?.heavy,
-      fontSize: TAB_BAR.labelFontSize,
-      lineHeight: TAB_BAR.labelLineHeight,
-      letterSpacing: 0.2,
-    },
+    tabBarLabelStyle: labelStyle,
+    ...(metrics.scaledLabel
+      ? {
+          tabBarLabel: ({ color, children }: { color: ColorValue; children: string }) => (
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={TAB_BAR.labelMaxScale}
+              style={[labelStyle, { color, textAlign: "center", alignSelf: "stretch" }]}
+            >
+              {children}
+            </Text>
+          ),
+        }
+      : {}),
   };
 }
 

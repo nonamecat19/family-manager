@@ -31,6 +31,7 @@ export * from "./text/index.ts";
 
 export {
   Avatar,
+  BADGE_TEXT_MAX_SCALE,
   Badge,
   Card,
   CardHeader,
@@ -83,6 +84,8 @@ export {
 } from "./family/FamilyManagement.tsx";
 
 export type { FamilyMemberView, FamilyInvitationView, FamilyRole } from "./family/types.ts";
+
+export { FontScaleProvider, useFontScale } from "./fontScale.tsx";
 
 export { APP_FONT_FACES, appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
 

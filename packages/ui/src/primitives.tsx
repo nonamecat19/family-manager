@@ -99,6 +99,8 @@ export interface AvatarProps {
   size?: number;
 }
 
+export const BADGE_TEXT_MAX_SCALE = 1.3;
+
 export function Avatar({ name, index = 0, initial, tint: explicitTint, size }: AvatarProps) {
   const t = useTheme();
   const tint = explicitTint ?? avatarTint(t, name ?? "", index);
@@ -117,6 +119,7 @@ export function Avatar({ name, index = 0, initial, tint: explicitTint, size }: A
       }}
     >
       <Text
+        maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE}
         style={{
           color: tint.fg,
           fontSize: decorative ? box * 0.35 : 13,

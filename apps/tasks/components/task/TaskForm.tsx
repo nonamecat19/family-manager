@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native
 
 import { toISODate } from "@fm/api";
 import { Priority } from "@fm/api/tasks";
-import { Button, Field, Icon, Kicker, useTheme, pressA11y, dialogName } from "@fm/ui";
+import { BADGE_TEXT_MAX_SCALE, Button, Field, Icon, Kicker, useTheme, pressA11y, dialogName } from "@fm/ui";
 import { memberColor } from "../kit/tokens.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { taskDateForPicker, taskTimeForPicker, taskTimeFromPicker } from "./utils.tsx";
@@ -147,7 +147,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
                 return (
                   <View key={userId} className="flex-row items-center gap-1.5 rounded-full bg-neutral-200 px-2.5 py-1">
                     <View className="h-5 w-5 flex-none items-center justify-center rounded-full" style={{ backgroundColor: color }}>
-                      <Text className="text-9 font-fig-bold" style={{ color: theme.neutral[100] }}>{member.displayName.slice(0, 2).toUpperCase()}</Text>
+                      <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-9 font-fig-bold" style={{ color: theme.neutral[100] }}>{member.displayName.slice(0, 2).toUpperCase()}</Text>
                     </View>
                     <Text className="text-13 text-fg">{member.displayName}</Text>
                   </View>
@@ -263,7 +263,7 @@ function AssigneePicker({ visible, onClose, members, selected, onChange }: {
                   className="flex-row items-center gap-3 px-4 py-3.5"
                 >
                   <View className="h-8 w-8 flex-none items-center justify-center rounded-full" style={{ backgroundColor: color }}>
-                    <Text className="text-12 font-fig-bold" style={{ color: theme.neutral[100] }}>{member.displayName.slice(0, 2).toUpperCase()}</Text>
+                    <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-12 font-fig-bold" style={{ color: theme.neutral[100] }}>{member.displayName.slice(0, 2).toUpperCase()}</Text>
                   </View>
                   <View className="flex-1">
                     <Text className="text-15.5 text-fg" style={{ fontFamily: theme.fonts?.bold }}>{member.displayName}</Text>

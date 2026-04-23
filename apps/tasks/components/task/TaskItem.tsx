@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Priority, TaskStatus, type Task } from "@fm/api/tasks";
 
-import { useTheme } from "@fm/ui";
+import { BADGE_TEXT_MAX_SCALE, useTheme } from "@fm/ui";
 
 import { useI18n } from "../i18n/index.tsx";
 import { priorityLabel, dueLabel, memberInitials } from "./utils.tsx";
@@ -108,7 +108,7 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
                       zIndex: assignees.length - index,
                     }}
                   >
-                    <Text className="text-10 font-fig-bold" style={{ color: color.fg }}>
+                    <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-10 font-fig-bold" style={{ color: color.fg }}>
                       {memberInitials(userId)}
                     </Text>
                   </View>
@@ -116,7 +116,7 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
               })}
               {task.assigneeUserIds.length > 3 && (
                 <View className="h-6 w-6 flex-none items-center justify-center rounded-full border-2 border-bg bg-neutral-200" style={{ marginLeft: -8 }}>
-                  <Text className="text-10 font-fig-bold text-neutral-600">+{task.assigneeUserIds.length - 3}</Text>
+                  <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="text-10 font-fig-bold text-neutral-600">+{task.assigneeUserIds.length - 3}</Text>
                 </View>
               )}
             </View>
