@@ -802,17 +802,24 @@ public class NotesRpcService extends ConnectService {
         String fileName;
         String contentType;
         int size;
+        String clientUploadId;
         try {
             fileName = AttachmentRules.fileName(request.getFileName());
             contentType = AttachmentRules.type(request.getContentType());
             size = AttachmentRules.size(request.getSizeBytes());
+            clientUploadId = AttachmentRules.clientUploadId(request.getClientUploadId());
         } catch (IllegalArgumentException ex) {
             throw ConnectException.invalidArgument(ex.getMessage());
         }
         Note note = editableNote(request.getNoteId(), viewer).note();
 
-        Attachments.Attachment attachment = attachments.begin(
-                viewer.familyId(), note.getId(), userId, fileName, contentType, size);
+        Attachments.Attachment attachment;
+        try {
+            attachment = attachments.begin(
+                    viewer.familyId(), note.getId(), userId, fileName, contentType, size, clientUploadId);
+        } catch (IllegalArgumentException ex) {
+            throw ConnectException.invalidArgument(ex.getMessage());
+        }
         return CreateAttachmentUploadResponse.newBuilder()
                 .setAttachment(NotesMapper.toProto(attachment))
                 .setUploadUrl(attachments.uploadUrl(store, attachment))
