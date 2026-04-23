@@ -5,7 +5,7 @@ import { expect, within } from "storybook/test";
 import { FontScaleProvider, useFontScale } from "./fontScale.tsx";
 
 function ScaleReadout() {
-  return <Text testID="scale">{`font scale ${useFontScale()}`}</Text>;
+  return <Text testID="scale">{String(useFontScale())}</Text>;
 }
 
 const meta = {
@@ -20,6 +20,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Doubled: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByTestId("scale")).toHaveTextContent("font scale 2");
+    await expect(within(canvasElement).getByTestId("scale")).toHaveTextContent(/^2$/);
   },
 };
