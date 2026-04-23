@@ -91,12 +91,13 @@ function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined 
 }
 
 
-export function useNotebooks(includeArchived = false, locale = "") {
+export function useNotebooks(includeArchived = false, locale: string | null = "") {
   const host = useWatchedHost();
   const notes = host.notes;
   const network = useQuery({
     queryKey: queryKeys.notebooks(includeArchived),
-    queryFn: async () => (await notes.listNotebooks({ includeArchived, locale })).notebooks,
+    queryFn: async () => (await notes.listNotebooks({ includeArchived, locale: locale ?? "" })).notebooks,
+    enabled: locale !== null,
   });
   const local = useReplicaQuery(["notebooks", includeArchived], async (host) =>
     (await host.replica!.notebooks()).filter((notebook) => includeArchived || !notebook.archived),

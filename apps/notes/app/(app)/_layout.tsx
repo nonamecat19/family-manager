@@ -29,6 +29,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import { useSeedLocale } from "../../components/i18n/useSeedLocale.ts";
 import { bucket, I18nProvider, useDates, useI18n, type Translate, type TranslationKey } from "../../components/i18n/index.ts";
 import {
   hiddenTabOptions,
@@ -219,7 +220,8 @@ function Gate() {
 }
 
 function Shell({ bare }: { bare: boolean }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const seedLocale = useSeedLocale();
   const desktop = useIsDesktop();
   const router = useRouter();
   const createNote = useCreateNote();
@@ -232,7 +234,7 @@ function Shell({ bare }: { bare: boolean }) {
   const [sort, setSort] = useState<NoteSort>(NoteSort.UPDATED);
   const [showArchivedNotebooks, setShowArchivedNotebooks] = useState(false);
 
-  const notebooks = useNotebooks(showArchivedNotebooks, locale);
+  const notebooks = useNotebooks(showArchivedNotebooks, seedLocale);
 
   const select = useCallback((next: ListView, id = "") => {
     setView(next);
