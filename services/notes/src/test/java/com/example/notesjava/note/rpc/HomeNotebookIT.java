@@ -73,6 +73,24 @@ class HomeNotebookIT extends RpcIntegrationTest {
     }
 
     @Test
+    void withoutALocaleClaimTheNameFollowsTheRequestedLanguage() {
+        when(callers.locale()).thenReturn(null);
+
+        ListNotebooksResponse response = call("ListNotebooks", ListNotebooksRequest.newBuilder().setLocale("en-US"));
+
+        assertThat(response.getNotebooksList().getFirst().getName()).isEqualTo("Home");
+    }
+
+    @Test
+    void theClaimWinsOverTheRequestedLanguage() {
+        when(callers.locale()).thenReturn("uk");
+
+        ListNotebooksResponse response = call("ListNotebooks", ListNotebooksRequest.newBuilder().setLocale("en"));
+
+        assertThat(response.getNotebooksList().getFirst().getName()).isEqualTo("\u0414\u0456\u043c");
+    }
+
+    @Test
     void concurrentFirstOpensCreateOneHome() throws Exception {
         try (var pool = Executors.newFixedThreadPool(8)) {
             for (var future : pool.invokeAll(IntStream.range(0, 16)

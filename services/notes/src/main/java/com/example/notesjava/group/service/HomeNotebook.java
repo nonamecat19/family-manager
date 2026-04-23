@@ -37,8 +37,21 @@ public class HomeNotebook {
         sharing.shareNotebook(familyId, home.getId(), null, Share.EDIT, userId);
     }
 
+    public static String locale(String claim, String requested) {
+        String fromClaim = known(claim);
+        if (!fromClaim.isEmpty()) {
+            return fromClaim;
+        }
+        String fromRequest = known(requested);
+        return fromRequest.isEmpty() ? "uk" : fromRequest;
+    }
+
     static String name(String locale) {
-        String language = locale == null ? "" : locale.split("[-_]", 2)[0].toLowerCase(Locale.ROOT);
-        return language.equals("en") ? "Home" : "Дім";
+        return known(locale).equals("en") ? "Home" : "Дім";
+    }
+
+    private static String known(String tag) {
+        String language = tag == null ? "" : tag.strip().split("[-_]", 2)[0].toLowerCase(Locale.ROOT);
+        return language.equals("en") || language.equals("uk") ? language : "";
     }
 }
