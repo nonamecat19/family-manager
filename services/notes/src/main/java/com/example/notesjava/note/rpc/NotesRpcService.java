@@ -233,7 +233,7 @@ public class NotesRpcService extends ConnectService {
         register("CreateAttachmentUpload", CreateAttachmentUploadRequest.getDefaultInstance(),
                 inTransaction(write, this::createAttachmentUpload));
         register("ConfirmAttachmentUpload", ConfirmAttachmentUploadRequest.getDefaultInstance(),
-                inTransaction(write, this::confirmAttachmentUpload));
+                this::confirmAttachmentUpload);
         register("ListAttachments", ListAttachmentsRequest.getDefaultInstance(),
                 inTransaction(read, this::listAttachments));
         register("GetAttachmentUrl", GetAttachmentUrlRequest.getDefaultInstance(),
@@ -829,6 +829,22 @@ public class NotesRpcService extends ConnectService {
 
     ConfirmAttachmentUploadResponse confirmAttachmentUpload(ConfirmAttachmentUploadRequest request) {
         AttachmentStore store = storage();
+        Attachments.Attachment attachment = read.execute(status -> confirmable(request));
+        if (!attachment.confirmed()) {
+            if (!attachments.uploaded(store, attachment)) {
+                throw ConnectException.failedPrecondition("nothing has been uploaded yet");
+            }
+            try {
+                attachments.verify(store, attachment);
+            } catch (IllegalArgumentException ex) {
+                throw ConnectException.invalidArgument(ex.getMessage());
+            }
+        }
+        Attachments.Attachment confirmed = write.execute(status -> attachments.markConfirmed(confirmable(request)));
+        return ConfirmAttachmentUploadResponse.newBuilder().setAttachment(NotesMapper.toProto(confirmed)).build();
+    }
+
+    private Attachments.Attachment confirmable(ConfirmAttachmentUploadRequest request) {
         Caller caller = callers.require();
         Viewer viewer = viewer(caller);
         Attachments.Attachment attachment = attachment(request.getAttachmentId(), viewer);
@@ -836,17 +852,7 @@ public class NotesRpcService extends ConnectService {
             throw ConnectException.notFound("that attachment does not exist");
         }
         editableNote(String.valueOf(attachment.noteId()), viewer);
-
-        if (!attachments.uploaded(store, attachment)) {
-            throw ConnectException.failedPrecondition("nothing has been uploaded yet");
-        }
-        Attachments.Attachment confirmed;
-        try {
-            confirmed = attachments.confirm(store, attachment);
-        } catch (IllegalArgumentException ex) {
-            throw ConnectException.invalidArgument(ex.getMessage());
-        }
-        return ConfirmAttachmentUploadResponse.newBuilder().setAttachment(NotesMapper.toProto(confirmed)).build();
+        return attachment;
     }
 
     ListAttachmentsResponse listAttachments(ListAttachmentsRequest request) {

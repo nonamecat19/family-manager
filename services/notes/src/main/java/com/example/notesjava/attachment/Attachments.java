@@ -123,6 +123,14 @@ public class Attachments {
         if (attachment.confirmed()) {
             return attachment;
         }
+        verify(store, attachment);
+        return markConfirmed(attachment);
+    }
+
+    public void verify(AttachmentStore store, Attachment attachment) {
+        if (attachment.confirmed()) {
+            return;
+        }
         store.copy(attachment.uploadKey(), attachment.objectKey());
         OptionalLong stored = store.size(attachment.objectKey());
         if (stored.orElse(-1) != attachment.sizeBytes()
@@ -133,7 +141,10 @@ public class Attachments {
             throw new IllegalArgumentException("the uploaded file does not match the declared size and type");
         }
         store.delete(attachment.uploadKey());
-        jdbc.update("UPDATE note_attachments SET confirmed_at = now() WHERE id = :id",
+    }
+
+    public Attachment markConfirmed(Attachment attachment) {
+        jdbc.update("UPDATE note_attachments SET confirmed_at = now() WHERE id = :id AND confirmed_at IS NULL",
                 new MapSqlParameterSource("id", attachment.id()));
         return find(attachment.familyId(), attachment.id()).orElseThrow();
     }
