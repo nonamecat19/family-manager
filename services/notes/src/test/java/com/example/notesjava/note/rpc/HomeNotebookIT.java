@@ -82,12 +82,12 @@ class HomeNotebookIT extends RpcIntegrationTest {
     }
 
     @Test
-    void theClaimWinsOverTheRequestedLanguage() {
+    void theRequestedLanguageWinsOverTheDefaultClaim() {
         when(callers.locale()).thenReturn("uk");
 
         ListNotebooksResponse response = call("ListNotebooks", ListNotebooksRequest.newBuilder().setLocale("en"));
 
-        assertThat(response.getNotebooksList().getFirst().getName()).isEqualTo("\u0414\u0456\u043c");
+        assertThat(response.getNotebooksList().getFirst().getName()).isEqualTo("Home");
     }
 
     @Test
