@@ -1047,3 +1047,31 @@ server order is claim, then field, then `uk`.
 
 Owner decides separately whether the device language should become the account locale for bots
 and push.
+
+## E53 — F6/W19 locale order: amends E52 (delegated gate decision, landed locally, owner follow-ups)
+
+AGENT DECISION, 2026-12-09, under E31, delegated decision agent, not the owner. Local master only.
+Amends E52.
+
+Evidence: E52 assumed the `locale` claim is empty until the user picks a language. It is not: family
+`settingsOf` returns `DefaultLocale` "uk" when the user has no settings row (and `toProtoSettings`
+maps an empty locale to "uk"), and auth's `LocaleOf` puts that in every token. With "claim, then
+field" a live probe still seeded "Дім, Їжа, …" and a "Дім" notebook for `locale: "en"`. The client
+already tells a real choice from the default (`accountLocale` trusts the setting only when
+`updatedAt` is set). notifications relies on the "uk" default.
+
+**Ruling: APPROVED, option A.** On `BootstrapHousehold`, `ListNotebooks` and `ListNoteChanges`
+only, the server order becomes field, then claim, then `uk`; an empty or unknown field counts as
+absent. Not approved: making family report an empty locale (it changes every token and needs
+notifications to supply its own default).
+- No change under family, `services/auth`, `libs/go/auth`, notifications, bots or proto; no rename
+  or backfill of seeded names.
+- Every client caller sends what the provider would resolve: the account setting (only when
+  `updatedAt` is set), then the saved device choice, then the system language. The notes
+  background sync stops sending bare `deviceLocale()`.
+- Tests: field beats claim, empty or unknown field falls back to the claim, nothing gives `uk`
+  (finance and notes); a notes client test that an account choice of "uk" on an English device
+  sends "uk"; the F6 and W19 repros show English names; a fresh-context reviewer passes.
+
+Owner point, unchanged: whether the device language should become the account locale for push and
+the bots.
