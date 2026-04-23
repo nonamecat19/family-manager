@@ -647,6 +647,7 @@ message BootstrapHouseholdRequest {
   bool seed_default_taxonomy = 3;
   Weekday week_starts_on = 4;
   string idempotency_key = 5;
+  string locale = 6;
 }
 message BootstrapHouseholdResponse {
   HouseholdFinanceSettings settings = 1;

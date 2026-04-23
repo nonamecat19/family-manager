@@ -51,4 +51,16 @@ public interface CreateAttachmentUploadRequestOrBuilder extends
    * @return The sizeBytes.
    */
   int getSizeBytes();
+
+  /**
+   * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+   * @return The clientUploadId.
+   */
+  java.lang.String getClientUploadId();
+  /**
+   * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+   * @return The bytes for clientUploadId.
+   */
+  com.google.protobuf.ByteString
+      getClientUploadIdBytes();
 }

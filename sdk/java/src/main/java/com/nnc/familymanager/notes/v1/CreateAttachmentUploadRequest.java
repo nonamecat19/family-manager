@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     noteId_ = "";
     fileName_ = "";
     contentType_ = "";
+    clientUploadId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -179,6 +180,45 @@ private static final long serialVersionUID = 0L;
     return sizeBytes_;
   }
 
+  public static final int CLIENT_UPLOAD_ID_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object clientUploadId_ = "";
+  /**
+   * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+   * @return The clientUploadId.
+   */
+  @java.lang.Override
+  public java.lang.String getClientUploadId() {
+    java.lang.Object ref = clientUploadId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      clientUploadId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+   * @return The bytes for clientUploadId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getClientUploadIdBytes() {
+    java.lang.Object ref = clientUploadId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      clientUploadId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -205,6 +245,9 @@ private static final long serialVersionUID = 0L;
     if (sizeBytes_ != 0) {
       output.writeInt32(4, sizeBytes_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(clientUploadId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 5, clientUploadId_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -221,6 +264,9 @@ private static final long serialVersionUID = 0L;
     if (sizeBytes_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(4, sizeBytes_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(clientUploadId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, clientUploadId_);
     }
     return size;
   }
@@ -254,6 +300,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getContentType())) return false;
     if (getSizeBytes()
         != other.getSizeBytes()) return false;
+    if (!getClientUploadId()
+        .equals(other.getClientUploadId())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -273,6 +321,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getContentType().hashCode();
     hash = (37 * hash) + SIZE_BYTES_FIELD_NUMBER;
     hash = (53 * hash) + getSizeBytes();
+    hash = (37 * hash) + CLIENT_UPLOAD_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getClientUploadId().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -408,6 +458,7 @@ private static final long serialVersionUID = 0L;
       fileName_ = "";
       contentType_ = "";
       sizeBytes_ = 0;
+      clientUploadId_ = "";
       return this;
     }
 
@@ -453,6 +504,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.sizeBytes_ = sizeBytes_;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.clientUploadId_ = clientUploadId_;
+      }
     }
 
     @java.lang.Override
@@ -484,6 +538,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getSizeBytes() != 0) {
         setSizeBytes(other.getSizeBytes());
+      }
+      if (!other.getClientUploadId().isEmpty()) {
+        clientUploadId_ = other.clientUploadId_;
+        bitField0_ |= 0x00000010;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -529,6 +588,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
+            case 42: {
+              clientUploadId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -790,6 +854,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearSizeBytes() {
       bitField0_ = (bitField0_ & ~0x00000008);
       sizeBytes_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object clientUploadId_ = "";
+    /**
+     * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+     * @return The clientUploadId.
+     */
+    public java.lang.String getClientUploadId() {
+      java.lang.Object ref = clientUploadId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        clientUploadId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+     * @return The bytes for clientUploadId.
+     */
+    public com.google.protobuf.ByteString
+        getClientUploadIdBytes() {
+      java.lang.Object ref = clientUploadId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        clientUploadId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+     * @param value The clientUploadId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setClientUploadId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      clientUploadId_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearClientUploadId() {
+      clientUploadId_ = getDefaultInstance().getClientUploadId();
+      bitField0_ = (bitField0_ & ~0x00000010);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string client_upload_id = 5 [json_name = "clientUploadId"];</code>
+     * @param value The bytes for clientUploadId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setClientUploadIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      clientUploadId_ = value;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
