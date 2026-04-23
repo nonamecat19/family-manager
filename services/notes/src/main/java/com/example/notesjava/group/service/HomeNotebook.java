@@ -38,12 +38,12 @@ public class HomeNotebook {
     }
 
     public static String locale(String claim, String requested) {
-        String fromClaim = known(claim);
-        if (!fromClaim.isEmpty()) {
-            return fromClaim;
-        }
         String fromRequest = known(requested);
-        return fromRequest.isEmpty() ? "uk" : fromRequest;
+        if (!fromRequest.isEmpty()) {
+            return fromRequest;
+        }
+        String fromClaim = known(claim);
+        return fromClaim.isEmpty() ? "uk" : fromClaim;
     }
 
     static String name(String locale) {
