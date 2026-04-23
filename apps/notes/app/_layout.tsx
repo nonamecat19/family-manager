@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { thumbs } from "../components/attachments/thumbs";
 import { useThumbnailLifecycle, useUploadDelivery } from "../components/attachments/useAttachments.ts";
-import { useBootT } from "../components/i18n/index.ts";
+import { deviceLocale, useBootT } from "../components/i18n/index.ts";
 import { OfflineContext, useCaptureDelivery, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
 import { dropFromWidgets, reloadWidgets } from "../components/widgets/membership";
@@ -178,7 +178,7 @@ function ApiGate() {
 }
 
 function OfflineSync() {
-  useNoteOfflineSync(useOnline());
+  useNoteOfflineSync(useOnline(), deviceLocale());
   useCaptureDelivery();
   useUploadDelivery();
   useShareArrivals();
