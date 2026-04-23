@@ -39,6 +39,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.testcontainers.containers.GenericContainer;
@@ -52,12 +54,16 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
@@ -103,6 +109,9 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
 
     @Autowired
     private Attachments attachments;
+
+    @MockitoSpyBean
+    private AttachmentStore attachmentStore;
 
     @Autowired
     private ScheduledTaskHolder scheduledTasks;
@@ -369,6 +378,44 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
             assertThat(((FixedDelayTask) scheduled.getTask()).getIntervalDuration()).isEqualTo(Duration.ofHours(1));
             assertThat(scheduled.getTask().getRunnable().toString()).contains("NoteMaintenance.hourly");
         });
+    }
+
+    @Test
+    void confirmTalksToStorageOutsideAnyTransaction() throws Exception {
+        String noteId = createNote();
+        byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
+        CreateAttachmentUploadResponse upload = begin(noteId, "t.pdf", "application/pdf", pdf.length);
+        put(upload.getUploadUrl(), pdf);
+        List<String> inTransaction = new ArrayList<>();
+        doAnswer(call -> {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                inTransaction.add(call.getMethod().getName());
+            }
+            return call.callRealMethod();
+        }).when(attachmentStore).size(anyString());
+        doAnswer(call -> {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                inTransaction.add(call.getMethod().getName());
+            }
+            return call.callRealMethod();
+        }).when(attachmentStore).copy(anyString(), anyString());
+        doAnswer(call -> {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                inTransaction.add(call.getMethod().getName());
+            }
+            return call.callRealMethod();
+        }).when(attachmentStore).head(anyString(), anyInt());
+        doAnswer(call -> {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                inTransaction.add(call.getMethod().getName());
+            }
+            return call.callRealMethod();
+        }).when(attachmentStore).delete(anyString());
+
+        confirm(upload.getAttachment().getId());
+
+        assertThat(inTransaction).isEmpty();
+        assertThat(attachmentsOf(noteId)).extracting(Attachment::getFileName).containsExactly("t.pdf");
     }
 
     private void confirm(String attachmentId) {
