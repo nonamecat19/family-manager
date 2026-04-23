@@ -21,10 +21,10 @@ func knownLocale(tag string) string {
 }
 
 func resolveLocale(claim, requested string) string {
-	if locale := knownLocale(claim); locale != "" {
+	if locale := knownLocale(requested); locale != "" {
 		return locale
 	}
-	if locale := knownLocale(requested); locale != "" {
+	if locale := knownLocale(claim); locale != "" {
 		return locale
 	}
 	return localeUK

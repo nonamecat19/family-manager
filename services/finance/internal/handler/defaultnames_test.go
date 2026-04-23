@@ -90,12 +90,13 @@ func TestDefaultCategoriesUseTheRequestedLanguageWhenTheTokenHasNone(t *testing.
 		name, claim, requested string
 		want                   [2]string
 	}{
-		{"claim wins over the request", "uk", "en-US", [2]string{"Їжа", "Продукти"}},
-		{"english claim wins", "en", "uk", [2]string{"Food", "Groceries"}},
+		{"request wins over the default claim", "uk", "en-US", [2]string{"Food", "Groceries"}},
+		{"ukrainian request wins over an english claim", "en", "uk", [2]string{"Їжа", "Продукти"}},
 		{"request used without a claim", "", "en-US", [2]string{"Food", "Groceries"}},
 		{"request used when the claim is unknown", "de", "en", [2]string{"Food", "Groceries"}},
-		{"ukrainian request", "", "uk-UA", [2]string{"Їжа", "Продукти"}},
-		{"unknown request falls back to ukrainian", "", "fr", [2]string{"Їжа", "Продукти"}},
+		{"empty request falls back to the claim", "en", "", [2]string{"Food", "Groceries"}},
+		{"unknown request falls back to the claim", "en", "fr", [2]string{"Food", "Groceries"}},
+		{"unknown request and no claim give ukrainian", "", "fr", [2]string{"Їжа", "Продукти"}},
 		{"nothing falls back to ukrainian", "", "", [2]string{"Їжа", "Продукти"}},
 	}
 	for _, tc := range cases {
