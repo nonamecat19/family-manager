@@ -1,3 +1,4 @@
+export { AvatarPill } from "./AvatarPill.tsx";
 export { Button, type ButtonProps, type ButtonSize, type ButtonTone } from "./Button.tsx";
 export { Chip } from "./Chip.tsx";
 export { Fab, type FabProps } from "./Fab.tsx";

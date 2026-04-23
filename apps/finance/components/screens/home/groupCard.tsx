@@ -26,7 +26,7 @@ export function HomeGroupCard({
   onPress,
 }: HomeGroupCardProps) {
   return (
-    <Card onPress={onPress} accessibilityLabel={name} padded={false}>
+    <Card onPress={onPress} padded={false}>
       <View className="flex-row items-center gap-2.8 px-2.8 py-2.8">
         <IconCircle icon={icon} index={colorStep} size={34} />
         <View className="flex-1">
