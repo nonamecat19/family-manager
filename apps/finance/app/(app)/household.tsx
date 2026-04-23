@@ -382,7 +382,6 @@ function MemberCard({
     <Card
       padded={false}
       onPress={onPress}
-      accessibilityLabel={name}
       className={`p-2.8 border ${owner ? "border-accent" : "border-divider"}`}
     >
       <View className="flex-row items-center gap-2.1">

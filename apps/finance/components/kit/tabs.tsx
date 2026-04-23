@@ -1,5 +1,5 @@
 import type { Money } from "@fm/api";
-import { Avatar, Icon, SegTabs, pressA11y } from "@fm/ui";
+import { AvatarPill, Icon, SegTabs, pressA11y } from "@fm/ui";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../i18n/index.tsx";
@@ -214,13 +214,13 @@ export function ScopeSwitcher({
         contentContainerStyle={{ gap: 5.6 }}
         className="mt-2.8"
       >
-        <ScopePill
+        <AvatarPill
           label={t("home.scopeAll", { count: members.length })}
           selected={scope.kind === "family"}
           onPress={() => onChange({ kind: "family" })}
         />
         {members.map((member, index) => (
-          <ScopePill
+          <AvatarPill
             key={member.id}
             label={member.name}
             selected={scope.kind === "member" && scope.id === member.id}
@@ -229,7 +229,7 @@ export function ScopeSwitcher({
           />
         ))}
         {(accounts ?? []).map((account) => (
-          <ScopePill
+          <AvatarPill
             key={account.id}
             label={account.name}
             selected={scope.kind === "account" && scope.id === account.id}
@@ -241,34 +241,3 @@ export function ScopeSwitcher({
   );
 }
 
-function ScopePill({
-  label,
-  selected,
-  onPress,
-  avatar,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  avatar?: { name: string; index: number };
-}) {
-  return (
-    <Pressable
-      {...pressA11y("button", { selected })}
-      accessibilityLabel={label}
-      onPress={onPress}
-      className={`flex-none flex-row items-center gap-1.4 rounded-full py-1.25 pl-1.25 pr-2.8 ${
-        selected ? "bg-accent" : "bg-surface shadow-card"
-      }`}
-    >
-      {avatar ? (
-        <Avatar name={avatar.name} index={avatar.index} size={22} />
-      ) : (
-        <View className="w-[3px]" />
-      )}
-      <Text className={`font-fig-med text-12 ${selected ? "text-white" : "text-neutral-600"}`}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
