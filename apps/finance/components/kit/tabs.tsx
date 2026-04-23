@@ -70,9 +70,9 @@ export function PeriodTabs({ value, onChange, options = PERIOD_TABS, className =
             {...pressA11y("tab", { selected: active }, choose)}
             accessibilityLabel={LABELS[option]}
             onPress={choose}
-            className="items-center px-0.5 py-1.4"
+            className="min-w-0 flex-1 items-center px-0.5 py-1.4"
           >
-            <Text className={`text-12.5 ${active ? "font-fig-bold text-fg" : "font-fig text-neutral-600"}`}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className={`text-12.5 ${active ? "font-fig-bold text-fg" : "font-fig text-neutral-600"}`}>
               {LABELS[option]}
             </Text>
             <View className={`mt-1.4 h-[2px] w-[18px] rounded-full ${active ? "bg-accent" : "bg-transparent"}`} />

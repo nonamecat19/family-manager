@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Text, View } from "react-native";
 
+import { useFontScale } from "../fontScale.tsx";
 import { useTheme } from "../theme.tsx";
 import { Touchable, type HostNode } from "./Touchable.tsx";
 
@@ -18,6 +19,7 @@ export function SegTabs<T extends string>({
   testID?: string;
 }) {
   const t = useTheme();
+  const large = useFontScale() > 1;
   const tabs = useRef(new Map<T, HostNode | null>());
   const step = (from: T, key: string) => {
     const index = options.indexOf(from);
@@ -41,7 +43,7 @@ export function SegTabs<T extends string>({
       testID={testID}
       accessibilityRole="tablist"
       className="flex-row flex-wrap gap-1.5 rounded-full p-1.25"
-      style={{ backgroundColor: t.neutral[200] }}
+      style={{ backgroundColor: t.neutral[200], ...(large ? { flexWrap: "nowrap" } : null) }}
     >
       {options.map((option) => {
         const active = option === value;
@@ -62,9 +64,21 @@ export function SegTabs<T extends string>({
             onPress={() => onChange(option)}
             radius={999}
             className="justify-center rounded-full px-2 py-2.25"
-            style={{ flexGrow: 1, flexBasis: "auto", maxWidth: "100%", ...(active ? { backgroundColor: t.neutral[100] } : null) }}
+            style={{
+              flexGrow: 1,
+              flexBasis: "auto",
+              maxWidth: "100%",
+              ...(large ? { flexBasis: 0, flexShrink: 1, minWidth: 0 } : null),
+              ...(active ? { backgroundColor: t.neutral[100] } : null),
+            }}
           >
-            <Text className="text-center text-14" style={{ color: active ? t.text : t.neutral[700], fontFamily: t.fonts?.bold }}>
+            <Text
+              numberOfLines={large ? 2 : undefined}
+              adjustsFontSizeToFit={large}
+              minimumFontScale={0.7}
+              className="text-center text-14"
+              style={{ color: active ? t.text : t.neutral[700], fontFamily: t.fonts?.bold }}
+            >
               {labels[option]}
             </Text>
           </Touchable>

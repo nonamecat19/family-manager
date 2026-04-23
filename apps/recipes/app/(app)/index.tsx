@@ -4,7 +4,7 @@ import { useAuth } from "@fm/auth";
 import type { Category, Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { Icon, SearchIcon, initialOf, organic, tintFor, Avatar, Display, Kicker, RatingMark, Screen } from "@fm/ui";
+import { BADGE_TEXT_MAX_SCALE, Icon, SearchIcon, initialOf, organic, tintFor, Avatar, Display, Kicker, RatingMark, Screen } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { formatDuration } from "../../components/organic/format.ts";
@@ -159,7 +159,7 @@ function CategoryCard({
       style={{ backgroundColor: tint.bg }}
     >
       <View className="h-[32px] w-[32px] items-center justify-center rounded-full bg-white/60">
-        <Text className="font-cap text-14" style={{ color: tint.fg }}>
+        <Text maxFontSizeMultiplier={BADGE_TEXT_MAX_SCALE} className="font-cap text-14" style={{ color: tint.fg }}>
           {initialOf(category.name)}
         </Text>
       </View>
