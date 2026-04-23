@@ -9,10 +9,23 @@ const (
 
 type localized struct{ uk, en string }
 
-func matchLocale(tag string) string {
+func knownLocale(tag string) string {
 	language, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"), "-")
-	if strings.EqualFold(language, localeEN) {
+	switch {
+	case strings.EqualFold(language, localeEN):
 		return localeEN
+	case strings.EqualFold(language, localeUK):
+		return localeUK
+	}
+	return ""
+}
+
+func resolveLocale(claim, requested string) string {
+	if locale := knownLocale(claim); locale != "" {
+		return locale
+	}
+	if locale := knownLocale(requested); locale != "" {
+		return locale
 	}
 	return localeUK
 }

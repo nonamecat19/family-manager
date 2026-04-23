@@ -84,3 +84,40 @@ func TestEveryDefaultNameHasBothLanguages(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultCategoriesUseTheRequestedLanguageWhenTheTokenHasNone(t *testing.T) {
+	cases := []struct {
+		name, claim, requested string
+		want                   [2]string
+	}{
+		{"claim wins over the request", "uk", "en-US", [2]string{"Їжа", "Продукти"}},
+		{"english claim wins", "en", "uk", [2]string{"Food", "Groceries"}},
+		{"request used without a claim", "", "en-US", [2]string{"Food", "Groceries"}},
+		{"request used when the claim is unknown", "de", "en", [2]string{"Food", "Groceries"}},
+		{"ukrainian request", "", "uk-UA", [2]string{"Їжа", "Продукти"}},
+		{"unknown request falls back to ukrainian", "", "fr", [2]string{"Їжа", "Продукти"}},
+		{"nothing falls back to ukrainian", "", "", [2]string{"Їжа", "Продукти"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newFakeStore()
+			h := New(Options{Queries: store, Tx: store, Now: func() time.Time { return testNow }})
+			resp, err := h.BootstrapHousehold(ctxIn(sergiy, tc.claim), connect.NewRequest(&financev1.BootstrapHouseholdRequest{
+				BaseCurrencyCode: "UAH", Timezone: "Europe/Kyiv", SeedDefaultTaxonomy: true, Locale: tc.requested,
+			}))
+			if err != nil {
+				t.Fatalf("BootstrapHousehold: %v", err)
+			}
+			names := map[string]bool{}
+			for _, g := range resp.Msg.Groups {
+				names[g.Name] = true
+			}
+			for _, c := range resp.Msg.Categories {
+				names[c.Name] = true
+			}
+			if !names[tc.want[0]] || !names[tc.want[1]] {
+				t.Errorf("names = %v, want %v", names, tc.want)
+			}
+		})
+	}
+}
