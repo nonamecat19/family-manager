@@ -124,7 +124,7 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 	}
 	return caller{
 		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
-		locale:   matchLocale(claims.Locale),
+		locale:   knownLocale(claims.Locale),
 		familyID: familyID, userID: userID,
 		generation: claims.MembershipGeneration,
 	}, nil
@@ -415,6 +415,7 @@ func (h *Handler) bootstrapHousehold(
 		return nil, err
 	}
 	msg := req.Msg
+	c.locale = resolveLocale(c.locale, msg.GetLocale())
 
 	if err := h.ensureSelf(ctx, c); err != nil {
 		return nil, err
