@@ -195,7 +195,7 @@ public class NotesRpcService extends ConnectService {
         com.example.notesjava.common.connect.UnaryHandler<ListNotebooksRequest, ListNotebooksResponse> listNotebooks =
                 inTransaction(read, this::listNotebooks);
         register("ListNotebooks", ListNotebooksRequest.getDefaultInstance(), request -> {
-            ensureHome();
+            ensureHome(request.getLocale());
             return listNotebooks.handle(request);
         });
         register("CreateNotebook", CreateNotebookRequest.getDefaultInstance(), inTransaction(write, this::createNotebook));
@@ -206,7 +206,7 @@ public class NotesRpcService extends ConnectService {
         com.example.notesjava.common.connect.UnaryHandler<ListNoteChangesRequest, ListNoteChangesResponse> listChanges =
                 inTransaction(read, this::listNoteChanges);
         register("ListNoteChanges", ListNoteChangesRequest.getDefaultInstance(), request -> {
-            ensureHome();
+            ensureHome(request.getLocale());
             return listChanges.handle(request);
         });
         register("GetNote", GetNoteRequest.getDefaultInstance(), inTransaction(read, this::getNote));
@@ -266,11 +266,12 @@ public class NotesRpcService extends ConnectService {
         return request -> template.execute(status -> handler.handle(request));
     }
 
-    private void ensureHome() {
+    private void ensureHome(String requestedLocale) {
         Caller caller = callers.require();
         UUID userId = userId(caller);
         if (userId != null) {
-            write.executeWithoutResult(status -> home.ensure(caller.familyId(), userId, callers.locale()));
+            String locale = HomeNotebook.locale(callers.locale(), requestedLocale);
+            write.executeWithoutResult(status -> home.ensure(caller.familyId(), userId, locale));
         }
     }
 
