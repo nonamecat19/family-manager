@@ -11,7 +11,7 @@ import { useOnline } from "../offline/useOnline";
 import { putBytes } from "./bytes.ts";
 import { prepareFile, releasePicked, type Picked } from "./device";
 import { thumbs } from "./thumbs";
-import { UNREADABLE, attachmentIdOf, base64Size, deliverUpload, fileRefusal, type QueuedUpload } from "./uploads.ts";
+import { UNREADABLE, attachmentIdOf, base64Size, deliverUpload, fileRefusal, uploadRequest, type QueuedUpload } from "./uploads.ts";
 
 const RETRY_MS = 15_000;
 
@@ -83,12 +83,7 @@ export function useUploadDelivery(): void {
         .sendUploads((item) =>
           deliverUpload(item, {
             begin: async (current) => {
-              const answer = await client.createAttachmentUpload({
-                noteId: current.noteId,
-                fileName: current.fileName,
-                contentType: current.contentType,
-                sizeBytes: current.size,
-              });
+              const answer = await client.createAttachmentUpload(uploadRequest(current));
               return { attachmentId: answer.attachment?.id ?? "", uploadUrl: answer.uploadUrl };
             },
             put: putBytes,

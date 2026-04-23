@@ -106,6 +106,16 @@ export interface UploadSender {
   notUploaded: (error: unknown) => boolean;
 }
 
+export function uploadRequest(item: QueuedUpload) {
+  return {
+    noteId: item.noteId,
+    fileName: item.fileName,
+    contentType: item.contentType,
+    sizeBytes: item.size,
+    clientUploadId: item.id,
+  };
+}
+
 export async function deliverUpload(item: QueuedUpload, send: UploadSender): Promise<string | null> {
   let retry = false;
   try {
