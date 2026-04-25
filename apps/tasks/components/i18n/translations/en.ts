@@ -62,6 +62,7 @@ export const en = {
   "tasks.status.done": "Done",
   "tasks.markDone": "Mark done",
   "tasks.markOpen": "Reopen",
+  "tasks.reopenTask": "Reopen task",
   "tasks.deleteConfirm": "Delete this task?",
   "tasks.deleteConfirmMessage": "This action cannot be undone.",
 
