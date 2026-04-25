@@ -2,7 +2,7 @@ import { useNotes } from "@fm/api";
 import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
 
-import { strings } from "../../components/i18n/index.ts";
+import { useI18n } from "../../components/i18n/index.ts";
 import { CaptureSheet, useCaptureQueue } from "../../components/offline/index.ts";
 import { EmptyState, Screen } from "@fm/ui";
 import {
@@ -15,6 +15,7 @@ import {
 } from "./_layout.tsx";
 
 export default function NotesScreen() {
+  const { t } = useI18n();
   const desktop = useIsDesktop();
   const shell = useShell();
   const router = useRouter();
@@ -26,9 +27,9 @@ export default function NotesScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
         <EmptyState
-          title={strings.list.pickANote}
-          body={strings.list.pickANoteBody}
-          action={{ label: strings.list.newNote, onPress: () => shell.newNote() }}
+          title={t("list.pickANote")}
+          body={t("list.pickANoteBody")}
+          action={{ label: t("list.newNote"), onPress: () => shell.newNote() }}
         />
       </View>
     );
@@ -36,7 +37,7 @@ export default function NotesScreen() {
 
   return (
     <Screen>
-      <MobileListHeader title={strings.list.title} count={rows.length} archiveLink />
+      <MobileListHeader title={t("list.title")} count={rows.length} archiveLink />
       <NoteListBody
         notes={rows}
         loading={notes.isPending}
@@ -47,13 +48,13 @@ export default function NotesScreen() {
         density={shell.density}
         queued={queue.queued}
         onOpen={(id) => router.push(`/(app)/note/${id}`)}
-        emptyTitle={strings.list.emptyTitle}
-        emptyBody={strings.list.emptyBody}
+        emptyTitle={t("list.emptyTitle")}
+        emptyBody={t("list.emptyBody")}
         onNewNote={shell.openCapture}
       />
       {queue.queued.length > 0 ? (
         <Text className="px-5 py-1.5 font-fig text-11 text-neutral-600">
-          {strings.capture.queued(queue.queued.length)}
+          {t("capture.queued", { count: queue.queued.length })}
         </Text>
       ) : null}
       <CaptureFab />
