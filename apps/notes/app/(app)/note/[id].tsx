@@ -43,13 +43,14 @@ import {
   setType,
   useNoteDraft,
 } from "../../../components/editor/index.ts";
-import { strings, useDates } from "../../../components/i18n/index.ts";
+import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, PrimaryButton, Screen, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
 
 export default function NoteScreen() {
+  const { t } = useI18n();
   const { relative } = useDates();
   const { id } = useLocalSearchParams<{ id: string }>();
   const noteId = id ?? "";
@@ -101,9 +102,9 @@ export default function NoteScreen() {
     return (
       <Screen>
         <EmptyState
-          title={strings.note.notFound}
-          body={strings.note.notFoundBody}
-          action={{ label: strings.note.back, onPress: () => router.back() }}
+          title={t("note.notFound")}
+          body={t("note.notFoundBody")}
+          action={{ label: t("common.back"), onPress: () => router.back() }}
         />
       </Screen>
     );
@@ -144,7 +145,7 @@ export default function NoteScreen() {
   const overflow: SheetAction[] = [
     {
       key: "star",
-      label: note.starred ? strings.note.starOff : strings.note.starOn,
+      label: note.starred ? t("note.starOff") : t("note.starOn"),
       icon: "star",
       onPress: () => toggleStar.mutate({ noteId: note.id, starred: !note.starred }),
     },
@@ -152,19 +153,19 @@ export default function NoteScreen() {
       ? [
           {
             key: "archive",
-            label: note.archived ? strings.rail.restoreNotebook : strings.rail.archive,
+            label: note.archived ? t("rail.restoreNotebook") : t("rail.archiveNote"),
             icon: "archive" as const,
             onPress: () => archiveNote.mutate({ noteId: note.id, archived: !note.archived }),
           },
           {
             key: "move",
-            label: strings.note.moveTo,
+            label: t("note.moveTo"),
             icon: "folder-simple" as const,
             onPress: () => setMoveOpen(true),
           },
           {
             key: "delete",
-            label: strings.note.delete,
+            label: t("note.delete"),
             icon: "trash" as const,
             tone: "danger" as const,
             onPress: () => setDeleteOpen(true),
@@ -175,7 +176,7 @@ export default function NoteScreen() {
 
   const notice = deleteNote.isError ? (
     <Text className="px-5.5 py-sm font-fig text-12 text-neutral-700">
-      {strings.note.deleteFailed}
+      {t("note.deleteFailed")}
     </Text>
   ) : null;
 
@@ -190,19 +191,19 @@ export default function NoteScreen() {
 
       <ActionSheet
         visible={menuOpen}
-        title={note.title || strings.common.untitled}
+        title={note.title || t("common.untitled")}
         onClose={() => setMenuOpen(false)}
         actions={overflow}
       />
 
       <ActionSheet
         visible={moveOpen}
-        title={strings.note.moveTo}
+        title={t("note.moveTo")}
         onClose={() => setMoveOpen(false)}
         actions={[
           {
             key: "none",
-            label: strings.note.noNotebook,
+            label: t("note.noNotebook"),
             selected: note.notebookId === "",
             onPress: () => moveNote.mutate({ noteId: note.id, notebookId: "" }),
           },
@@ -218,12 +219,12 @@ export default function NoteScreen() {
 
       <ActionSheet
         visible={deleteOpen}
-        title={strings.note.deleteConfirm}
+        title={t("note.deleteConfirm")}
         onClose={() => setDeleteOpen(false)}
         actions={[
           {
             key: "confirm",
-            label: strings.note.delete,
+            label: t("note.delete"),
             icon: "trash",
             tone: "danger",
             onPress: () =>
@@ -242,7 +243,7 @@ export default function NoteScreen() {
         <View className="flex-row items-center gap-3 border-b border-neutral-300 px-5.5 py-3">
           <IconButton
             icon="arrow-left"
-            label={strings.note.back}
+            label={t("common.back")}
             size={16}
             color={organic.neutral[700]}
             onPress={() => router.back()}
@@ -251,7 +252,7 @@ export default function NoteScreen() {
             {breadcrumb(shell.notebooks.find((n) => n.id === note.notebookId)?.name)}
           </Text>
           <Text numberOfLines={1} className="shrink font-fig text-12.5 text-fg">
-            {note.title || strings.common.untitled}
+            {note.title || t("common.untitled")}
           </Text>
 
           <View className="ml-auto flex-row items-center gap-3.5">
@@ -263,8 +264,8 @@ export default function NoteScreen() {
                 <AvatarStack names={shareNames} size={24} max={3} />
                 <Text className="font-fig text-11.5 text-accent-800">
                   {editorName !== ""
-                    ? strings.note.editedBy(firstName(editorName), relative(note.updatedAt))
-                    : strings.note.updated(relative(note.updatedAt))}
+                    ? t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })
+                    : t("note.updated", { when: relative(note.updatedAt) })}
                 </Text>
               </View>
             ) : null}
@@ -273,7 +274,7 @@ export default function NoteScreen() {
 
             <IconButton
               icon="star"
-              label={note.starred ? strings.note.starOff : strings.note.starOn}
+              label={note.starred ? t("note.starOff") : t("note.starOn")}
               size={16}
               weight={note.starred ? "fill" : "regular"}
               color={note.starred ? organic.accent.DEFAULT : organic.neutral[700]}
@@ -282,17 +283,17 @@ export default function NoteScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={strings.note.share}
+              accessibilityLabel={t("note.share")}
               onPress={() => setShareOpen(true)}
               className="h-[30px] flex-row items-center gap-1.5 rounded-xl border border-accent px-3"
             >
               <Icon name="user-plus" size={14} color={organic.accent.DEFAULT} />
-              <Text className="font-fig-med text-13 text-accent-700">{strings.note.share}</Text>
+              <Text className="font-fig-med text-13 text-accent-700">{t("note.share")}</Text>
             </Pressable>
 
             <IconButton
               icon="dots-three"
-              label={strings.note.more}
+              label={t("note.more")}
               size={18}
               color={organic.neutral[700]}
               onPress={() => setMenuOpen(true)}
@@ -318,7 +319,7 @@ export default function NoteScreen() {
                 {editor}
                 {!canEdit ? (
                   <Text className="pt-4.5 font-fig text-12 text-neutral-600">
-                    {strings.note.readOnly}
+                    {t("note.readOnly")}
                   </Text>
                 ) : null}
                 {panes.comments ? null : (
@@ -376,7 +377,7 @@ export default function NoteScreen() {
         <View className="flex-row items-center gap-2.5 px-lg pb-2.5 pt-1.5">
           <IconButton
             icon="caret-left"
-            label={strings.note.back}
+            label={t("common.back")}
             size={20}
             color={organic.accent.DEFAULT}
             onPress={() => {
@@ -385,20 +386,20 @@ export default function NoteScreen() {
             }}
           />
           <Text className="font-fig text-13 text-neutral-700">
-            {shell.notebooks.find((n) => n.id === note.notebookId)?.name ?? strings.list.title}
+            {shell.notebooks.find((n) => n.id === note.notebookId)?.name ?? t("list.title")}
           </Text>
           <View className="ml-auto flex-row items-center gap-3">
             <AvatarStack names={shareNames} size={24} max={2} />
             <IconButton
               icon="user-plus"
-              label={strings.note.share}
+              label={t("note.share")}
               size={18}
               color={organic.neutral[800]}
               onPress={() => setShareOpen(true)}
             />
             <IconButton
               icon="dots-three"
-              label={strings.note.more}
+              label={t("note.more")}
               size={18}
               color={organic.neutral[800]}
               onPress={() => setMenuOpen(true)}
@@ -414,14 +415,14 @@ export default function NoteScreen() {
             <SaveState state={draft.state} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
-                · {strings.note.editedBy(firstName(editorName), relative(note.updatedAt))}
+                · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
               </Text>
             ) : null}
           </View>
           {editor}
           {!canEdit ? (
             <Text className="pt-lg font-fig text-12 text-neutral-600">
-              {strings.note.readOnly}
+              {t("note.readOnly")}
             </Text>
           ) : null}
           <StackedComments noteId={note.id} nameOf={nameOf} />
@@ -447,30 +448,32 @@ export default function NoteScreen() {
 
 
 function NoteMeta({ note }: { note: Note }) {
+  const { t } = useI18n();
   const { longDate } = useDates();
   return (
     <View className="flex-row items-center gap-2.25 pb-2.5">
       <Text className="font-fig text-11.5 text-neutral-600">
-        {strings.note.created(longDate(note.createdAt))}
+        {t("note.created", { when: longDate(note.createdAt) })}
       </Text>
       <Text className="font-fig text-11.5 text-neutral-500">·</Text>
       <Text className="font-fig text-11.5 text-neutral-600">
-        {strings.note.version(Number(note.version))}
+        {t("note.version", { version: Number(note.version) })}
       </Text>
     </View>
   );
 }
 
 function SaveState({ state }: { state: string }) {
+  const { t } = useI18n();
   const failed = state === "error" || state === "conflict";
   const label =
     state === "saving"
-      ? strings.note.saving
+      ? t("note.saving")
       : state === "dirty"
-        ? strings.note.unsaved
+        ? t("note.unsaved")
         : failed
-          ? strings.note.saveFailed
-          : strings.note.saved;
+          ? t("note.saveFailed")
+          : t("note.saved");
   return (
     <View className="flex-row items-center gap-1.5">
       <Icon
@@ -484,25 +487,26 @@ function SaveState({ state }: { state: string }) {
 }
 
 function ConflictBanner({ onReload, onOverwrite }: { onReload: () => void; onOverwrite: () => void }) {
+  const { t } = useI18n();
   return (
     <View
       className="gap-sm border-b border-neutral-300 px-5.5 py-3"
       style={{ backgroundColor: organic.accent[100] }}
     >
-      <Text className="font-fig-med text-13 text-accent-800">{strings.note.conflictTitle}</Text>
+      <Text className="font-fig-med text-13 text-accent-800">{t("note.conflictTitle")}</Text>
       <Text className="font-fig text-12.5 leading-[19px] text-neutral-800">
-        {strings.note.conflictBody}
+        {t("note.conflictBody")}
       </Text>
       <View className="flex-row gap-sm pt-0.5">
-        <PrimaryButton className="px-xl" title={strings.note.conflictReload} onPress={onReload} />
+        <PrimaryButton className="px-xl" title={t("note.conflictReload")} onPress={onReload} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={strings.note.conflictOverwrite}
+          accessibilityLabel={t("note.conflictOverwrite")}
           onPress={onOverwrite}
           className="rounded-xl border border-neutral-400 px-3.5 py-2.5"
         >
           <Text className="font-fig-med text-13 text-neutral-900">
-            {strings.note.conflictOverwrite}
+            {t("note.conflictOverwrite")}
           </Text>
         </Pressable>
       </View>
@@ -521,6 +525,7 @@ function CommentsColumn({
   composing: boolean;
   onCloseComposer: () => void;
 }) {
+  const { t } = useI18n();
   const comments = useNoteComments(noteId, true);
   const add = useAddNoteComment();
   const [body, setBody] = useState("");
@@ -545,26 +550,26 @@ function CommentsColumn({
             onChangeText={setBody}
             autoFocus
             multiline
-            placeholder={strings.note.commentPlaceholder}
+            placeholder={t("note.commentPlaceholder")}
             placeholderTextColor={organic.neutral[600]}
-            accessibilityLabel={strings.note.addComment}
+            accessibilityLabel={t("note.addComment")}
             onSubmitEditing={submit}
             className="min-h-[54px] font-fig text-12.5 leading-[19px] text-fg"
           />
           <View className="flex-row items-center gap-2.5">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={strings.common.cancel}
+              accessibilityLabel={t("common.cancel")}
               onPress={() => {
                 setBody("");
                 onCloseComposer();
               }}
             >
-              <Text className="font-fig text-11.5 text-neutral-700">{strings.common.cancel}</Text>
+              <Text className="font-fig text-11.5 text-neutral-700">{t("common.cancel")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={strings.note.addComment}
+              accessibilityLabel={t("note.addComment")}
               accessibilityState={{ disabled: body.trim() === "" }}
               disabled={body.trim() === ""}
               onPress={submit}
@@ -573,7 +578,7 @@ function CommentsColumn({
               <Text
                 className={`font-fig-med text-11.5 ${body.trim() === "" ? "text-neutral-600" : "text-accent-700"}`}
               >
-                {strings.note.addComment}
+                {t("note.addComment")}
               </Text>
             </Pressable>
           </View>
@@ -592,6 +597,7 @@ function CommentThread({
   comments: readonly Comment[];
   nameOf: (id: string) => string;
 }) {
+  const { t } = useI18n();
   const [showResolved, setShowResolved] = useState(false);
   const open = comments.filter((comment) => !comment.resolved);
   const resolved = comments.filter((comment) => comment.resolved);
@@ -605,7 +611,7 @@ function CommentThread({
       {resolved.length > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={strings.note.resolved}
+          accessibilityLabel={t("note.resolved")}
           accessibilityState={{ expanded: showResolved }}
           onPress={() => setShowResolved((current) => !current)}
           className="flex-row items-center gap-1.5 py-0.5"
@@ -615,7 +621,7 @@ function CommentThread({
             size={11}
             color={organic.neutral[600]}
           />
-          <Text className="font-fig text-11.5 text-neutral-700">{strings.note.resolved}</Text>
+          <Text className="font-fig text-11.5 text-neutral-700">{t("note.resolved")}</Text>
           <Text className="font-fig text-11.5 text-neutral-600">{resolved.length}</Text>
         </Pressable>
       ) : null}
@@ -630,6 +636,7 @@ function CommentThread({
 }
 
 function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: string) => string }) {
+  const { t } = useI18n();
   const { relative } = useDates();
   const resolve = useResolveComment();
   const author = nameOf(comment.authorUserId);
@@ -647,14 +654,14 @@ function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: strin
       <Text className="font-fig text-12.5 leading-[19px] text-neutral-900">{comment.body}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={comment.resolved ? strings.note.resolved : strings.note.resolve}
+        accessibilityLabel={comment.resolved ? t("note.resolved") : t("note.resolve")}
         accessibilityState={{ checked: comment.resolved }}
         onPress={() => resolve.mutate({ commentId: comment.id, resolved: !comment.resolved })}
       >
         <Text
           className={`font-fig text-11.5 ${comment.resolved ? "text-neutral-700" : "text-accent-700"}`}
         >
-          {comment.resolved ? strings.note.resolved : strings.note.resolve}
+          {comment.resolved ? t("note.resolved") : t("note.resolve")}
         </Text>
       </Pressable>
     </View>
@@ -672,6 +679,7 @@ function StackedComments({
   composing?: boolean;
   onComposerShown?: () => void;
 }) {
+  const { t } = useI18n();
   const comments = useNoteComments(noteId, true);
   const add = useAddNoteComment();
   const [body, setBody] = useState("");
@@ -688,7 +696,7 @@ function StackedComments({
     <View className="gap-2.5 pt-xl">
       <Divider />
       <Text className="font-fig-semi text-10 uppercase text-neutral-700" style={{ letterSpacing: 1 }}>
-        {strings.note.comments}
+        {t("note.comments")}
       </Text>
       <CommentThread comments={rows} nameOf={nameOf} />
       <View className="flex-row items-center gap-sm">
@@ -696,14 +704,14 @@ function StackedComments({
           ref={input}
           value={body}
           onChangeText={setBody}
-          placeholder={strings.note.commentPlaceholder}
+          placeholder={t("note.commentPlaceholder")}
           placeholderTextColor={organic.neutral[600]}
-          accessibilityLabel={strings.note.addComment}
+          accessibilityLabel={t("note.addComment")}
           className="flex-1 rounded-xl border border-neutral-300 px-3 py-2.25 font-fig text-13 text-fg"
         />
         <IconButton
           icon="plus"
-          label={strings.note.addComment}
+          label={t("note.addComment")}
           size={18}
           color={organic.accent.DEFAULT}
           disabled={body.trim() === ""}
@@ -728,6 +736,7 @@ function EditorRail({
   nameOf: (id: string) => string;
   onInvite: () => void;
 }) {
+  const { t } = useI18n();
   const { relative } = useDates();
   const activity = useActivity(note.id, 12);
   const headings = outline(blocks);
@@ -737,7 +746,7 @@ function EditorRail({
       className="flex-none gap-lg border-l border-neutral-300 px-lg py-5"
       style={{ width: PANE.editorRail }}
     >
-      <RailHeading label={strings.note.inThisNote} />
+      <RailHeading label={t("note.inThisNote")} />
       {headings.length === 0 ? (
         <Text className="font-fig text-12.5 text-neutral-600">—</Text>
       ) : (
@@ -756,30 +765,30 @@ function EditorRail({
       )}
 
       <Divider />
-      <RailHeading label={strings.note.activity} />
+      <RailHeading label={t("note.activity")} />
       <View className="gap-2.75">
         {(activity.data ?? []).length === 0 ? (
-          <Text className="font-fig text-12 text-neutral-600">{strings.activity.empty}</Text>
+          <Text className="font-fig text-12 text-neutral-600">{t("activity.empty")}</Text>
         ) : null}
         {(activity.data ?? []).map((entry) => (
           <View key={entry.id} className="flex-row gap-sm">
             <Avatar name={nameOf(entry.actorUserId)} size={18} />
             <Text className="flex-1 font-fig text-12 leading-[18px] text-neutral-800">
-              {sentenceFor(entry, nameOf)} · {relative(entry.createdAt)}
+              {sentenceFor(entry, nameOf, t)} · {relative(entry.createdAt)}
             </Text>
           </View>
         ))}
       </View>
 
       <Divider />
-      <RailHeading label={strings.note.sharedWith} />
+      <RailHeading label={t("note.sharedWith")} />
       <View className="gap-2.25">
         <View className="flex-row items-center gap-sm">
           <Avatar name={nameOf(note.ownerUserId)} size={20} />
           <Text className="shrink font-fig text-12.5 text-fg" numberOfLines={1}>
             {nameOf(note.ownerUserId)}
           </Text>
-          <Text className="ml-auto font-fig text-11 text-neutral-600">{strings.note.owner}</Text>
+          <Text className="ml-auto font-fig text-11 text-neutral-600">{t("note.owner")}</Text>
         </View>
         {note.shares.map((share) => (
           <View key={share.id} className="flex-row items-center gap-sm">
@@ -792,24 +801,24 @@ function EditorRail({
             )}
             <Text className="shrink font-fig text-12.5 text-fg" numberOfLines={1}>
               {share.subject === ShareSubject.FAMILY
-                ? strings.share.wholeFamily
+                ? t("share.wholeFamily")
                 : nameOf(share.memberUserId)}
             </Text>
             <Text className="ml-auto font-fig text-11 text-neutral-600">
-              {share.permission === SharePermission.EDIT ? strings.note.canEdit : strings.note.canView}
+              {share.permission === SharePermission.EDIT ? t("note.canEdit") : t("note.canView")}
             </Text>
           </View>
         ))}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={strings.note.share}
+          accessibilityLabel={t("note.share")}
           onPress={onInvite}
           className="flex-row items-center gap-sm pt-0.5"
         >
           <View className="h-[20px] w-[20px] items-center justify-center rounded-full border border-dashed border-neutral-400">
             <Icon name="plus" size={10} color={organic.neutral[700]} />
           </View>
-          <Text className="font-fig text-12.5 text-neutral-700">{strings.note.share}</Text>
+          <Text className="font-fig text-12.5 text-neutral-700">{t("note.share")}</Text>
         </Pressable>
       </View>
     </View>
@@ -824,23 +833,29 @@ function RailHeading({ label }: { label: string }) {
   );
 }
 
-function sentenceFor(entry: Activity, nameOf: (id: string) => string): string {
-  const who = firstName(nameOf(entry.actorUserId)) || "Someone";
+function sentenceFor(entry: Activity, nameOf: (id: string) => string, t: Translate): string {
+  const who = firstName(nameOf(entry.actorUserId)) || t("activity.someone");
   switch (entry.kind) {
     case ActivityKind.CREATED:
-      return strings.activity.created(who);
+      return t("activity.created", { who });
     case ActivityKind.EDITED:
-      return strings.activity.edited(who);
+      return t("activity.edited", { who });
     case ActivityKind.TASK_CHECKED:
-      return strings.activity.taskChecked(who, entry.detail);
+      return entry.detail
+        ? t("activity.taskChecked", { who, what: entry.detail })
+        : t("activity.taskCheckedUnnamed", { who });
     case ActivityKind.TASK_UNCHECKED:
-      return strings.activity.taskUnchecked(who, entry.detail);
+      return entry.detail
+        ? t("activity.taskUnchecked", { who, what: entry.detail })
+        : t("activity.taskUncheckedUnnamed", { who });
     case ActivityKind.COMMENTED:
-      return strings.activity.commented(who);
+      return t("activity.commented", { who });
     case ActivityKind.SHARED:
-      return strings.activity.shared(who, entry.detail);
+      return entry.detail
+        ? t("activity.shared", { who, what: entry.detail })
+        : t("activity.sharedUnnamed", { who });
     default:
-      return strings.activity.unknown(who);
+      return t("activity.unknown", { who });
   }
 }
 
