@@ -250,6 +250,7 @@ export const en = {
   "accounts.sharedSection": "Shared · family",
   "accounts.visibleToAll": "visible to everyone",
   "accounts.privateSection": "Private · {name} only",
+  "accounts.privateOwnSection": "Private · only you",
   "accounts.excluded": "not counted in the shared balance",
   "accounts.othersPrivate": "{name}'s private accounts",
   "accounts.hiddenMeta": "{accounts} · hidden",
