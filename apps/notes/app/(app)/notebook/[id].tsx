@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 
-import { strings } from "../../../components/i18n/index.ts";
+import { useI18n } from "../../../components/i18n/index.ts";
 import { EmptyState, Screen } from "@fm/ui";
 import { CaptureSheet } from "../../../components/offline/index.ts";
 import {
@@ -16,6 +16,7 @@ import {
 } from "../_layout.tsx";
 
 export default function NotebookScreen() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const notebookId = id ?? "";
   const desktop = useIsDesktop();
@@ -36,9 +37,9 @@ export default function NotebookScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
         <EmptyState
-          title={strings.list.pickANote}
-          body={strings.list.pickANoteBody}
-          action={{ label: strings.list.newNote, onPress: () => shell.newNote() }}
+          title={t("list.pickANote")}
+          body={t("list.pickANoteBody")}
+          action={{ label: t("list.newNote"), onPress: () => shell.newNote() }}
         />
       </View>
     );
@@ -47,7 +48,7 @@ export default function NotebookScreen() {
   return (
     <Screen>
       <MobileListHeader
-        title={notebook?.name ?? strings.list.title}
+        title={notebook?.name ?? t("list.title")}
         count={notes.data?.length ?? 0}
       />
       <NoteListBody
@@ -59,8 +60,8 @@ export default function NotebookScreen() {
         loadingMore={notes.isFetchingNextPage}
         density={shell.density}
         onOpen={(noteId) => router.push(`/(app)/note/${noteId}`)}
-        emptyTitle={strings.list.emptyTitle}
-        emptyBody={strings.list.emptyBody}
+        emptyTitle={t("list.emptyTitle")}
+        emptyBody={t("list.emptyBody")}
         onNewNote={shell.openCapture}
       />
       <CaptureFab />
