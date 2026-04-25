@@ -321,7 +321,7 @@ function NewInstallmentSheet({
         shared={accounts.data?.shared ?? []}
         privateOwn={accounts.data?.privateOwn ?? []}
         sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateSection", { name: "" })}
+        privateLabel={t("accounts.privateOwnSection")}
         selectedId={account?.id ?? ""}
         onSelect={(id) => {
           setAccountId(id);

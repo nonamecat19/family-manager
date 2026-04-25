@@ -312,6 +312,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "accounts.sharedSection": "Спільні · родина",
   "accounts.visibleToAll": "видно всім",
   "accounts.privateSection": "Приватні · тільки {name}",
+  "accounts.privateOwnSection": "Приватні · тільки ви",
   "accounts.excluded": "не входить у спільний баланс",
   "accounts.othersPrivate": "Приватні рахунки {name}",
   "accounts.hiddenMeta": "{accounts} · приховано",

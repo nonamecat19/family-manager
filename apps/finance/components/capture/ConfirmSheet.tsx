@@ -224,7 +224,7 @@ export function ConfirmSheet({
         shared={sharedAccounts}
         privateOwn={privateAccounts}
         sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateSection", { name: "" })}
+        privateLabel={t("accounts.privateOwnSection")}
         selectedId={account?.id ?? ""}
         onSelect={(id) => {
           setAccountId(id);
