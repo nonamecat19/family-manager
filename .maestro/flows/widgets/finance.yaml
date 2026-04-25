@@ -17,7 +17,7 @@ tags:
 - extendedWaitUntil:
     visible: "(Month|Місяць), .*(Updated|Оновлено).*"
     timeout: 60000
-- assertNotVisible: "(Month|Місяць), (Open app to sign in|Couldn't load this widget).*"
+- assertNotVisible: "(Month|Місяць), (Open app to sign in|Couldn.t load this widget).*"
 - tapOn: "(Month|Місяць), .*(Updated|Оновлено).*"
 - extendedWaitUntil:
     visible: "Home|Головна|Transactions.*"

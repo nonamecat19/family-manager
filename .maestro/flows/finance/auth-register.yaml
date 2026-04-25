@@ -18,7 +18,7 @@ tags:
 - hideKeyboard
 - tapOn: "Create account"
 - extendedWaitUntil:
-    visible: "No family\\syet|Сім'ї ще\\sнемає"
+    visible: "No family\\syet|Родини ще\\sнемає"
     timeout: 20000
 - tapOn: "Create a family|Створити родину"
 - tapOn: "NAME|Назва"

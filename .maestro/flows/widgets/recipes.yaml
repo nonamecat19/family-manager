@@ -15,6 +15,6 @@ tags:
       APP_LABEL: "Family Recipes"
       WIDGET_LABEL: "Today's meals"
 - extendedWaitUntil:
-    visible: "Today's meals, .*Updated.*|.*Оновлено.*"
+    visible: "Today.s meals, .*Updated.*|.*Оновлено.*"
     timeout: 60000
-- assertNotVisible: "Today's meals, (Open app to sign in|Couldn't load this widget).*"
+- assertNotVisible: "Today.s meals, (Open app to sign in|Couldn.t load this widget).*"
