@@ -63,6 +63,7 @@ export const uk = {
   "tasks.status.done": "Виконано",
   "tasks.markDone": "Позначити виконаним",
   "tasks.markOpen": "Відкрити знову",
+  "tasks.reopenTask": "Відкрити завдання знову",
   "tasks.deleteConfirm": "Видалити це завдання?",
   "tasks.deleteConfirmMessage": "Цю дію неможливо скасувати.",
 
