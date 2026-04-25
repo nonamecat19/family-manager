@@ -22,7 +22,6 @@ export const { I18nProvider, useI18n, bootT, deviceLocale, savedLocale } = creat
 export type Translate = ReturnType<typeof useI18n>["t"];
 
 export { type Locale } from "@fm/i18n";
-export { strings } from "./strings.ts";
 export function useDates() {
   const { t, format } = useI18n();
   return useMemo(() => dateLabels(t, format), [t, format]);
