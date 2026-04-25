@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import { bucket, I18nProvider, strings, useDates } from "../../components/i18n/index.ts";
+import { bucket, I18nProvider, useDates, useI18n, type Translate, type TranslationKey } from "../../components/i18n/index.ts";
 import {
   Avatar,
   BootSplash,
@@ -140,10 +140,10 @@ export function filtersFor(
   }
 }
 
-export const SORT_OPTIONS: readonly { sort: NoteSort; label: string }[] = [
-  { sort: NoteSort.UPDATED, label: strings.list.sortUpdated },
-  { sort: NoteSort.CREATED, label: strings.list.sortCreated },
-  { sort: NoteSort.TITLE, label: strings.list.sortTitle },
+export const SORT_OPTIONS: readonly { sort: NoteSort; labelKey: TranslationKey }[] = [
+  { sort: NoteSort.UPDATED, labelKey: "list.sortUpdated" },
+  { sort: NoteSort.CREATED, labelKey: "list.sortCreated" },
+  { sort: NoteSort.TITLE, labelKey: "list.sortTitle" },
 ];
 
 export default function AppLayout() {
@@ -155,13 +155,14 @@ export default function AppLayout() {
 }
 
 function Gate() {
+  const { t } = useI18n();
   const family = useFamily();
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
   const view = useFamilyGateView(family.status, isOnboarding);
 
-  if (view === "loading") return <BootSplash title={strings.app.name} label={strings.gate.settingUp} />;
+  if (view === "loading") return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
 
   if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
@@ -169,22 +170,22 @@ function Gate() {
       return (
         <Screen>
           <GateMessage
-            title={strings.gate.noFamilyTitle}
-            body={strings.gate.noFamilyBody}
-            actionTitle={strings.gate.createFamily}
+            title={t("gate.noFamilyTitle")}
+            body={t("gate.noFamilyBody")}
+            actionTitle={t("gate.createFamily")}
             onAction={() => router.push("/(app)/onboarding")}
           />
         </Screen>
       );
     }
-    const shown = toDisplayError(family.error, strings.common.loadFailed);
+    const shown = toDisplayError(family.error, t("common.loadFailed"));
     return (
       <Screen>
         <GateMessage
-          title={strings.gate.errorTitle}
+          title={t("gate.errorTitle")}
           body={shown.message}
-          reference={shown.reference ? strings.common.errorReference(shown.reference) : undefined}
-          actionTitle={strings.common.tryAgain}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          actionTitle={t("common.tryAgain")}
           onAction={() => void family.refetch()}
         />
       </Screen>
@@ -195,6 +196,7 @@ function Gate() {
 }
 
 function Shell() {
+  const { t } = useI18n();
   const desktop = useIsDesktop();
   const router = useRouter();
   const createNote = useCreateNote();
@@ -218,11 +220,11 @@ function Shell() {
   const newNote = useCallback(
     (title = "") => {
       createNote.mutate(
-        { notebookId, title: newNoteTitle(title, strings.common.untitled), blocks: [makeBlock()] },
+        { notebookId, title: newNoteTitle(title, t("common.untitled")), blocks: [makeBlock()] },
         { onSuccess: (note) => note && router.push(`/(app)/note/${note.id}`) },
       );
     },
-    [createNote, notebookId, router],
+    [createNote, notebookId, router, t],
   );
 
   const openPalette = useCallback(() => setPaletteVisible(true), []);
@@ -294,6 +296,7 @@ function DesktopShell() {
 }
 
 export function RailSidebar() {
+  const { t } = useI18n();
   const shell = useShell();
   const router = useRouter();
   const all = useNotes({});
@@ -322,17 +325,17 @@ export function RailSidebar() {
         <View className="h-[22px] w-[22px] items-center justify-center rounded-xl border border-accent">
           <Text className="font-fig-semi text-11 text-accent-700">C</Text>
         </View>
-        <Text className="font-fig-med text-15 text-fg">{strings.app.name}</Text>
+        <Text className="font-fig-med text-15 text-fg">Commonplace</Text>
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.rail.search}
+        accessibilityLabel={t("rail.search")}
         onPress={shell.openPalette}
         className="h-[32px] flex-row items-center gap-sm rounded-xl border border-neutral-300 bg-surface px-2.5"
       >
         <Icon name="magnifying-glass" size={14} color={organic.neutral[700]} />
-        <Text className="font-fig text-13 text-neutral-700">{strings.rail.search}</Text>
+        <Text className="font-fig text-13 text-neutral-700">{t("rail.search")}</Text>
         <View className="ml-auto">
           <Kbd>⌘K</Kbd>
         </View>
@@ -340,19 +343,19 @@ export function RailSidebar() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.rail.newNote}
+        accessibilityLabel={t("rail.newNote")}
         onPress={() => shell.newNote()}
         className="h-[34px] flex-row items-center justify-center gap-1.75 rounded-xl border border-accent"
       >
         <Icon name="plus" size={14} color={organic.accent.DEFAULT} />
-        <Text className="font-fig-med text-13 text-accent-700">{strings.rail.newNote}</Text>
+        <Text className="font-fig-med text-13 text-accent-700">{t("rail.newNote")}</Text>
         <Kbd>⌘N</Kbd>
       </Pressable>
 
       <View className="gap-0.25">
         <RailRow
           icon="notebook"
-          label={strings.rail.allNotes}
+          label={t("rail.allNotes")}
           count={all.data?.length}
           active={shell.view === "all"}
           onPress={() => {
@@ -362,7 +365,7 @@ export function RailSidebar() {
         />
         <RailRow
           icon="users-three"
-          label={strings.rail.sharedWithMe}
+          label={t("rail.sharedWithMe")}
           count={shared.data?.length}
           active={shell.view === "shared"}
           onPress={() => {
@@ -372,7 +375,7 @@ export function RailSidebar() {
         />
         <RailRow
           icon="clock-counter-clockwise"
-          label={strings.rail.recent}
+          label={t("rail.recent")}
           active={shell.view === "recent"}
           onPress={() => {
             shell.select("recent");
@@ -381,7 +384,7 @@ export function RailSidebar() {
         />
         <RailRow
           icon="star"
-          label={strings.rail.starred}
+          label={t("rail.starred")}
           active={shell.view === "starred"}
           onPress={() => {
             shell.select("starred");
@@ -396,10 +399,10 @@ export function RailSidebar() {
 
       <View className="flex-row items-center px-2.5">
         <Text className="font-fig-semi text-10 uppercase text-neutral-700" style={{ letterSpacing: 1 }}>
-          {strings.rail.notebooks}
+          {t("rail.notebooks")}
         </Text>
         <View className="ml-auto">
-          <MiniButton icon="plus" label={strings.rail.newNotebook} size={13} onPress={() => setCreating(true)} />
+          <MiniButton icon="plus" label={t("rail.newNotebook")} size={13} onPress={() => setCreating(true)} />
         </View>
       </View>
 
@@ -440,7 +443,7 @@ export function RailSidebar() {
 
       <RailRow
         icon="archive"
-        label={strings.rail.archive}
+        label={t("rail.archive")}
         active={shell.view === "archive"}
         onPress={() => {
           shell.select("archive");
@@ -450,15 +453,15 @@ export function RailSidebar() {
 
       {failed ? (
         <Text className="px-2.5 font-fig text-11 text-neutral-700">
-          {strings.rail.notebookFailed}
+          {t("rail.notebookFailed")}
         </Text>
       ) : null}
 
       <NotebookDialog
         key={creating ? "create-open" : "create-closed"}
         visible={creating}
-        title={strings.rail.createNotebook}
-        confirmLabel={strings.rail.create}
+        title={t("rail.createNotebook")}
+        confirmLabel={t("rail.create")}
         initialName=""
         busy={createNotebook.isPending}
         onClose={() => setCreating(false)}
@@ -471,8 +474,8 @@ export function RailSidebar() {
       <NotebookDialog
         key={renaming?.id ?? "rename"}
         visible={renaming !== null}
-        title={strings.rail.renameNotebook}
-        confirmLabel={strings.rail.rename}
+        title={t("rail.renameNotebook")}
+        confirmLabel={t("rail.rename")}
         initialName={renaming?.name ?? ""}
         busy={updateNotebook.isPending}
         onClose={() => setRenaming(null)}
@@ -491,20 +494,20 @@ export function RailSidebar() {
 
       <ActionSheet
         visible={menuFor !== null}
-        title={menuFor?.name ?? strings.rail.notebookActions}
+        title={menuFor?.name ?? t("rail.notebookActions")}
         onClose={() => setMenuFor(null)}
         actions={
           menuFor
             ? [
                 {
                   key: "rename",
-                  label: strings.rail.rename,
+                  label: t("rail.rename"),
                   icon: "pencil-simple",
                   onPress: () => setRenaming(menuFor),
                 },
                 {
                   key: "archive",
-                  label: menuFor.archived ? strings.rail.restoreNotebook : strings.rail.archiveNotebook,
+                  label: menuFor.archived ? t("rail.restoreNotebook") : t("rail.archiveNotebook"),
                   icon: "archive",
                   onPress: () =>
                     updateNotebook.mutate({
@@ -516,7 +519,7 @@ export function RailSidebar() {
                 },
                 {
                   key: "delete",
-                  label: strings.rail.deleteNotebook,
+                  label: t("rail.deleteNotebook"),
                   icon: "trash",
                   tone: "danger",
                   onPress: () => setDeleting(menuFor),
@@ -528,12 +531,12 @@ export function RailSidebar() {
 
       <ActionSheet
         visible={deleting !== null}
-        title={strings.rail.deleteNotebookConfirm}
+        title={t("rail.deleteNotebookConfirm")}
         onClose={() => setDeleting(null)}
         actions={[
           {
             key: "confirm",
-            label: strings.rail.deleteNotebook,
+            label: t("rail.deleteNotebook"),
             icon: "trash",
             tone: "danger",
             onPress: () => {
@@ -548,12 +551,12 @@ export function RailSidebar() {
       <View className="mt-auto flex-row items-center gap-sm px-2.5 pt-sm">
         <AvatarStack names={members.map((m) => m.displayName || m.email)} size={22} max={3} />
         <Text className="font-fig text-11 text-neutral-700">
-          {strings.rail.familyCount(members.length)}
+          {t("rail.familyCount", { count: members.length })}
         </Text>
         <View className="ml-auto">
           <IconButton
             icon="gear-six"
-            label={strings.rail.settings}
+            label={t("rail.settings")}
             size={15}
             color={organic.neutral[700]}
             onPress={() => router.push("/(app)/settings")}
@@ -583,6 +586,7 @@ function RailRow({
   onPress: () => void;
   onMenu?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
@@ -614,7 +618,7 @@ function RailRow({
       ) : null}
       {onMenu ? (
         <View className={typeof count === "number" && count > 0 ? "" : "ml-auto"}>
-          <MiniButton icon="dots-three" label={strings.rail.notebookActions} size={14} onPress={onMenu} />
+          <MiniButton icon="dots-three" label={t("rail.notebookActions")} size={14} onPress={onMenu} />
         </View>
       ) : null}
     </Pressable>
@@ -670,11 +674,12 @@ export function ActionSheet({
   onClose: () => void;
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.common.close}
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
         className="absolute inset-0"
         style={SCRIM}
@@ -720,11 +725,11 @@ export function ActionSheet({
           ))}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.common.cancel}
+            accessibilityLabel={t("common.cancel")}
             onPress={onClose}
             className="h-[34px] items-center justify-center rounded-xl"
           >
-            <Text className="font-fig text-13 text-neutral-700">{strings.common.cancel}</Text>
+            <Text className="font-fig text-13 text-neutral-700">{t("common.cancel")}</Text>
           </Pressable>
         </View>
       </View>
@@ -749,13 +754,14 @@ function NotebookDialog({
   onClose: () => void;
   onSubmit: (name: string) => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState(initialName);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.common.close}
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
         className="absolute inset-0"
         style={SCRIM}
@@ -767,9 +773,9 @@ function NotebookDialog({
             value={name}
             onChangeText={setName}
             autoFocus
-            placeholder={strings.rail.notebookNamePlaceholder}
+            placeholder={t("rail.notebookNamePlaceholder")}
             placeholderTextColor={organic.neutral[600]}
-            accessibilityLabel={strings.rail.notebookName}
+            accessibilityLabel={t("rail.notebookName")}
             onSubmitEditing={() => {
               if (name.trim() !== "") onSubmit(name.trim());
             }}
@@ -778,11 +784,11 @@ function NotebookDialog({
           <View className="flex-row items-center gap-sm">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={strings.common.cancel}
+              accessibilityLabel={t("common.cancel")}
               onPress={onClose}
               className="rounded-xl border border-neutral-300 px-3.5 py-2.25"
             >
-              <Text className="font-fig-med text-13 text-neutral-900">{strings.common.cancel}</Text>
+              <Text className="font-fig-med text-13 text-neutral-900">{t("common.cancel")}</Text>
             </Pressable>
             <View className="ml-auto">
               <PrimaryButton
@@ -813,6 +819,7 @@ function buildTree(notebooks: readonly Notebook[]): TreeNode[] {
 }
 
 function NoteListPane() {
+  const { t } = useI18n();
   const shell = useShell();
   const router = useRouter();
   const pathname = usePathname();
@@ -821,7 +828,7 @@ function NoteListPane() {
   const rows = notes.data ?? [];
 
   const notebook = shell.notebooks.find((n) => n.id === shell.notebookId);
-  const title = shell.view === "notebook" ? (notebook?.name ?? strings.list.title) : headingFor(shell.view);
+  const title = shell.view === "notebook" ? (notebook?.name ?? t("list.title")) : headingFor(shell.view, t);
 
   return (
     <Pane
@@ -832,7 +839,7 @@ function NoteListPane() {
       <View className="flex-row items-center gap-sm px-lg pb-3 pt-lg">
         <Text className="font-fig-med text-17 text-fg">{title}</Text>
         <Text className="font-fig text-11 text-neutral-600">
-          {strings.list.noteCount(rows.length)}
+          {t("list.noteCount", { count: rows.length })}
         </Text>
         <View className="ml-auto flex-row items-center gap-0.5">
           <SortButton />
@@ -840,14 +847,14 @@ function NoteListPane() {
 }
           <IconButton
             icon={shell.density === "dense" ? "list-bullets" : "rows"}
-            label={strings.list.density}
+            label={t("list.density")}
             size={15}
             color={organic.neutral[700]}
             onPress={() => shell.setDensity(shell.density === "dense" ? "cards" : "dense")}
           />
           <IconButton
             icon="funnel-simple"
-            label={strings.list.filter}
+            label={t("list.filter")}
             size={15}
             color={organic.neutral[700]}
             onPress={shell.openPalette}
@@ -865,8 +872,8 @@ function NoteListPane() {
         density={shell.density}
         selectedId={selectedId}
         onOpen={(id) => router.push(`/(app)/note/${id}`)}
-        emptyTitle={emptyTitleFor(shell.view)}
-        emptyBody={emptyBodyFor(shell.view)}
+        emptyTitle={emptyTitleFor(shell.view, t)}
+        emptyBody={emptyBodyFor(shell.view, t)}
         onNewNote={() => shell.newNote()}
       />
     </Pane>
@@ -874,12 +881,13 @@ function NoteListPane() {
 }
 
 function SortButton() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
       <IconButton
         icon="sort-ascending"
-        label={strings.list.sort}
+        label={t("list.sort")}
         size={15}
         color={organic.neutral[700]}
         onPress={() => setOpen(true)}
@@ -890,15 +898,16 @@ function SortButton() {
 }
 
 export function SortSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const shell = useShell();
   return (
     <ActionSheet
       visible={visible}
-      title={strings.list.sortBy}
+      title={t("list.sortBy")}
       onClose={onClose}
       actions={SORT_OPTIONS.map((option) => ({
         key: String(option.sort),
-        label: option.label,
+        label: t(option.labelKey),
         selected: shell.sort === option.sort,
         onPress: () => shell.setSort(option.sort),
       }))}
@@ -906,24 +915,24 @@ export function SortSheet({ visible, onClose }: { visible: boolean; onClose: () 
   );
 }
 
-function headingFor(view: ListView): string {
-  if (view === "shared") return strings.rail.sharedWithMe;
-  if (view === "starred") return strings.rail.starred;
-  if (view === "recent") return strings.rail.recent;
-  if (view === "archive") return strings.rail.archive;
-  return strings.list.title;
+function headingFor(view: ListView, t: Translate): string {
+  if (view === "shared") return t("rail.sharedWithMe");
+  if (view === "starred") return t("rail.starred");
+  if (view === "recent") return t("rail.recent");
+  if (view === "archive") return t("rail.archive");
+  return t("list.title");
 }
 
-function emptyTitleFor(view: ListView): string {
-  if (view === "shared") return strings.list.emptySharedTitle;
-  if (view === "archive") return strings.list.emptyArchiveTitle;
-  return strings.list.emptyTitle;
+function emptyTitleFor(view: ListView, t: Translate): string {
+  if (view === "shared") return t("list.emptySharedTitle");
+  if (view === "archive") return t("list.emptyArchiveTitle");
+  return t("list.emptyTitle");
 }
 
-function emptyBodyFor(view: ListView): string {
-  if (view === "shared") return strings.list.emptySharedBody;
-  if (view === "archive") return strings.list.emptyArchiveBody;
-  return strings.list.emptyBody;
+function emptyBodyFor(view: ListView, t: Translate): string {
+  if (view === "shared") return t("list.emptySharedBody");
+  if (view === "archive") return t("list.emptyArchiveBody");
+  return t("list.emptyBody");
 }
 
 
@@ -954,6 +963,7 @@ export function NoteListBody({
   onEndReached,
   loadingMore = false,
 }: NoteListBodyProps) {
+  const { t } = useI18n();
   const { nameOf } = useMemberDirectory();
 
   if (loading) {
@@ -969,12 +979,12 @@ export function NoteListBody({
       <EmptyState
         title={emptyTitle}
         body={emptyBody}
-        action={onNewNote ? { label: strings.list.newNote, onPress: onNewNote } : undefined}
+        action={onNewNote ? { label: t("list.newNote"), onPress: onNewNote } : undefined}
       />
     );
   }
 
-  const rows = buildListRows(queued, groupByRecency(notes), density === "dense");
+  const rows = buildListRows(queued, groupByRecency(notes, t), density === "dense");
 
   return (
     <FlatList
@@ -1000,12 +1010,12 @@ export function NoteListBody({
             <View className="border-b border-neutral-300 px-lg py-3.25">
               <View className="flex-row items-center gap-1.75">
                 <Text className="font-fig-med text-14 text-fg" numberOfLines={1}>
-                  {row.item.title || strings.common.untitled}
+                  {row.item.title || t("common.untitled")}
                 </Text>
                 <View className="ml-auto h-[7px] w-[7px] rounded-full bg-neutral-600" />
               </View>
               <Text className="pt-xs font-fig text-11 text-neutral-600">
-                {strings.list.notSynced}
+                {t("list.notSynced")}
               </Text>
             </View>
           );
@@ -1044,11 +1054,12 @@ function CardRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const { t } = useI18n();
   const { relative } = useDates();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={note.title || strings.common.untitled}
+      accessibilityLabel={note.title || t("common.untitled")}
       accessibilityState={{ selected }}
       onPress={onPress}
       className="gap-1.25 border-b border-neutral-300 px-lg py-3.25"
@@ -1064,7 +1075,7 @@ function CardRow({
     >
       <View className="flex-row items-center gap-1.75">
         <Text numberOfLines={1} className="shrink font-fig-med text-14 text-fg">
-          {note.title || strings.common.untitled}
+          {note.title || t("common.untitled")}
         </Text>
         {note.starred ? (
           <Icon name="star" size={12} color={organic.accent.DEFAULT} weight="fill" />
@@ -1086,7 +1097,7 @@ function CardRow({
         {editorName !== "" ? <Avatar name={editorName} size={16} /> : null}
         <Text className="font-fig text-11 text-neutral-600">
           {editorName !== ""
-            ? strings.note.editedBy(firstName(editorName), relative(note.updatedAt))
+            ? t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })
             : relative(note.updatedAt)}
         </Text>
         {note.taskTotal > 0 ? (
@@ -1103,18 +1114,19 @@ function CardRow({
 }
 
 function DenseRow({ note, selected, onPress }: { note: Note; selected: boolean; onPress: () => void }) {
+  const { t } = useI18n();
   const { stamp } = useDates();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={note.title || strings.common.untitled}
+      accessibilityLabel={note.title || t("common.untitled")}
       accessibilityState={{ selected }}
       onPress={onPress}
       className="h-[30px] flex-row items-center gap-sm px-lg"
       style={selected ? { backgroundColor: organic.accent[100] } : undefined}
     >
       <Text numberOfLines={1} className="shrink font-fig text-13 text-fg">
-        {note.title || strings.common.untitled}
+        {note.title || t("common.untitled")}
       </Text>
       {note.starred ? <Icon name="star" size={11} color={organic.accent.DEFAULT} weight="fill" /> : null}
       <Text className="ml-auto font-fig text-11 text-neutral-600">{stamp(note.updatedAt)}</Text>
@@ -1127,14 +1139,14 @@ interface RecencyGroup {
   notes: Note[];
 }
 
-function groupByRecency(notes: readonly Note[]): RecencyGroup[] {
+function groupByRecency(notes: readonly Note[], t: Translate): RecencyGroup[] {
   const now = Date.now();
   const buckets: Record<string, Note[]> = { today: [], week: [], older: [] };
   for (const note of notes) buckets[bucket(note.updatedAt, now)]?.push(note);
   return [
-    { label: strings.list.today, notes: buckets.today ?? [] },
-    { label: strings.list.thisWeek, notes: buckets.week ?? [] },
-    { label: strings.list.older, notes: buckets.older ?? [] },
+    { label: t("list.today"), notes: buckets.today ?? [] },
+    { label: t("list.thisWeek"), notes: buckets.week ?? [] },
+    { label: t("list.older"), notes: buckets.older ?? [] },
   ].filter((group) => group.notes.length > 0);
 }
 
@@ -1144,21 +1156,22 @@ export function firstName(name: string): string {
 
 
 function MobileTabs() {
+  const { t } = useI18n();
   const tabScreenOptions = useTabScreenOptions();
   return (
     <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="index" options={{ title: strings.tabs.notes, tabBarIcon: tabIcon("notebook") }} />
+      <Tabs.Screen name="index" options={{ title: t("tabs.notes"), tabBarIcon: tabIcon("notebook") }} />
       <Tabs.Screen
         name="search"
-        options={{ title: strings.tabs.search, tabBarIcon: tabIcon("magnifying-glass") }}
+        options={{ title: t("tabs.search"), tabBarIcon: tabIcon("magnifying-glass") }}
       />
       <Tabs.Screen
         name="shared"
-        options={{ title: strings.tabs.shared, tabBarIcon: tabIcon("users-three") }}
+        options={{ title: t("tabs.shared"), tabBarIcon: tabIcon("users-three") }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: strings.tabs.settings, tabBarIcon: tabIcon("gear-six") }}
+        options={{ title: t("tabs.settings"), tabBarIcon: tabIcon("gear-six") }}
       />
       <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
       <Tabs.Screen name="connected-accounts" options={{ href: null }} />
@@ -1182,11 +1195,12 @@ export function MobileListHeader({
   count: number;
   archiveLink?: boolean;
 }) {
+  const { t } = useI18n();
   const shell = useShell();
   const router = useRouter();
   const [sorting, setSorting] = useState(false);
-  const sortLabel =
-    SORT_OPTIONS.find((option) => option.sort === shell.sort)?.label ?? strings.list.sortUpdated;
+  const sortKey =
+    SORT_OPTIONS.find((option) => option.sort === shell.sort)?.labelKey ?? "list.sortUpdated";
   return (
     <View className="flex-row items-end gap-sm px-5 pb-2.5 pt-1.5">
       <Text
@@ -1198,9 +1212,9 @@ export function MobileListHeader({
       </Text>
       <Text className="pb-xs font-fig text-12 text-neutral-600">{count}</Text>
       <View className="ml-auto flex-row items-center gap-1.5">
-        <Chip label={sortLabel} onPress={() => setSorting(true)} active tone="accent2" />
+        <Chip label={t(sortKey)} onPress={() => setSorting(true)} active tone="accent2" />
         <Chip
-          label={shell.density === "dense" ? strings.list.dense : strings.list.cards}
+          label={shell.density === "dense" ? t("list.dense") : t("list.cards")}
           onPress={() => shell.setDensity(shell.density === "dense" ? "cards" : "dense")}
           active
           tone="accent2"
@@ -1208,7 +1222,7 @@ export function MobileListHeader({
         {archiveLink ? (
           <IconButton
             icon="archive"
-            label={strings.rail.archive}
+            label={t("rail.archive")}
             size={17}
             color={organic.neutral[700]}
             onPress={() => router.push("/(app)/archive")}
@@ -1221,11 +1235,12 @@ export function MobileListHeader({
 }
 
 export function CaptureFab() {
+  const { t } = useI18n();
   const shell = useShell();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={strings.capture.open}
+      accessibilityLabel={t("capture.open")}
       onPress={shell.openCapture}
       className="absolute bottom-[22px] right-[20px] h-[54px] w-[54px] items-center justify-center rounded-full bg-accent shadow-fab"
     >
