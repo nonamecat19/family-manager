@@ -110,9 +110,9 @@
         "l04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "bbc056b",
       "blocked_reason": null,
       "id": "l06",
       "title": "Finish recipes",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:57:55.294Z"
+  "updated_at": "2026-12-08T09:57:55.397Z"
 }
