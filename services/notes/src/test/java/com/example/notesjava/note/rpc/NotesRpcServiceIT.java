@@ -678,28 +678,38 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
         String noteId = createNote("versioned");
         com.nnc.familymanager.notes.v1.Note note = getNote(noteId);
         long version = note.getVersion();
+        assertThat(version).isEqualTo(0);
 
-        // Update with correct version succeeds
+        // First update without expected_version succeeds (backward compatibility)
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
                 .setTitle("updated")
-                .setExpectedVersion(version)
                 .build());
         note = getNote(noteId);
         assertThat(note.getTitle()).isEqualTo("updated");
-        assertThat(note.getVersion()).isEqualTo(version + 1);
+        assertThat(note.getVersion()).isEqualTo(1);
 
-        // Update with stale version fails
+        // Second update with expected_version=1 succeeds (version goes to 2)
+        rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                .setNoteId(noteId)
+                .setTitle("updated again")
+                .setExpectedVersion(1)
+                .build());
+        note = getNote(noteId);
+        assertThat(note.getTitle()).isEqualTo("updated again");
+        assertThat(note.getVersion()).isEqualTo(2);
+
+        // Now note version is 2. Update with stale version (1) fails
         ConnectException refused = catchThrowableOfType(ConnectException.class, () ->
                 rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                         .setNoteId(noteId)
                         .setTitle("stale")
-                        .setExpectedVersion(version)
+                        .setExpectedVersion(1)
                         .build()));
         assertThat(refused.code()).isEqualTo(ConnectCode.FAILED_PRECONDITION);
-        assertThat(refused.rawMessage()).contains("version mismatch");
+        assertThat(refused.getMessage()).contains("version mismatch");
 
-        // Current version still works
+        // Update with correct current version succeeds
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
                 .setTitle("current")

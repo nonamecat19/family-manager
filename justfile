@@ -77,6 +77,11 @@ proto:
 proto-check:
     cd libs/proto && buf lint && buf breaking --against '../../.git#branch=master,subdir=libs/proto'
 
+proto-clean:
+    cd libs/proto && buf generate
+    cd libs/proto && buf generate --template buf.gen.java.yaml --path notes
+    git diff --exit-code -- sdk/ libs/proto/
+
 sqlc service:
     cd services/{{service}} && sqlc generate
 

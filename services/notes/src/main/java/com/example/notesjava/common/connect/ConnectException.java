@@ -37,4 +37,8 @@ public class ConnectException extends RuntimeException {
         return new ConnectException(ConnectCode.UNIMPLEMENTED,
                 method + " is not implemented by this service yet");
     }
+
+    public static ConnectException failedPrecondition(String message, Object... args) {
+        return new ConnectException(ConnectCode.FAILED_PRECONDITION, String.format(message, args));
+    }
 }
