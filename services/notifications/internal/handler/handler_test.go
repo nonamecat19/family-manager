@@ -3,6 +3,8 @@ package handler
 import (
 	"context"
 	"errors"
+	"os"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -64,6 +66,39 @@ func TestRegisterStoresTheTokenAgainstTheCallerAndFamily(t *testing.T) {
 	}
 	if got.App != "finance" || got.Platform != "android" || got.DeviceID != "pixel-8" {
 		t.Errorf("stored %+v", got)
+	}
+}
+
+func TestRegisterStoresTasksApp(t *testing.T) {
+	h, store := newHandler()
+
+	if _, err := h.RegisterPushToken(asUser(alice, family), register(tokenA, notificationsv1.App_APP_TASKS)); err != nil {
+		t.Fatalf("RegisterPushToken: %v", err)
+	}
+	if got := store.Tokens[tokenA].App; got != "tasks" {
+		t.Fatalf("app = %q, want tasks", got)
+	}
+}
+
+func TestTasksAppMigrationAddsAndRestoresAppConstraint(t *testing.T) {
+	up, err := os.ReadFile("../db/migrations/000003_tasks_app.up.sql")
+	if err != nil {
+		t.Fatalf("read up migration: %v", err)
+	}
+	down, err := os.ReadFile("../db/migrations/000003_tasks_app.down.sql")
+	if err != nil {
+		t.Fatalf("read down migration: %v", err)
+	}
+	upSQL := strings.Join(strings.Fields(strings.ToLower(string(up))), " ")
+	downSQL := strings.Join(strings.Fields(strings.ToLower(string(down))), " ")
+	if !strings.Contains(upSQL, "add constraint push_tokens_app_check check (app in ('notes', 'finance', 'recipes', 'tasks'))") {
+		t.Fatalf("up migration does not allow tasks: %s", upSQL)
+	}
+	if !strings.Contains(downSQL, "drop constraint push_tokens_app_check, add constraint push_tokens_app_check check (app in ('notes', 'finance', 'recipes'))") {
+		t.Fatalf("down migration does not atomically restore the prior app set: %s", downSQL)
+	}
+	if !strings.Contains(downSQL, "if exists (select 1 from push_tokens where app = 'tasks')") || !strings.Contains(downSQL, "raise exception 'cannot downgrade push token app constraint while tasks tokens exist'") {
+		t.Fatalf("down migration does not refuse downgrade while tasks tokens exist: %s", downSQL)
 	}
 }
 

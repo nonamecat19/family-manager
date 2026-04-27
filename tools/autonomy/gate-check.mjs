@@ -61,7 +61,7 @@ for (const file of deletions) {
 }
 
 const DESTRUCTIVE = [
-  [/\bdrop\s+(table|column|schema|type|index)\b/i, "DROP"],
+  [/\bdrop\s+(table|column|schema|type|index|constraint)\b/i, "DROP"],
   [/\btruncate\b/i, "TRUNCATE"],
   [/\balter\s+table\b[\s\S]{0,120}?\bdrop\b/i, "ALTER ... DROP"],
   [/\brename\s+(to|column)\b/i, "RENAME"],

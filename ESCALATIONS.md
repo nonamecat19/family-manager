@@ -281,3 +281,18 @@ DECIDED 2026-10-08: use the recommended changes in points 1–4 and 6. Encrypt b
 store the seal key separately from the backup archive for point 5. Update the backlog and ADR
 to reflect these decisions before resuming the stopped capture run. The infrastructure change
 remains at its human gate before it is applied.
+
+## E14 — 0003/n2: notifications tasks push-token constraint (resolved)
+
+Unit n2 widens `push_tokens_app_check` to allow `tasks`. Its down migration refuses to restore
+the old constraint while any tasks push token remains. Removing or migrating those tokens is
+required before a rollback. No production migration was applied during this review.
+
+RESOLVED: 2026-10-10 — the human authorized proceeding through the gates after independent
+testing. Approval covers only the `000003_tasks_app` up and down migrations in
+`services/notifications/internal/db/migrations/` for unit 0003/n2. The notifications handler
+tests and Go verification passed, and an isolated PostgreSQL 18 test confirmed that the up
+migration accepts a tasks token, the down migration refuses while that token exists, and the
+down migration succeeds after it is removed. This approval does not cover deployment or
+application to a non-local database. `gate-check` now reports STOP for the `DROP CONSTRAINT`
+statements in both migration files; that STOP is authorized for unit 0003/n2 only.
