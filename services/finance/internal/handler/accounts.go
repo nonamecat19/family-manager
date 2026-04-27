@@ -2,14 +2,12 @@ package handler
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
@@ -128,6 +126,21 @@ func (h *Handler) CreateAccount(
 	}
 	msg := req.Msg
 
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "CreateAccount", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.CreateAccountResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
 	name := trimmed(msg.GetName())
 	if name == "" {
 		return nil, invalid("name is required")
@@ -179,9 +192,15 @@ func (h *Handler) CreateAccount(
 		Kind:          accountKindToProto(row.Kind),
 		OccurredAt:    h.timestamp(),
 	})
-	return connect.NewResponse(&financev1.CreateAccountResponse{
+
+	out := &financev1.CreateAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
-	}), nil
+		}
+
+	if err := h.storeIdempotency(ctx, c, idemKey, "CreateAccount", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
+	}
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) UpdateAccount(
@@ -193,33 +212,20 @@ func (h *Handler) UpdateAccount(
 	}
 	msg := req.Msg
 
-	// Check idempotency key if provided
-	idempotencyKey := msg.GetIdempotencyKey()
-	if idempotencyKey != "" {
-		// Compute request hash (excluding idempotency_key field)
-		requestHash, err := computeUpdateAccountRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "UpdateAccount", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.UpdateAccountResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
 		}
-
-		// Check if we have a cached response for this key with hash verification
-		cachedResult, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-			FamilyID: c.familyID,
-			Key:      idempotencyKey,
-		})
-		if err == nil {
-			// Key exists, verify request hash matches
-			if cachedResult.RequestHash == requestHash && cachedResult.Operation == "UpdateAccount" {
-				var cachedResp financev1.UpdateAccountResponse
-				if err := proto.Unmarshal(cachedResult.ResponseBody, &cachedResp); err == nil {
-					// Return cached response
-					return connect.NewResponse(&cachedResp), nil
-				}
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, h.internal(ctx, err, "get idempotency key")
-		}
-		}
+		return connect.NewResponse(&resp), nil
+	}
 
 	id, err := requireUUID("account_id", msg.GetAccountId())
 	if err != nil {
@@ -311,32 +317,15 @@ func (h *Handler) UpdateAccount(
 		Archived:   row.Archived,
 		OccurredAt: h.timestamp(),
 	})
-	resp := &financev1.UpdateAccountResponse{
+
+	out := &financev1.UpdateAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
 	}
 
-	// Store idempotency key if provided
-	if idempotencyKey != "" {
-		requestHash, err := computeUpdateAccountRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
-		}
-		responseBody, err := proto.Marshal(resp)
-		if err != nil {
-			return nil, h.internal(ctx, err, "marshal response")
-		}
-		if err := h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-			FamilyID:     c.familyID,
-			Key:          idempotencyKey,
-			Operation:    "UpdateAccount",
-			RequestHash:  requestHash,
-			ResponseBody: responseBody,
-		}); err != nil {
-			return nil, h.internal(ctx, err, "store idempotency key")
-		}
+	if err := h.storeIdempotency(ctx, c, idemKey, "UpdateAccount", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
 	}
-
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) ArchiveAccount(
@@ -346,7 +335,24 @@ func (h *Handler) ArchiveAccount(
 	if err != nil {
 		return nil, err
 	}
-	id, err := requireUUID("account_id", req.Msg.GetAccountId())
+	msg := req.Msg
+
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "ArchiveAccount", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.ArchiveAccountResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
+	id, err := requireUUID("account_id", msg.GetAccountId())
 	if err != nil {
 		return nil, err
 	}
@@ -360,7 +366,7 @@ func (h *Handler) ArchiveAccount(
 	}
 
 	row, err := h.q.SetAccountArchived(ctx, db.SetAccountArchivedParams{
-		ID: id, FamilyID: c.familyID, Archived: req.Msg.GetArchived(),
+		ID: id, FamilyID: c.familyID, Archived: msg.GetArchived(),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("account")
@@ -375,9 +381,15 @@ func (h *Handler) ArchiveAccount(
 		Archived:   row.Archived,
 		OccurredAt: h.timestamp(),
 	})
-	return connect.NewResponse(&financev1.ArchiveAccountResponse{
+
+	out := &financev1.ArchiveAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
-	}), nil
+	}
+
+	if err := h.storeIdempotency(ctx, c, idemKey, "ArchiveAccount", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
+	}
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) DeleteAccount(
@@ -387,7 +399,24 @@ func (h *Handler) DeleteAccount(
 	if err != nil {
 		return nil, err
 	}
-	id, err := requireUUID("account_id", req.Msg.GetAccountId())
+	msg := req.Msg
+
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "DeleteAccount", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.DeleteAccountResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
+	id, err := requireUUID("account_id", msg.GetAccountId())
 	if err != nil {
 		return nil, err
 	}
@@ -418,7 +447,13 @@ func (h *Handler) DeleteAccount(
 	if rows == 0 {
 		return nil, notFound("account")
 	}
-	return connect.NewResponse(&financev1.DeleteAccountResponse{}), nil
+
+	out := &financev1.DeleteAccountResponse{}
+
+	if err := h.storeIdempotency(ctx, c, idemKey, "DeleteAccount", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
+	}
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) ReorderAccounts(
@@ -428,7 +463,24 @@ func (h *Handler) ReorderAccounts(
 	if err != nil {
 		return nil, err
 	}
-	ids := req.Msg.GetAccountIdsInOrder()
+	msg := req.Msg
+
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "ReorderAccounts", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.ReorderAccountsResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
+	ids := msg.GetAccountIdsInOrder()
 	if err := checkBatch("account_ids_in_order", ids); err != nil {
 		return nil, err
 	}
@@ -451,7 +503,13 @@ func (h *Handler) ReorderAccounts(
 	if err != nil {
 		return nil, h.internal(ctx, err, "reorder accounts")
 	}
-	return connect.NewResponse(&financev1.ReorderAccountsResponse{}), nil
+
+	out := &financev1.ReorderAccountsResponse{}
+
+	if err := h.storeIdempotency(ctx, c, idemKey, "ReorderAccounts", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
+	}
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) TransferBetweenAccounts(
@@ -467,32 +525,19 @@ func (h *Handler) TransferBetweenAccounts(
 	}
 	msg := req.Msg
 
-	// Check idempotency key if provided
-	idempotencyKey := msg.GetIdempotencyKey()
-	if idempotencyKey != "" {
-		// Compute request hash (excluding idempotency_key field)
-		requestHash, err := computeTransferRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "TransferBetweenAccounts", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.TransferBetweenAccountsResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
 		}
-
-		// Check if we have a cached response for this key with hash verification
-		cachedResult, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-			FamilyID: c.familyID,
-			Key:      idempotencyKey,
-		})
-		if err == nil {
-			// Key exists, verify request hash matches
-			if cachedResult.RequestHash == requestHash && cachedResult.Operation == "TransferBetweenAccounts" {
-				var cachedResp financev1.TransferBetweenAccountsResponse
-				if err := proto.Unmarshal(cachedResult.ResponseBody, &cachedResp); err == nil {
-					// Return cached response
-					return connect.NewResponse(&cachedResp), nil
-				}
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, h.internal(ctx, err, "get idempotency key")
-		}
+		return connect.NewResponse(&resp), nil
 	}
 
 	fromID, err := requireUUID("from_account_id", msg.GetFromAccountId())
@@ -582,32 +627,15 @@ func (h *Handler) TransferBetweenAccounts(
 	}
 	h.publish(ctx, subjectTransferCreated, event)
 
-	resp := &financev1.TransferBetweenAccountsResponse{
+	out := &financev1.TransferBetweenAccountsResponse{
 		Transaction: toProtoTransaction(transactionView{row: row}),
 	}
 
-	// Store idempotency key if provided
-	if idempotencyKey != "" {
-		requestHash, err := computeTransferRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
-		}
-		responseBody, err := proto.Marshal(resp)
-		if err != nil {
-			return nil, h.internal(ctx, err, "marshal response")
-		}
-		if err := h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-			FamilyID:     c.familyID,
-			Key:          idempotencyKey,
-			Operation:    "TransferBetweenAccounts",
-			RequestHash:  requestHash,
-			ResponseBody: responseBody,
-		}); err != nil {
-			return nil, h.internal(ctx, err, "store idempotency key")
-		}
+	if err := h.storeIdempotency(ctx, c, idemKey, "TransferBetweenAccounts", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
 	}
 
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) visibleAccount(ctx context.Context, c caller, id pgtype.UUID) (db.GetVisibleAccountRow, error) {
@@ -621,28 +649,4 @@ func (h *Handler) visibleAccount(ctx context.Context, c caller, id pgtype.UUID) 
 		return db.GetVisibleAccountRow{}, h.internal(ctx, err, "get account")
 	}
 	return row, nil
-}
-
-func computeTransferRequestHash(msg *financev1.TransferBetweenAccountsRequest) (string, error) {
-	// Create a copy without the idempotency_key field for hashing
-	msgCopy := proto.Clone(msg).(*financev1.TransferBetweenAccountsRequest)
-	msgCopy.IdempotencyKey = ""
-	data, err := proto.Marshal(msgCopy)
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:]), nil
-}
-
-func computeUpdateAccountRequestHash(msg *financev1.UpdateAccountRequest) (string, error) {
-	// Create a copy without the idempotency_key field for hashing
-	msgCopy := proto.Clone(msg).(*financev1.UpdateAccountRequest)
-	msgCopy.IdempotencyKey = ""
-	data, err := proto.Marshal(msgCopy)
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:]), nil
 }
