@@ -57,6 +57,7 @@ type Querier interface {
 	GetCategoryGroupByRole(ctx context.Context, arg GetCategoryGroupByRoleParams) (CategoryGroup, error)
 	GetFinanceSettings(ctx context.Context, familyID pgtype.UUID) (FinanceSetting, error)
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) ([]byte, error)
+	GetIdempotencyKeyWithHash(ctx context.Context, arg GetIdempotencyKeyWithHashParams) (GetIdempotencyKeyWithHashRow, error)
 	GetInstallmentByID(ctx context.Context, id pgtype.UUID) (Installment, error)
 	GetInvestment(ctx context.Context, arg GetInvestmentParams) (Investment, error)
 	GetMember(ctx context.Context, arg GetMemberParams) (FinanceMember, error)

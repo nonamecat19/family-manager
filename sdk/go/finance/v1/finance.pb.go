@@ -11477,15 +11477,16 @@ func (x *CreateInstallmentResponse) GetInstallment() *Installment {
 }
 
 type UpdateInstallmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstallmentId string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Monthly       *Money                 `protobuf:"bytes,3,opt,name=monthly,proto3" json:"monthly,omitempty"`
-	AccountId     *string                `protobuf:"bytes,4,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
-	MemberId      *string                `protobuf:"bytes,5,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
-	NextDueOn     *string                `protobuf:"bytes,6,opt,name=next_due_on,json=nextDueOn,proto3,oneof" json:"next_due_on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstallmentId  string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
+	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Monthly        *Money                 `protobuf:"bytes,3,opt,name=monthly,proto3" json:"monthly,omitempty"`
+	AccountId      *string                `protobuf:"bytes,4,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
+	MemberId       *string                `protobuf:"bytes,5,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
+	NextDueOn      *string                `protobuf:"bytes,6,opt,name=next_due_on,json=nextDueOn,proto3,oneof" json:"next_due_on,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateInstallmentRequest) Reset() {
@@ -11560,6 +11561,13 @@ func (x *UpdateInstallmentRequest) GetNextDueOn() string {
 	return ""
 }
 
+func (x *UpdateInstallmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateInstallmentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Installment   *Installment           `protobuf:"bytes,1,opt,name=installment,proto3" json:"installment,omitempty"`
@@ -11605,10 +11613,11 @@ func (x *UpdateInstallmentResponse) GetInstallment() *Installment {
 }
 
 type CancelInstallmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstallmentId string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstallmentId  string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CancelInstallmentRequest) Reset() {
@@ -11644,6 +11653,13 @@ func (*CancelInstallmentRequest) Descriptor() ([]byte, []int) {
 func (x *CancelInstallmentRequest) GetInstallmentId() string {
 	if x != nil {
 		return x.InstallmentId
+	}
+	return ""
+}
+
+func (x *CancelInstallmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -11693,10 +11709,11 @@ func (x *CancelInstallmentResponse) GetInstallment() *Installment {
 }
 
 type DeleteInstallmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstallmentId string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstallmentId  string                 `protobuf:"bytes,1,opt,name=installment_id,json=installmentId,proto3" json:"installment_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteInstallmentRequest) Reset() {
@@ -11732,6 +11749,13 @@ func (*DeleteInstallmentRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteInstallmentRequest) GetInstallmentId() string {
 	if x != nil {
 		return x.InstallmentId
+	}
+	return ""
+}
+
+func (x *DeleteInstallmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -11861,20 +11885,21 @@ func (x *ListSubscriptionsResponse) GetSubscriptions() []*SubscriptionStatusView
 }
 
 type CreateSubscriptionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,2,opt,name=amount,proto3" json:"amount,omitempty"`
-	Type          TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
-	CategoryId    string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	AccountId     string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	MemberId      string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	Cadence       *Cadence               `protobuf:"bytes,7,opt,name=cadence,proto3" json:"cadence,omitempty"`
-	DayOfMonth    int32                  `protobuf:"varint,8,opt,name=day_of_month,json=dayOfMonth,proto3" json:"day_of_month,omitempty"`
-	NextDueOn     string                 `protobuf:"bytes,9,opt,name=next_due_on,json=nextDueOn,proto3" json:"next_due_on,omitempty"`
-	EndOn         string                 `protobuf:"bytes,10,opt,name=end_on,json=endOn,proto3" json:"end_on,omitempty"`
-	AutoPost      bool                   `protobuf:"varint,11,opt,name=auto_post,json=autoPost,proto3" json:"auto_post,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,2,opt,name=amount,proto3" json:"amount,omitempty"`
+	Type           TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
+	CategoryId     string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	AccountId      string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	MemberId       string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	Cadence        *Cadence               `protobuf:"bytes,7,opt,name=cadence,proto3" json:"cadence,omitempty"`
+	DayOfMonth     int32                  `protobuf:"varint,8,opt,name=day_of_month,json=dayOfMonth,proto3" json:"day_of_month,omitempty"`
+	NextDueOn      string                 `protobuf:"bytes,9,opt,name=next_due_on,json=nextDueOn,proto3" json:"next_due_on,omitempty"`
+	EndOn          string                 `protobuf:"bytes,10,opt,name=end_on,json=endOn,proto3" json:"end_on,omitempty"`
+	AutoPost       bool                   `protobuf:"varint,11,opt,name=auto_post,json=autoPost,proto3" json:"auto_post,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,12,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateSubscriptionRequest) Reset() {
@@ -11984,6 +12009,13 @@ func (x *CreateSubscriptionRequest) GetAutoPost() bool {
 	return false
 }
 
+func (x *CreateSubscriptionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateSubscriptionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Subscription  *Subscription          `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
@@ -12042,6 +12074,7 @@ type UpdateSubscriptionRequest struct {
 	Active         *bool                  `protobuf:"varint,10,opt,name=active,proto3,oneof" json:"active,omitempty"`
 	Amount         *Money                 `protobuf:"bytes,11,opt,name=amount,proto3" json:"amount,omitempty"`
 	Cadence        *Cadence               `protobuf:"bytes,12,opt,name=cadence,proto3" json:"cadence,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -12160,6 +12193,13 @@ func (x *UpdateSubscriptionRequest) GetCadence() *Cadence {
 	return nil
 }
 
+func (x *UpdateSubscriptionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateSubscriptionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Subscription  *Subscription          `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
@@ -12207,6 +12247,7 @@ func (x *UpdateSubscriptionResponse) GetSubscription() *Subscription {
 type CancelSubscriptionRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SubscriptionId string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -12244,6 +12285,13 @@ func (*CancelSubscriptionRequest) Descriptor() ([]byte, []int) {
 func (x *CancelSubscriptionRequest) GetSubscriptionId() string {
 	if x != nil {
 		return x.SubscriptionId
+	}
+	return ""
+}
+
+func (x *CancelSubscriptionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -12295,6 +12343,7 @@ func (x *CancelSubscriptionResponse) GetSubscription() *Subscription {
 type DeleteSubscriptionRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SubscriptionId string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -12332,6 +12381,13 @@ func (*DeleteSubscriptionRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteSubscriptionRequest) GetSubscriptionId() string {
 	if x != nil {
 		return x.SubscriptionId
+	}
+	return ""
+}
+
+func (x *DeleteSubscriptionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -12377,6 +12433,7 @@ type PostSubscriptionOccurrenceRequest struct {
 	SubscriptionId string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
 	DueOn          string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
 	AmountOverride *Money                 `protobuf:"bytes,3,opt,name=amount_override,json=amountOverride,proto3" json:"amount_override,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -12430,6 +12487,13 @@ func (x *PostSubscriptionOccurrenceRequest) GetAmountOverride() *Money {
 		return x.AmountOverride
 	}
 	return nil
+}
+
+func (x *PostSubscriptionOccurrenceRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type PostSubscriptionOccurrenceResponse struct {
@@ -12488,6 +12552,7 @@ type SkipSubscriptionOccurrenceRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SubscriptionId string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
 	DueOn          string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -12532,6 +12597,13 @@ func (x *SkipSubscriptionOccurrenceRequest) GetSubscriptionId() string {
 func (x *SkipSubscriptionOccurrenceRequest) GetDueOn() string {
 	if x != nil {
 		return x.DueOn
+	}
+	return ""
+}
+
+func (x *SkipSubscriptionOccurrenceRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -12669,15 +12741,16 @@ func (x *ListRemindersResponse) GetReminders() []*Reminder {
 }
 
 type UpsertReminderRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ReminderId    string                 `protobuf:"bytes,1,opt,name=reminder_id,json=reminderId,proto3" json:"reminder_id,omitempty"`
-	Kind          ReminderKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.ReminderKind" json:"kind,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	DueAt         *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
-	Repeat        *Cadence               `protobuf:"bytes,5,opt,name=repeat,proto3" json:"repeat,omitempty"`
-	Enabled       bool                   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ReminderId     string                 `protobuf:"bytes,1,opt,name=reminder_id,json=reminderId,proto3" json:"reminder_id,omitempty"`
+	Kind           ReminderKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.ReminderKind" json:"kind,omitempty"`
+	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	DueAt          *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	Repeat         *Cadence               `protobuf:"bytes,5,opt,name=repeat,proto3" json:"repeat,omitempty"`
+	Enabled        bool                   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpsertReminderRequest) Reset() {
@@ -12752,6 +12825,13 @@ func (x *UpsertReminderRequest) GetEnabled() bool {
 	return false
 }
 
+func (x *UpsertReminderRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpsertReminderResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Reminder      *Reminder              `protobuf:"bytes,1,opt,name=reminder,proto3" json:"reminder,omitempty"`
@@ -12797,10 +12877,11 @@ func (x *UpsertReminderResponse) GetReminder() *Reminder {
 }
 
 type DeleteReminderRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ReminderId    string                 `protobuf:"bytes,1,opt,name=reminder_id,json=reminderId,proto3" json:"reminder_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ReminderId     string                 `protobuf:"bytes,1,opt,name=reminder_id,json=reminderId,proto3" json:"reminder_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteReminderRequest) Reset() {
@@ -12836,6 +12917,13 @@ func (*DeleteReminderRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteReminderRequest) GetReminderId() string {
 	if x != nil {
 		return x.ReminderId
+	}
+	return ""
+}
+
+func (x *DeleteReminderRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -12963,6 +13051,7 @@ type AddWidgetRequest struct {
 	Scope            *Scope                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
 	TargetRef        string                 `protobuf:"bytes,4,opt,name=target_ref,json=targetRef,proto3" json:"target_ref,omitempty"`
 	TargetAccountIds []string               `protobuf:"bytes,5,rep,name=target_account_ids,json=targetAccountIds,proto3" json:"target_account_ids,omitempty"`
+	IdempotencyKey   string                 `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -13032,6 +13121,13 @@ func (x *AddWidgetRequest) GetTargetAccountIds() []string {
 	return nil
 }
 
+func (x *AddWidgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type AddWidgetResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Widget        *WidgetInstance        `protobuf:"bytes,1,opt,name=widget,proto3" json:"widget,omitempty"`
@@ -13083,6 +13179,7 @@ type UpdateWidgetRequest struct {
 	Scope            *Scope                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
 	TargetRef        *string                `protobuf:"bytes,4,opt,name=target_ref,json=targetRef,proto3,oneof" json:"target_ref,omitempty"`
 	TargetAccountIds []string               `protobuf:"bytes,5,rep,name=target_account_ids,json=targetAccountIds,proto3" json:"target_account_ids,omitempty"`
+	IdempotencyKey   string                 `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -13152,6 +13249,13 @@ func (x *UpdateWidgetRequest) GetTargetAccountIds() []string {
 	return nil
 }
 
+func (x *UpdateWidgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateWidgetResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Widget        *WidgetInstance        `protobuf:"bytes,1,opt,name=widget,proto3" json:"widget,omitempty"`
@@ -13197,10 +13301,11 @@ func (x *UpdateWidgetResponse) GetWidget() *WidgetInstance {
 }
 
 type RemoveWidgetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WidgetId      string                 `protobuf:"bytes,1,opt,name=widget_id,json=widgetId,proto3" json:"widget_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	WidgetId       string                 `protobuf:"bytes,1,opt,name=widget_id,json=widgetId,proto3" json:"widget_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RemoveWidgetRequest) Reset() {
@@ -13236,6 +13341,13 @@ func (*RemoveWidgetRequest) Descriptor() ([]byte, []int) {
 func (x *RemoveWidgetRequest) GetWidgetId() string {
 	if x != nil {
 		return x.WidgetId
+	}
+	return ""
+}
+
+func (x *RemoveWidgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -16440,7 +16552,7 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"firstDueOn\x12'\n" +
 	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\"V\n" +
 	"\x19CreateInstallmentResponse\x129\n" +
-	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"\xa8\x02\n" +
+	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"\xd1\x02\n" +
 	"\x18UpdateInstallmentRequest\x12%\n" +
 	"\x0einstallment_id\x18\x01 \x01(\tR\rinstallmentId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12+\n" +
@@ -16448,25 +16560,28 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x04 \x01(\tH\x01R\taccountId\x88\x01\x01\x12 \n" +
 	"\tmember_id\x18\x05 \x01(\tH\x02R\bmemberId\x88\x01\x01\x12#\n" +
-	"\vnext_due_on\x18\x06 \x01(\tH\x03R\tnextDueOn\x88\x01\x01B\a\n" +
+	"\vnext_due_on\x18\x06 \x01(\tH\x03R\tnextDueOn\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\a \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\r\n" +
 	"\v_account_idB\f\n" +
 	"\n" +
 	"_member_idB\x0e\n" +
 	"\f_next_due_on\"V\n" +
 	"\x19UpdateInstallmentResponse\x129\n" +
-	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"A\n" +
+	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"j\n" +
 	"\x18CancelInstallmentRequest\x12%\n" +
-	"\x0einstallment_id\x18\x01 \x01(\tR\rinstallmentId\"V\n" +
+	"\x0einstallment_id\x18\x01 \x01(\tR\rinstallmentId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"V\n" +
 	"\x19CancelInstallmentResponse\x129\n" +
-	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"A\n" +
+	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"j\n" +
 	"\x18DeleteInstallmentRequest\x12%\n" +
-	"\x0einstallment_id\x18\x01 \x01(\tR\rinstallmentId\"\x1b\n" +
+	"\x0einstallment_id\x18\x01 \x01(\tR\rinstallmentId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x1b\n" +
 	"\x19DeleteInstallmentResponse\"E\n" +
 	"\x18ListSubscriptionsRequest\x12)\n" +
 	"\x10include_inactive\x18\x01 \x01(\bR\x0fincludeInactive\"e\n" +
 	"\x19ListSubscriptionsResponse\x12H\n" +
-	"\rsubscriptions\x18\x01 \x03(\v2\".finance.v1.SubscriptionStatusViewR\rsubscriptions\"\x8d\x03\n" +
+	"\rsubscriptions\x18\x01 \x03(\v2\".finance.v1.SubscriptionStatusViewR\rsubscriptions\"\xb6\x03\n" +
 	"\x19CreateSubscriptionRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12)\n" +
 	"\x06amount\x18\x02 \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12/\n" +
@@ -16482,9 +16597,10 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\vnext_due_on\x18\t \x01(\tR\tnextDueOn\x12\x15\n" +
 	"\x06end_on\x18\n" +
 	" \x01(\tR\x05endOn\x12\x1b\n" +
-	"\tauto_post\x18\v \x01(\bR\bautoPost\"Z\n" +
+	"\tauto_post\x18\v \x01(\bR\bautoPost\x12'\n" +
+	"\x0fidempotency_key\x18\f \x01(\tR\x0eidempotencyKey\"Z\n" +
 	"\x1aCreateSubscriptionResponse\x12<\n" +
-	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"\xc5\x04\n" +
+	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"\xee\x04\n" +
 	"\x19UpdateSubscriptionRequest\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12$\n" +
@@ -16501,7 +16617,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x06active\x18\n" +
 	" \x01(\bH\bR\x06active\x88\x01\x01\x12)\n" +
 	"\x06amount\x18\v \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12-\n" +
-	"\acadence\x18\f \x01(\v2\x13.finance.v1.CadenceR\acadenceB\a\n" +
+	"\acadence\x18\f \x01(\v2\x13.finance.v1.CadenceR\acadence\x12'\n" +
+	"\x0fidempotency_key\x18\r \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_category_idB\r\n" +
 	"\v_account_idB\f\n" +
@@ -16514,30 +16631,34 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"_auto_postB\t\n" +
 	"\a_active\"Z\n" +
 	"\x1aUpdateSubscriptionResponse\x12<\n" +
-	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"D\n" +
+	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"m\n" +
 	"\x19CancelSubscriptionRequest\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\"Z\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"Z\n" +
 	"\x1aCancelSubscriptionResponse\x12<\n" +
-	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"D\n" +
+	"\fsubscription\x18\x01 \x01(\v2\x18.finance.v1.SubscriptionR\fsubscription\"m\n" +
 	"\x19DeleteSubscriptionRequest\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\"\x1c\n" +
-	"\x1aDeleteSubscriptionResponse\"\x9f\x01\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x1c\n" +
+	"\x1aDeleteSubscriptionResponse\"\xc8\x01\n" +
 	"!PostSubscriptionOccurrenceRequest\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x15\n" +
 	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\x12:\n" +
-	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\"\x7f\n" +
+	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"\x7f\n" +
 	"\"PostSubscriptionOccurrenceResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12\x1e\n" +
-	"\vnext_due_on\x18\x02 \x01(\tR\tnextDueOn\"c\n" +
+	"\vnext_due_on\x18\x02 \x01(\tR\tnextDueOn\"\x8c\x01\n" +
 	"!SkipSubscriptionOccurrenceRequest\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x15\n" +
-	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\"D\n" +
+	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"D\n" +
 	"\"SkipSubscriptionOccurrenceResponse\x12\x1e\n" +
 	"\vnext_due_on\x18\x01 \x01(\tR\tnextDueOn\"A\n" +
 	"\x14ListRemindersRequest\x12)\n" +
 	"\x10include_disabled\x18\x01 \x01(\bR\x0fincludeDisabled\"K\n" +
 	"\x15ListRemindersResponse\x122\n" +
-	"\treminders\x18\x01 \x03(\v2\x14.finance.v1.ReminderR\treminders\"\xf6\x01\n" +
+	"\treminders\x18\x01 \x03(\v2\x14.finance.v1.ReminderR\treminders\"\x9f\x02\n" +
 	"\x15UpsertReminderRequest\x12\x1f\n" +
 	"\vreminder_id\x18\x01 \x01(\tR\n" +
 	"reminderId\x12,\n" +
@@ -16545,38 +16666,43 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x121\n" +
 	"\x06due_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x12+\n" +
 	"\x06repeat\x18\x05 \x01(\v2\x13.finance.v1.CadenceR\x06repeat\x12\x18\n" +
-	"\aenabled\x18\x06 \x01(\bR\aenabled\"J\n" +
+	"\aenabled\x18\x06 \x01(\bR\aenabled\x12'\n" +
+	"\x0fidempotency_key\x18\a \x01(\tR\x0eidempotencyKey\"J\n" +
 	"\x16UpsertReminderResponse\x120\n" +
-	"\breminder\x18\x01 \x01(\v2\x14.finance.v1.ReminderR\breminder\"8\n" +
+	"\breminder\x18\x01 \x01(\v2\x14.finance.v1.ReminderR\breminder\"a\n" +
 	"\x15DeleteReminderRequest\x12\x1f\n" +
 	"\vreminder_id\x18\x01 \x01(\tR\n" +
-	"reminderId\"\x18\n" +
+	"reminderId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x18\n" +
 	"\x16DeleteReminderResponse\"\x14\n" +
 	"\x12ListWidgetsRequest\"K\n" +
 	"\x13ListWidgetsResponse\x124\n" +
-	"\awidgets\x18\x01 \x03(\v2\x1a.finance.v1.WidgetInstanceR\awidgets\"\xe0\x01\n" +
+	"\awidgets\x18\x01 \x03(\v2\x1a.finance.v1.WidgetInstanceR\awidgets\"\x89\x02\n" +
 	"\x10AddWidgetRequest\x12*\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x16.finance.v1.WidgetTypeR\x04type\x12*\n" +
 	"\x04size\x18\x02 \x01(\x0e2\x16.finance.v1.WidgetSizeR\x04size\x12'\n" +
 	"\x05scope\x18\x03 \x01(\v2\x11.finance.v1.ScopeR\x05scope\x12\x1d\n" +
 	"\n" +
 	"target_ref\x18\x04 \x01(\tR\ttargetRef\x12,\n" +
-	"\x12target_account_ids\x18\x05 \x03(\tR\x10targetAccountIds\"G\n" +
+	"\x12target_account_ids\x18\x05 \x03(\tR\x10targetAccountIds\x12'\n" +
+	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\"G\n" +
 	"\x11AddWidgetResponse\x122\n" +
-	"\x06widget\x18\x01 \x01(\v2\x1a.finance.v1.WidgetInstanceR\x06widget\"\xf6\x01\n" +
+	"\x06widget\x18\x01 \x01(\v2\x1a.finance.v1.WidgetInstanceR\x06widget\"\x9f\x02\n" +
 	"\x13UpdateWidgetRequest\x12\x1b\n" +
 	"\twidget_id\x18\x01 \x01(\tR\bwidgetId\x12/\n" +
 	"\x04size\x18\x02 \x01(\x0e2\x16.finance.v1.WidgetSizeH\x00R\x04size\x88\x01\x01\x12'\n" +
 	"\x05scope\x18\x03 \x01(\v2\x11.finance.v1.ScopeR\x05scope\x12\"\n" +
 	"\n" +
 	"target_ref\x18\x04 \x01(\tH\x01R\ttargetRef\x88\x01\x01\x12,\n" +
-	"\x12target_account_ids\x18\x05 \x03(\tR\x10targetAccountIdsB\a\n" +
+	"\x12target_account_ids\x18\x05 \x03(\tR\x10targetAccountIds\x12'\n" +
+	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_sizeB\r\n" +
 	"\v_target_ref\"J\n" +
 	"\x14UpdateWidgetResponse\x122\n" +
-	"\x06widget\x18\x01 \x01(\v2\x1a.finance.v1.WidgetInstanceR\x06widget\"2\n" +
+	"\x06widget\x18\x01 \x01(\v2\x1a.finance.v1.WidgetInstanceR\x06widget\"[\n" +
 	"\x13RemoveWidgetRequest\x12\x1b\n" +
-	"\twidget_id\x18\x01 \x01(\tR\bwidgetId\"\x16\n" +
+	"\twidget_id\x18\x01 \x01(\tR\bwidgetId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x16\n" +
 	"\x14RemoveWidgetResponse\"5\n" +
 	"\x14GetWidgetDataRequest\x12\x1d\n" +
 	"\n" +

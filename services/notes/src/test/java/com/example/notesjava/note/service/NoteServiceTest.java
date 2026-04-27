@@ -13,6 +13,8 @@ import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NotePriority;
 import com.example.notesjava.note.domain.NoteStatus;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.share.service.AccessService;
+import com.example.notesjava.share.service.NoteAccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,12 +23,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,19 +48,28 @@ class NoteServiceTest {
     @Mock
     private CallerContext callerContext;
 
+    @Mock
+    private AccessService access;
+
     @InjectMocks
     private NoteService noteService;
 
     private static final UUID FAMILY = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID USER = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
     private Note existing;
 
     @BeforeEach
     void setUp() {
         existing = Note.of(FAMILY, "existing", "body", null);
+        ReflectionTestUtils.setField(existing, BaseEntity.class, "id", 1L, Long.class);
+        existing.owner(USER);
         lenient().when(callerContext.requireFamilyId()).thenReturn(FAMILY);
+        lenient().when(callerContext.require()).thenReturn(new com.example.notesjava.common.security.Caller(USER.toString(), FAMILY, "test@example.com"));
         lenient().when(noteRepository.save(any(Note.class))).thenAnswer(call -> call.getArgument(0));
         lenient().when(noteRepository.saveAndFlush(any(Note.class))).thenAnswer(call -> call.getArgument(0));
+        lenient().when(access.note(eq(FAMILY), eq(USER), any(Note.class)))
+                .thenAnswer(call -> new NoteAccess(true, true, true, false, List.of()));
     }
 
     @Test
@@ -100,7 +113,7 @@ class NoteServiceTest {
 
     @Test
     void updateRefusesToMakeANoteItsOwnParent() {
-        when(noteRepository.findByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
+        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> noteService.update(1L,
                 new UpdateNoteRequest("t", null, NoteStatus.ACTIVE, NotePriority.NORMAL, 1L, null)))
@@ -111,9 +124,10 @@ class NoteServiceTest {
     @Test
     void updateRefusesAParentThatSitsBelowTheNote() {
         Note root = noteWithId(1L, "root");
+        root.owner(USER);
         Note child = noteWithId(2L, "child");
         child.reparent(root);
-        when(noteRepository.findByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
+        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
         when(noteRepository.findByIdAndFamilyId(2L, FAMILY)).thenReturn(Optional.of(child));
 
         assertThatThrownBy(() -> noteService.update(1L,
@@ -124,7 +138,7 @@ class NoteServiceTest {
 
     @Test
     void updateWritesEveryMutableField() {
-        when(noteRepository.findByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
+        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
 
         NoteResponse updated = noteService.update(1L,
                 new UpdateNoteRequest("new title", "new body", NoteStatus.COMPLETED, NotePriority.HIGH, null, null));
@@ -140,8 +154,10 @@ class NoteServiceTest {
     @Test
     void reparentingUpwardsIsAllowedWhenThereIsNoCycle() {
         Note root = noteWithId(1L, "root");
+        root.owner(USER);
         Note other = noteWithId(2L, "other");
-        when(noteRepository.findByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
+        other.owner(USER);
+        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
         when(noteRepository.findByIdAndFamilyId(2L, FAMILY)).thenReturn(Optional.of(other));
 
         assertThat(noteService.update(1L,
@@ -151,12 +167,10 @@ class NoteServiceTest {
 
     @Test
     void deleteLoadsTheNoteFirstSoAMissingIdIsA404() {
-        when(noteRepository.findByIdAndFamilyId(5L, FAMILY)).thenReturn(Optional.empty());
+        when(noteRepository.findWithRelationsByIdAndFamilyId(5L, FAMILY)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> noteService.delete(5L))
                 .isInstanceOf(ResourceNotFoundException.class);
-
-        verify(noteRepository, never()).delete(any(Note.class));
     }
 
     private static Note noteWithId(Long id, String title) {

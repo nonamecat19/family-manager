@@ -39,6 +39,30 @@ func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyPa
 	return response_body, err
 }
 
+const getIdempotencyKeyWithHash = `-- name: GetIdempotencyKeyWithHash :one
+SELECT request_hash, operation, response_body
+FROM idempotency_keys
+WHERE family_id = $1 AND key = $2
+`
+
+type GetIdempotencyKeyWithHashParams struct {
+	FamilyID pgtype.UUID
+	Key      string
+}
+
+type GetIdempotencyKeyWithHashRow struct {
+	RequestHash  string
+	Operation    string
+	ResponseBody []byte
+}
+
+func (q *Queries) GetIdempotencyKeyWithHash(ctx context.Context, arg GetIdempotencyKeyWithHashParams) (GetIdempotencyKeyWithHashRow, error) {
+	row := q.db.QueryRow(ctx, getIdempotencyKeyWithHash, arg.FamilyID, arg.Key)
+	var i GetIdempotencyKeyWithHashRow
+	err := row.Scan(&i.RequestHash, &i.Operation, &i.ResponseBody)
+	return i, err
+}
+
 const setIdempotencyKey = `-- name: SetIdempotencyKey :exec
 INSERT INTO idempotency_keys (family_id, key, operation, request_hash, response_body)
 VALUES ($1, $2, $3, $4, $5)

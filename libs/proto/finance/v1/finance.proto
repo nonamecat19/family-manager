@@ -1280,6 +1280,7 @@ message UpdateInstallmentResponse {
 
 message CancelInstallmentRequest {
   string installment_id = 1;
+  string idempotency_key = 2;
 }
 message CancelInstallmentResponse {
   Installment installment = 1;
@@ -1287,6 +1288,7 @@ message CancelInstallmentResponse {
 
 message DeleteInstallmentRequest {
   string installment_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteInstallmentResponse {}
 
@@ -1310,6 +1312,7 @@ message CreateSubscriptionRequest {
   string next_due_on = 9;
   string end_on = 10;
   bool auto_post = 11;
+  string idempotency_key = 12;
 }
 message CreateSubscriptionResponse {
   Subscription subscription = 1;
@@ -1328,6 +1331,7 @@ message UpdateSubscriptionRequest {
   optional bool active = 10;
   Money amount = 11;
   Cadence cadence = 12;
+  string idempotency_key = 13;
 }
 message UpdateSubscriptionResponse {
   Subscription subscription = 1;
@@ -1335,6 +1339,7 @@ message UpdateSubscriptionResponse {
 
 message CancelSubscriptionRequest {
   string subscription_id = 1;
+  string idempotency_key = 2;
 }
 message CancelSubscriptionResponse {
   Subscription subscription = 1;
@@ -1342,6 +1347,7 @@ message CancelSubscriptionResponse {
 
 message DeleteSubscriptionRequest {
   string subscription_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteSubscriptionResponse {}
 
@@ -1349,6 +1355,7 @@ message PostSubscriptionOccurrenceRequest {
   string subscription_id = 1;
   string due_on = 2;
   Money amount_override = 3;
+  string idempotency_key = 4;
 }
 message PostSubscriptionOccurrenceResponse {
   Transaction transaction = 1;
@@ -1358,6 +1365,7 @@ message PostSubscriptionOccurrenceResponse {
 message SkipSubscriptionOccurrenceRequest {
   string subscription_id = 1;
   string due_on = 2;
+  string idempotency_key = 3;
 }
 message SkipSubscriptionOccurrenceResponse {
   string next_due_on = 1;
@@ -1378,6 +1386,7 @@ message UpsertReminderRequest {
   google.protobuf.Timestamp due_at = 4;
   Cadence repeat = 5;
   bool enabled = 6;
+  string idempotency_key = 7;
 }
 message UpsertReminderResponse {
   Reminder reminder = 1;
@@ -1385,6 +1394,7 @@ message UpsertReminderResponse {
 
 message DeleteReminderRequest {
   string reminder_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteReminderResponse {}
 
@@ -1400,6 +1410,7 @@ message AddWidgetRequest {
   Scope scope = 3;
   string target_ref = 4;
   repeated string target_account_ids = 5;
+  string idempotency_key = 6;
 }
 message AddWidgetResponse {
   WidgetInstance widget = 1;
@@ -1411,6 +1422,7 @@ message UpdateWidgetRequest {
   Scope scope = 3;
   optional string target_ref = 4;
   repeated string target_account_ids = 5;
+  string idempotency_key = 6;
 }
 message UpdateWidgetResponse {
   WidgetInstance widget = 1;
@@ -1418,6 +1430,7 @@ message UpdateWidgetResponse {
 
 message RemoveWidgetRequest {
   string widget_id = 1;
+  string idempotency_key = 2;
 }
 message RemoveWidgetResponse {}
 

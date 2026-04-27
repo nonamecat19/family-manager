@@ -84,11 +84,12 @@ export default function RootLayout() {
 }
 
 function ApiGate() {
-  const { status, getAccessToken } = useAuth();
+  const { status, getAccessToken, sessionGeneration, claims } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   const getToken = useCallback(() => getAccessToken(), [getAccessToken]);
+  const familyId = claims?.familyId ?? "";
 
   const queryClient = useMemo(() => createQueryClient(), []);
   const wasAuthenticated = useRef(false);
@@ -131,6 +132,8 @@ function ApiGate() {
       serviceUrls={SERVICE_URLS}
       getAccessToken={getToken}
       queryClient={queryClient}
+      sessionGeneration={sessionGeneration}
+      familyId={familyId}
     >
       <PushRegistration />
       <Slot />

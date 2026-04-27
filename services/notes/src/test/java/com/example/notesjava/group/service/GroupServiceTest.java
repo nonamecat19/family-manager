@@ -9,6 +9,8 @@ import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.group.domain.GroupColor;
 import com.example.notesjava.group.repository.GroupRepository;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.share.service.AccessService;
+import com.example.notesjava.share.service.NotebookAccess;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,14 +41,21 @@ class GroupServiceTest {
     @Mock
     private CallerContext callerContext;
 
+    @Mock
+    private AccessService access;
+
     @InjectMocks
     private GroupService groupService;
 
     private static final UUID FAMILY = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID USER = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
     @org.junit.jupiter.api.BeforeEach
     void stubCaller() {
         lenient().when(callerContext.requireFamilyId()).thenReturn(FAMILY);
+        lenient().when(callerContext.require()).thenReturn(new com.example.notesjava.common.security.Caller(USER.toString(), FAMILY, "test@example.com"));
+        lenient().when(access.notebook(eq(FAMILY), eq(USER), any(Group.class)))
+                .thenAnswer(call -> new NotebookAccess(true, true, true));
     }
 
     @Test

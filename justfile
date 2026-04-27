@@ -30,6 +30,12 @@ check-ts:
     pnpm turbo run lint typecheck test
 
 
+check-java:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd services/notes && ./gradlew --no-daemon test
+
+
 go-sync:
     go work sync
 
@@ -107,7 +113,7 @@ backlog *args:
     node tools/backlog/backlog.mjs {{args}}
 
 
-verify: check-go check-ts graph
+verify: check-go check-java check-ts graph
 
 
 tg-up:

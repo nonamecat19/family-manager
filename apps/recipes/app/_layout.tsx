@@ -83,11 +83,12 @@ export default function RootLayout() {
 }
 
 function ApiGate() {
-  const { status, getAccessToken } = useAuth();
+  const { status, getAccessToken, sessionGeneration, claims } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   const getToken = useCallback(() => getAccessToken(), [getAccessToken]);
+  const familyId = claims?.familyId ?? "";
 
   useEffect(() => {
     if (status === "loading") return;
@@ -103,7 +104,7 @@ function ApiGate() {
   if (status === "loading") return <Loading label={bootT("kitchen.restoringSession")} />;
 
   return (
-    <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken}>
+    <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId}>
       <PushRegistration />
       <Slot />
     </ApiProvider>
