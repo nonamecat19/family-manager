@@ -15,10 +15,12 @@ import (
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
+	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/notifications/db"
 	"github.com/nnc/family-manager/services/notifications/internal/dbtest"
 	"github.com/nnc/family-manager/services/notifications/internal/expo"
 	"github.com/nnc/family-manager/services/notifications/internal/topics"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const (
@@ -208,6 +210,82 @@ func TestRecipeCreatedSkipsTheAuthor(t *testing.T) {
 	got := recipients(f.sender.sent())
 	if len(got) != 1 || !got[token(bob, "recipes", "phone")] {
 		t.Fatalf("sent to %v, want only bob", got)
+	}
+}
+
+func TestTaskAssignedAndDueReachOnlyAssignees(t *testing.T) {
+	tests := []struct {
+		name    string
+		subject events.Subject
+		message proto.Message
+	}{
+		{
+			name:    "assigned",
+			subject: events.SubjectTasksTaskAssigned,
+			message: &tasksv1.TaskAssignedEvent{
+				FamilyId: family, TaskId: "task-1", Title: "Wash dishes",
+				AssigneeUserIds: []string{alice},
+			},
+		},
+		{
+			name:    "due",
+			subject: events.SubjectTasksTaskDue,
+			message: &tasksv1.TaskDueEvent{
+				FamilyId: family, TaskId: "task-2", Title: "Buy groceries",
+				AssigneeUserIds: []string{alice}, DueAt: timestamppb.New(fixedNow.Add(time.Hour)),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture()
+			f.member(alice, family, "tasks")
+			f.member(bob, family, "tasks")
+			f.member(carol, other, "tasks")
+
+			if err := f.handle(t, tt.subject, tt.message); err != nil {
+				t.Fatalf("Handle: %v", err)
+			}
+
+			got := recipients(f.sender.sent())
+			want := map[string]bool{token(alice, "tasks", "phone"): true}
+			if len(got) != len(want) {
+				t.Fatalf("sent to %v, want %v", got, want)
+			}
+			for tok := range want {
+				if !got[tok] {
+					t.Errorf("missing %s", tok)
+				}
+			}
+		})
+	}
+}
+
+func TestBirthdayUpcomingStillReachesEveryFamilyMember(t *testing.T) {
+	f := newFixture()
+	f.member(alice, family, "tasks")
+	f.member(bob, family, "tasks")
+	f.member(carol, other, "tasks")
+
+	if err := f.handle(t, events.SubjectTasksBirthdayUpcoming, &tasksv1.BirthdayUpcomingEvent{
+		FamilyId: family, BirthdayId: "birthday-1", Name: "Alice",
+	}); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+
+	got := recipients(f.sender.sent())
+	want := map[string]bool{
+		token(alice, "tasks", "phone"): true,
+		token(bob, "tasks", "phone"):   true,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("sent to %v, want %v", got, want)
+	}
+	for tok := range want {
+		if !got[tok] {
+			t.Errorf("missing %s", tok)
+		}
 	}
 }
 
