@@ -2,16 +2,8 @@ import { create } from "@bufbuild/protobuf";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
-  Task,
-  TaskStatus,
   Priority,
   TaskFilter,
-  AssigneeList,
-  Birthday,
-  FamilySettings,
-  GoogleConnection,
-  GoogleCalendar,
-  SnoozeOption,
   ListTasksRequestSchema,
   GetTaskRequestSchema,
   CreateTaskRequestSchema,
@@ -23,19 +15,22 @@ import {
   CreateBirthdayRequestSchema,
   UpdateBirthdayRequestSchema,
   DeleteBirthdayRequestSchema,
-  GetFamilySettingsRequestSchema,
-  SetFamilySettingsRequestSchema,
-  ConnectGoogleRequestSchema,
-  DisconnectGoogleRequestSchema,
-  ListGoogleCalendarsRequestSchema,
-  SetGoogleCalendarRequestSchema,
   ListMyDueRemindersRequestSchema,
   AckReminderRequestSchema,
   SnoozeReminderRequestSchema,
   GetDigestRequestSchema,
   MarkDigestSentRequestSchema,
   AssigneeListSchema,
-  GetGoogleConnectionRequestSchema,
+} from "@fm/sdk/tasks/v1/tasks_pb";
+import type {
+  AssigneeList,
+  Birthday,
+  FamilySettings,
+  GoogleCalendar,
+  GoogleConnection,
+  SnoozeOption,
+  Task,
+  TaskStatus,
 } from "@fm/sdk/tasks/v1/tasks_pb";
 // TasksService is used via useClients()
 
@@ -46,6 +41,49 @@ import type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
 export type { Task, TaskStatus, Priority, TaskFilter, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
 export type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
 
+export function taskFilterValue(filter: TaskListFilters["filter"] = "mine"): TaskFilter {
+  return filter === "all" ? TaskFilter.ALL : filter === "done" ? TaskFilter.DONE : TaskFilter.MINE;
+}
+
+export function sortTasksByDeadlineThenPriority(tasks: readonly Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    const deadlineOrder = compareDeadline(a, b);
+    if (deadlineOrder !== 0) return deadlineOrder;
+    return b.priority - a.priority;
+  });
+}
+
+function compareDeadline(a: Task, b: Task): number {
+  if (!a.dueAt) return b.dueAt ? 1 : 0;
+  if (!b.dueAt) return -1;
+  if (a.dueAt.seconds !== b.dueAt.seconds) return a.dueAt.seconds < b.dueAt.seconds ? -1 : 1;
+  return a.dueAt.nanos - b.dueAt.nanos;
+}
+
+export interface UpdateTaskInput {
+  id: string;
+  title?: string;
+  notes?: string;
+  priority?: Priority;
+  dueOn?: string;
+  dueTime?: string;
+  assigneeUserIds?: string[];
+}
+
+export function makeUpdateTaskRequest(input: UpdateTaskInput) {
+  return create(UpdateTaskRequestSchema, {
+    taskId: input.id,
+    title: input.title,
+    notes: input.notes,
+    priority: input.priority,
+    dueOn: input.dueOn,
+    dueTime: input.dueTime,
+    assignees: input.assigneeUserIds === undefined
+      ? undefined
+      : create(AssigneeListSchema, { userIds: input.assigneeUserIds }),
+  });
+}
+
 export function useTasks(filters: TaskListFilters = {}) {
   const { tasks } = useClients();
   const key = queryKeys.tasksList(filters);
@@ -54,9 +92,9 @@ export function useTasks(filters: TaskListFilters = {}) {
     queryKey: key,
     queryFn: async () => {
       const res = await tasks.listTasks(create(ListTasksRequestSchema, {
-        filter: filters.filter === "all" ? TaskFilter.ALL : filters.filter === "done" ? TaskFilter.DONE : TaskFilter.MINE,
+        filter: taskFilterValue(filters.filter),
       }));
-      return res.tasks;
+      return sortTasksByDeadlineThenPriority(res.tasks);
     },
   });
 }
@@ -102,16 +140,8 @@ export function useUpdateTask() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { id: string; title?: string; notes?: string; priority?: Priority; dueOn?: string; dueTime?: string; assigneeUserIds?: string[] }) => {
-      const res = await tasks.updateTask(create(UpdateTaskRequestSchema, {
-        taskId: input.id,
-        title: input.title,
-        notes: input.notes,
-        priority: input.priority,
-        dueOn: input.dueOn,
-        dueTime: input.dueTime,
-        assignees: create(AssigneeListSchema, { userIds: input.assigneeUserIds ?? [] }),
-      }));
+    mutationFn: async (input: UpdateTaskInput) => {
+      const res = await tasks.updateTask(makeUpdateTaskRequest(input));
       return res.task;
     },
     onSuccess: (_, vars) => {
@@ -236,104 +266,6 @@ export function useDeleteBirthday() {
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.birthday(id) });
       qc.invalidateQueries({ queryKey: queryKeys.tasks });
-    },
-  });
-}
-
-export function useFamilySettings() {
-  const { tasks } = useClients();
-  const key = queryKeys.taskSettings({});
-
-  return useQuery({
-    queryKey: key,
-    queryFn: async () => {
-      const res = await tasks.getFamilySettings(create(GetFamilySettingsRequestSchema, { deviceTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
-      return res.settings;
-    },
-  });
-}
-
-export function useSetFamilySettings() {
-  const { tasks } = useClients();
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (timezone: string) => {
-      const res = await tasks.setFamilySettings(create(SetFamilySettingsRequestSchema, { timezone }));
-      return res.settings;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.taskSettings({}) });
-    },
-  });
-}
-
-export function useGoogleConnection() {
-  const { tasks } = useClients();
-  const key = queryKeys.taskSettings({ includeGoogle: true });
-
-  return useQuery({
-    queryKey: key,
-    queryFn: async () => {
-      const res = await tasks.getGoogleConnection(create(GetGoogleConnectionRequestSchema, {}));
-      return res.connection;
-    },
-  });
-}
-
-export function useGoogleCalendars() {
-  const { tasks } = useClients();
-  const key = queryKeys.taskSettings({ includeGoogle: true });
-
-  return useQuery({
-    queryKey: key,
-    queryFn: async () => {
-      const res = await tasks.listGoogleCalendars(create(ListGoogleCalendarsRequestSchema, {}));
-      return res.calendars;
-    },
-  });
-}
-
-export function useConnectGoogle() {
-  const { tasks } = useClients();
-
-  return useMutation({
-    mutationFn: async (input: { code: string; codeVerifier: string; redirectUri: string }) => {
-      const res = await tasks.connectGoogle(create(ConnectGoogleRequestSchema, {
-        code: input.code,
-        codeVerifier: input.codeVerifier,
-        redirectUri: input.redirectUri,
-      }));
-      return res.connection;
-    },
-  });
-}
-
-export function useDisconnectGoogle() {
-  const { tasks } = useClients();
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: async () => {
-      await tasks.disconnectGoogle(create(DisconnectGoogleRequestSchema, {}));
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.taskSettings({ includeGoogle: true }) });
-    },
-  });
-}
-
-export function useSetGoogleCalendar() {
-  const { tasks } = useClients();
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (calendarId: string) => {
-      const res = await tasks.setGoogleCalendar(create(SetGoogleCalendarRequestSchema, { calendarId }));
-      return res.connection;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.taskSettings({ includeGoogle: true }) });
     },
   });
 }

@@ -103,6 +103,32 @@ test("two anchors in one month are one finance cache entry, two months are two",
   );
 });
 
+test("every tasks key starts with the tasks domain segment", () => {
+  const keys = [
+    queryKeys.tasks,
+    queryKeys.tasksList(),
+    queryKeys.tasksList({ filter: "all" }),
+    queryKeys.task("t1"),
+    queryKeys.birthdaysList(),
+    queryKeys.birthday("b1"),
+    queryKeys.taskSettings(),
+  ];
+
+  for (const key of keys) {
+    assert.equal(key[0], "tasks", `key ${JSON.stringify(key)} is not domain-prefixed`);
+  }
+});
+
+test("task query keys distinguish filters and normalize defaults", () => {
+  assert.deepEqual(queryKeys.tasksList(), queryKeys.tasksList({ filter: "mine", pageSize: 0 }));
+  assert.notDeepEqual(queryKeys.tasksList({ filter: "mine" }), queryKeys.tasksList({ filter: "all" }));
+  assert.notDeepEqual(queryKeys.task("t1"), queryKeys.task("t2"));
+  assert.deepEqual(queryKeys.birthdaysList(), queryKeys.birthdaysList({ pageSize: 0 }));
+  assert.notDeepEqual(queryKeys.birthday("b1"), queryKeys.birthday("b2"));
+  assert.deepEqual(queryKeys.taskSettings(), queryKeys.taskSettings({ includeGoogle: false }));
+  assert.notDeepEqual(queryKeys.taskSettings(), queryKeys.taskSettings({ includeGoogle: true }));
+});
+
 test("the expense/income tab is part of the key", () => {
   assert.notDeepEqual(
     queryKeys.financeHomeSummary(familyScope, august, 1),

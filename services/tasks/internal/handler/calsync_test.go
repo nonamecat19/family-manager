@@ -130,8 +130,9 @@ func TestCalendarFailureDoesNotFailTaskWrite(t *testing.T) {
 
 type calendarStore struct {
 	*birthdayStore
-	conn  db.GoogleConnection
-	links map[string]db.CalendarLink
+	conn       db.GoogleConnection
+	links      map[string]db.CalendarLink
+	taskWrites chan struct{}
 }
 
 func (s *calendarStore) InTx(_ context.Context, fn func(db.Querier) error) error { return fn(s) }
@@ -180,7 +181,31 @@ func (s *calendarStore) ListCalendarLinksForUser(_ context.Context, arg db.ListC
 }
 
 func (s *calendarStore) ListOrphanCalendarLinks(_ context.Context, arg db.ListOrphanCalendarLinksParams) ([]db.CalendarLink, error) {
-	return nil, nil
+	var out []db.CalendarLink
+	for _, link := range s.links {
+		if !same(link.FamilyID, arg.FamilyID) || !same(link.UserID, arg.UserID) {
+			continue
+		}
+		switch link.Kind {
+		case calsync.KindTask:
+			task, ok := s.tasks[id(link.ItemID)]
+			if !ok || !task.DueOn.Valid {
+				out = append(out, link)
+			}
+		case kindBirthday:
+			if _, ok := s.birthdays[id(link.ItemID)]; !ok {
+				out = append(out, link)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (s *calendarStore) GetTaskForUpdate(ctx context.Context, arg db.GetTaskForUpdateParams) (db.Task, error) {
+	if s.taskWrites != nil {
+		s.taskWrites <- struct{}{}
+	}
+	return s.birthdayStore.fakeStore.GetTaskForUpdate(ctx, arg)
 }
 
 func (s *calendarStore) CalendarLinkedInFamily(_ context.Context, arg db.CalendarLinkedInFamilyParams) (bool, error) {
@@ -257,5 +282,87 @@ func TestHandlerWritesReachFakeGoogleCalendar(t *testing.T) {
 	}
 	if n := len(google.Live(store.conn.CalendarID)); n != 0 {
 		t.Errorf("events after birthday delete = %d, want 0", n)
+	}
+}
+
+type handlerBlockingDeleteClient struct {
+	gcal.Client
+	started chan struct{}
+	release chan struct{}
+}
+
+func (c *handlerBlockingDeleteClient) DeleteEvent(ctx context.Context, accessToken, calendarID, eventID string) error {
+	close(c.started)
+	<-c.release
+	return c.Client.DeleteEvent(ctx, accessToken, calendarID, eventID)
+}
+
+func TestHandlerRestoringDeadlineDuringOrphanDeleteRecreatesEvent(t *testing.T) {
+	box, err := crypto.NewBox(base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	google := gcal.NewFake()
+	google.SetNow(func() time.Time { return testNow })
+	google.AddCode("code", "v", "sergiy@example.com")
+	token, err := google.Exchange(context.Background(), "code", "v", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := box.Seal(token.RefreshToken, crypto.Owner(testFamily, sergiy))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &calendarStore{
+		birthdayStore: &birthdayStore{fakeStore: newFakeStore(), birthdays: map[string]db.Birthday{}},
+		conn: db.GoogleConnection{
+			FamilyID: pgconv.MustUUID(testFamily), UserID: pgconv.MustUUID(sergiy),
+			RefreshToken: sealed, CalendarID: "sergiy@example.com",
+		},
+		links:      map[string]db.CalendarLink{},
+		taskWrites: make(chan struct{}, 1),
+	}
+	seedHousehold(store.fakeStore)
+	blocking := &handlerBlockingDeleteClient{Client: google, started: make(chan struct{}), release: make(chan struct{})}
+	pusher := calsync.NewPusher(calsync.Options{Store: store, Google: blocking, Box: box, Now: func() time.Time { return testNow }})
+	h := New(Options{Queries: store, Tx: store, Calendar: pusher, Now: func() time.Time { return testNow }})
+	task := createTask(t, h, &tasksv1.CreateTaskRequest{Title: "Pay rent", DueOn: "2026-09-03"})
+	row := store.tasks[task.Id]
+	row.DueOn = pgtype.Date{}
+	row.DueAt = pgtype.Timestamptz{}
+	store.tasks[task.Id] = row
+
+	swept := make(chan error, 1)
+	go func() {
+		swept <- pusher.SweepOrphans(context.Background(), pgconv.MustUUID(testFamily), pgconv.MustUUID(sergiy))
+	}()
+	<-blocking.started
+
+	updated := make(chan error, 1)
+	go func() {
+		_, updateErr := h.UpdateTask(ctxOf(sergiy), connect.NewRequest(&tasksv1.UpdateTaskRequest{
+			TaskId: task.Id,
+			DueOn:  strPtr("2026-09-03"),
+		}))
+		updated <- updateErr
+	}()
+
+	select {
+	case <-store.taskWrites:
+		t.Fatal("deadline write entered its transaction before orphan deletion finished")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(blocking.release)
+	if err := <-swept; err != nil {
+		t.Fatalf("SweepOrphans: %v", err)
+	}
+	if err := <-updated; err != nil {
+		t.Fatalf("UpdateTask: %v", err)
+	}
+	if n := len(google.Live(store.conn.CalendarID)); n != 1 {
+		t.Errorf("live events after restored deadline = %d, want 1", n)
+	}
+	if _, ok := store.links[calsync.KindTask+"|"+task.Id]; !ok {
+		t.Error("restored event has no calendar link")
 	}
 }
