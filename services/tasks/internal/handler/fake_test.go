@@ -486,7 +486,6 @@ func (s *fakeStore) AckReminder(_ context.Context, arg db.AckReminderParams) (in
 			}
 			r.AckedAt = pgtype.Timestamptz{Valid: true}
 			s.reminders[k] = r
-			s.deliveries[id(r.ID)+"|push"] = db.ReminderDelivery{ReminderID: r.ID, Channel: "push", DeliveredAt: now()}
 			return 1, nil
 		}
 	}

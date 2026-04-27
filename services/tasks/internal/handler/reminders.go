@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -32,7 +33,7 @@ func (h *Handler) ListMyDueReminders(
 		FamilyID: c.familyID,
 		UserID:   c.userID,
 		Now:      pgTimestamptz(now),
-		Channel:  "push",
+		Channel:  "telegram",
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "list due reminders")
@@ -67,11 +68,40 @@ func (h *Handler) AckReminder(
 		return nil, err
 	}
 
-	rows, err := h.q.AckReminder(ctx, db.AckReminderParams{
-		ID: reminderID, FamilyID: c.familyID, UserID: c.userID,
+	var rows int64
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		reminder, err := q.GetReminder(ctx, db.GetReminderParams{ID: reminderID, FamilyID: c.familyID, UserID: c.userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return notFound("reminder")
+		}
+		if err != nil {
+			return h.internal(ctx, err, "get reminder")
+		}
+		current, err := h.reminderCurrent(ctx, q, c, reminder, h.now())
+		if err != nil {
+			return err
+		}
+		if !current {
+			return notFound("reminder")
+		}
+		rows, err = q.AckReminder(ctx, db.AckReminderParams{ID: reminderID, FamilyID: c.familyID, UserID: c.userID})
+		if err != nil {
+			return h.internal(ctx, err, "ack reminder")
+		}
+		if rows == 0 {
+			return notFound("reminder")
+		}
+		if err := q.RecordDelivery(ctx, db.RecordDeliveryParams{
+			ReminderID: reminderID,
+			FamilyID:   c.familyID,
+			Channel:    "telegram",
+		}); err != nil {
+			return h.internal(ctx, err, "record Telegram reminder delivery")
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "ack reminder")
+		return nil, err
 	}
 	if rows == 0 {
 		return nil, notFound("reminder")
@@ -96,27 +126,57 @@ func (h *Handler) SnoozeReminder(
 		return nil, err
 	}
 
-	option := req.Msg.GetOption()
-	var snoozeUntil time.Time
 	now := h.now()
-	switch option {
+	var snooze schedule.Snooze
+	switch req.Msg.GetOption() {
 	case tasksv1.SnoozeOption_SNOOZE_OPTION_ONE_HOUR:
-		snoozeUntil = now.Add(time.Hour)
+		snooze = schedule.SnoozeOneHour
 	case tasksv1.SnoozeOption_SNOOZE_OPTION_TOMORROW_MORNING:
-		tomorrow := now.AddDate(0, 0, 1)
-		snoozeUntil = time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day(), 9, 0, 0, 0, time.UTC)
+		snooze = schedule.SnoozeTomorrowMorning
 	default:
 		return nil, invalid("invalid snooze option")
 	}
-
-	reminder, err := h.q.SnoozeReminder(ctx, db.SnoozeReminderParams{
-		ID: reminderID, FamilyID: c.familyID, UserID: c.userID, RemindAt: pgTimestamptz(snoozeUntil),
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, notFound("reminder")
-	}
+	hh, err := h.household(ctx, c)
 	if err != nil {
-		return nil, h.internal(ctx, err, "snooze reminder")
+		return nil, err
+	}
+	snoozeUntil, err := schedule.SnoozeUntil(snooze, now, hh.loc)
+	if err != nil {
+		return nil, invalid("invalid snooze option")
+	}
+
+	var reminder db.TaskReminder
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		existing, err := q.GetReminder(ctx, db.GetReminderParams{ID: reminderID, FamilyID: c.familyID, UserID: c.userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return notFound("reminder")
+		}
+		if err != nil {
+			return h.internal(ctx, err, "get reminder")
+		}
+		current, err := h.reminderCurrent(ctx, q, c, existing, now)
+		if err != nil {
+			return err
+		}
+		if !current {
+			return notFound("reminder")
+		}
+		reminder, err = q.SnoozeReminder(ctx, db.SnoozeReminderParams{
+			ID: reminderID, FamilyID: c.familyID, UserID: c.userID, RemindAt: pgTimestamptz(snoozeUntil),
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return notFound("reminder")
+		}
+		if err != nil {
+			return h.internal(ctx, err, "snooze reminder")
+		}
+		if err := q.ClearDeliveries(ctx, db.ClearDeliveriesParams{ReminderID: reminderID, FamilyID: c.familyID}); err != nil {
+			return h.internal(ctx, err, "clear reminder deliveries")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return connect.NewResponse(&tasksv1.SnoozeReminderResponse{
@@ -140,10 +200,13 @@ func (h *Handler) GetDigest(
 		return nil, err
 	}
 	now, loc := h.now(), hh.loc
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
-	dateStr := today.Format(schedule.DateLayout)
+	dateStr := schedule.Today(now, loc)
+	today, err := time.ParseInLocation(schedule.DateLayout, dateStr, loc)
+	if err != nil {
+		return nil, h.internal(ctx, err, "parse family-local date")
+	}
 
-	_, err = h.q.GetDigestSent(ctx, db.GetDigestSentParams{
+	sent, err := h.q.GetDigestSent(ctx, db.GetDigestSentParams{
 		FamilyID: c.familyID, UserID: c.userID, SentOn: pgDate(today),
 	})
 	if err != nil {
@@ -187,14 +250,19 @@ func (h *Handler) GetDigest(
 		}
 	}
 
-	due := len(todayTasks) > 0 || len(overdueTasks) > 0 || len(upcomingBirthdays) > 0
+	lastSent := ""
+	if sent {
+		lastSent = dateStr
+	}
+	due := (len(todayTasks) > 0 || len(overdueTasks) > 0 || len(upcomingBirthdays) > 0) &&
+		schedule.DigestDue(now, loc, lastSent)
 
 	return connect.NewResponse(&tasksv1.GetDigestResponse{
-		Date:                dateStr,
-		Due:                 due,
-		Today:               todayTasks,
-		Overdue:             overdueTasks,
-		UpcomingBirthdays:   upcomingBirthdays,
+		Date:              dateStr,
+		Due:               due,
+		Today:             todayTasks,
+		Overdue:           overdueTasks,
+		UpcomingBirthdays: upcomingBirthdays,
 	}), nil
 }
 
@@ -243,24 +311,75 @@ func (h *Handler) toProtoReminder(ctx context.Context, c caller, r db.TaskRemind
 
 	if r.Kind == kindTaskDue {
 		t, err := h.q.GetTask(ctx, db.GetTaskParams{ID: r.ItemID, FamilyID: r.FamilyID})
-		if err == nil {
-			assignees, err := assigneesOf(ctx, h.q, c, []pgtype.UUID{r.ItemID})
-			if err == nil {
-				task = toProtoTask(t, assignees[id(r.ItemID)], now, h.familyLoc(ctx, c))
-			}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, notFound("reminder item")
 		}
+		if err != nil {
+			return nil, err
+		}
+		current, err := h.reminderCurrent(ctx, h.q, c, r, now)
+		if err != nil {
+			return nil, err
+		}
+		if !current {
+			return nil, notFound("reminder")
+		}
+		assignees, err := assigneesOf(ctx, h.q, c, []pgtype.UUID{r.ItemID})
+		if err != nil {
+			return nil, err
+		}
+		task = toProtoTask(t, assignees[id(r.ItemID)], now, h.familyLoc(ctx, c))
 	} else if r.Kind == kindBirthday {
 		b, err := h.q.GetBirthday(ctx, db.GetBirthdayParams{ID: r.ItemID, FamilyID: r.FamilyID})
-		if err == nil {
-			birthday = toProtoBirthday(b, now, h.familyLoc(ctx, c))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, notFound("reminder item")
 		}
+		if err != nil {
+			return nil, err
+		}
+		current, err := h.reminderCurrent(ctx, h.q, c, r, now)
+		if err != nil {
+			return nil, err
+		}
+		if !current {
+			return nil, notFound("reminder")
+		}
+		birthday = toProtoBirthday(b, now, h.familyLoc(ctx, c))
 	}
 
 	return &tasksv1.Reminder{
-		Id:        id(r.ID),
-		Kind:      kind,
-		Task:      task,
-		Birthday:  birthday,
-		RemindAt:  timestamppb.New(r.RemindAt.Time),
+		Id:       id(r.ID),
+		Kind:     kind,
+		Task:     task,
+		Birthday: birthday,
+		RemindAt: timestamppb.New(r.RemindAt.Time),
 	}, nil
+}
+
+func (h *Handler) reminderCurrent(ctx context.Context, q db.Querier, c caller, reminder db.TaskReminder, now time.Time) (bool, error) {
+	switch reminder.Kind {
+	case kindTaskDue:
+		task, err := q.GetTask(ctx, db.GetTaskParams{ID: reminder.ItemID, FamilyID: reminder.FamilyID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, h.internal(ctx, err, "get reminder task")
+		}
+		return task.DueAt.Valid && task.DueAt.Time.UTC().Format(time.RFC3339) == reminder.Occurrence, nil
+	case kindBirthday:
+		birthday, err := q.GetBirthday(ctx, db.GetBirthdayParams{ID: reminder.ItemID, FamilyID: reminder.FamilyID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, h.internal(ctx, err, "get reminder birthday")
+		}
+		loc := h.familyLoc(ctx, c)
+		occurrence := schedule.NextOccurrence(int(birthday.Day), int(birthday.Month), birthYear(birthday), now.In(loc))
+		date := occurrence.On.Format(schedule.DateLayout)
+		return reminder.Occurrence == date || strings.HasPrefix(reminder.Occurrence, date+"-"), nil
+	default:
+		return false, nil
+	}
 }

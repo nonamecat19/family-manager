@@ -32,12 +32,15 @@ func (h *Handler) GetFamilySettings(
 				loc = l
 			}
 		}
-		row = db.FamilySetting{
-			FamilyID:   c.familyID,
-			Timezone:   loc.String(),
-			DigestTime: "08:00",
-			CreatedAt:  pgTimestamptz(h.now()),
-			UpdatedAt:  pgTimestamptz(h.now()),
+		if err := h.q.InitFamilySettings(ctx, db.InitFamilySettingsParams{
+			FamilyID: c.familyID,
+			Timezone: loc.String(),
+		}); err != nil {
+			return nil, h.internal(ctx, err, "initialize family settings")
+		}
+		row, err = h.q.GetFamilySettings(ctx, c.familyID)
+		if err != nil {
+			return nil, h.internal(ctx, err, "get initialized family settings")
 		}
 	} else if err != nil {
 		return nil, h.internal(ctx, err, "get family settings")

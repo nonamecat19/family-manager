@@ -75,6 +75,8 @@ export * from "./hooks.ts";
 export * from "./recipes.ts";
 export * from "./notes.ts";
 export * from "./tasks.ts";
+export * from "./birthdays.ts";
+export * from "./tasksSettings.ts";
 export * from "./identities.ts";
 export * from "./login.ts";
 export * from "./telegram.ts";

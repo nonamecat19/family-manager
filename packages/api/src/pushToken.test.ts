@@ -5,7 +5,12 @@ import type { App as WireApp, Platform as WirePlatform } from "@fm/sdk/notificat
 
 import { appToProto, isExpoPushToken, platformToProto } from "./pushToken.ts";
 
-const App: Record<"NOTES" | "FINANCE" | "RECIPES", WireApp> = { NOTES: 1, FINANCE: 2, RECIPES: 3 };
+const App: Record<"NOTES" | "FINANCE" | "RECIPES" | "TASKS", WireApp> = {
+  NOTES: 1,
+  FINANCE: 2,
+  RECIPES: 3,
+  TASKS: 4,
+};
 const Platform: Record<"UNSPECIFIED" | "IOS" | "ANDROID", WirePlatform> = {
   UNSPECIFIED: 0,
   IOS: 1,
@@ -16,6 +21,7 @@ test("app names map to the proto enum the service expects", () => {
   assert.equal(appToProto("notes"), App.NOTES);
   assert.equal(appToProto("finance"), App.FINANCE);
   assert.equal(appToProto("recipes"), App.RECIPES);
+  assert.equal(appToProto("tasks"), App.TASKS);
 });
 
 test("react-native's Platform.OS maps to the proto enum, unspecified off ios/android", () => {
