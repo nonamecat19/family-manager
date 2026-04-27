@@ -2,8 +2,6 @@ package handler
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"strings"
 	"time"
@@ -11,7 +9,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
@@ -31,35 +29,19 @@ func (h *Handler) CreateTransaction(
 	}
 	msg := req.Msg
 
-	// Check idempotency key if provided
-	idempotencyKey := msg.GetIdempotencyKey()
-	if idempotencyKey != "" {
-		// Compute request hash (excluding idempotency_key field)
-		requestHash, err := computeRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "CreateTransaction", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.CreateTransactionResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
 		}
-
-		// Check if we have a cached response for this key with hash verification
-		cachedResult, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-			FamilyID: c.familyID,
-			Key:      idempotencyKey,
-		})
-		if err == nil {
-			// Key exists, verify request hash matches
-			if cachedResult.RequestHash == requestHash && cachedResult.Operation == "CreateTransaction" {
-				var cachedResp financev1.CreateTransactionResponse
-				if err := proto.Unmarshal(cachedResult.ResponseBody, &cachedResp); err == nil {
-					// Return cached response
-					return connect.NewResponse(&cachedResp), nil
-				}
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, h.internal(ctx, err, "get idempotency key")
-		}
-
-		// Store the request hash for later comparison if key doesn't exist or hash differs
-		// We'll store it after successful creation
+		return connect.NewResponse(&resp), nil
 	}
 
 	txType := txTypeFromProto(msg.GetType())
@@ -146,33 +128,16 @@ func (h *Handler) CreateTransaction(
 	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(row.ID),
 		account.Visibility != visibilityShared)
 
-	resp := &financev1.CreateTransactionResponse{
+	out := &financev1.CreateTransactionResponse{
 		Transaction:     toProtoTransaction(view),
 		AffectedBudgets: after.visible,
 	}
 
-	// Store idempotency key if provided
-	if idempotencyKey != "" {
-		requestHash, err := computeRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
-		}
-		responseBody, err := proto.Marshal(resp)
-		if err != nil {
-			return nil, h.internal(ctx, err, "marshal response")
-		}
-		if err := h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-			FamilyID:     c.familyID,
-			Key:          idempotencyKey,
-			Operation:    "CreateTransaction",
-			RequestHash:  requestHash,
-			ResponseBody: responseBody,
-		}); err != nil {
-			return nil, h.internal(ctx, err, "store idempotency key")
-		}
+	if err := h.storeIdempotency(ctx, c, idemKey, "CreateTransaction", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
 	}
 
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) announceTransactionCreated(ctx context.Context, c caller, v transactionView) {
@@ -245,37 +210,25 @@ func (h *Handler) UpdateTransaction(
 		return nil, err
 	}
 	msg := req.Msg
+
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "UpdateTransaction", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.UpdateTransactionResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
 	id, err := requireUUID("transaction_id", msg.GetTransactionId())
 	if err != nil {
 		return nil, err
-	}
-
-	// Check idempotency key if provided
-	idempotencyKey := msg.GetIdempotencyKey()
-	if idempotencyKey != "" {
-		// Compute request hash (excluding idempotency_key field)
-		requestHash, err := computeUpdateRequestHash(msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
-		}
-
-		// Check if we have a cached response for this key with hash verification
-		cachedResult, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-			FamilyID: c.familyID,
-			Key:      idempotencyKey,
-		})
-		if err == nil {
-			// Key exists, verify request hash matches
-			if cachedResult.RequestHash == requestHash && cachedResult.Operation == "UpdateTransaction" {
-				var cachedResp financev1.UpdateTransactionResponse
-				if err := proto.Unmarshal(cachedResult.ResponseBody, &cachedResp); err == nil {
-					// Return cached response
-					return connect.NewResponse(&cachedResp), nil
-				}
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, h.internal(ctx, err, "get idempotency key")
-		}
 	}
 
 	existing, err := h.q.GetVisibleTransaction(ctx, db.GetVisibleTransactionParams{
@@ -433,40 +386,16 @@ func (h *Handler) UpdateTransaction(
 	h.announceBudgetTransitions(ctx, c, beforeOld, afterOld, pgconv.UUIDString(row.ID), private, announced)
 	h.announceBudgetTransitions(ctx, c, beforeNew, after, pgconv.UUIDString(row.ID), private, announced)
 
-	resp := &financev1.UpdateTransactionResponse{
+	out := &financev1.UpdateTransactionResponse{
 		Transaction:     toProtoTransaction(view),
 		AffectedBudgets: after.visible,
 	}
 
-	// Store idempotency key if provided
-	if idempotencyKey != "" {
-		h.storeUpdateTransactionIdempotency(ctx, c, msg, resp, idempotencyKey)
+	if err := h.storeIdempotency(ctx, c, idemKey, "UpdateTransaction", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
 	}
 
-	return connect.NewResponse(resp), nil
-}
-
-func (h *Handler) storeUpdateTransactionIdempotency(
-	ctx context.Context, c caller, msg *financev1.UpdateTransactionRequest, resp *financev1.UpdateTransactionResponse, key string,
-) {
-	if key == "" {
-		return
-	}
-	requestHash, err := computeUpdateRequestHash(msg)
-	if err != nil {
-		return
-	}
-	responseBody, err := proto.Marshal(resp)
-	if err != nil {
-		return
-	}
-	_ = h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-		FamilyID:     c.familyID,
-		Key:          key,
-		Operation:    "UpdateTransaction",
-		RequestHash:  requestHash,
-		ResponseBody: responseBody,
-	})
+	return connect.NewResponse(out), nil
 }
 
 func occurredOnOf(params db.UpdateTransactionParams, existing db.GetVisibleTransactionRow) time.Time {
@@ -487,7 +416,24 @@ func (h *Handler) DeleteTransaction(
 	if err != nil {
 		return nil, err
 	}
-	id, err := requireUUID("transaction_id", req.Msg.GetTransactionId())
+	msg := req.Msg
+
+	idemKey := msg.GetIdempotencyKey()
+	requestHash, err := h.requestHash(msg)
+	if err != nil {
+		return nil, h.internal(ctx, err, "compute request hash")
+	}
+	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "DeleteTransaction", requestHash); err != nil {
+		return nil, err
+	} else if found {
+		var resp financev1.DeleteTransactionResponse
+		if err := protojson.Unmarshal(cached, &resp); err != nil {
+			return nil, h.internal(ctx, err, "unmarshal cached response")
+		}
+		return connect.NewResponse(&resp), nil
+	}
+
+	id, err := requireUUID("transaction_id", msg.GetTransactionId())
 	if err != nil {
 		return nil, err
 	}
@@ -500,33 +446,6 @@ func (h *Handler) DeleteTransaction(
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "get transaction")
-	}
-
-	idempotencyKey := req.Msg.GetIdempotencyKey()
-	if idempotencyKey != "" {
-		// Compute request hash (excluding idempotency_key field)
-		requestHash, err := computeDeleteRequestHash(req.Msg)
-		if err != nil {
-			return nil, h.internal(ctx, err, "compute request hash")
-		}
-
-		// Check if we have a cached response for this key with hash verification
-		cachedResult, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-			FamilyID: c.familyID,
-			Key:      idempotencyKey,
-		})
-		if err == nil {
-			// Key exists, verify request hash matches
-			if cachedResult.RequestHash == requestHash && cachedResult.Operation == "DeleteTransaction" {
-				var cachedResp financev1.DeleteTransactionResponse
-				if err := proto.Unmarshal(cachedResult.ResponseBody, &cachedResp); err == nil {
-					// Return cached response
-					return connect.NewResponse(&cachedResp), nil
-				}
-			}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, h.internal(ctx, err, "get idempotency key")
-		}
 	}
 
 	before, err := h.affectedBudgets(ctx, c, hh, existing.CategoryID, existing.OccurredOn.Time)
@@ -558,37 +477,13 @@ func (h *Handler) DeleteTransaction(
 	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(existing.ID),
 		h.onPrivateAccount(ctx, c, existing.AccountID))
 
-	resp := &financev1.DeleteTransactionResponse{AffectedBudgets: after.visible}
+	out := &financev1.DeleteTransactionResponse{AffectedBudgets: after.visible}
 
-	// Store idempotency key if provided
-	if idempotencyKey != "" {
-		h.storeDeleteTransactionIdempotency(ctx, c, req.Msg, resp, idempotencyKey)
+	if err := h.storeIdempotency(ctx, c, idemKey, "DeleteTransaction", requestHash, out); err != nil {
+		return nil, h.internal(ctx, err, "store idempotency key")
 	}
 
-	return connect.NewResponse(resp), nil
-}
-
-func (h *Handler) storeDeleteTransactionIdempotency(
-	ctx context.Context, c caller, msg *financev1.DeleteTransactionRequest, resp *financev1.DeleteTransactionResponse, key string,
-) {
-	if key == "" {
-		return
-	}
-	requestHash, err := computeDeleteRequestHash(msg)
-	if err != nil {
-		return
-	}
-	responseBody, err := proto.Marshal(resp)
-	if err != nil {
-		return
-	}
-	_ = h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-		FamilyID:     c.familyID,
-		Key:          key,
-		Operation:    "DeleteTransaction",
-		RequestHash:  requestHash,
-		ResponseBody: responseBody,
-	})
+	return connect.NewResponse(out), nil
 }
 
 func (h *Handler) ListTransactions(
@@ -782,40 +677,4 @@ func (h *Handler) checkCategoryKind(
 		return invalid("category %q is an %s category", cat.Name, cat.Kind)
 	}
 	return nil
-}
-
-func computeRequestHash(msg *financev1.CreateTransactionRequest) (string, error) {
-	// Create a copy without the idempotency_key field for hashing
-	msgCopy := proto.Clone(msg).(*financev1.CreateTransactionRequest)
-	msgCopy.IdempotencyKey = ""
-	data, err := proto.Marshal(msgCopy)
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:]), nil
-}
-
-func computeUpdateRequestHash(msg *financev1.UpdateTransactionRequest) (string, error) {
-	// Create a copy without the idempotency_key field for hashing
-	msgCopy := proto.Clone(msg).(*financev1.UpdateTransactionRequest)
-	msgCopy.IdempotencyKey = ""
-	data, err := proto.Marshal(msgCopy)
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:]), nil
-}
-
-func computeDeleteRequestHash(msg *financev1.DeleteTransactionRequest) (string, error) {
-	// Create a copy without the idempotency_key field for hashing
-	msgCopy := proto.Clone(msg).(*financev1.DeleteTransactionRequest)
-	msgCopy.IdempotencyKey = ""
-	data, err := proto.Marshal(msgCopy)
-	if err != nil {
-		return "", err
-	}
-	hash := sha256.Sum256(data)
-	return hex.EncodeToString(hash[:]), nil
 }

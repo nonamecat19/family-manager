@@ -1653,4 +1653,20 @@ func (r *recorder) sawSubject(want string) bool {
 
 var errBoom = errors.New("boom")
 
+func (s *fakeStore) DeleteExpiredIdempotencyKeys(_ context.Context) error {
+	return nil
+}
+
+func (s *fakeStore) GetIdempotencyKey(_ context.Context, _ db.GetIdempotencyKeyParams) ([]byte, error) {
+	return nil, pgx.ErrNoRows
+}
+
+func (s *fakeStore) GetIdempotencyKeyWithHash(_ context.Context, _ db.GetIdempotencyKeyWithHashParams) (db.GetIdempotencyKeyWithHashRow, error) {
+	return db.GetIdempotencyKeyWithHashRow{}, pgx.ErrNoRows
+}
+
+func (s *fakeStore) SetIdempotencyKey(_ context.Context, _ db.SetIdempotencyKeyParams) error {
+	return nil
+}
+
 var _ db.Querier = (*fakeStore)(nil)
