@@ -28,7 +28,7 @@ function memoryStore(initial: Tokens | null = null): TokenStore & { value: Token
 }
 
 const NOW = 1_800_000_000_000;
-const fresh: Tokens = { accessToken: "a", refreshToken: "r", expiresAt: NOW + 15 * 60_000 };
+const fresh: Tokens = { accessToken: "a", refreshToken: "r", expiresAt: NOW + 15 * 60_000, generation: 0 };
 
 test("expiry predicates", () => {
   assert.equal(isExpired(fresh, NOW), false);
@@ -138,7 +138,7 @@ test("ensureFresh on an empty store is anonymous, not an error", async () => {
 });
 
 function dueTokens(): Tokens {
-  return { accessToken: "a", refreshToken: "r", expiresAt: NOW + REFRESH_MARGIN_MS / 2 };
+  return { accessToken: "a", refreshToken: "r", expiresAt: NOW + REFRESH_MARGIN_MS / 2, generation: 0 };
 }
 
 test("a refresh that never reached the server keeps the session", async () => {
@@ -185,7 +185,7 @@ test("a kept session refreshes again on the next call", async () => {
     () => {
       attempts++;
       if (attempts === 1) return Promise.reject(new Error("network request failed"));
-      return Promise.resolve({ accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000 });
+      return Promise.resolve({ accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000, generation: 1 });
     },
     () => NOW,
     () => false,
@@ -253,7 +253,7 @@ test("ending an already-anonymous session revokes nothing", async () => {
 });
 
 test("end does not refresh first — the revoked token is the one the device held", async () => {
-  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000 };
+  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000, generation: 2 };
   const store = memoryStore({ ...fresh, expiresAt: NOW });
   let refreshes = 0;
   const mgr = new SessionManager(
@@ -342,4 +342,135 @@ test("an unsubscribed hook does not run, and nothing runs for an anonymous sessi
   });
   await mgr.end();
   assert.equal(calls, 0, "no session, nothing to tear down");
+});
+
+test("refresh that completes after sign-out does not restore session", async () => {
+  const store = memoryStore(dueTokens());
+  let resolveRefresh: (t: Tokens) => void;
+  const refreshPromise = new Promise<Tokens>((resolve) => {
+    resolveRefresh = resolve;
+  });
+  let refreshStarted = false;
+
+  const mgr = new SessionManager(
+    store,
+    async () => {
+      refreshStarted = true;
+      return refreshPromise;
+    },
+    () => NOW,
+    () => true,
+  );
+
+  const refreshResult = mgr.ensureFresh();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(refreshStarted, true);
+
+  await mgr.end();
+  assert.equal(mgr.status(), "anonymous");
+
+  resolveRefresh!({ accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000, generation: 2 });
+  assert.equal(await refreshResult, null, "refresh after sign-out should not restore session");
+  assert.equal(store.value, null, "store should remain cleared");
+});
+
+test("refresh that completes after newer sign-in does not overwrite new session", async () => {
+  const store = memoryStore(dueTokens());
+  let resolveRefresh: (t: Tokens) => void;
+  const refreshPromise = new Promise<Tokens>((resolve) => {
+    resolveRefresh = resolve;
+  });
+  let refreshStarted = false;
+
+  const mgr = new SessionManager(
+    store,
+    async () => {
+      refreshStarted = true;
+      return refreshPromise;
+    },
+    () => NOW,
+    () => true,
+  );
+
+  const refreshResult = mgr.ensureFresh();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(refreshStarted, true);
+
+  const newTokens: Tokens = { accessToken: "new", refreshToken: "new-r", expiresAt: NOW + 900_000, generation: 0 };
+  await mgr.set(newTokens);
+  assert.equal(mgr.current()?.accessToken, "new");
+
+  resolveRefresh!({ accessToken: "old", refreshToken: "old-r", expiresAt: NOW + 900_000, generation: 2 });
+  assert.equal(await refreshResult, null, "stale refresh should not overwrite newer session");
+  assert.equal(mgr.current()?.accessToken, "new", "newer session should be preserved");
+});
+
+test("sign-in after concurrent sign-out wins if it happens last", async () => {
+  const store = memoryStore(fresh);
+  const mgr = new SessionManager(store, async () => fresh, () => NOW);
+  await mgr.load();
+
+  await mgr.end();
+  assert.equal(mgr.status(), "anonymous");
+  assert.equal(store.value, null);
+
+  const newTokens: Tokens = { accessToken: "new", refreshToken: "new-r", expiresAt: NOW + 900_000, generation: 0 };
+  await mgr.set(newTokens);
+  assert.equal(mgr.status(), "authenticated");
+  assert.equal(mgr.current()?.accessToken, "new");
+  assert.equal((store.value as Tokens | null)?.accessToken, "new");
+});
+
+test("rejected refresh increments generation and clears session", async () => {
+  const store = memoryStore(dueTokens());
+  const mgr = new SessionManager(
+    store,
+    async () => {
+      throw new Error("invalid refresh token");
+    },
+    () => NOW,
+    () => true,
+  );
+
+  const genBefore = mgr.currentGeneration();
+  await mgr.ensureFresh();
+  const genAfter = mgr.currentGeneration();
+
+  assert.equal(mgr.status(), "anonymous");
+  assert.equal(store.value, null);
+  assert.equal(genAfter, genBefore + 1, "generation should increment on rejected refresh");
+});
+
+test("generation increments on set, clear, and end", async () => {
+  const store = memoryStore(null);
+  const mgr = new SessionManager(store, async () => fresh, () => NOW);
+
+  assert.equal(mgr.currentGeneration(), 0);
+
+  await mgr.set(fresh);
+  assert.equal(mgr.currentGeneration(), 1);
+
+  await mgr.clear();
+  assert.equal(mgr.currentGeneration(), 2);
+
+  await mgr.set(fresh);
+  assert.equal(mgr.currentGeneration(), 3);
+
+  await mgr.end();
+  assert.equal(mgr.currentGeneration(), 4);
+});
+
+test("load reads generation from stored tokens", async () => {
+  const storedTokens: Tokens = { ...fresh, generation: 42 };
+  const store = memoryStore(storedTokens);
+  const mgr = new SessionManager(store, async () => fresh, () => NOW);
+
+  await mgr.load();
+  assert.equal(mgr.currentGeneration(), 42);
+  assert.equal(mgr.current()?.generation, 42);
+});
+
+test("tokensFromResponse returns generation 0 for new server tokens", () => {
+  const tokens = tokensFromResponse({ accessToken: "a", refreshToken: "r", expiresIn: 900 }, NOW);
+  assert.equal(tokens.generation, 0);
 });

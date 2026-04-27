@@ -36,7 +36,7 @@ import {
 import { toWire } from "./convert.ts";
 import type { Money } from "./money.ts";
 import { bumpTemplateUsage } from "./optimistic.ts";
-import { useClients } from "./provider.tsx";
+import { useClients, useSessionScope } from "./provider.tsx";
 import {
   queryKeys,
   type BudgetFilters,
@@ -49,11 +49,18 @@ import { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
 export { useClients };
 
 
+function scopedKey<T extends readonly unknown[]>(baseKey: T): T {
+  const { sessionGeneration, familyId } = useSessionScope();
+  return (["session", sessionGeneration, "family", familyId, ...baseKey] as unknown) as T;
+}
+
+
 
 export function useUserSettings(options: { enabled?: boolean } = {}) {
   const { family } = useClients();
+  const userSettingsKey = scopedKey(queryKeys.userSettings());
   return useQuery({
-    queryKey: queryKeys.userSettings(),
+    queryKey: userSettingsKey,
     queryFn: () => family.getMySettings({}),
     enabled: options.enabled ?? true,
     staleTime: 5 * 60_000,
@@ -63,28 +70,31 @@ export function useUserSettings(options: { enabled?: boolean } = {}) {
 export function useUpdateUserSettings() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const userSettingsKey = scopedKey(queryKeys.userSettings());
   return useMutation({
     mutationFn: (input: { locale?: string; timezone?: string }) =>
       family.updateMySettings({ locale: input.locale ?? "", timezone: input.timezone ?? "" }),
     onSuccess: (res) => {
-      qc.setQueryData(queryKeys.userSettings(), res);
-      void qc.invalidateQueries({ queryKey: queryKeys.userSettings() });
+      qc.setQueryData(userSettingsKey, res);
+      void qc.invalidateQueries({ queryKey: userSettingsKey });
     },
   });
 }
 
 export function useFamily() {
   const { family } = useClients();
+  const familyDetailKey = scopedKey(queryKeys.familyDetail());
   return useQuery({
-    queryKey: queryKeys.familyDetail(),
+    queryKey: familyDetailKey,
     queryFn: () => family.getFamily({}),
   });
 }
 
 export function useMembers(familyId: string) {
   const { family } = useClients();
+  const membersKey = scopedKey(queryKeys.members());
   return useQuery({
-    queryKey: queryKeys.members(),
+    queryKey: membersKey,
     queryFn: () => family.listMembers({ familyId }),
     enabled: familyId !== "",
   });
@@ -93,34 +103,38 @@ export function useMembers(familyId: string) {
 export function useCreateFamily() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (name: string) => family.createFamily({ name }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.family }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useInviteMember() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (input: { familyId: string; email: string }) => family.inviteMember(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.family }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useUpdateFamily() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (input: { familyId: string; name: string }) => family.updateFamily(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.family }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useInvitations(familyId: string, opts: { enabled?: boolean } = {}) {
   const { family } = useClients();
+  const invitationsKey = scopedKey(queryKeys.invitations());
   return useQuery({
-    queryKey: queryKeys.invitations(),
+    queryKey: invitationsKey,
     queryFn: () => family.listInvitations({ familyId }),
     enabled: familyId !== "" && (opts.enabled ?? true),
   });
@@ -129,36 +143,40 @@ export function useInvitations(familyId: string, opts: { enabled?: boolean } = {
 export function useRevokeInvitation() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (invitationId: string) => family.revokeInvitation({ invitationId }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.family }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useRemoveMember() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (input: { familyId: string; userId: string }) => family.removeMember(input),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useLeaveFamily() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (familyId: string) => family.leaveFamily({ familyId }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
 export function useAcceptInvitation() {
   const { family } = useClients();
   const qc = useQueryClient();
+  const familyKey = scopedKey(queryKeys.family);
   return useMutation({
     mutationFn: (token: string) => family.acceptInvitation({ token }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: familyKey }),
   });
 }
 
@@ -349,6 +367,7 @@ export interface TransferInput {
   occurredOn: string;
   note?: string;
   memberId?: string;
+  idempotencyKey?: string;
 }
 
 export function useTransferBetweenAccounts() {
@@ -365,6 +384,7 @@ export function useTransferBetweenAccounts() {
           occurredOn: input.occurredOn,
           note: input.note ?? "",
           memberId: input.memberId ?? "",
+          idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
         })
       ).transaction ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.finance }),
@@ -580,6 +600,7 @@ export interface CreateTransactionInput {
   merchant?: string;
   memberId?: string;
   templateId?: string;
+  idempotencyKey?: string;
 }
 
 export function useCreateTransaction() {
@@ -597,6 +618,7 @@ export function useCreateTransaction() {
         merchant: input.merchant ?? "",
         memberId: input.memberId ?? "",
         templateId: input.templateId ?? "",
+        idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.finance }),
   });
@@ -612,14 +634,26 @@ export interface UpdateTransactionInput {
   merchant?: string;
   memberId?: string;
   amount?: Money;
+  idempotencyKey?: string;
 }
 
 export function useUpdateTransaction() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ amount, ...rest }: UpdateTransactionInput) =>
-      finance.updateTransaction({ ...rest, amount: amount ? toWire(amount) : undefined }),
+    mutationFn: (input: UpdateTransactionInput) =>
+      finance.updateTransaction({
+        transactionId: input.transactionId,
+        type: input.type,
+        accountId: input.accountId,
+        categoryId: input.categoryId,
+        occurredOn: input.occurredOn,
+        note: input.note,
+        merchant: input.merchant,
+        memberId: input.memberId,
+        amount: input.amount ? toWire(input.amount) : undefined,
+        idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.finance }),
   });
 }

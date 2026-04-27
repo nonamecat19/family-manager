@@ -118,6 +118,6 @@ class NoteControllerTest {
     private static NoteResponse response(Long id, String title) {
         Instant now = Instant.now();
         return new NoteResponse(id, title, "content", NoteStatus.ACTIVE, NotePriority.NORMAL,
-                null, null, 0L, now, now);
+                null, null, 0L, now, now, true, false);
     }
 }

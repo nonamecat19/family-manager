@@ -1,13 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
 import { shouldRetryQuery } from "./retry.ts";
 
 const ClientsContext = createContext<Clients | null>(null);
 
+interface SessionScopeContextValue {
+  sessionGeneration: number;
+  familyId: string;
+}
+
+const SessionScopeContext = createContext<SessionScopeContextValue | null>(null);
+
 export interface ApiProviderProps extends ClientsOptions {
   queryClient?: QueryClient;
+  sessionGeneration: number;
+  familyId: string;
   children: ReactNode;
 }
 
@@ -32,6 +41,8 @@ export function ApiProvider({
   serviceUrls,
   getAccessToken,
   queryClient,
+  sessionGeneration,
+  familyId,
   children,
 }: ApiProviderProps) {
   const clients = useMemo(
@@ -40,9 +51,23 @@ export function ApiProvider({
   );
   const qc = useMemo(() => queryClient ?? createQueryClient(), [queryClient]);
 
+  // Invalidate all queries when session generation or family ID changes
+  useEffect(() => {
+    qc.invalidateQueries();
+  }, [qc, sessionGeneration, familyId]);
+
+  const sessionScope = useMemo<SessionScopeContextValue>(
+    () => ({ sessionGeneration, familyId }),
+    [sessionGeneration, familyId],
+  );
+
   return (
     <QueryClientProvider client={qc}>
-      <ClientsContext.Provider value={clients}>{children}</ClientsContext.Provider>
+      <ClientsContext.Provider value={clients}>
+        <SessionScopeContext.Provider value={sessionScope}>
+          {children}
+        </SessionScopeContext.Provider>
+      </ClientsContext.Provider>
     </QueryClientProvider>
   );
 }
@@ -50,5 +75,11 @@ export function ApiProvider({
 export function useClients(): Clients {
   const ctx = useContext(ClientsContext);
   if (!ctx) throw new Error("useClients: no <ApiProvider> above this component");
+  return ctx;
+}
+
+export function useSessionScope(): SessionScopeContextValue {
+  const ctx = useContext(SessionScopeContext);
+  if (!ctx) throw new Error("useSessionScope: no <ApiProvider> above this component");
   return ctx;
 }

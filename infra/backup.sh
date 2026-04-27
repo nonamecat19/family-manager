@@ -7,6 +7,14 @@ BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/family-manager}"
 KEEP_RUNS="${KEEP_RUNS:-14}"
 MIN_FREE_MB="${MIN_FREE_MB:-2048}"
 
+# Off-host storage (optional but recommended for production)
+# BACKUP_OFFSITE="s3|gs|azure|scp"
+# BACKUP_OFFSITE_DEST="bucket/path" or "user@host:/path"
+BACKUP_OFFSITE="${BACKUP_OFFSITE:-}"
+BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
+# Encryption key (age public key). Keep private key OFF-HOST.
+BACKUP_ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:-}"
+
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
@@ -63,7 +71,52 @@ if [[ -r "$DEPLOY_DIR/.env" ]]; then
 fi
 
 chmod 0600 "$RUN_DIR"/*.dump "$RUN_DIR/globals.sql" 2>/dev/null || true
+
+# Encrypt the entire run directory if encryption key is provided
+if [[ -n "$BACKUP_ENCRYPTION_KEY" ]]; then
+  log "Encrypting backup with age"
+  command -v age >/dev/null 2>&1 || die "age not installed — cannot encrypt"
+  tar -C "$BACKUP_ROOT" -czf - "$STAMP" | age -r "$BACKUP_ENCRYPTION_KEY" > "$BACKUP_ROOT/$STAMP.tar.gz.age"
+  # Verify decryption works
+  age -d -i /dev/null < "$BACKUP_ROOT/$STAMP.tar.gz.age" | tar -tzf - >/dev/null \
+    || die "encryption verification failed — backup corrupted"
+  # Remove unencrypted run directory after successful encryption
+  rm -rf "$RUN_DIR"
+  RUN_DIR="$BACKUP_ROOT/$STAMP.tar.gz.age"
+  log "Encrypted backup written to $RUN_DIR"
+fi
+
 ln -sfn "$RUN_DIR" "$BACKUP_ROOT/latest"
+
+# Off-host copy
+if [[ -n "$BACKUP_OFFSITE" && -n "$BACKUP_OFFSITE_DEST" ]]; then
+  log "Copying backup off-site to $BACKUP_OFFSITE:$BACKUP_OFFSITE_DEST"
+  case "$BACKUP_OFFSITE" in
+    s3)
+      command -v aws >/dev/null 2>&1 || die "aws CLI not installed"
+      aws s3 cp "$RUN_DIR" "$BACKUP_OFFSITE_DEST/" --storage-class STANDARD_IA \
+        || die "S3 upload failed"
+      ;;
+    gs)
+      command -v gsutil >/dev/null 2>&1 || die "gsutil not installed"
+      gsutil cp "$RUN_DIR" "$BACKUP_OFFSITE_DEST/" \
+        || die "GCS upload failed"
+      ;;
+    azure)
+      command -v az >/dev/null 2>&1 || die "az CLI not installed"
+      az storage blob upload -f "$RUN_DIR" -c "$BACKUP_OFFSITE_DEST" \
+        || die "Azure upload failed"
+      ;;
+    scp)
+      scp "$RUN_DIR" "$BACKUP_OFFSITE_DEST" \
+        || die "SCP upload failed"
+      ;;
+    *)
+      die "unknown BACKUP_OFFSITE: $BACKUP_OFFSITE"
+      ;;
+  esac
+  log "Off-site copy complete"
+fi
 
 trap - EXIT
 

@@ -193,14 +193,30 @@ graph LR
   pkg__fm_theme -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_theme
+  proto_libs_proto_auth_v1_auth_proto -->|GENERATES| golib_go
   proto_libs_proto_auth_v1_auth_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_capture_v1_capture_proto -->|GENERATES| golib_go
   proto_libs_proto_capture_v1_capture_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_family_v1_family_proto -->|GENERATES| golib_go
   proto_libs_proto_family_v1_family_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_finance_v1_finance_proto -->|GENERATES| golib_go
   proto_libs_proto_finance_v1_finance_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_notes_v1_notes_proto -->|GENERATES| golib_go
   proto_libs_proto_notes_v1_notes_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_notifications_v1_notifications_proto -->|GENERATES| golib_go
   proto_libs_proto_notifications_v1_notifications_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_recipes_v1_recipes_proto -->|GENERATES| golib_go
   proto_libs_proto_recipes_v1_recipes_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_tasks_v1_tasks_proto -->|GENERATES| golib_go
   proto_libs_proto_tasks_v1_tasks_proto -->|GENERATES| pkg__fm_sdk
+  service_auth -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_auth -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_auth -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_auth -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_auth -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_auth -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_auth -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_auth -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_auth -->|DEPENDS_ON| golib_auth
   service_auth -->|DEPENDS_ON| golib_database
   service_auth -->|DEPENDS_ON| golib_go
@@ -214,6 +230,14 @@ graph LR
   service_auth -->|PERSISTS_TO| table_refresh_tokens
   service_auth -->|PERSISTS_TO| table_users
   service_auth -->|RUNS_ON| infra_postgres
+  service_capture -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_capture -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_capture -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_capture -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_capture -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_capture -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_capture -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_capture -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_capture -->|DEPENDS_ON| golib_auth
   service_capture -->|DEPENDS_ON| golib_database
   service_capture -->|DEPENDS_ON| golib_go
@@ -225,6 +249,14 @@ graph LR
   service_capture -->|PERSISTS_TO| table_deleted_notification_keys
   service_capture -->|PERSISTS_TO| table_prefill_rules
   service_capture -->|PERSISTS_TO| table_suggestions
+  service_family -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_family -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_family -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_family -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_family -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_family -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_family -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_family -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_family -->|DEPENDS_ON| golib_auth
   service_family -->|DEPENDS_ON| golib_database
   service_family -->|DEPENDS_ON| golib_events
@@ -238,6 +270,14 @@ graph LR
   service_family -->|PERSISTS_TO| table_user_settings
   service_family -->|RUNS_ON| infra_nats
   service_family -->|RUNS_ON| infra_postgres
+  service_finance -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_finance -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_finance -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_finance -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_finance -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_finance -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_finance -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_finance -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_finance -->|DEPENDS_ON| golib_auth
   service_finance -->|DEPENDS_ON| golib_database
   service_finance -->|DEPENDS_ON| golib_events
@@ -271,6 +311,14 @@ graph LR
   service_notes -->|PERSISTS_TO| table_shares
   service_notes -->|RUNS_ON| infra_minio
   service_notes -->|RUNS_ON| infra_postgres
+  service_notifications -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_notifications -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_notifications -->|DEPENDS_ON| golib_auth
   service_notifications -->|DEPENDS_ON| golib_database
   service_notifications -->|DEPENDS_ON| golib_events
@@ -284,6 +332,14 @@ graph LR
   service_notifications -->|PERSISTS_TO| table_push_tokens
   service_notifications -->|RUNS_ON| infra_nats
   service_notifications -->|RUNS_ON| infra_postgres
+  service_recipes -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_recipes -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_recipes -->|DEPENDS_ON| golib_auth
   service_recipes -->|DEPENDS_ON| golib_database
   service_recipes -->|DEPENDS_ON| golib_events
@@ -302,6 +358,14 @@ graph LR
   service_recipes -->|PERSISTS_TO| table_recipes
   service_recipes -->|RUNS_ON| infra_nats
   service_recipes -->|RUNS_ON| infra_postgres
+  service_tasks -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_tasks -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_tasks -->|DEPENDS_ON| golib_auth
   service_tasks -->|DEPENDS_ON| golib_database
   service_tasks -->|DEPENDS_ON| golib_events
@@ -320,6 +384,14 @@ graph LR
   service_tasks -->|PERSISTS_TO| table_task_assignees
   service_tasks -->|PERSISTS_TO| table_task_reminders
   service_tasks -->|PERSISTS_TO| table_tasks
+  service_telegram -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  service_telegram -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_telegram -->|DEPENDS_ON| golib_database
   service_telegram -->|DEPENDS_ON| golib_go
   service_telegram -->|DEPENDS_ON| golib_logger

@@ -25,6 +25,7 @@ export interface AuthContextValue {
   claims: AccessClaims | null;
   refreshNow(): Promise<void>;
   registerBeforeSignOut(hook: BeforeEndHook): () => void;
+  sessionGeneration: number;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -50,10 +51,12 @@ export function AuthProvider({
   );
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [claims, setClaims] = useState<AccessClaims | null>(null);
+  const [sessionGeneration, setSessionGeneration] = useState(0);
 
   const sync = useCallback(() => {
     setStatus(manager.status());
     setClaims(decodeAccessClaims(manager.current()?.accessToken));
+    setSessionGeneration(manager.currentGeneration());
   }, [manager]);
 
   useEffect(() => {
@@ -96,8 +99,17 @@ export function AuthProvider({
   );
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, claims, getAccessToken, signIn, signOut, refreshNow, registerBeforeSignOut }),
-    [status, claims, getAccessToken, signIn, signOut, refreshNow, registerBeforeSignOut],
+    () => ({
+      status,
+      claims,
+      getAccessToken,
+      signIn,
+      signOut,
+      refreshNow,
+      registerBeforeSignOut,
+      sessionGeneration,
+    }),
+    [status, claims, getAccessToken, signIn, signOut, refreshNow, registerBeforeSignOut, sessionGeneration],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

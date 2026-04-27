@@ -97,6 +97,6 @@ class GroupControllerTest {
 
     private static GroupResponse response(Long id, String title) {
         Instant now = Instant.now();
-        return new GroupResponse(id, title, GroupColor.RED, 0L, now, now);
+        return new GroupResponse(id, title, GroupColor.RED, 0L, now, now, true, true);
     }
 }

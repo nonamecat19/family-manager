@@ -672,4 +672,54 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
                 .setImage(com.google.protobuf.ByteString.copyFrom(new byte[]{1, 2, 3}))
                 .build()))).isEqualTo(ConnectCode.UNAVAILABLE);
     }
+
+    @Test
+    void updateNoteWithStaleExpectedVersionIsRejected() {
+        String noteId = createNote("versioned");
+        com.nnc.familymanager.notes.v1.Note note = getNote(noteId);
+        long version = note.getVersion();
+
+        // Update with correct version succeeds
+        rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                .setNoteId(noteId)
+                .setTitle("updated")
+                .setExpectedVersion(version)
+                .build());
+        note = getNote(noteId);
+        assertThat(note.getTitle()).isEqualTo("updated");
+        assertThat(note.getVersion()).isEqualTo(version + 1);
+
+        // Update with stale version fails
+        ConnectException refused = catchThrowableOfType(ConnectException.class, () ->
+                rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                        .setNoteId(noteId)
+                        .setTitle("stale")
+                        .setExpectedVersion(version)
+                        .build()));
+        assertThat(refused.code()).isEqualTo(ConnectCode.FAILED_PRECONDITION);
+        assertThat(refused.rawMessage()).contains("version mismatch");
+
+        // Current version still works
+        rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                .setNoteId(noteId)
+                .setTitle("current")
+                .setExpectedVersion(note.getVersion())
+                .build());
+        assertThat(getNote(noteId).getTitle()).isEqualTo("current");
+    }
+
+    @Test
+    void updateNoteWithoutExpectedVersionSkipsCheck() {
+        String noteId = createNote("no-version-check");
+        com.nnc.familymanager.notes.v1.Note note = getNote(noteId);
+        long version = note.getVersion();
+
+        // Update without expected_version should succeed (backward compatibility)
+        rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                .setNoteId(noteId)
+                .setTitle("updated without version")
+                .build());
+        assertThat(getNote(noteId).getTitle()).isEqualTo("updated without version");
+        assertThat(getNote(noteId).getVersion()).isEqualTo(version + 1);
+    }
 }

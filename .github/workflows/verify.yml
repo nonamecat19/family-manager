@@ -25,6 +25,19 @@ jobs:
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: just check-go
 
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version-file: services/notes/.java-version
+          cache: gradle
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: just check-java
+
   lint-go:
     runs-on: ubuntu-latest
     timeout-minutes: 15
