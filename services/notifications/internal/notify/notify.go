@@ -135,6 +135,7 @@ type notice struct {
 	data     map[string]string
 	familyID string
 	userID   string
+	userIDs  []string
 	except   string
 }
 
@@ -366,6 +367,7 @@ func (n *Notifier) taskAssigned(ctx context.Context, ev *tasksv1.TaskAssignedEve
 		body:     fmt.Sprintf("You were assigned: %s", ev.GetTitle()),
 		data:     map[string]string{"family_id": familyID, "task_id": ev.GetTaskId()},
 		familyID: familyID,
+		userIDs:  assignees,
 	}, nil
 }
 
@@ -381,6 +383,7 @@ func (n *Notifier) taskDue(ctx context.Context, ev *tasksv1.TaskDueEvent) (*noti
 		body:     fmt.Sprintf("%s is due %s.", ev.GetTitle(), ev.GetDueAt().AsTime().Format("2006-01-02 15:04")),
 		data:     map[string]string{"family_id": familyID, "task_id": ev.GetTaskId()},
 		familyID: familyID,
+		userIDs:  assignees,
 	}, nil
 }
 
@@ -512,8 +515,20 @@ func (n *Notifier) recipients(ctx context.Context, nt *notice) ([]db.PushToken, 
 
 	var out []db.PushToken
 	verified := map[string]bool{}
+	targeted := make(map[string]struct{}, len(nt.userIDs))
+	for _, userID := range nt.userIDs {
+		id, err := pgconv.UUID(userID)
+		if err == nil {
+			targeted[pgconv.UUIDString(id)] = struct{}{}
+		}
+	}
 	for _, t := range rows {
 		user := pgconv.UUIDString(t.UserID)
+		if len(nt.userIDs) > 0 {
+			if _, ok := targeted[user]; !ok {
+				continue
+			}
+		}
 		if user == nt.except {
 			continue
 		}
