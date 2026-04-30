@@ -119,6 +119,20 @@ func (s *fakeStore) GetMembership(_ context.Context, userID pgtype.UUID) (db.Fam
 	return db.FamilyMember{}, pgx.ErrNoRows
 }
 
+func (s *fakeStore) GetMembershipWithGeneration(ctx context.Context, userID pgtype.UUID) (db.GetMembershipWithGenerationRow, error) {
+	m, err := s.GetMembership(ctx, userID)
+	if err != nil {
+		return db.GetMembershipWithGenerationRow{}, err
+	}
+	if err := s.fail("GetMemberEventRevision"); err != nil {
+		return db.GetMembershipWithGenerationRow{}, err
+	}
+	return db.GetMembershipWithGenerationRow{
+		FamilyID: m.FamilyID, Role: m.Role,
+		MembershipGeneration: s.revisions[pgconv.UUIDString(userID)],
+	}, nil
+}
+
 func (s *fakeStore) GetMember(_ context.Context, arg db.GetMemberParams) (db.FamilyMember, error) {
 	m, ok := s.members[memberKey(arg.FamilyID, arg.UserID)]
 	if !ok {

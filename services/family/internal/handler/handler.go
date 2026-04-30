@@ -558,23 +558,19 @@ func (h *Handler) GetUserMembership(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("user_id is required"))
 	}
 
-	member, err := h.q.GetMembership(ctx, userID)
+	member, err := h.q.GetMembershipWithGeneration(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return connect.NewResponse(&familyv1.GetUserMembershipResponse{InFamily: false}), nil
 		}
 		return nil, h.internal(ctx, err, "get membership")
 	}
-	generation, err := h.q.GetMemberEventRevision(ctx, userID)
-	if err != nil {
-		return nil, h.internal(ctx, err, "get membership generation")
-	}
 
 	return connect.NewResponse(&familyv1.GetUserMembershipResponse{
 		InFamily:             true,
 		FamilyId:             pgconv.UUIDString(member.FamilyID),
 		Role:                 roleToProto(member.Role),
-		MembershipGeneration: generation,
+		MembershipGeneration: member.MembershipGeneration,
 	}), nil
 }
 
