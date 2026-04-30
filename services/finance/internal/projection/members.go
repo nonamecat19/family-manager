@@ -14,6 +14,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/finance/db"
+	"github.com/nnc/family-manager/services/finance/internal/store"
 )
 
 type Bus interface {
@@ -111,7 +112,7 @@ func (m *Members) joined(ctx context.Context, ev *familyv1.MemberJoinedEvent) er
 		return nil
 	}
 	err := m.tx.InTx(ctx, func(q db.Querier) error {
-		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
 			return fmt.Errorf("lock member: %w", err)
 		}
 		if _, err := q.ApplyMemberJoined(ctx, db.ApplyMemberJoinedParams{
@@ -143,7 +144,7 @@ func (m *Members) removed(ctx context.Context, ev *familyv1.MemberRemovedEvent) 
 		return nil
 	}
 	return m.tx.InTx(ctx, func(q db.Querier) error {
-		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
 			return fmt.Errorf("lock member: %w", err)
 		}
 		if _, err := q.ApplyMemberRemoved(ctx, db.ApplyMemberRemovedParams{

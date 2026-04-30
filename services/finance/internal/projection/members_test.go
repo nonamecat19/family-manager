@@ -13,6 +13,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/finance/db"
+	"github.com/nnc/family-manager/services/finance/internal/store"
 )
 
 const (
@@ -25,6 +26,15 @@ type fakeQuerier struct {
 	rows      map[string]db.FinanceMember
 	revisions map[string]memberRevision
 	calls     []string
+	timeout   string
+	lockedAt  []string
+}
+
+func (f *fakeQuerier) GetLockTimeout(context.Context) (string, error) { return f.timeout, nil }
+
+func (f *fakeQuerier) SetLockTimeout(_ context.Context, value string) error {
+	f.timeout = value
+	return nil
 }
 
 type direct struct{ q db.Querier }
@@ -33,6 +43,7 @@ func (d direct) InTx(_ context.Context, fn func(db.Querier) error) error { retur
 
 func (f *fakeQuerier) LockMember(_ context.Context, arg db.LockMemberParams) error {
 	f.calls = append(f.calls, "lock "+key(arg.FamilyID, arg.UserID))
+	f.lockedAt = append(f.lockedAt, f.timeout)
 	return nil
 }
 
@@ -42,7 +53,7 @@ type memberRevision struct {
 }
 
 func newFake() *fakeQuerier {
-	return &fakeQuerier{rows: map[string]db.FinanceMember{}, revisions: map[string]memberRevision{}}
+	return &fakeQuerier{rows: map[string]db.FinanceMember{}, revisions: map[string]memberRevision{}, timeout: "0"}
 }
 
 func key(family, user pgtype.UUID) string {
@@ -176,6 +187,14 @@ func TestRemovedDeletesTheMember(t *testing.T) {
 			t.Fatalf("calls = %v, want %v", q.calls, want)
 		}
 	}
+	for _, timeout := range q.lockedAt {
+		if timeout != store.MemberLockTimeout {
+			t.Fatalf("lock taken with lock_timeout %q, want %q", timeout, store.MemberLockTimeout)
+		}
+	}
+	if q.timeout != "0" {
+		t.Fatalf("lock_timeout left at %q, want it restored", q.timeout)
+	}
 }
 
 func TestStaleJoinAfterNewerJoinIsIgnored(t *testing.T) {
@@ -286,6 +305,10 @@ func (f *failingQuerier) GetMember(context.Context, db.GetMemberParams) (db.Fina
 }
 
 func (f *failingQuerier) LockMember(context.Context, db.LockMemberParams) error { return nil }
+
+func (f *failingQuerier) GetLockTimeout(context.Context) (string, error) { return "0", nil }
+
+func (f *failingQuerier) SetLockTimeout(context.Context, string) error { return nil }
 
 func (f *failingQuerier) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
 	return 0, errBoom
