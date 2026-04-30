@@ -18,6 +18,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
+	"github.com/nnc/family-manager/services/finance/internal/store"
 )
 
 type Tx interface {
@@ -59,7 +60,7 @@ func New(opts Options) *Handler {
 		h.now = time.Now
 	}
 	if h.tx == nil {
-		h.tx = withoutTx{h.q}
+		panic("finance handler: Options.Tx is required; the member lock needs a transaction")
 	}
 	if h.defaultCurrency == "" {
 		h.defaultCurrency = "UAH"
@@ -139,12 +140,12 @@ func (h *Handler) ensureSelf(ctx context.Context, c caller) error {
 	}
 
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
-		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: c.familyID, UserID: c.userID}); err != nil {
-			return h.internal(ctx, err, "lock member")
+		if err := store.LockMember(ctx, q, db.LockMemberParams{FamilyID: c.familyID, UserID: c.userID}); err != nil {
+			return h.memberLockError(ctx, err, "lock member")
 		}
 		count, err := q.CountMembers(ctx, c.familyID)
 		if err != nil {
-			return h.internal(ctx, err, "count members")
+			return h.memberLockError(ctx, err, "count members")
 		}
 		role := "member"
 		if count == 0 {
@@ -161,15 +162,23 @@ func (h *Handler) ensureSelf(ctx context.Context, c caller) error {
 			return membershipEnded()
 		}
 		if err != nil {
-			return h.internal(ctx, err, "upsert member")
+			return h.memberLockError(ctx, err, "upsert member")
 		}
 		return nil
 	})
 	var rpcErr *connect.Error
 	if err != nil && !errors.As(err, &rpcErr) {
-		return h.internal(ctx, err, "ensure member")
+		return h.memberLockError(ctx, err, "ensure member")
 	}
 	return err
+}
+
+func (h *Handler) memberLockError(ctx context.Context, err error, what string) error {
+	if store.IsLockTimeout(err) {
+		h.log.WarnContext(ctx, what+": lock wait timed out", slog.String("timeout", store.MemberLockTimeout))
+		return connect.NewError(connect.CodeUnavailable, errors.New("membership is being updated; retry"))
+	}
+	return h.internal(ctx, err, what)
 }
 
 func membershipEnded() error {
