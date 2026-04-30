@@ -139,6 +139,9 @@ func (h *Handler) createRecurringPayment(
 		if memberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
 			return nil, err
 		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
+			return nil, err
+		}
 	}
 	nextDue, err := requireDay("next_due_on", msg.GetNextDueOn(), h.today(hh), hh.loc)
 	if err != nil {
@@ -263,6 +266,9 @@ func (h *Handler) updateRecurringPayment(
 	}
 	if msg.MemberId != nil {
 		if params.MemberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
+			return nil, err
+		}
+		if err := h.checkTransactionMember(ctx, c, params.MemberID); err != nil {
 			return nil, err
 		}
 	}

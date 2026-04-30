@@ -83,6 +83,9 @@ func (h *Handler) createTemplate(
 		if memberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
 			return nil, err
 		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
+			return nil, err
+		}
 	}
 	currency := account.CurrencyCode
 	if currency == "" {
@@ -191,6 +194,9 @@ func (h *Handler) updateTemplate(
 	}
 	if msg.MemberId != nil {
 		if params.MemberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
+			return nil, err
+		}
+		if err := h.checkTransactionMember(ctx, c, params.MemberID); err != nil {
 			return nil, err
 		}
 	}
