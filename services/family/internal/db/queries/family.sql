@@ -32,6 +32,14 @@ SELECT * FROM family_members
 WHERE user_id = $1
 LIMIT 1;
 
+-- name: GetMembershipWithGeneration :one
+SELECT m.family_id, m.role,
+    COALESCE(r.revision, 0)::BIGINT AS membership_generation
+FROM family_members m
+LEFT JOIN family_member_event_revisions r ON r.user_id = m.user_id
+WHERE m.user_id = $1
+LIMIT 1;
+
 -- name: GetMember :one
 SELECT * FROM family_members
 WHERE family_id = $1 AND user_id = $2;

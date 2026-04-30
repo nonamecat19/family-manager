@@ -253,6 +253,28 @@ func (q *Queries) GetMembership(ctx context.Context, userID pgtype.UUID) (Family
 	return i, err
 }
 
+const getMembershipWithGeneration = `-- name: GetMembershipWithGeneration :one
+SELECT m.family_id, m.role,
+    COALESCE(r.revision, 0)::BIGINT AS membership_generation
+FROM family_members m
+LEFT JOIN family_member_event_revisions r ON r.user_id = m.user_id
+WHERE m.user_id = $1
+LIMIT 1
+`
+
+type GetMembershipWithGenerationRow struct {
+	FamilyID             pgtype.UUID
+	Role                 string
+	MembershipGeneration int64
+}
+
+func (q *Queries) GetMembershipWithGeneration(ctx context.Context, userID pgtype.UUID) (GetMembershipWithGenerationRow, error) {
+	row := q.db.QueryRow(ctx, getMembershipWithGeneration, userID)
+	var i GetMembershipWithGenerationRow
+	err := row.Scan(&i.FamilyID, &i.Role, &i.MembershipGeneration)
+	return i, err
+}
+
 const listInvitations = `-- name: ListInvitations :many
 SELECT id, family_id, inviter_user_id, email, role, token_hash, status, expires_at, accepted_by, created_at FROM family_invitations
 WHERE family_id = $1

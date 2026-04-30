@@ -26,6 +26,7 @@ type Querier interface {
 	GetMember(ctx context.Context, arg GetMemberParams) (FamilyMember, error)
 	GetMemberEventRevision(ctx context.Context, userID pgtype.UUID) (int64, error)
 	GetMembership(ctx context.Context, userID pgtype.UUID) (FamilyMember, error)
+	GetMembershipWithGeneration(ctx context.Context, userID pgtype.UUID) (GetMembershipWithGenerationRow, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
 	InsertFamilyOutboxEvent(ctx context.Context, arg InsertFamilyOutboxEventParams) error
 	ListInvitations(ctx context.Context, familyID pgtype.UUID) ([]FamilyInvitation, error)
