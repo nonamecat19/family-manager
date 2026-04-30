@@ -189,6 +189,9 @@ func (h *Handler) createInstallment(
 		if memberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
 			return nil, err
 		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
+			return nil, err
+		}
 	}
 	purchasedOn, err := requireDay("purchased_on", msg.GetPurchasedOn(), h.today(hh), hh.loc)
 	if err != nil {
@@ -291,6 +294,9 @@ func (h *Handler) updateInstallment(
 	if msg.MemberId != nil {
 		memberID, err := requireUUID("member_id", msg.GetMemberId())
 		if err != nil {
+			return nil, err
+		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
 			return nil, err
 		}
 		params.MemberID = memberID
