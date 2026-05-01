@@ -259,9 +259,9 @@
         "n02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "86a70865",
       "blocked_reason": null,
       "id": "n13",
       "title": "Add private attachments to notes.v1 and the service",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T10:09:48.229Z"
+  "updated_at": "2026-12-08T10:09:48.289Z"
 }
