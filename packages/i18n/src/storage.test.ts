@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { matchLocale } from "./languages.ts";
-import { legacyLocaleKey, LOCALE_KEY, readStoredLocale, type LocaleStore } from "./storage.ts";
+import {
+  createPendingChoice,
+  legacyLocaleKey,
+  LOCALE_KEY,
+  PENDING_LOCALE_KEY,
+  readStoredLocale,
+  type LocaleStore,
+} from "./storage.ts";
 
 function store(initial: Record<string, string>, failWrites = false) {
   const data = new Map(Object.entries(initial));
@@ -62,4 +69,31 @@ test("a tag matches on its language subtag only", () => {
   assert.equal(matchLocale("ukx"), null);
   assert.equal(matchLocale("de-DE"), null);
   assert.equal(matchLocale(undefined), null);
+});
+
+test("a choice made before sign-in is kept apart from the saved one until cleared", async () => {
+  const { api, data } = store({});
+  const pending = createPendingChoice(api);
+  assert.equal(await pending.read(), null);
+  await pending.write("en");
+  assert.deepEqual([...data], [[PENDING_LOCALE_KEY, "en"]]);
+  assert.equal(await createPendingChoice(api).read(), "en");
+  await pending.clear();
+  assert.equal(await pending.read(), null);
+  assert.equal(data.size, 0);
+});
+
+test("a choice made before sign-in survives a device without secure storage", async () => {
+  const unavailable = async () => {
+    throw new Error("unavailable");
+  };
+  const pending = createPendingChoice({
+    getItemAsync: unavailable,
+    setItemAsync: unavailable,
+    deleteItemAsync: unavailable,
+  });
+  await pending.write("en");
+  assert.equal(await pending.read(), "en");
+  await pending.clear();
+  assert.equal(await pending.read(), null);
 });
