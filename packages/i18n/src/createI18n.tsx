@@ -94,6 +94,11 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     const save = useRef(update.mutateAsync);
     save.current = update.mutateAsync;
 
+    useEffect(() => {
+      const root = (globalThis as { document?: { documentElement: { lang: string } } }).document?.documentElement;
+      if (root) root.lang = locale;
+    }, [locale]);
+
     const refresh = useRef(settings.refetch);
     refresh.current = settings.refetch;
 
