@@ -325,9 +325,9 @@
         "n07"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fc2c7198",
       "blocked_reason": null,
       "id": "n16",
       "title": "Add inline formatting to notes.v1",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T10:09:48.289Z"
+  "updated_at": "2026-12-08T10:09:48.344Z"
 }
