@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AttachmentStoreTest {
 
     private static StorageProperties props(String provider, String publicUrl, boolean ssl) {
-        return new StorageProperties(provider, "minio:9000", "key", "secret", ssl, "notes", publicUrl);
+        return new StorageProperties(provider, "minio:9000", "key", "secret", ssl, "notes", publicUrl, "private-files");
     }
 
     @Test
@@ -27,7 +27,7 @@ class AttachmentStoreTest {
         String url = new AttachmentStore(props("r2", "", true)).downloadUrl(
                 "k.png", "image/png", "inline", Duration.ofMinutes(5));
 
-        assertThat(url).startsWith("https://minio:9000/notes/k.png?")
+        assertThat(url).startsWith("https://minio:9000/private-files/k.png?")
                 .contains("X-Amz-Expires=300")
                 .contains("X-Amz-Signature=");
     }
@@ -37,7 +37,7 @@ class AttachmentStoreTest {
         assertThatThrownBy(() -> new AttachmentStore(props("s3", "", false)))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new AttachmentStore(
-                new StorageProperties("minio", "minio:9000", "", "secret", false, "notes", "")))
+                new StorageProperties("minio", "minio:9000", "", "secret", false, "notes", "", "private-files")))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -46,6 +46,15 @@ class AttachmentStoreTest {
         assertThatThrownBy(() -> new AttachmentStore(props("r2", "https://images.example.test", true)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("private bucket");
+    }
+
+    @Test
+    void attachmentsDefaultToABucketOfTheirOwn() {
+        AttachmentStore store = new AttachmentStore(new StorageProperties(
+                "r2", "minio:9000", "key", "secret", true, "notes", "", null));
+
+        assertThat(store.downloadUrl("k.png", "image/png", "inline", Duration.ofMinutes(5)))
+                .startsWith("https://minio:9000/notes-attachments/k.png?");
     }
 
     @Test
