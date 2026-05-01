@@ -2,6 +2,8 @@ import { matchLocale, type Locale } from "./languages.ts";
 
 export const LOCALE_KEY = "fm.locale";
 
+export const PENDING_LOCALE_KEY = "fm.locale.pending";
+
 export const legacyLocaleKey = (app: string) => `fm.${app}.locale`;
 
 export interface LocaleStore {
@@ -28,4 +30,33 @@ export async function readStoredLocale(store: LocaleStore, app: string): Promise
     return legacy;
   }
   return legacy;
+}
+
+export function createPendingChoice(store: LocaleStore) {
+  let memory: Locale | null = null;
+  return {
+    async read(): Promise<Locale | null> {
+      try {
+        return matchLocale(await store.getItemAsync(PENDING_LOCALE_KEY)) ?? memory;
+      } catch {
+        return memory;
+      }
+    },
+    async write(locale: Locale): Promise<void> {
+      memory = locale;
+      try {
+        await store.setItemAsync(PENDING_LOCALE_KEY, locale);
+      } catch {
+        return;
+      }
+    },
+    async clear(): Promise<void> {
+      memory = null;
+      try {
+        await store.deleteItemAsync(PENDING_LOCALE_KEY);
+      } catch {
+        return;
+      }
+    },
+  };
 }

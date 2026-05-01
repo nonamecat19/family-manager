@@ -10,12 +10,13 @@ import {
 } from "react";
 import { View } from "react-native";
 
+import { acceptsPendingChoice, accountLocale, type AccountSettings } from "./account.ts";
 import { createFormatters, type Formatters } from "./format.ts";
-import { matchLocale, type Locale } from "./languages.ts";
+import type { Locale } from "./languages.ts";
 import { deviceLocale, deviceTimeZone } from "./locale.ts";
 import { lookup } from "./lookup.ts";
 import { interpolate, selectPlural } from "./plural.ts";
-import { savedLocale, saveLocale } from "./savedLocale.ts";
+import { pendingChoice, savedLocale, saveLocale } from "./savedLocale.ts";
 import type { Leaf, StaticKey, Translations } from "./schema.ts";
 import { withShared, type WithShared } from "./shared.ts";
 
@@ -28,9 +29,12 @@ export interface AppI18nConfig<D extends Translations> {
   account: {
     useAuth: () => { status: string };
     useUserSettings: (options: { enabled: boolean }) => {
-      data?: { settings?: { locale?: string } };
+      data?: { settings?: AccountSettings };
     };
-    useUpdateUserSettings: () => { mutate: (changes: { locale: string }) => void };
+    useUpdateUserSettings: () => {
+      mutate: (changes: { locale: string }) => void;
+      mutateAsync: (changes: { locale: string }) => Promise<unknown>;
+    };
   };
   labels: {
     Provider: (props: {
@@ -70,7 +74,10 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     const authenticated = account.useAuth().status === "authenticated";
     const settings = account.useUserSettings({ enabled: authenticated });
     const update = account.useUpdateUserSettings();
-    const remoteLocale = matchLocale(settings.data?.settings?.locale);
+    const accountSettings = settings.data?.settings;
+    const remoteLocale = accountLocale(accountSettings);
+    const newAccount = authenticated && acceptsPendingChoice(accountSettings);
+    const hasSetting = authenticated && remoteLocale !== null;
 
     const [locale, setLocaleState] = useState<Locale>(deviceLocale);
     const [ready, setReady] = useState(false);
@@ -82,6 +89,31 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
       setLocaleState(remoteLocale);
       saveLocale(remoteLocale);
     }, [remoteLocale]);
+
+    const save = useRef(update.mutateAsync);
+    save.current = update.mutateAsync;
+
+    useEffect(() => {
+      if (hasSetting) void pendingChoice.clear();
+    }, [hasSetting]);
+
+    useEffect(() => {
+      if (!newAccount) return;
+      let cancelled = false;
+      pendingChoice
+        .read()
+        .then(async (pending) => {
+          if (cancelled || !pending) return;
+          setLocaleState(pending);
+          saveLocale(pending);
+          await save.current({ locale: pending });
+          await pendingChoice.clear();
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, [newAccount]);
 
     useEffect(() => {
       let cancelled = false;
@@ -103,7 +135,12 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
       (next: Locale) => {
         setLocaleState(next);
         saveLocale(next);
-        if (authenticated) update.mutate({ locale: next });
+        if (authenticated) {
+          void pendingChoice.clear();
+          update.mutate({ locale: next });
+        } else {
+          void pendingChoice.write(next);
+        }
       },
       [authenticated, update],
     );
