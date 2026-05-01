@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 
 import { acceptsPendingChoice, accountLocale, type AccountSettings } from "./account.ts";
 import { createFormatters, type Formatters } from "./format.ts";
@@ -30,6 +30,7 @@ export interface AppI18nConfig<D extends Translations> {
     useAuth: () => { status: string };
     useUserSettings: (options: { enabled: boolean }) => {
       data?: { settings?: AccountSettings };
+      refetch: () => unknown;
     };
     useUpdateUserSettings: () => {
       mutate: (changes: { locale: string }) => void;
@@ -92,6 +93,17 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
 
     const save = useRef(update.mutateAsync);
     save.current = update.mutateAsync;
+
+    const refresh = useRef(settings.refetch);
+    refresh.current = settings.refetch;
+
+    useEffect(() => {
+      if (!authenticated) return;
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void refresh.current();
+      });
+      return () => subscription.remove();
+    }, [authenticated]);
 
     useEffect(() => {
       if (hasSetting) void pendingChoice.clear();
