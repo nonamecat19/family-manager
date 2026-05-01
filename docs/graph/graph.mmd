@@ -65,6 +65,7 @@ graph LR
     table_deleted_notification_keys["table:deleted_notification_keys"]
     table_digest_sends["table:digest_sends"]
     table_families["table:families"]
+    table_family_change_counters["table:family_change_counters"]
     table_family_event_outbox["table:family_event_outbox"]
     table_family_homes["table:family_homes"]
     table_family_invitations["table:family_invitations"]
@@ -88,8 +89,13 @@ graph LR
     table_meal_plan_entries["table:meal_plan_entries"]
     table_membership_states["table:membership_states"]
     table_note_activity["table:note_activity"]
+    table_note_attachments["table:note_attachments"]
+    table_note_change_audience["table:note_change_audience"]
+    table_note_changes["table:note_changes"]
     table_note_comments["table:note_comments"]
+    table_note_event_outbox["table:note_event_outbox"]
     table_note_ops["table:note_ops"]
+    table_note_search["table:note_search"]
     table_note_stars["table:note_stars"]
     table_note_tombstones["table:note_tombstones"]
     table_note_versions["table:note_versions"]
@@ -355,11 +361,17 @@ graph LR
   service_finance -->|RUNS_ON| infra_nats
   service_finance -->|RUNS_ON| infra_postgres
   service_notes -->|IMPLEMENTS| proto_libs_proto_notes_v1_notes_proto
+  service_notes -->|PERSISTS_TO| table_family_change_counters
   service_notes -->|PERSISTS_TO| table_family_homes
   service_notes -->|PERSISTS_TO| table_groups
   service_notes -->|PERSISTS_TO| table_note_activity
+  service_notes -->|PERSISTS_TO| table_note_attachments
+  service_notes -->|PERSISTS_TO| table_note_change_audience
+  service_notes -->|PERSISTS_TO| table_note_changes
   service_notes -->|PERSISTS_TO| table_note_comments
+  service_notes -->|PERSISTS_TO| table_note_event_outbox
   service_notes -->|PERSISTS_TO| table_note_ops
+  service_notes -->|PERSISTS_TO| table_note_search
   service_notes -->|PERSISTS_TO| table_note_stars
   service_notes -->|PERSISTS_TO| table_note_tombstones
   service_notes -->|PERSISTS_TO| table_note_versions
@@ -481,6 +493,7 @@ graph LR
   table_deleted_notification_keys -->|OWNED_BY| service_capture
   table_digest_sends -->|OWNED_BY| service_tasks
   table_families -->|OWNED_BY| service_family
+  table_family_change_counters -->|OWNED_BY| service_notes
   table_family_event_outbox -->|OWNED_BY| service_family
   table_family_homes -->|OWNED_BY| service_notes
   table_family_invitations -->|OWNED_BY| service_family
@@ -504,8 +517,13 @@ graph LR
   table_meal_plan_entries -->|OWNED_BY| service_recipes
   table_membership_states -->|OWNED_BY| service_tasks
   table_note_activity -->|OWNED_BY| service_notes
+  table_note_attachments -->|OWNED_BY| service_notes
+  table_note_change_audience -->|OWNED_BY| service_notes
+  table_note_changes -->|OWNED_BY| service_notes
   table_note_comments -->|OWNED_BY| service_notes
+  table_note_event_outbox -->|OWNED_BY| service_notes
   table_note_ops -->|OWNED_BY| service_notes
+  table_note_search -->|OWNED_BY| service_notes
   table_note_stars -->|OWNED_BY| service_notes
   table_note_tombstones -->|OWNED_BY| service_notes
   table_note_versions -->|OWNED_BY| service_notes
