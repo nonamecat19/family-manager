@@ -3,7 +3,7 @@ package com.example.notesjava.attachment;
 import com.example.notesjava.image.StorageProperties;
 import io.minio.BucketExistsArgs;
 import io.minio.CopyObjectArgs;
-import io.minio.DeleteBucketPolicyArgs;
+import io.minio.GetBucketPolicyArgs;
 import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http;
@@ -14,14 +14,21 @@ import io.minio.RemoveObjectArgs;
 import io.minio.SourceObject;
 import io.minio.StatObjectArgs;
 import io.minio.errors.ErrorResponseException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.regex.Pattern;
 
 public class AttachmentStore {
+
+    private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
+
+    private static final Pattern GRANTS = Pattern.compile("\"Effect\"\\s*:\\s*\"Allow\"");
 
     private final MinioClient client;
     private final MinioClient signer;
@@ -42,7 +49,11 @@ public class AttachmentStore {
             throw new IllegalStateException("storage: attachments need a private bucket, so an r2 public URL"
                     + " must not be set");
         }
-        this.bucket = properties.bucketOrDefault();
+        this.bucket = properties.attachmentsBucketOrDefault();
+        if (!bucket.equals(properties.bucketOrDefault())) {
+            log.info("storage: attachments use bucket {}; bucket {} and its policy are left untouched",
+                    bucket, properties.bucketOrDefault());
+        }
         this.client = client(properties, endpointUrl(properties.endpoint(), properties.useSsl()));
         this.signer = client(properties, signingUrl(properties));
         this.bucketReady = r2;
@@ -165,14 +176,24 @@ public class AttachmentStore {
         if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
             client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
         }
-        try {
-            client.deleteBucketPolicy(DeleteBucketPolicyArgs.builder().bucket(bucket).build());
-        } catch (ErrorResponseException ex) {
-            if (!"NoSuchBucketPolicy".equals(ex.errorResponse().code())) {
-                throw ex;
-            }
+        if (GRANTS.matcher(policy()).find()) {
+            String refusal = "storage: bucket " + bucket + " has a policy that grants access, so it is not used"
+                    + " for attachments and the policy is left as it is";
+            log.error(refusal);
+            throw new IllegalStateException(refusal);
         }
         bucketReady = true;
+    }
+
+    private String policy() throws Exception {
+        try {
+            return client.getBucketPolicy(GetBucketPolicyArgs.builder().bucket(bucket).build());
+        } catch (ErrorResponseException ex) {
+            if ("NoSuchBucketPolicy".equals(ex.errorResponse().code())) {
+                return "";
+            }
+            throw ex;
+        }
     }
 
     private static IllegalStateException failure(String action, Exception cause) {

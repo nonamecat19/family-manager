@@ -28,6 +28,7 @@ import com.nnc.familymanager.notes.v1.UploadNoteImageRequest;
 import com.nnc.familymanager.notes.v1.UploadNoteImageResponse;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
 import io.minio.SetBucketPolicyArgs;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.Mockito.when;
 
@@ -87,7 +89,7 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
         registry.add("notes.storage.endpoint", NoteImageUploadIT::s3Url);
         registry.add("notes.storage.access-key", () -> ACCESS_KEY);
         registry.add("notes.storage.secret-key", () -> SECRET_KEY);
-        registry.add("notes.storage.bucket", () -> "notes-it");
+        registry.add("notes.storage.attachments-bucket", () -> "notes-it");
     }
 
     @Autowired
@@ -145,19 +147,51 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aBucketLeftPublicByAnEarlierVersionIsMadePrivate() throws Exception {
-        MinioClient admin = admin();
-        admin.makeBucket(MakeBucketArgs.builder().bucket("left-public").build());
-        admin.setBucketPolicy(SetBucketPolicyArgs.builder().bucket("left-public").config("""
-                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},
-                "Action":["s3:GetObject"],"Resource":["arn:aws:s3:::left-public/*"]}]}""").build());
-        String url = s3Url() + "/left-public/probe.png";
-        AttachmentStore store = new AttachmentStore(new StorageProperties(
-                "minio", s3Url(), ACCESS_KEY, SECRET_KEY, false, "left-public", s3Url()));
+    void thePublicBucketOfAnEarlierVersionKeepsItsPolicyAndGetsNoAttachments() throws Exception {
+        publicBucket("earlier-images");
+        AttachmentStore store = store("earlier-images", "earlier-private");
 
         store.put("probe.png", ImageUploadTest.PNG, "image/png");
 
-        assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).statusCode()).isEqualTo(403);
+        assertThat(anonymousStatus("/earlier-images/old.png")).isEqualTo(200);
+        assertThat(anonymousStatus("/earlier-images/probe.png")).isEqualTo(404);
+        assertThat(anonymousStatus("/earlier-private/probe.png")).isEqualTo(403);
+    }
+
+    @Test
+    void aBucketThatGrantsPublicAccessIsRefusedAndLeftAsItIs() throws Exception {
+        publicBucket("left-public");
+        AttachmentStore store = store("notes", "left-public");
+
+        assertThatThrownBy(() -> store.put("probe.png", ImageUploadTest.PNG, "image/png"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("left-public");
+
+        assertThat(anonymousStatus("/left-public/old.png")).isEqualTo(200);
+        assertThat(anonymousStatus("/left-public/probe.png")).isEqualTo(404);
+    }
+
+    private void publicBucket(String bucket) throws Exception {
+        MinioClient admin = admin();
+        admin.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+        admin.setBucketPolicy(SetBucketPolicyArgs.builder().bucket(bucket).config("""
+                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},
+                "Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}""".formatted(bucket)).build());
+        admin.putObject(PutObjectArgs.builder()
+                .bucket(bucket)
+                .object("old.png")
+                .data(ImageUploadTest.PNG, ImageUploadTest.PNG.length)
+                .contentType("image/png")
+                .build());
+    }
+
+    private AttachmentStore store(String bucket, String attachmentsBucket) {
+        return new AttachmentStore(new StorageProperties(
+                "minio", s3Url(), ACCESS_KEY, SECRET_KEY, false, bucket, s3Url(), attachmentsBucket));
+    }
+
+    private int anonymousStatus(String path) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(s3Url() + path)).GET()).statusCode();
     }
 
     @Test
