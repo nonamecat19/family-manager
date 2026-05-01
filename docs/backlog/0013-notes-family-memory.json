@@ -409,9 +409,9 @@
         "n02"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "494a56cc",
       "blocked_reason": null,
       "id": "n20",
       "title": "Publish notes events",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T10:09:48.401Z"
+  "updated_at": "2026-12-08T10:09:48.464Z"
 }
