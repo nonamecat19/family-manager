@@ -130,6 +130,7 @@ class ChangeFeedIT extends RpcIntegrationTest {
 
     @Test
     void aFirstSyncDoesNotNameWhatWasWithdrawnBeforeIt() {
+        sync("");
         Note once = createNote("shared with everyone for a while");
         call("ShareNote", ShareNoteRequest.newBuilder()
                 .setNoteId(once.getId())
@@ -142,6 +143,10 @@ class ChangeFeedIT extends RpcIntegrationTest {
 
         assertThat(newcomer.notes()).isEmpty();
         assertThat(newcomer.removedNotes()).isEmpty();
+
+        Sync again = sync(newcomer.cursor());
+        assertThat(again.notes()).isEmpty();
+        assertThat(again.removedNotes()).isEmpty();
     }
 
     @Test

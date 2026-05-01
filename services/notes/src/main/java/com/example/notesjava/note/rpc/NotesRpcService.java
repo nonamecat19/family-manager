@@ -403,9 +403,10 @@ public class NotesRpcService extends ConnectService {
                 .forEach(id -> response.addRemovedNotebookIds(String.valueOf(id)));
 
         long after = page.isEmpty() ? cursor.after() : page.get(page.size() - 1).position();
+        long seen = Math.max(after, cursor.caughtUp());
         ChangeCursor next = more
                 ? new ChangeCursor(viewer.familyId(), userId, after, cursor.caughtUp(), cursor.caughtUpAt())
-                : new ChangeCursor(viewer.familyId(), userId, after, after, now);
+                : new ChangeCursor(viewer.familyId(), userId, seen, seen, now);
         return response.setNextCursor(next.encode()).build();
     }
 
