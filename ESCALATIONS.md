@@ -636,3 +636,20 @@ Present before 0012; none were changed.
 0012 also left these open: errors raised by the libs/go/auth interceptor carry no reason (editing
 that package is a STOP), and the l19 catalog lives in services/notifications because a new libs/go
 module needs a go.work edit (STOP), so locale and date logic is duplicated with telegram.
+
+## E35 — 0009/0010 infrastructure follow-ups (open, owner)
+
+- A live restore (before the fix in 175535c2's cherry-pick) left every restored table owned by
+  `postgres`, so later migrations fail. If a live restore was ever run in production, check table
+  ownership there.
+- Do not turn on `CONFIG_SYNC=1` yet: the compose file comes from a mutable `config:<sha>` tag, so
+  anyone who can push to the registry can get root on the host. Pin it by digest first. The `docker`
+  group also makes the `deploy` user root-equivalent.
+- gate-check's secret rule reads only the end of a range, and does not detect secrets outside a
+  Secret manifest (`--from-literal`, base64 PEM in values files).
+- `capture` is missing from the image build matrix; a Kubernetes release would stop at its image
+  check.
+- All new deploy behaviour is off by default. Before enabling: create the `production-migrations`
+  and `production-k8s` environments with required reviewers, supply the age key, `ACME_EMAIL` and a
+  cluster.
+- The second round of k8s secret-handling fixes was not re-reviewed.
