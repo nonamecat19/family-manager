@@ -39,7 +39,7 @@ var healthcheck = flag.Bool("healthcheck", false,
 
 var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
 
-var consumedDomains = []string{"family", "finance", "recipes", "tasks"}
+var consumedDomains = []string{"family", "finance", "recipes", "tasks", "notes"}
 
 func main() {
 	flag.Parse()

@@ -17,4 +17,11 @@ var en = map[Key]string{
 	BirthdayTitle:       "Birthday upcoming",
 	BirthdayBody:        "%s’s birthday is coming up.",
 	DateAndTime:         "%d %s at %s",
+
+	NoteSharedTitle:          "Shared note",
+	NoteSharedBody:           "A note was shared with you.",
+	NoteSharedFamilyBody:     "A note was shared with your family.",
+	NotebookSharedTitle:      "Shared notebook",
+	NotebookSharedBody:       "A notebook was shared with you.",
+	NotebookSharedFamilyBody: "A notebook was shared with your family.",
 }
