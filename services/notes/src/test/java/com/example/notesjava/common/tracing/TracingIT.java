@@ -28,7 +28,8 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"notes.events.nats-url=nats://127.0.0.1:1", "notes.events.interval=PT0.2S"})
 @Import(TracingIT.Capture.class)
 class TracingIT extends AbstractIntegrationTest {
 
@@ -92,6 +93,15 @@ class TracingIT extends AbstractIntegrationTest {
         assertThat(EXPORTED).extracting(SpanData::getTraceId).containsOnly(TRACE_ID);
         assertThat(EXPORTED).allSatisfy(span -> assertThat(span.getResource().getAttributes().asMap().toString())
                 .contains("service.name=notes"));
+    }
+
+    @Test
+    void scheduledTasksAreNotExported() throws Exception {
+        EXPORTED.clear();
+        Thread.sleep(1000);
+        flush();
+
+        assertThat(EXPORTED).isEmpty();
     }
 
     @Test
