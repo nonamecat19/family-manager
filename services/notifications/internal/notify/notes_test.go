@@ -133,3 +133,54 @@ func TestSharingSeveralNotesInARowSendsOnePush(t *testing.T) {
 		t.Fatalf("%d pushes, want 1", got)
 	}
 }
+
+func commented(author, owner, commentID string) *notesv1.CommentAddedEvent {
+	return &notesv1.CommentAddedEvent{
+		FamilyId: family, NoteId: "7", CommentId: commentID, AuthorUserId: author, NoteOwnerUserId: owner,
+		OccurredAt: timestamppb.New(time.Unix(1_800_000_000, 0)),
+	}
+}
+
+func TestACommentReachesTheNoteOwnerOnceAndCarriesNoText(t *testing.T) {
+	f := notesFixture()
+	for _, commentID := range []string{"1", "2"} {
+		if err := f.handle(t, events.SubjectNotesCommentAdded, commented(bob, alice, commentID)); err != nil {
+			t.Fatalf("Handle: %v", err)
+		}
+	}
+
+	if got, want := sentTo(f), []string{token(alice, "notes", "phone")}; !slices.Equal(got, want) {
+		t.Fatalf("sent to %v, want %v", got, want)
+	}
+	if got := len(f.sender.sent()); got != 1 {
+		t.Fatalf("%d pushes for one burst", got)
+	}
+	msg := f.sender.sent()[0]
+	if msg.Title != "Новий коментар" || msg.Body != "До вашої нотатки додано коментар." {
+		t.Errorf("message = %q / %q", msg.Title, msg.Body)
+	}
+	if msg.Data["note_id"] != "7" || msg.Data["comment_id"] != "1" {
+		t.Errorf("data = %v", msg.Data)
+	}
+}
+
+func TestACommentNeverNotifiesItsAuthorOrAnOwnerOutsideTheFamily(t *testing.T) {
+	for name, ev := range map[string]*notesv1.CommentAddedEvent{
+		"own note":                commented(alice, alice, "1"),
+		"no owner":                commented(bob, "", "1"),
+		"no author":               commented("", alice, "1"),
+		"owner in another family": commented(bob, carol, "1"),
+		"owner id is not a uuid":  commented(bob, "nobody", "1"),
+		"author id is not a uuid": commented("nobody", alice, "1"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := notesFixture()
+			if err := f.handle(t, events.SubjectNotesCommentAdded, ev); err != nil {
+				t.Fatalf("Handle: %v", err)
+			}
+			if got := f.sender.sent(); len(got) != 0 {
+				t.Fatalf("sent %v", got)
+			}
+		})
+	}
+}
