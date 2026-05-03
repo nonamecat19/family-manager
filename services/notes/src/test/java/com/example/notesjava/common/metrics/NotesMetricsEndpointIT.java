@@ -69,9 +69,11 @@ class NotesMetricsEndpointIT extends AbstractIntegrationTest {
                 HttpResponse.BodyHandlers.ofString());
 
         assertThat(scrape.statusCode()).isEqualTo(200);
-        assertThat(scrape.body()).contains("hikaricp_connections_active", "notes_repository_invocations_seconds",
+        assertThat(scrape.body()).contains("hikaricp_connections_active", "hikaricp_connections_max",
+                "hikaricp_connections_pending", "notes_repository_invocations_seconds",
                 "notes_transaction_duration_seconds", "http_server_requests_seconds", "jvm_memory_used_bytes",
                 "jvm_gc_pause_seconds");
+        assertThat(registry.get("hikaricp.connections.max").gauge().value()).isEqualTo(10);
         assertSafeLabels(scrape.body());
     }
 
