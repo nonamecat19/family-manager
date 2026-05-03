@@ -89,6 +89,14 @@ export {
 export * from "./hooks.ts";
 export * from "./recipes.ts";
 export * from "./notes.ts";
+export {
+  NoteSync,
+  SAVE_DEBOUNCE_MS,
+  type NoteSyncState,
+  type NoteSyncView,
+  type SyncedNote,
+} from "./noteSync.ts";
+export { TITLE_FIELD } from "./noteOps.ts";
 export * from "./tasks.ts";
 export * from "./birthdays.ts";
 export * from "./tasksSettings.ts";

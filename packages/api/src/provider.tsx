@@ -2,6 +2,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
+import { disposeNoteSyncs } from "./noteSync.ts";
 import { queryCacheScope, queryClientForScope, retireQueryClient } from "./providerCache.ts";
 import { applyQueryRetentionDefaults, installQueryCacheRetention, queryRetentionPolicy } from "./queryKeys.ts";
 import { shouldRetryQuery } from "./retry.ts";
@@ -71,6 +72,8 @@ export function ApiProvider({
     retireQueryClient(previousClient.current, qc);
     previousClient.current = qc;
   }, [qc]);
+
+  useEffect(() => () => disposeNoteSyncs(qc), [qc]);
 
   const sessionScope = useMemo<SessionScopeContextValue>(
     () => ({ sessionGeneration, familyId, memberId }),
