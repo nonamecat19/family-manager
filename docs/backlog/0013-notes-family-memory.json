@@ -429,10 +429,10 @@
         "n20"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "service-done-push-tap-handler-missing-in-notes-app",
       "id": "n21",
       "title": "Notify people about shares and comments",
       "kind": "service",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T10:09:48.464Z"
+  "updated_at": "2026-12-08T10:17:21.345Z"
 }
