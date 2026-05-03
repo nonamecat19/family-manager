@@ -17,4 +17,11 @@ var uk = map[Key]string{
 	BirthdayTitle:       "Скоро день народження",
 	BirthdayBody:        "Незабаром день народження: %s.",
 	DateAndTime:         "%d %s о %s",
+
+	NoteSharedTitle:          "Спільна нотатка",
+	NoteSharedBody:           "З вами поділилися нотаткою.",
+	NoteSharedFamilyBody:     "З вашою родиною поділилися нотаткою.",
+	NotebookSharedTitle:      "Спільний блокнот",
+	NotebookSharedBody:       "З вами поділилися блокнотом.",
+	NotebookSharedFamilyBody: "З вашою родиною поділилися блокнотом.",
 }

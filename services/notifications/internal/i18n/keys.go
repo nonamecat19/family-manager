@@ -17,4 +17,11 @@ const (
 	BirthdayTitle       Key = "tasks.birthday_upcoming.title"
 	BirthdayBody        Key = "tasks.birthday_upcoming.body"
 	DateAndTime         Key = "format.date_and_time"
+
+	NoteSharedTitle          Key = "notes.note_shared.title"
+	NoteSharedBody           Key = "notes.note_shared.body"
+	NoteSharedFamilyBody     Key = "notes.note_shared.body_family"
+	NotebookSharedTitle      Key = "notes.notebook_shared.title"
+	NotebookSharedBody       Key = "notes.notebook_shared.body"
+	NotebookSharedFamilyBody Key = "notes.notebook_shared.body_family"
 )

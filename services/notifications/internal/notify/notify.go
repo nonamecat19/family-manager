@@ -20,6 +20,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
+	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/notifications/db"
@@ -48,6 +49,7 @@ var Subjects = []events.Subject{
 	events.SubjectTasksTaskAssigned,
 	events.SubjectTasksTaskDue,
 	events.SubjectTasksBirthdayUpcoming,
+	events.SubjectNotesNoteShared,
 }
 
 type Bus interface {
@@ -283,6 +285,12 @@ func (n *Notifier) interpret(ctx context.Context, subject events.Subject, payloa
 			return nil, nil
 		}
 		return n.birthdayUpcoming(ctx, &ev)
+	case events.SubjectNotesNoteShared:
+		var ev notesv1.NoteSharedEvent
+		if !n.decode(ctx, subject, payload, &ev) {
+			return nil, nil
+		}
+		return n.noteShared(ctx, &ev), nil
 	default:
 		return nil, nil
 	}
