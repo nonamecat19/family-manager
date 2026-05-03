@@ -131,3 +131,5 @@ export {
   type TelegramLinkState,
   type TelegramSectionStrings,
 } from "./preferences.tsx";
+
+export * from "./notes/index.ts";
