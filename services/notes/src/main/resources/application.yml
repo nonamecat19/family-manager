@@ -10,6 +10,8 @@ spring:
     url: ${NOTES_DB_URL:jdbc:postgresql://localhost:5432/notes}
     username: ${NOTES_DB_USER:postgres}
     password: ${NOTES_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${NOTES_DB_MAX_CONNS:10}
 
   jpa:
     hibernate:
