@@ -72,3 +72,31 @@ func (n *Notifier) noteShared(ctx context.Context, ev *notesv1.NoteSharedEvent) 
 	}
 	return nt
 }
+
+func (n *Notifier) commentAdded(ctx context.Context, ev *notesv1.CommentAddedEvent) *notice {
+	familyID, author, ok := uuids(ev.GetFamilyId(), ev.GetAuthorUserId())
+	if !ok || !familyID.Valid || !author.Valid || ev.GetNoteId() == "" {
+		n.log.ErrorContext(ctx, "comment added: ids are missing or malformed")
+		return nil
+	}
+	owner, err := pgconv.UUID(ev.GetNoteOwnerUserId())
+	if err != nil || !owner.Valid || owner == author {
+		return nil
+	}
+
+	family, recipient := pgconv.UUIDString(familyID), pgconv.UUIDString(owner)
+	return &notice{
+		topic: topics.NotesCommentAdded,
+		text:  plain(i18n.CommentAddedTitle, i18n.CommentAddedBody),
+		data: map[string]string{
+			"family_id": ev.GetFamilyId(), "note_id": ev.GetNoteId(), "comment_id": ev.GetCommentId(),
+		},
+		familyID: family,
+		userIDs:  []string{recipient},
+		except:   pgconv.UUIDString(author),
+		burst: &burst{
+			key: strings.Join([]string{family, recipient, ev.GetNoteId()}, "|"),
+			at:  ev.GetOccurredAt().AsTime(),
+		},
+	}
+}

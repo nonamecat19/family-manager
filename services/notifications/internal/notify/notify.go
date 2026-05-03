@@ -50,6 +50,7 @@ var Subjects = []events.Subject{
 	events.SubjectTasksTaskDue,
 	events.SubjectTasksBirthdayUpcoming,
 	events.SubjectNotesNoteShared,
+	events.SubjectNotesCommentAdded,
 }
 
 type Bus interface {
@@ -291,6 +292,12 @@ func (n *Notifier) interpret(ctx context.Context, subject events.Subject, payloa
 			return nil, nil
 		}
 		return n.noteShared(ctx, &ev), nil
+	case events.SubjectNotesCommentAdded:
+		var ev notesv1.CommentAddedEvent
+		if !n.decode(ctx, subject, payload, &ev) {
+			return nil, nil
+		}
+		return n.commentAdded(ctx, &ev), nil
 	default:
 		return nil, nil
 	}

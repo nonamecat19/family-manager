@@ -24,4 +24,6 @@ var en = map[Key]string{
 	NotebookSharedTitle:      "Shared notebook",
 	NotebookSharedBody:       "A notebook was shared with you.",
 	NotebookSharedFamilyBody: "A notebook was shared with your family.",
+	CommentAddedTitle:        "New comment",
+	CommentAddedBody:         "Someone commented on your note.",
 }

@@ -24,4 +24,6 @@ const (
 	NotebookSharedTitle      Key = "notes.notebook_shared.title"
 	NotebookSharedBody       Key = "notes.notebook_shared.body"
 	NotebookSharedFamilyBody Key = "notes.notebook_shared.body_family"
+	CommentAddedTitle        Key = "notes.comment_added.title"
+	CommentAddedBody         Key = "notes.comment_added.body"
 )

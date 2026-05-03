@@ -24,4 +24,6 @@ var uk = map[Key]string{
 	NotebookSharedTitle:      "Спільний блокнот",
 	NotebookSharedBody:       "З вами поділилися блокнотом.",
 	NotebookSharedFamilyBody: "З вашою родиною поділилися блокнотом.",
+	CommentAddedTitle:        "Новий коментар",
+	CommentAddedBody:         "До вашої нотатки додано коментар.",
 }
