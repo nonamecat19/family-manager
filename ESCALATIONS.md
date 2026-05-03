@@ -639,7 +639,7 @@ module needs a go.work edit (STOP), so locale and date logic is duplicated with 
 
 ## E35 — 0009/0010 infrastructure follow-ups (open, owner)
 
-- A live restore (before the fix in 175535c2's cherry-pick) left every restored table owned by
+- A live restore (before the fix in 76c54767) left every restored table owned by
   `postgres`, so later migrations fail. If a live restore was ever run in production, check table
   ownership there.
 - Do not turn on `CONFIG_SYNC=1` yet: the compose file comes from a mutable `config:<sha>` tag, so
