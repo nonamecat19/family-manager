@@ -57,6 +57,24 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+  opentelemetry:
+    resource-attributes:
+      "service.name": notes
+    tracing:
+      sampler: always-on
+      export:
+        otlp:
+          timeout: 5s
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+    baggage:
+      enabled: false
+  observations:
+    enable:
+      spring.security: false
 
 logging:
   level:
