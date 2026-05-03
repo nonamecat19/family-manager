@@ -6,6 +6,9 @@ spring:
   application:
     name: notes-java
 
+  config:
+    import: optional:classpath:log-json-${NOTES_LOG_JSON:false}.yml
+
   datasource:
     url: ${NOTES_DB_URL:jdbc:postgresql://localhost:5432/notes}
     username: ${NOTES_DB_USER:postgres}
