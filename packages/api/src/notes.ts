@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 
 import type {
   Block,
@@ -11,8 +12,10 @@ import type {
 
 import { blocksToPlainText, countTasks } from "./noteBlocks.ts";
 import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.ts";
+import { NoteSync, acquireNoteSync, releaseNoteSync } from "./noteSync.ts";
 import { useClients } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
+import { newRequestId } from "./requestId.ts";
 
 
 export {
@@ -113,7 +116,7 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
   });
 }
 
-export function useNote(id: string) {
+export function useNote(id: string, opts: { pollMs?: number } = {}) {
   const { notes } = useClients();
   return useQuery({
     queryKey: queryKeys.note(id),
@@ -122,7 +125,49 @@ export function useNote(id: string) {
       return res.note ?? null;
     },
     enabled: id !== "",
+    refetchInterval: opts.pollMs ?? false,
   });
+}
+
+export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | null {
+  const { notes } = useClients();
+  const qc = useQueryClient();
+  const [session, setSession] = useState<NoteSync<Note> | null>(null);
+  const first = useRef(note);
+  first.current = note;
+  const noteId = note?.id ?? "";
+
+  useEffect(() => {
+    const initial = first.current;
+    if (noteId === "" || !initial) return;
+    const sync = acquireNoteSync(qc, noteId, () => {
+      const prefix = newRequestId();
+      let issued = 0;
+      return new NoteSync<Note>(initial, {
+        send: (ops) => notes.applyNoteOps({ noteId, ops }),
+        nextId: () => `${prefix}-${++issued}`,
+        onSaved: (saved) => {
+          void qc.cancelQueries({ queryKey: queryKeys.note(noteId) });
+          qc.setQueryData(queryKeys.note(noteId), saved);
+          void qc.invalidateQueries({
+            queryKey: queryKeys.notes,
+            predicate: (query) => !query.queryKey.includes("detail"),
+          });
+        },
+      });
+    });
+    setSession(sync);
+    return () => {
+      setSession(null);
+      releaseNoteSync(qc, noteId);
+    };
+  }, [noteId, notes, qc]);
+
+  useEffect(() => {
+    if (session && note && note.id === noteId) session.receive(note);
+  }, [session, note, noteId]);
+
+  return session;
 }
 
 export interface CreateNoteInput {
