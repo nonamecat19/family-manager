@@ -7,7 +7,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, Icon, Screen, ScreenHeader, useTheme, pressA11y, dialogName } from "@fm/ui";
+import { Button, Card, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
 import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
@@ -151,7 +151,7 @@ export default function TaskDetailScreen() {
             <View className="p-lg gap-3">
               <View className="flex-row items-start gap-3">
                 <Pressable
-                  {...pressA11y("button", { selected: isDone })}
+                  accessibilityRole="button"
                   accessibilityLabel={isDone ? t("tasks.markOpen") : t("tasks.markDone")}
                   onPress={isDone ? handleReopen : handleComplete}
                   hitSlop={12}

@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Priority, TaskStatus, type Task } from "@fm/api/tasks";
 
-import { useTheme, pressA11y } from "@fm/ui";
+import { useTheme } from "@fm/ui";
 
 import { useI18n } from "../i18n/index.tsx";
 import { priorityLabel, dueLabel, memberInitials } from "./utils.tsx";
@@ -41,23 +41,13 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
   const priorityBg = priorityBgColors[task.priority];
 
   return (
-    <Pressable
-      testID={`task-${task.id}`}
-      {...pressA11y("button", { selected: isDone })}
-      accessibilityLabel={task.title}
-      disabled={disabled}
-      onPress={onPress}
-      className="flex-row items-start gap-3"
-    >
+    <View className="flex-row items-start gap-3">
       <Pressable
         testID={`task-toggle-${task.id}`}
-        {...pressA11y("button", { selected: isDone })}
+        accessibilityRole="button"
         accessibilityLabel={isDone ? tr("tasks.reopenTask") : tr("tasks.markDone")}
         disabled={disabled}
-        onPress={(event) => {
-          event.stopPropagation();
-          onToggle();
-        }}
+        onPress={onToggle}
         hitSlop={12}
         className={`h-6 w-6 flex-none items-center justify-center rounded-full mt-1.5 ${isDone ? "bg-accent" : "border-2 border-neutral-400"}`}
       >
@@ -66,7 +56,13 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
         ) : null}
       </Pressable>
 
-      <View className="flex-1 min-w-0">
+      <Pressable
+        testID={`task-${task.id}`}
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={onPress}
+        className="flex-1 min-w-0"
+      >
         <View className="flex-row items-center gap-2">
           <Text
             className={`text-15.5 ${isDone ? "line-through text-neutral-500" : "text-fg"}`}
@@ -125,7 +121,7 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
             </View>
           )}
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }

@@ -96,7 +96,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         <Pressable
           accessibilityRole="button"
           testID="task-due-date"
-          accessibilityLabel={t("tasks.dueDateLabel")}
+          accessibilityLabel={`${t("tasks.dueDateLabel")}: ${dueOn ? format.date(dateValue) : t("date.pickDate")}`}
           onPress={() => { setPickerDate(dateValue); setShowDatePicker(true); }}
           className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5"
         >
@@ -113,7 +113,7 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         <Kicker>{t("tasks.dueTimeLabel")}</Kicker>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("tasks.dueTimeLabel")}
+          accessibilityLabel={`${t("tasks.dueTimeLabel")}: ${dueTime ? dueTime.slice(0, 5) : t("date.pickTime")}`}
           onPress={() => { if (dueOn) { setPickerTime(timeValue); setShowTimePicker(true); } }}
           disabled={!dueOn}
           className={`flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 ${dueOn ? "" : "opacity-50"}`}
@@ -132,7 +132,6 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
         <Pressable
           accessibilityRole="button"
           testID="task-assignees"
-          accessibilityLabel={t("tasks.assigneesLabel")}
           onPress={() => setShowAssigneePicker(true)}
           className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5"
         >
