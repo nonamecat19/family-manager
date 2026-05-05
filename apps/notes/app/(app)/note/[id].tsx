@@ -483,7 +483,7 @@ export default function NoteScreen() {
         <View className="min-h-0 flex-1 flex-row">
           <View className="min-w-0 flex-1">
             <ScrollView
-              contentContainerClassName={`px-10 pt-11 ${canEdit ? "pb-24" : "pb-11"}`}
+              contentContainerClassName="px-10 pb-11 pt-11"
             >
               {
 }
@@ -511,7 +511,7 @@ export default function NoteScreen() {
             </ScrollView>
 
             {canEdit ? (
-              <View className="absolute bottom-[26px] w-full items-center">
+              <View className="w-full items-center pb-[26px] pt-sm">
                 <BlockBar
                   active={activeType}
                   canRetype={retypeable}
