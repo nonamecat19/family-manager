@@ -57,7 +57,6 @@ export function TransactionRow({
       {onPress || onDelete ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={title}
           onPress={onPress}
           onLongPress={onDelete}
           {...(Platform.OS === "web" && onDelete
