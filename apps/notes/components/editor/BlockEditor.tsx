@@ -346,7 +346,7 @@ function BlockRow({
       <View className="flex-row items-start gap-2.5 py-0.75">
         <Pressable
           {...pressA11y("checkbox", { checked: block.checked, disabled: !editable || locked }, onToggle)}
-          accessibilityLabel={block.text || t("blockBar.todo")}
+          accessibilityLabel={block.text.trim() || t("blockBar.todo")}
           disabled={!editable || locked}
           onPress={onToggle}
           hitSlop={8}
