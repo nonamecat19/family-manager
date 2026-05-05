@@ -8,6 +8,7 @@ import { refusalText } from "../offline/queue.ts";
 import { CAN_TAKE_PHOTO, pickFiles, type PickSource, type Picked } from "./device";
 import { usePasteAndDrop } from "./paste";
 import { useAttachmentLink, useNoteUploads } from "./useAttachments.ts";
+import { fileSize } from "./fileSize.ts";
 import { TOO_LARGE, UNREADABLE, UNSUPPORTED } from "./uploads.ts";
 
 const SOURCES = [
@@ -18,12 +19,9 @@ const SOURCES = [
 
 const OFFERED = SOURCES.filter((entry) => CAN_TAKE_PHOTO || entry.source !== "camera");
 
-function megabytes(size: number): string {
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: string): NoteFilesPanelProps {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const uploads = useNoteUploads(noteId);
   const attachments = useNoteAttachments(noteId);
   const link = useAttachmentLink();
@@ -73,7 +71,7 @@ export function useNoteFiles(noteId: string, canEdit: boolean, afterBlockId: str
     .map((file) => ({
       id: file.id,
       name: file.fileName,
-      detail: megabytes(file.sizeBytes),
+      detail: fileSize(file.sizeBytes, t, format.number),
       onOpen: () => {
         link(file.id)
           .then((url) => Linking.openURL(url))
