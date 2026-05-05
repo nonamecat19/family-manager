@@ -12,6 +12,7 @@ import {
 import { familyGateView, type FamilyGateInput, type FamilyGateView } from "./family.ts";
 import { useClients, useSessionScope } from "./provider.tsx";
 import { queryKeys, sessionScopedKey } from "./queryKeys.ts";
+import { sessionQuery } from "./sessionQuery.ts";
 
 export { useClients };
 
@@ -47,11 +48,9 @@ export function useUpdateUserSettings() {
 
 export function useFamily() {
   const { family } = useClients();
+  const { memberId } = useSessionScope();
   const familyDetailKey = scopedKey(queryKeys.familyDetail());
-  return useQuery({
-    queryKey: familyDetailKey,
-    queryFn: () => family.getFamily({}),
-  });
+  return useQuery(sessionQuery(familyDetailKey, () => family.getFamily({}), memberId));
 }
 
 export function useFamilyGateView(

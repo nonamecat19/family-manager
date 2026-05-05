@@ -6,7 +6,8 @@ import {
   type Money as CaptureMoneyType,
 } from "@fm/sdk/capture/v1/capture_pb";
 import type { Clients } from "../client.ts";
-import { useClients } from "../provider.tsx";
+import { useClients, useSessionScope } from "../provider.tsx";
+import { signedIn } from "../sessionQuery.ts";
 import { queryKeys } from "../queryKeys.ts";
 import "../services/capture.ts";
 import "../services/finance.ts";
@@ -42,7 +43,9 @@ export function useSuggestions(
 
 export function usePendingSuggestionsCount() {
   const { capture } = useClients();
+  const { memberId } = useSessionScope();
   return useQuery({
+    enabled: signedIn(memberId),
     queryKey: queryKeys.capturePendingCount(),
     queryFn: async () => {
       const response = await capture.listSuggestions({ status: SuggestionStatus.PENDING, pageSize: 1 });
