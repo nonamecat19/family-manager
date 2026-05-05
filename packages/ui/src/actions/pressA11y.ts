@@ -37,6 +37,7 @@ export function spaceKeyDown(
   next?: (event: KeyEvent) => void,
 ): (event: KeyEvent) => void {
   return (event) => {
+    if (event.nativeEvent.key === "Enter" && SPACE_ROLES.has(role)) event.preventDefault?.();
     if (event.nativeEvent.key === " " && SPACE_ROLES.has(role) && !disabled && onPress) {
       event.preventDefault?.();
       if (event.nativeEvent.repeat) return;
