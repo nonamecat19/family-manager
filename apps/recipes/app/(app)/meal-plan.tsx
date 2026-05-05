@@ -186,11 +186,6 @@ function WeekTab() {
                     key={entry.id}
                     testID="plan-entry"
                     accessibilityRole="button"
-                    accessibilityLabel={t("mealPlan.removeMealFromDay", {
-                      title: recipe?.title ?? t("mealPlan.unknownRecipe"),
-                      slot: t(SLOT_LABEL_KEYS[entry.slot] ?? "mealPlan.slotMeal"),
-                      day: day.name,
-                    })}
                     onPress={() =>
                       showAlert(t("mealPlan.removeFromWeekTitle"), recipe?.title ?? t("mealPlan.thisMeal"), [
                         { text: t("common.keep"), style: "cancel" },
