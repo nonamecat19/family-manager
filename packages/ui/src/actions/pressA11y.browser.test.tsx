@@ -69,6 +69,13 @@ describe("pressA11y", () => {
     });
   }
 
+  it("keeps Enter on a checkbox from reaching an editor around it", () => {
+    const { element } = mount("checkbox", "checked");
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
   it("never puts aria-selected or aria-checked on a button", () => {
     const { element } = mount("button", "selected");
     expect(element.hasAttribute("aria-selected")).toBe(false);
