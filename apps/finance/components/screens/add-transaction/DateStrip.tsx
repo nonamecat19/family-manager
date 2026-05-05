@@ -31,7 +31,6 @@ export function DateStrip({
           <Pressable
             key={iso}
             {...pressA11y("button", { selected })}
-            accessibilityLabel={`${shortDate(iso)} ${word}`}
             onPress={() => onChange(iso)}
             className={`items-center rounded-md px-2.1 py-1.4 ${selected ? "bg-accent" : ""}`}
           >

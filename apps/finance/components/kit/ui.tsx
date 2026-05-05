@@ -91,7 +91,6 @@ export function Row({
       {onPress || onLongPress ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={title}
           onPress={onPress}
           onLongPress={onLongPress}
           style={({ pressed }) => (pressed ? { opacity: 0.75 } : null)}
