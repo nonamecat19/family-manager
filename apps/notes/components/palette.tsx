@@ -8,6 +8,7 @@ import { Icon, organic, type IconName, pressA11y, dialogName } from "@fm/ui/note
 import { FailureNote } from "@fm/ui/notes";
 import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
+import { shortcut } from "./shortcuts.ts";
 
 
 export interface PaletteProps {
@@ -225,7 +226,7 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
                   {t("palette.createNote", { query: query.trim() })}
                 </Text>
                 <View className="ml-auto">
-                  <Kbd>⌘⏎</Kbd>
+                  <Kbd>{shortcut("⏎")}</Kbd>
                 </View>
               </Pressable>
             ) : null}
@@ -234,7 +235,7 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
           <View className="flex-row items-center gap-lg border-t border-neutral-300 px-4.5 py-2.25">
             <FooterHint keys="↑↓" label={t("palette.navigate")} />
             <FooterHint keys="⇥" label={t("palette.filter")} />
-            <FooterHint keys="⌘⏎" label={t("palette.newNote")} />
+            <FooterHint keys={shortcut("⏎")} label={t("palette.newNote")} />
             <Text className="ml-auto font-fig text-11 text-neutral-700">
               {search.data
                 ? t("palette.footer", { count: search.data.searchedNotes, ms: search.data.elapsedMs })
