@@ -1,7 +1,6 @@
-import { toDisplayError, toErrorText, useMembers } from "@fm/api";
+import { toDisplayError, toErrorText } from "@fm/api";
 import { useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
-import { useAuth } from "@fm/auth";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
@@ -12,6 +11,7 @@ import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
 import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.tsx";
+import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
 
 export default function TaskDetailScreen() {
   const { t } = useI18n();
@@ -21,8 +21,7 @@ export default function TaskDetailScreen() {
   const taskId = params.id;
 
   const taskQuery = useTask(taskId);
-  const { claims } = useAuth();
-  const members = useMembers(claims?.familyId ?? "");
+  const { members, state: membersState, retry: retryMembers } = useTaskMembers();
   const updateTask = useUpdateTask();
   const completeTask = useCompleteTask();
   const reopenTask = useReopenTask();
@@ -32,8 +31,12 @@ export default function TaskDetailScreen() {
   const [showEditSheet, setShowEditSheet] = useState(false);
   const [editData, setEditData] = useState<TaskFormData>({ title: "", assigneeUserIds: [] });
 
-  const pending = taskQuery.isPending || members.isPending;
-  const failed = taskQuery.isError ? taskQuery : members.isError ? members : null;
+  const pending = taskQuery.isPending || membersState === "loading";
+  const failed = taskQuery.isError ? taskQuery : membersState === "failed" ? members : null;
+  const retry = () => {
+    if (taskQuery.isError) void taskQuery.refetch();
+    if (membersState !== "ready") retryMembers();
+  };
 
   if (pending) {
     return (
@@ -46,8 +49,8 @@ export default function TaskDetailScreen() {
     );
   }
 
-  if (failed) {
-    const code = (failed.error as { code?: Code }).code;
+  if (failed || membersState === "missingFamily") {
+    const code = failed ? (failed.error as { code?: Code }).code : undefined;
     if (code === Code.NotFound) {
       return (
         <Screen>
@@ -61,14 +64,14 @@ export default function TaskDetailScreen() {
         </Screen>
       );
     }
-    const shown = toDisplayError(failed.error, t("common.loadFailed"));
+    const shown = failed ? toDisplayError(failed.error, t("common.loadFailed")) : { message: t("common.loadFailed"), reference: undefined };
     return (
       <Screen>
         <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
         <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
           <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
           {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
+          <Pressable accessibilityRole="button" onPress={retry} className="items-center rounded-full bg-accent py-3.75 px-6">
             <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
           </Pressable>
         </View>
