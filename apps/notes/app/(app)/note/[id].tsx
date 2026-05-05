@@ -59,7 +59,7 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic, pressA11y } from "@fm/ui/notes-app";
+import { Avatar, Box, Divider, EmptyState, Icon, IconButton, Screen, organic, pressA11y } from "@fm/ui/notes-app";
 import { FailureNote, ItemTask, NoteFilesPanel, PhotoBlock, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
 import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
@@ -165,11 +165,13 @@ export default function NoteScreen() {
           title={deletedTitle || t("common.untitled")}
           action={{ label: t("common.back"), onPress: () => router.replace("/(app)") }}
         />
-        <UndoBar
-          message={t("trash.moved")}
-          actionLabel={t("trash.undo")}
-          onAction={() => restoreNote.mutate(noteId, { onSuccess: () => deleteNote.reset() })}
-        />
+        <Box paddingX="lg" paddingY="md">
+          <UndoBar
+            message={t("trash.moved")}
+            actionLabel={t("trash.undo")}
+            onAction={() => restoreNote.mutate(noteId, { onSuccess: () => deleteNote.reset() })}
+          />
+        </Box>
       </Screen>
     );
   }
@@ -189,16 +191,18 @@ export default function NoteScreen() {
             body={t("note.notFoundBody")}
             action={{ label: t("common.back"), onPress: () => router.back() }}
           />
-          <UnsentList
-            title={t("offline.unsentTitle")}
-            body={t("offline.reasonDraft")}
-            items={typed.map((item) => ({
-              ...item,
-              title: item.title || t("offline.draft"),
-              reason: "",
-              actions: review,
-            }))}
-          />
+          <Box paddingX="lg" paddingY="md">
+            <UnsentList
+              title={t("offline.unsentTitle")}
+              body={t("offline.reasonDraft")}
+              items={typed.map((item) => ({
+                ...item,
+                title: item.title || t("offline.draft"),
+                reason: "",
+                actions: review,
+              }))}
+            />
+          </Box>
         </ScrollView>
       </Screen>
     );
