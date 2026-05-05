@@ -941,3 +941,42 @@ to call `throttle.Failed` and now stops before the handler, which gives no guess
 the guess never reaches the hash; an account registered earlier with a NUL in its password could no
 longer sign in with that password (no evidence any exists); the wiring has no test in
 `services/auth/cmd/server`, which was left out because the ruling limited the auth diff to two lines.
+
+## E49 — W12 family display names are the email address: delegated gate decision (deferred to the owner)
+
+AGENT DECISION, 2026-12-09, delegated decision agent, not the owner. Local master only. Authorizes
+no commit, push, deploy, non-local database, secret or gate-check STOP. W12 stays open in
+`docs/regression/2026-12-09-web.md`.
+
+Evidence: `services/family/internal/handler/handler.go` sets `DisplayName: claims.Email` in
+CreateFamily and AcceptInvitation. The name typed at sign-up reaches auth (`RegisterRequest.name`)
+and is stored in auth `users.name`; it never leaves auth. `libs/go/auth` Claims has no name, family
+has no rpc to set a display name, and auth has no rpc to read one.
+
+**Ruling: DEFERRED.** E31 delegates units of epics 0008-0013; W12 is none of them, and E47 sent every
+regression finding needing `services/auth` or `libs/go/auth` to the owner.
+- Option A, a `name` access-token claim: edits the token signer in `services/auth` and `Claims` in
+  `libs/go/auth` (hand-reviewed STOP surfaces, repo-wide blast radius) and puts personal data in
+  every token. Two auth diffs still wait for hand review (E39, E48); a third should not stack on them.
+- Option B, a client-sent `display_name` on CreateFamily and AcceptInvitation: the proto change is
+  additive, but it picks a lasting identity model and does not fix W12 (a sign-in on another device
+  or a later invitation sends no name).
+- No narrower fix changes what is stored; display-only workarounds are app layout work, not a ruling.
+
+The owner decides: (1) where the display name lives (auth carried by a claim, A, or family set by
+the client, B, or a self-service rpc); (2) whether existing members whose `display_name` is the
+email get a backfill (a data migration); (3) whether members can rename themselves later.
+
+Recommendation: A. Suggested terms if approved: exactly one new claim `name`, written only when the
+trimmed name is non-empty; tokens without it stay valid; no change to lifetime, key, algorithm,
+issuer, audience or existing claims; family uses Name and falls back to Email; Register limits
+(trim, `maxNameLength` runes, no control characters or NUL) on both sides; Refresh issues the
+current `users.name`; the name is never logged. Files: auth token issuance, `libs/go/auth/claims.go`
+and tests, family CreateFamily and AcceptInvitation and tests; one commit for auth plus
+`libs/go/auth`, one for family. Tests: claim present and absent, parse with and without the claim,
+family stores the name or the email, the live W12 repro returns "Olena Tester". A fresh-context
+security verifier passes before commit, and the owner hand-reviews the auth diff before any push
+together with E16, E39 and E48.
+
+To unblock: the owner writes "W12: A approved" (or B, or another model) here, answers 2 and 3, and
+runs /escalations.
