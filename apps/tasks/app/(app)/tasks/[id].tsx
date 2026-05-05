@@ -152,6 +152,7 @@ export default function TaskDetailScreen() {
               <View className="flex-row items-start gap-3">
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ selected: isDone }}
                   accessibilityLabel={isDone ? t("tasks.markOpen") : t("tasks.markDone")}
                   onPress={isDone ? handleReopen : handleComplete}
                   hitSlop={12}

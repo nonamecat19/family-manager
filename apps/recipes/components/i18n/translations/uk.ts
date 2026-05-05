@@ -137,6 +137,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "mealPlan.removeFromWeekTitle": "Прибрати з тижня?",
   "mealPlan.thisMeal": "Цю страву",
   "mealPlan.unknownRecipe": "Невідомий рецепт",
+  "mealPlan.removeMealFromDay": "{title}: прибрати з {day}",
   "mealPlan.planAMealForDay": "{state}: запланувати страву на {day} {num}",
   "mealPlan.nothingPlanned": "Нічого не заплановано",
   "mealPlan.addAnother": "Додати ще",

@@ -45,6 +45,7 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
       <Pressable
         testID={`task-toggle-${task.id}`}
         accessibilityRole="button"
+        accessibilityState={{ selected: isDone }}
         accessibilityLabel={isDone ? tr("tasks.reopenTask") : tr("tasks.markDone")}
         disabled={disabled}
         onPress={onToggle}

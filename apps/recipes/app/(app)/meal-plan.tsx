@@ -186,6 +186,10 @@ function WeekTab() {
                     key={entry.id}
                     testID="plan-entry"
                     accessibilityRole="button"
+                    accessibilityLabel={t("mealPlan.removeMealFromDay", {
+                      title: recipe?.title ?? t("mealPlan.unknownRecipe"),
+                      day: day.name,
+                    })}
                     onPress={() =>
                       showAlert(t("mealPlan.removeFromWeekTitle"), recipe?.title ?? t("mealPlan.thisMeal"), [
                         { text: t("common.keep"), style: "cancel" },
@@ -207,6 +211,7 @@ function WeekTab() {
                       {recipe?.title ?? t("mealPlan.unknownRecipe")}
                     </Text>
                     <Text
+                      aria-hidden
                       className="font-fig-bold text-12.5 opacity-70"
                       style={{ color: tint.fg }}
                     >
