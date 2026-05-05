@@ -133,6 +133,7 @@ export const en = {
   "mealPlan.removeFromWeekTitle": "Remove from the week?",
   "mealPlan.thisMeal": "This meal",
   "mealPlan.unknownRecipe": "Unknown recipe",
+  "mealPlan.removeMealFromDay": "{title}: remove from {day}",
   "mealPlan.planAMealForDay": "{state}: plan a meal for {day} {num}",
   "mealPlan.nothingPlanned": "Nothing planned",
   "mealPlan.addAnother": "Add another",
