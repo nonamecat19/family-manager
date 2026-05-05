@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
-import { expect, within } from "storybook/test";
+import { breakpoint } from "@fm/theme";
+import { expect, waitFor, within } from "storybook/test";
 
 import { Title } from "../text/deprecated.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
@@ -71,8 +72,10 @@ export const RowOnDesktop: Story = {
     </Stack>
   ),
   play: async ({ canvasElement }) => {
-    const expected = window.innerWidth >= 1024 ? "row" : "column";
-    await expect(getComputedStyle(within(canvasElement).getByTestId("stack")).flexDirection).toBe(expected);
+    await waitFor(() => {
+      const expected = window.innerWidth >= breakpoint.desktop ? "row" : "column";
+      expect(getComputedStyle(within(canvasElement).getByTestId("stack")).flexDirection).toBe(expected);
+    });
   },
 };
 
