@@ -2,6 +2,7 @@ import { createClient, type Client, type Interceptor } from "@connectrpc/connect
 import type { DescService } from "@bufbuild/protobuf";
 import { createConnectTransport } from "@connectrpc/connect-web";
 
+import { authInterceptor, type AuthRecovery } from "./authRetry.ts";
 import { requestIdInterceptor } from "./requestId.ts";
 
 import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
@@ -29,20 +30,18 @@ export interface ClientsOptions {
   baseUrl: string;
   serviceUrls?: Partial<Record<ServiceName, string>>;
   getAccessToken: () => Promise<string | null>;
+  authRecovery?: AuthRecovery;
 }
+
+const isPublicProcedure = (service: string, method: string) => PUBLIC_PROCEDURES.has(`${service}/${method}`);
 
 function createTransport(
   url: string,
   getAccessToken: ClientsOptions["getAccessToken"],
+  recovery: AuthRecovery | undefined,
   extra: Interceptor[] = [],
 ) {
-  const auth: Interceptor = (next) => async (req) => {
-    if (!PUBLIC_PROCEDURES.has(`${req.service.typeName}/${req.method.name}`)) {
-      const token = await getAccessToken();
-      if (token) req.header.set("Authorization", `Bearer ${token}`);
-    }
-    return next(req);
-  };
+  const auth = authInterceptor(isPublicProcedure, getAccessToken, recovery);
 
   return createConnectTransport({
     baseUrl: url,
@@ -92,18 +91,18 @@ export function createClients(opts: ClientsOptions): Clients {
     if (!entry) {
       throw new Error(`@fm/api: the ${name} client is not registered; import "@fm/api/services" or "@fm/api/${name}" first`);
     }
-    return createClient(entry.service, createTransport(urlFor(name), opts.getAccessToken, entry.interceptors()));
+    return createClient(entry.service, createTransport(urlFor(name), opts.getAccessToken, opts.authRecovery, entry.interceptors()));
   };
 
   const clients = {
-    auth: createClient(AuthService, createTransport(urlFor("auth"), opts.getAccessToken)),
-    family: createClient(FamilyService, createTransport(urlFor("family"), opts.getAccessToken)),
-    notes: createClient(NotesService, createTransport(urlFor("notes"), opts.getAccessToken)),
+    auth: createClient(AuthService, createTransport(urlFor("auth"), opts.getAccessToken, opts.authRecovery)),
+    family: createClient(FamilyService, createTransport(urlFor("family"), opts.getAccessToken, opts.authRecovery)),
+    notes: createClient(NotesService, createTransport(urlFor("notes"), opts.getAccessToken, opts.authRecovery)),
     notifications: createClient(
       NotificationsService,
-      createTransport(urlFor("notifications"), opts.getAccessToken),
+      createTransport(urlFor("notifications"), opts.getAccessToken, opts.authRecovery),
     ),
-    tasks: createClient(TasksService, createTransport(urlFor("tasks"), opts.getAccessToken)),
+    tasks: createClient(TasksService, createTransport(urlFor("tasks"), opts.getAccessToken, opts.authRecovery)),
   } as Clients;
 
   for (const name of OPTIONAL_SERVICES) {

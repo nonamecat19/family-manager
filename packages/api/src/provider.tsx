@@ -1,7 +1,8 @@
-import { decodeAccessClaims } from "@fm/auth";
+import { decodeAccessClaims, useAuth } from "@fm/auth";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
+import { authRecovery, scopedRecovery } from "./authRetry.ts";
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
 import { NoteAccess } from "./noteAccess.ts";
 import type { NoteJournal } from "./noteJournal.ts";
@@ -84,9 +85,11 @@ export function ApiProvider({
   noteReplica,
   children,
 }: ApiProviderProps) {
+  const { refreshAccessToken } = useAuth();
+  const recovery = useMemo(() => authRecovery(refreshAccessToken), [refreshAccessToken]);
   const clients = useMemo(
-    () => createClients({ baseUrl, serviceUrls, getAccessToken }),
-    [baseUrl, serviceUrls, getAccessToken],
+    () => createClients({ baseUrl, serviceUrls, getAccessToken, authRecovery: recovery }),
+    [baseUrl, serviceUrls, getAccessToken, recovery],
   );
   const cacheScope = queryCacheScope(sessionGeneration, familyId, memberId);
   const initialCacheScope = useRef(cacheScope);
@@ -100,7 +103,8 @@ export function ApiProvider({
     const access = new NoteAccess();
     const scope = { userId: memberId ?? "", familyId: familyId ?? "" };
     const token = scopedToken(getAccessToken, decodeAccessClaims, scope, () => access.closed);
-    const { notes, tasks } = createClients({ baseUrl, serviceUrls, getAccessToken: token });
+    const scopedAuthRecovery = scopedRecovery(recovery, decodeAccessClaims, scope, () => access.closed);
+    const { notes, tasks } = createClients({ baseUrl, serviceUrls, getAccessToken: token, authRecovery: scopedAuthRecovery });
     return {
       ...scope,
       scope: noteScope,
@@ -109,7 +113,7 @@ export function ApiProvider({
       tasks,
       access,
     };
-  }, [noteScope, memberId, familyId, baseUrl, serviceUrls, getAccessToken]);
+  }, [noteScope, memberId, familyId, baseUrl, serviceUrls, getAccessToken, recovery]);
   noteHost.journal = noteJournal;
   noteHost.replica = noteReplica;
 
