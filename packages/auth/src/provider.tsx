@@ -24,6 +24,7 @@ export interface AuthContextValue {
   signOut(): Promise<void>;
   claims: AccessClaims | null;
   refreshNow(): Promise<void>;
+  refreshAccessToken(rejected: string): Promise<string | null>;
   registerBeforeSignOut(hook: BeforeEndHook): () => void;
   sessionGeneration: number;
 }
@@ -93,6 +94,17 @@ export function AuthProvider({
     sync();
   }, [manager, sync]);
 
+  const refreshAccessToken = useCallback(
+    async (rejected: string) => {
+      await manager.load();
+      const current = manager.current();
+      const tokens = current && current.accessToken !== rejected ? current : await manager.forceRefresh();
+      sync();
+      return tokens?.accessToken ?? null;
+    },
+    [manager, sync],
+  );
+
   const registerBeforeSignOut = useCallback(
     (hook: BeforeEndHook) => manager.onBeforeEnd(hook),
     [manager],
@@ -106,10 +118,11 @@ export function AuthProvider({
       signIn,
       signOut,
       refreshNow,
+      refreshAccessToken,
       registerBeforeSignOut,
       sessionGeneration,
     }),
-    [status, claims, getAccessToken, signIn, signOut, refreshNow, registerBeforeSignOut, sessionGeneration],
+    [status, claims, getAccessToken, signIn, signOut, refreshNow, refreshAccessToken, registerBeforeSignOut, sessionGeneration],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
