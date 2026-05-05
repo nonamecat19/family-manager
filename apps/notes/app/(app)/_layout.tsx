@@ -60,6 +60,7 @@ import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
 import { newNoteTitle, splitTitle } from "../../components/newNote.ts";
 import { useScreenTitle } from "../../components/screenTitle.ts";
+import { shortcut } from "../../components/shortcuts.ts";
 
 
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -375,7 +376,7 @@ export function RailSidebar() {
         <Icon name="magnifying-glass" size={14} color={organic.neutral[700]} />
         <Text className="font-fig text-13 text-neutral-700">{t("rail.search")}</Text>
         <View className="ml-auto">
-          <Kbd hidden>⌘K</Kbd>
+          <Kbd hidden>{shortcut("K")}</Kbd>
         </View>
       </Pressable>
 
@@ -386,7 +387,7 @@ export function RailSidebar() {
       >
         <Icon name="plus" size={14} color={organic.accent.DEFAULT} />
         <Text className="font-fig-med text-13 text-accent-700">{t("rail.newNote")}</Text>
-        <Kbd hidden>⌘N</Kbd>
+        <Kbd hidden>{shortcut("N")}</Kbd>
       </Pressable>
 
       <View className="gap-0.25">
