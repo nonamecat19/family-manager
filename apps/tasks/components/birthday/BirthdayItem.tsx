@@ -26,7 +26,6 @@ export function BirthdayItem({ birthday, onPress, onEdit, onDelete }: BirthdayIt
     <View className="flex-row items-center gap-3">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={birthday.name}
         onPress={onPress}
         hitSlop={8}
         className="min-w-0 flex-1 flex-row items-center gap-3"
