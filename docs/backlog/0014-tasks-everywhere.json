@@ -402,9 +402,9 @@
         "k18"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "29882e1d",
       "blocked_reason": null,
       "id": "k19",
       "title": "Cover the tasks desktop app in CI",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:49:41.655Z"
+  "updated_at": "2026-12-10T23:49:41.751Z"
 }
