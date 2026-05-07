@@ -51,7 +51,7 @@ export const Disabled: Story = { args: { disabled: true } };
 function Filter() {
   const [value, setValue] = useState<keyof typeof words>("all");
   return (
-    <Inline gap="sm">
+    <Inline gap="sm" wrap>
       {(["all", "food", "home", "travel", "archived"] as const).map((key) => (
         <Chip key={key} label={words[key]} active={value === key} onPress={() => setValue(key)} testID={`chip-${key}`} />
       ))}
@@ -59,11 +59,7 @@ function Filter() {
   );
 }
 
-const chipRowBreak =
-  "This filter row does not wrap, so its chips shrink below their labels at 390 px in English too, and which words break differs between Chromium and WebKit (the light phone screenshot shows the same break). Fixing the row changes its four screenshots and is a follow-up outside d35.";
-
 export const Group: Story = {
-  parameters: { pseudo: { skip: chipRowBreak } },
   render: () => <Filter />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
