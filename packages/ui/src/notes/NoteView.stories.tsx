@@ -80,6 +80,7 @@ export const Views: Story = {
           {...args}
           toolbar={
             <NoteToolbar
+              compact={false}
               focus={false}
               back={{ label: words.w1, onPress: fn() }}
               breadcrumb="Home /"
