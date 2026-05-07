@@ -7,8 +7,9 @@ import { breakpoint, motion, organicDarkTheme, organicTheme, size, spacing, typo
 
 Every colour, radius, space, type size and font face comes from `@fm/theme`. It is the one token
 source: `just theme-presets` generates the Tailwind presets in `packages/config` and the widget
-palette in `packages/widgets/src/palette.json` from it. Nothing copies a value by hand, and nothing
-outside `@fm/theme` types a hex or `rgba()` value.
+palette in `packages/widgets/src/palette.json` from it. Nothing copies a value by hand, and no theme
+colour is typed anywhere else. The only other colour values are data, such as the colour picker's
+maths and home's LED presets, which `tools/ui-boundary` lists with their reason.
 
 The swatches below are read from the theme objects at build time, so they cannot drift.
 

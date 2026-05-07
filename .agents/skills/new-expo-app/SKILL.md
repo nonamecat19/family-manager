@@ -31,13 +31,14 @@ Then make it a workspace citizen:
   ```
 - extend presets from `@fm/config`: `tsconfig.json`, eslint, babel (NativeWind plugin),
   `metro.config.js` calling `createMetroConfig` from `@fm/config/metro.config.cjs`, and
-  `tailwind.config.js` extending the generated preset. `app.config.js` takes service URLs from
+  `tailwind.config.js` composing `nativewind/preset`, `@fm/config/tailwind.preset.cjs` and
+  `@fm/config/organic.preset.cjs`. `app.config.js` takes service URLs from
   `resolveEndpoints` in `@fm/config/endpoints.cjs`. Do not fork configs into the app —
   a diverging metro/babel config is the usual cause of "works in one app only".
 - navigation is **expo-router** (file-based, `app/` directory); no react-navigation config by
   hand.
-- metro must resolve the workspace root: enable `watchFolders` for the repo root and
-  `disableHierarchicalLookup: false`, or shared packages will not hot-reload.
+- the rest of the app plumbing (session bootstrap, `appExtra`, family gate, account flows, metro
+  `{ slim: true }`) comes from packages, as listed under "App plumbing" in AGENTS.md.
 
 `apps/*` is already covered by `pnpm-workspace.yaml` and `turbo.json` — no registration edit
 needed. Run `pnpm install` from the repo root, never from inside the app.
@@ -56,9 +57,11 @@ needed. Run `pnpm install` from the repo root, never from inside the app.
   with `Screen`, `Stack`, `Inline`, `Grid` and their token props. A missing variant is added in
   `packages/ui` first, with a story.
 - Wrap the root layout in `ThemeProvider theme={appTheme}` from `@fm/ui`; colour comes from the
-  theme, never from the app. Leave `preference` at `"light"` until the owner approves dark (E43).
+  theme, never from the app. Leave `preference` at `"light"` until the app's migration unit is done; earlier needs the
+  owner's written approval (E43).
 - Words: `en.ts` and `uk.ts` catalogs, the provider from `createAppI18n` (or `createDeviceI18n`
-  from `@fm/i18n/device` for an app without an account), which also mounts `UiLabelsProvider`;
+  from `@fm/i18n/device` for an app without an account), given
+  `labels: { Provider: UiLabelsProvider, fallback: defaultUiTranslate }`;
   add the app to `tools/i18n-check/targets.mjs`.
 - No app imports another app.
 - All service calls go through `packages/api`, which wraps generated `sdk/typescript` with

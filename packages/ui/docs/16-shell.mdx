@@ -37,8 +37,12 @@ The rail is too narrow for words such as «Налаштування» or "Shared
 is a different word. So the rail shows each item as its icon only:
 
 - the item's full `label` is its accessible name;
-- on the web, hovering or focusing the item shows the full label in a tooltip beside the rail; the
-  tooltip is hidden from assistive technology because it repeats the name;
+- on the web, hovering the item or reaching it with the keyboard shows the full label in a tooltip
+  beside the rail (a mouse click does not). The pointer can move onto the tooltip, Escape hides
+  it, and it is hidden from assistive technology because it repeats the name;
+- on native there is no tooltip; the accessible name carries the label. No app uses the rail on
+  Android yet (notes forces the sidebar); one that does needs a long-press or visible-label rule
+  first;
 - the current item is marked with `aria-current` and the accent background.
 
 Tabs keep a visible label under the icon. Choose item labels that read well as one or two short
