@@ -445,9 +445,9 @@
         "k18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "abfeb121",
       "blocked_reason": null,
       "id": "k21",
       "title": "Finish documentation and verification",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:49:41.751Z"
+  "updated_at": "2026-12-10T23:59:42.985Z"
 }
