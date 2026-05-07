@@ -60,6 +60,8 @@ const meta = {
     titleLimit: 200,
     size: "roomy",
     rich: false,
+    titleFocus: false,
+    onTitleFocused: fn(),
   },
 } satisfies Meta<typeof BlockEditor>;
 
