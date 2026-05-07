@@ -15,8 +15,9 @@ provider.
 2. **The library's own words go through `useUiTranslate()`.** The few words a component adds itself
    ("Close", "Back", "Search and commands", the loading and failed states of an image) are keys
    (`common.close`, `ui.commands`, `ui.imageFailed`, …) read with `useUiTranslate()`.
-3. **The app supplies those keys.** `createAppI18n` and `createDeviceI18n` in `@fm/i18n` mount
-   `UiLabelsProvider` with the app's translator. The shared words live in
+3. **The app supplies those keys.** `createAppI18n` from `@fm/i18n` (or `createDeviceI18n` from
+   `@fm/i18n/device`) is given `labels: { Provider: UiLabelsProvider, fallback: defaultUiTranslate }`
+   and mounts that provider with the app's translator. The shared words live in
    `packages/i18n/src/catalog` (`ui/en.ts`, `ui/uk.ts`), so every app says them the same way.
 4. **English defaults only as a fallback.** `defaultUiTranslate` reads `labelDefaults.ts`. It keeps
    a component readable in isolation; it is never how an app ships its words.
