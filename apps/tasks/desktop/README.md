@@ -3,7 +3,8 @@
 A [Tauri v2](https://tauri.app) window around the Expo web export of `apps/tasks`, built the
 same way as the notes shell in `apps/notes/desktop` ([ADR 0009](../../../docs/adr/0009-tauri-desktop.md)).
 There is no second codebase: `src-tauri/` puts the same web bundle in a real window with an
-icon and one keyboard shortcut a browser tab cannot have.
+icon and one keyboard shortcut a browser tab cannot have. The app's own behaviour, including
+the side-by-side layout and the in-window keys, is in [the app README](../README.md).
 
 ## The shortcut
 

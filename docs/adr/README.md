@@ -15,7 +15,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0006](0006-observability.md) | OTel traces correlated with slog; CI runs the verify node | accepted |
 | [0007](0007-object-storage.md) | MinIO in development, Cloudflare R2 in production | accepted |
 | [0008](0008-rpc-interceptors.md) | Shared interceptor chain in `libs/go/rpc`; request ids before traces | accepted |
-| [0009](0009-tauri-desktop.md) | Tauri v2 wrapping the Expo web export for the notes desktop app | accepted |
+| [0009](0009-tauri-desktop.md) | Tauri v2 wrapping the Expo web export for the notes and tasks desktop apps | accepted |
 | [0010](0010-telegram-bots.md) | One Go service hosting one Telegram bot per app | accepted |
 | [0011](0011-user-settings.md) | Per-user settings owned by `services/family`, locale on the token | accepted |
 | [0012](0012-notes-connect-java.md) | `services/notes` serves `notes.v1` over Connect from Spring | superseded by 0026 |
@@ -25,7 +25,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0016](0016-notifications-service.md) | `services/notifications` turns domain events into Expo pushes; mute list per user | accepted |
 | [0017](0017-terminal-client.md) | `apps/tui`: a Go + Bubble Tea terminal client, `fm`, that signs in with a device code | accepted |
 | [0018](0018-capture-data-at-rest.md) | Seal and limit retention of captured bank notifications | proposed |
-| [0019](0019-home-screen-widgets.md) | Shared snapshots and app session for home-screen widgets | proposed |
+| [0019](0019-home-screen-widgets.md) | Shared snapshots and app session for home-screen widgets; adaptive tiles (0014) | proposed |
 | [0020](0020-kubernetes.md) | Kubernetes as a second deployment target, Kustomize base and overlays | accepted |
 | [0021](0021-design-system.md) | One component library in `@fm/ui`; no app-local UI | accepted |
 | [0022](0022-localization.md) | Ukrainian and English everywhere, Ukrainian fallback, errors as codes | accepted |

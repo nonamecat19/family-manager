@@ -109,6 +109,11 @@ it reaches the human gate.
 - **Home-screen widgets** use Android App Widgets (planned with `react-native-android-widget`)
   and iOS WidgetKit. The shared rendering and refresh design is proposed in
   [ADR 0019](adr/0019-home-screen-widgets.md); it does not replace the app's Expo UI stack.
+  Adaptive tiles in `@fm/widgets` pick their layout from the widget's real size, which is how the
+  tasks `TasksList` widget resizes from 2x1 to 4x4 (0014).
+- **Date and time fields** come from `@fm/ui/pickers`: the platform picker on Android
+  (`@react-native-community/datetimepicker`), our own keyboard calendar and time field on the web
+  and in the Tauri shells. No date-picker library is added for the web.
 - Metro must watch the workspace root or shared packages will not hot-reload — that config
   lives in `packages/config`, not copy-pasted per app.
 

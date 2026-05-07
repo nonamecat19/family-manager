@@ -151,6 +151,56 @@ Roll the server back only to an image that serves the 0013 procedures: the Java 
 `3c7951b1` or later. Rolling back further breaks sync for apps already installed, and an Android
 build cannot be recalled, so fix forward instead.
 
+## Tasks on every client
+
+Brief [0014](briefs/0014-tasks-everywhere.md) puts tasks on Android, in a browser and in a
+desktop window, from one Expo app. What each layer holds, in dependency order
+(behaviour for members: [apps/tasks/README.md](../apps/tasks/README.md)):
+
+- **Contract and service.** `tasks.v1` has a `Difficulty` enum (unspecified, easy, medium, hard)
+  on `Task` and `CreateTaskRequest`, optional on `UpdateTaskRequest`, where present but unspecified
+  clears it. Migration `000007_task_difficulty` adds a nullable, checked `tasks.difficulty` with no
+  backfill. Difficulty changes neither the sort order nor reminders, and Telegram, Google Calendar
+  and `fm` do not carry it. Criticality is the existing priority field.
+- **`@fm/api`.** Create and update take an optional difficulty, and update, complete, reopen and
+  delete patch the cached lists and detail before the call returns (`taskOptimistic.ts`).
+  `tasksListWidgetSnapshot` pages through every open family task for the `TasksList` widget and
+  keeps only the counts and at most twelve rows of what the widget draws.
+- **`@fm/ui`.** `DifficultyPicker`, `DifficultyBadge` and `PriorityBadge` (never colour alone);
+  `TasksWorkspace` and `tasksSideBySide` for the list and the open task side by side whenever
+  both fit, always at 1024 px and wider; the date and time fields in `@fm/ui/pickers`, native on
+  Android and our own keyboard calendar and time spinner on the web (0011/d16 under E58, covering
+  0014/k11).
+- **`@fm/widgets`.** Adaptive tiles that choose count, compact, single-row, list or grouped
+  layouts from the widget's real size, up to 4x4. Widgets that do not opt in are unchanged.
+- **`apps/tasks`.** Screens only: difficulty in the form, list and detail; the `TasksList`
+  Android widget; the wide shell and the N, D, Ctrl/Cmd+Enter and Escape shortcuts on the web;
+  Google sign-in kept off the web bundle, so web and desktop settings say to connect Google
+  Calendar from the phone.
+- **`apps/tasks/desktop`.** A second Tauri shell ([ADR 0009](adr/0009-tauri-desktop.md),
+  amendment of 2026-12-11) with no webview capability. Its global Ctrl+Alt+Space sends the app's
+  own N key; notes keeps Ctrl+Shift+Space. `just check-desktop` and the CI desktop job cover both
+  shells.
+
+Blast radius, from `just impact` at the close of 0014: `tasks.proto` and `service:tasks` 345 each
+(every service and app shares the SDK; the change is additive and `just proto-check` holds),
+`pkg:@fm/api` 6, `pkg:@fm/ui` 5, `pkg:@fm/widgets` 4, `app:tasks` 0. The other dependents of
+`@fm/ui` (finance, home, notes and recipes) and of `@fm/widgets` (finance, notes and recipes)
+are covered by their own checks in `just verify`.
+
+What remains, and the brief's acceptance stays open until it is done:
+
+- **k10, Android.** The Maestro difficulty steps and a `TasksList` flow (place, resize through
+  every shape, mark done) are not written yet; an agent writes and runs them on an emulator in a
+  separate session, in en and uk, light and dark (E62). Then the owner checks the widget by eye on
+  a physical phone.
+- **k16, desktop session.** Whether the desktop shell keeps its session in the system keyring.
+  Until decided, web and desktop sessions stay in memory only (ADR 0005).
+- **k20, web hosting.** The address that serves the web client, its DNS and CORS origins. Nothing
+  is hosted before the owner chooses and has reviewed E39.
+- **k19, CI.** The desktop job's Rust cache and the Dependabot cargo entry for the tasks shell
+  landed under E62. The owner reviews both hunks before any push.
+
 ## Codegen
 
 - **buf** — `libs/proto` → `sdk/go` (protoc-gen-go + protoc-gen-connect-go) and

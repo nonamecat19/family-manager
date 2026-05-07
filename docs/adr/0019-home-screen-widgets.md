@@ -45,3 +45,19 @@ or an independent token lifecycle.
   second credential lifecycle.
 - Offline action queues were rejected because stale writes could apply after the user's data or
   permissions changed.
+
+## Amendment, 2026-12-11: adaptive tiles and the tasks list widget
+
+Brief 0014 adds a resizable widget, so a tile can now choose its layout from its real size
+(0014/k07). A renderer opts in with the tile option `adaptive`; `layoutFor` in `@fm/widgets`
+maps the width and height in cells to one of five layouts: count (narrow and one row), compact (narrow and taller),
+a single row (wide and one row), a list (wide and two rows) and a grouped list (wide and three or
+more rows), up to 4x4. Rows may carry text badges, assignee initials and a group label, and tall
+sizes fit as many rows as the height allows. Widgets that do not opt in keep the old list and its
+five-row cap at every size they declare.
+
+The first user is `TasksList` in the tasks app (0014/k09). Its snapshot,
+`tasksListWidgetSnapshot` in `@fm/api` (0014/k08), keeps this ADR's rule: the open counts and at
+most twelve rows of what the widget draws, with no notes text. Its done button reuses
+`TasksToday`'s action. Android only; iOS widgets stay with brief 0004. The device check is an owner
+follow-up (0014/k10, E62).
