@@ -1,3 +1,3 @@
-export function RailTip(_: { label: string; shown: boolean }) {
+export function RailTip(_: { label: string; hovered: boolean; focused: boolean }) {
   return null;
 }

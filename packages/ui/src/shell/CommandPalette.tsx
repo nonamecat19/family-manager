@@ -5,7 +5,7 @@ import { Icon, type IconName } from "../icons.tsx";
 import { useUiTranslate } from "../labels.tsx";
 import { Overlay } from "../overlays/Overlay.tsx";
 import { useTheme } from "../theme.tsx";
-import { ShortcutHint } from "./ShortcutHint.tsx";
+import { ShortcutHint } from "./ShortcutHint";
 
 export interface Command {
   key: string;

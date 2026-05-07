@@ -13,8 +13,8 @@ import { useTheme } from "../theme.tsx";
 import { CommandPalette, type Command } from "./CommandPalette.tsx";
 import { RailTip } from "./RailTip";
 import { listFits, PALETTE_SHORTCUT, SHELL_PANE, shellLayout, type ShellLayout } from "./layout.ts";
-import { ShortcutHint } from "./ShortcutHint.tsx";
-import { useShortcuts, type Shortcut } from "./shortcuts.ts";
+import { ShortcutHint } from "./ShortcutHint";
+import { useShortcuts, type Shortcut } from "./shortcuts";
 
 export interface ShellItem {
   key: string;
@@ -107,43 +107,31 @@ function TabBar({ items, current, onSelect, label }: { items: readonly ShellItem
 
 function NavRow({ item, on, compact, onPress }: { item: ShellItem; on: boolean; compact: boolean; onPress: () => void }) {
   const t = useTheme();
-  const ink = on ? t.accent[800] : t.text;
-  const icon = (
-    <View>
-      <Icon name={item.icon} size={compact ? 22 : 18} color={on ? t.accent[700] : t.muted} />
-      {item.badge ? <Dot /> : null}
-    </View>
-  );
-  if (compact) {
-    return (
-      <Touchable
-        testID={`shell-nav-${item.key}`}
-        label={item.label}
-        current={on}
-        onPress={onPress}
-        radius={12}
-        style={{ alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
-      >
-        {({ hovered, focused }) => (
-          <>
-            {icon}
-            <RailTip label={item.label} shown={hovered || focused} />
-          </>
-        )}
-      </Touchable>
-    );
-  }
   return (
     <Touchable
       testID={`shell-nav-${item.key}`}
+      label={compact ? item.label : undefined}
       current={on}
       onPress={onPress}
       radius={12}
-      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
+      style={{ flexDirection: compact ? "column" : "row", alignItems: "center", justifyContent: "center", gap: 12, minHeight: compact ? 48 : 40, paddingHorizontal: compact ? 0 : 12, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
     >
-      {icon}
-      <Text style={{ flexShrink: 1, flexGrow: 1, color: ink, fontSize: 14.5, fontFamily: on ? t.fonts?.bold : t.fonts?.medium }}>{item.label}</Text>
-      {item.shortcut ? <ShortcutHint shortcut={item.shortcut} /> : null}
+      {({ hovered, focused }) => (
+        <>
+          <View>
+            <Icon name={item.icon} size={compact ? 22 : 18} color={on ? t.accent[700] : t.muted} />
+            {item.badge ? <Dot /> : null}
+          </View>
+          {compact ? (
+            <RailTip label={item.label} hovered={hovered} focused={focused} />
+          ) : (
+            <>
+              <Text style={{ flexShrink: 1, flexGrow: 1, color: on ? t.accent[800] : t.text, fontSize: 14.5, fontFamily: on ? t.fonts?.bold : t.fonts?.medium }}>{item.label}</Text>
+              {item.shortcut ? <ShortcutHint shortcut={item.shortcut} /> : null}
+            </>
+          )}
+        </>
+      )}
     </Touchable>
   );
 }
@@ -293,11 +281,11 @@ export function AppShell({
         </View>
       )}
       {showList ? (
-        <View testID="shell-list" style={{ width: SHELL_PANE.list, borderRightWidth: 1, borderColor: t.neutral[300], backgroundColor: t.surface }}>
+        <View testID="shell-list" style={{ zIndex: 0, width: SHELL_PANE.list, borderRightWidth: 1, borderColor: t.neutral[300], backgroundColor: t.surface }}>
           {list}
         </View>
       ) : null}
-      <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
+      <View style={{ zIndex: 0, flex: 1, minWidth: 0 }}>{children}</View>
       {paletteView}
     </View>
   );
