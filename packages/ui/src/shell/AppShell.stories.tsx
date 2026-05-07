@@ -139,14 +139,6 @@ export const Phone: Story = {
 };
 
 export const Rail: Story = {
-  parameters: {
-    pseudo: {
-      exempt: {
-        "[Ållll ñöttéšš]": "The selected rail item's highlight hugs its label; the label stays inside it.",
-        "[Šéétttîññgšš]": "Follow-up for the owner: a 76 px rail has no room for a 13-letter word (Ukrainian «Налаштування» is 12). The rail needs a label rule.",
-      },
-    },
-  },
   args: { layout: "rail" },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -156,7 +148,13 @@ export const Rail: Story = {
     await expect(within(nav).getByRole("button", { name: words.commands })).toBeVisible();
     await expect(within(nav).getByRole("button", { name: words.newNote })).toBeVisible();
     await expect(canvas.queryByTestId("shell-list") !== null).toBe(window.innerWidth - 84 - 322 >= 460);
+    await expect(within(nav).queryByText(words.settings)).toBeNull();
+    await expect(within(nav).queryByTestId("shell-rail-tip")).toBeNull();
+    within(nav).getByRole("button", { name: words.settings }).focus();
+    await expect(await within(nav).findByTestId("shell-rail-tip")).toHaveTextContent(words.settings);
     within(nav).getByRole("button", { name: words.starred }).focus();
+    await waitFor(() => expect(within(nav).getAllByTestId("shell-rail-tip")).toHaveLength(1));
+    await expect(within(nav).getByTestId("shell-rail-tip")).toHaveTextContent(words.starred);
     await userEvent.keyboard("{Enter}");
     await expect(args.onSelect).toHaveBeenCalledWith("starred");
   },
