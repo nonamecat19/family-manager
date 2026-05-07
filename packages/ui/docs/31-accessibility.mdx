@@ -1,0 +1,77 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Accessibility" />
+
+# Accessibility
+
+Every control works with a keyboard, a screen reader and a finger, in both schemes, at any text
+size. These rules are tested, not just written down: `just ui-test` runs every story's play function
+and the axe checks of `@storybook/addon-a11y`, set to fail (`a11y: { test: "error" }`), in light
+and dark on Chromium and WebKit; its `pseudo` project checks the layout with long text.
+
+## Names
+
+- Every control has an accessible name. A visible label is the name; an icon-only control gets a
+  `label`. The name is the full text, even when the screen shows a shorter form or only an icon.
+- A tooltip that repeats the name is hidden from assistive technology, so the name is not read
+  twice.
+- Overlays are named by their `title`; charts by their `label`; images by `alt`.
+
+## State: pressA11y and native selected
+
+React Native describes state with `accessibilityState`, which react-native-web drops. So state goes
+through `pressA11y(role, state, onPress)` from `@fm/ui`, or through `Touchable`, which uses the same
+mapping (`ariaFor`):
+
+<table>
+  <thead>
+    <tr><th>State</th><th>Role</th><th>Web</th><th>Native</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`selected`</td><td>`tab`, `option`, `row`, `gridcell`, `treeitem`</td><td>`aria-selected`</td><td>`accessibilityState.selected`</td></tr>
+    <tr><td>`selected`</td><td>`button`</td><td>`aria-pressed`</td><td>`accessibilityState.selected`</td></tr>
+    <tr><td>`checked`</td><td>`checkbox`, `radio`, `switch`, `menuitemcheckbox`, `menuitemradio`</td><td>`aria-checked`</td><td>`accessibilityState.checked`</td></tr>
+    <tr><td>`expanded`</td><td>any</td><td>`aria-expanded`</td><td>`accessibilityState.expanded`</td></tr>
+    <tr><td>`current`</td><td>any</td><td>`aria-current="true"`</td><td>`accessibilityState.selected`</td></tr>
+    <tr><td>`disabled`, `busy`</td><td>any</td><td>`aria-disabled`, `aria-busy`</td><td>`accessibilityState`</td></tr>
+  </tbody>
+</table>
+
+- Native has no "current" or "pressed": both are announced as **selected**. That is why
+  `pressA11y` folds `current` into `selected` on native and keeps them apart on the web.
+- A button never gets `aria-selected` or `aria-checked`; a toggle button is `aria-pressed`.
+- Space activates the roles that expect it (checkbox, radio, tab, menu item, option, switch), as
+  well as Enter, and a held Space does not repeat.
+- Never pass `accessibilityState` by hand in new code; it works on Android and silently does nothing
+  on the web.
+
+## Keyboard and roving focus
+
+- Everything reachable by pointer is reachable by Tab, in reading order, and shows a focus ring
+  (`focusRing`) after keyboard use.
+- A group of options is one tab stop with roving focus: only the selected item (or the first, when
+  none is) has `tabIndex` 0, the others `-1`, and the arrow keys move focus and selection, with Home
+  and End where the pattern has them. `SegTabs`, `RadioGroup`, `PickerSheet`, the calendar and the
+  colour picker all work this way; pass `focusable={false}` to `Touchable` for the inactive items
+  when building a new one.
+- Overlays keep focus inside while open and close with Escape. Menus return focus to their button.
+- Desktop shortcuts never replace a visible control; they are listed with `ShortcutHint` and in the
+  command palette.
+
+## Touch, contrast and motion
+
+- Touch targets are at least 44 px (`size.touchTarget`); `Touchable` extends smaller ones on coarse
+  pointers, and stories check it with `expectTarget`.
+- Text meets WCAG AA: 4.5:1, and 3:1 for non-text such as borders, focus rings and chart marks.
+  `@fm/theme` tests the colour pairs in both schemes. Text on a filled accent or danger surface
+  uses `accentFg` or `dangerFg`.
+- Colour is never the only signal: states have text or a shape as well.
+- Motion is off when the system asks for reduced motion.
+- Text follows the system text size (`FontScaleProvider`). Check a layout at 130% and 200% with
+  the toolbar's Text size switch; it should wrap, not clip.
+
+## Announcements
+
+- Form errors are linked to their field and announced when they appear.
+- Toasts are a status, or an alert when `tone="danger"`. Sync and save states use a polite live
+  region (`SyncState`).

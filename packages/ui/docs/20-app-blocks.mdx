@@ -1,0 +1,39 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/App blocks" />
+
+# App blocks
+
+Blocks are the third layer: components that know one domain's shape. They are still
+presentational: an app maps its query result to the block's props and handles its callbacks.
+
+<table>
+  <thead>
+    <tr><th>Subpath</th><th>Holds</th><th>Stories</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`@fm/ui/finance`</td><td>`TransactionRow`, `TransactionDay`, `AccountRow`, the account, transfer, category, plan and installment forms, `FilterForm`, `DateStrip`, `TemplateStrip`, `SpendingDonut`, `SpendingBars`, `InsightCard`, group split cards</td><td>[Finance](?path=/docs/finance-transactions--docs)</td></tr>
+    <tr><td>`@fm/ui/notes`</td><td>`BlockEditor`, `BlockBar`, `RichBlockInput`, `NoteList`, `NoteRow`, `NoteDesktop`, `NotePhone`, `NoteToolbar`, `SharePanel`, `CommentsPanel`, `VersionList`, `VersionCompare`, `CaptureSheet`, `SyncState`, `UndoBar`</td><td>[Notes](?path=/docs/notes-notelist--docs)</td></tr>
+    <tr><td>`@fm/ui/recipes`</td><td>`RecipeCard`, `RecipeRow`, `RecipeHero`, `IngredientList`, `IngredientEditor`, `StepList`, `StepEditor`, `CookMode`, `StepTimer`, `ShoppingAisle`, `WeekPlanCard`, `PlanDay`</td><td>[Recipes](?path=/docs/recipes-browse--docs)</td></tr>
+    <tr><td>`@fm/ui/tasks`</td><td>`TaskItem`, `TaskForm`, `TaskDetail`, `TaskFilters`, `AssigneePicker`, `ReminderPicker`, `BirthdayItem`, `GoogleCalendarSection`</td><td>[Tasks](?path=/docs/tasks-taskitem--docs)</td></tr>
+    <tr><td>`@fm/ui/home`</td><td>`HomeLayout`, `ControllerCard`</td><td>[Home](?path=/docs/home-controllercard--docs)</td></tr>
+    <tr><td>`@fm/ui`</td><td>shared account, family and preferences blocks: `SignInForm`, `CreateFamilyForm`, `ApproveDeviceForm`, `ConnectedAccounts`, `FamilyMembersCard`, `LanguageSection`, `NotificationsSection`, `TelegramSection`</td><td>[Account](?path=/docs/account-account--docs), [Family](?path=/docs/family-familymanagement--docs), [Preferences](?path=/docs/preferences-preferences--docs)</td></tr>
+  </tbody>
+</table>
+
+## Rules
+
+- A block imports components and primitives, never another domain's subpath. When a second domain
+  needs a block, move it down to `@fm/ui`.
+- A block takes its words as a `labels` or `strings` object (`BlockEditorLabels`, `TaskFormStrings`,
+  …) built by the app from its catalog. It holds no literal text.
+- A block takes data in a view shape it declares (`FamilyMemberView`, `BirthdayView`, …), not a
+  generated SDK message.
+- Desktop and phone layouts of the same screen are separate blocks when they differ in structure
+  (`NoteDesktop`, `NotePhone`), sharing the smaller pieces.
+
+## Slim entry points
+
+`@fm/ui/core` (used by home) and `@fm/ui/notes-app` (used by notes) re-export only what those apps
+need, so their bundles do not pull in every component through the main entry. An app that is close to its size
+budget imports from them; the budgets are checked with `just perf-check app-<name>`.

@@ -1,0 +1,57 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Layout" />
+
+# Layout
+
+Screens are laid out with the layout primitives and their token props, never with `className` or
+`style`. Stories: [Stack](?path=/docs/layout-stack--docs), [Grid](?path=/docs/layout-grid--docs),
+[Divider](?path=/docs/layout-divider--docs), [Screen](?path=/docs/layout-screen--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`Screen`</td><td>the root of a route: background and safe-area `edges`</td></tr>
+    <tr><td>`ScrollArea`, `KeyboardArea`</td><td>a scrolling body (`horizontal` for a strip); an area that moves its content above the software keyboard</td></tr>
+    <tr><td>`Stack`</td><td>children in a column, or a row with `direction`</td></tr>
+    <tr><td>`Inline`</td><td>children in a row, centred on the cross axis; add `wrap` when they may not fit</td></tr>
+    <tr><td>`Grid`</td><td>equal columns, `columns={{ base: 1, tablet: 2 }}`</td></tr>
+    <tr><td>`Box`</td><td>one padded, optionally filled or bordered area</td></tr>
+    <tr><td>`Divider`, `Spacer`</td><td>a rule between groups (`vertical`, `inset`); a fixed gap (`size`)</td></tr>
+  </tbody>
+</table>
+
+## Props
+
+- `gap`, `padding`, `paddingX`, `paddingY` take a space token (`xs` 4, `sm` 8, `md` 12, `lg` 16,
+  `xl` 24, `2xl` 32) or `"none"`, and may be `Responsive`:
+  `padding={{ base: "md", desktop: "xl" }}`.
+- `align` (`start`, `center`, `end`, `stretch`, `baseline`) and `justify` (`start`, `center`, `end`,
+  `between`) are the only alignment values.
+- `background` is a role (`bg`, `surface`, `sunken`, `accentSoft`), so it follows dark mode.
+- `radius` is `sm`, `md`, `lg`, `full` or `none`; `border` draws the divider colour.
+- `grow` lets a child take the remaining space.
+
+```tsx
+<Screen>
+  <ScrollArea>
+    <Stack gap="lg" padding={{ base: "lg", desktop: "xl" }}>
+      <Heading level={1}>{t("budgets.title")}</Heading>
+      <Inline gap="sm" wrap>
+        {filters}
+      </Inline>
+      <Grid columns={{ base: 1, desktop: 2 }}>{cards}</Grid>
+    </Stack>
+  </ScrollArea>
+</Screen>
+```
+
+## Rules
+
+- A row of items whose count or length can grow wraps (`Inline wrap`) or scrolls (`ScrollArea horizontal`). A
+  row that does neither squeezes its children until words break.
+- A width is a breakpoint decision, not a number: use `Responsive` props or `useBreakpoint()`.
+- If a screen needs a spacing or alignment these props cannot express, add the variant to the
+  primitive in `packages/ui`; do not reach for `style`.

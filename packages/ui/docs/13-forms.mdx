@@ -1,0 +1,53 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Forms" />
+
+# Forms
+
+Every field has a visible label, an optional hint, and an error that replaces nothing else on the
+screen. Stories: [TextField](?path=/docs/forms-textfield--docs),
+[AmountField](?path=/docs/forms-amountfield--docs), [SearchField](?path=/docs/forms-searchfield--docs),
+[Select](?path=/docs/forms-select--docs), [Choice](?path=/docs/forms-choice--docs),
+[Stepper](?path=/docs/forms-stepper--docs), [PickerButton](?path=/docs/forms-pickerbutton--docs),
+[Field](?path=/docs/components-field--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`TextField`, `TextArea`</td><td>free text, one line or several</td></tr>
+    <tr><td>`AmountField`</td><td>money and quantities; accepts a comma or a point and reports the parsed number</td></tr>
+    <tr><td>`SearchField`</td><td>a search box; `label` is its accessible name even when it shows only a placeholder</td></tr>
+    <tr><td>`Select`</td><td>one value from a list, opened in place</td></tr>
+    <tr><td>`PickerButton`</td><td>a field-shaped button that opens a `PickerSheet` or a screen</td></tr>
+    <tr><td>`RadioGroup`</td><td>one value from a few options that should all stay visible</td></tr>
+    <tr><td>`Checkbox`, `Switch`</td><td>a yes or no; `Switch` for a setting that applies at once</td></tr>
+    <tr><td>`Stepper`</td><td>a small whole number, such as servings, with `min` and `max`</td></tr>
+    <tr><td>`Slider`</td><td>a value in a range, with `valueText` for what is announced</td></tr>
+    <tr><td>`DateField`, `TimeField`</td><td>see [Pickers](?path=/docs/guide-pickers--docs)</td></tr>
+    <tr><td>`FormField`</td><td>the label, hint and error frame, for a new field kind built in the library</td></tr>
+  </tbody>
+</table>
+
+## Rules
+
+- `label` is required wherever a field can be unlabelled on screen; it becomes the accessible name.
+- `hint` says what is expected before the user types. `error` says what is wrong and how to fix it,
+  in the app's words; service errors arrive as reason codes the app words itself.
+- `required` sets `aria-required` on the web; say in the label or hint which fields are optional.
+- The hint and error are linked to the field: on the web through `aria-invalid` and
+  `aria-describedby`, on native through the accessibility hint, and a new error is announced.
+  `FormField` does this for its child through the `FieldA11y` props it passes in.
+- Amounts are parsed with `parseAmountText` and cleaned with `cleanAmountText`, never with
+  `Number()` on user text.
+- A form's main button is a `primary` `Button` with `busy` while it saves. Keep fields editable
+  while an error is shown.
+
+## Keyboard
+
+- `RadioGroup` is one tab stop with roving focus: the arrow keys move and select.
+- `Slider` takes the arrow keys, Home, End, Page Up and Page Down. `Stepper` is two buttons with
+  the value between them.
+- In an open `Select` the arrow keys, Home and End move between options; in a `PickerSheet` the
+  arrow keys do.

@@ -1,0 +1,75 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Adding a component" />
+
+# Adding a component
+
+A screen that needs something new needs a library change first. That is slower for one screen and
+is the point (ADR 0021).
+
+## Before you write it
+
+1. Look here first: search this Storybook and read the guide page for the group. Most needs are a
+   variant of something that exists.
+2. If a variant is enough, add the variant and its story. Done.
+3. Otherwise decide the layer. Used by one domain: a block under that domain's folder, exported from
+   its subpath. Used by two or more: a component in `@fm/ui`. Never copy a block into a second
+   domain; move it down.
+4. Write the props type before the body:
+   - token props and variants (`tone`, `size`, `gap`, `align`), never `className` or `style`;
+   - every visible or announced string as a prop, or a `labels` object for a block, or a
+     `useUiTranslate()` key for the library's own words;
+   - data in a view shape the component declares, intent out as callbacks (`onPress`, `onChange`);
+   - `testID` for the tests and Maestro flows that need it.
+
+## Writing it
+
+- Colour from `useTheme()`, never a colour class or literal (E43). Layout, spacing, radius and type
+  size may use NativeWind classes inside `packages/ui`.
+- Build pressable parts on `Touchable`, or use `pressA11y` with your own `Pressable`, so state and
+  keyboard work on the web ([Accessibility](?path=/docs/guide-accessibility--docs)).
+- One file per component. Add `Name.web.tsx` or `Name.native.tsx` only where behaviour differs, with
+  the same props type ([Platforms](?path=/docs/guide-platforms--docs)).
+- Export it from the folder's `index.ts` and, if it is public, from the package entry or the domain
+  subpath.
+
+## Stories
+
+Put `Name.stories.tsx` beside the component, titled by its group (`Forms/Name`, `Notes/Name`):
+
+- `component: Name` in the meta and one story per variant and state: empty, filled, error,
+  disabled, busy, long text, Ukrainian.
+- Every prop appears in some story's `args` (or as an attribute in a `render`), or
+  `just ui-stories-check` reports it as undocumented.
+- A `play` function for behaviour: press, type, keyboard, focus. `expectTarget` for touch targets.
+- The pseudo locale must fit. If a layout cannot, fix the layout; a pseudo exemption needs a reason
+  and is the last resort.
+
+## Screenshots
+
+`just ui-visual` records every story in light and dark at 390 and 1240 px. New stories add four
+images each, and the total must stay under the 25 MiB budget in
+`tools/ui-stories/screenshot-budget.mjs`.
+
+- Record with `just ui-visual --update-snapshots=all -g "<story id> "`, then look at every image.
+- Run `just ui-visual-optimize` after copying images in from elsewhere.
+- Opt-out tags (`visual-only-light`, `visual-only-phone`, …) are only for variants proven
+  pixel-identical; see `packages/ui/visual/README.md`.
+
+Docs pages like this one are `.mdx` files under `packages/ui/docs`. They are not stories: the visual
+spec and the budget check only take `type: "story"` entries from the index, so a docs page adds no
+screenshots.
+
+## Checks before you commit
+
+```sh
+just ui-boundary        # nothing forbidden grew
+just ui-stories-check   # every public component and prop has a story
+just i18n-check         # no literal text, catalogs in step
+just ui-test            # play functions, axe, light, dark and pseudo
+just ui-visual          # screenshots match and fit the budget
+just check-ts           # lint, typecheck, unit tests
+```
+
+Commit the component with its stories and screenshots, in its own commit ahead of the app that uses
+it.

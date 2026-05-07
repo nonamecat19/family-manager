@@ -1,0 +1,52 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Shell" />
+
+# Shell
+
+The frame around an app's screens: navigation, the main action, commands and shortcuts. Stories:
+[AppShell](?path=/docs/shell-appshell--docs), [Chrome](?path=/docs/chrome-chrome--docs).
+
+## AppShell
+
+`AppShell` takes the app's `items`, the `current` key and `onSelect`, and lays them out for the
+width (`shellLayout`):
+
+<table>
+  <thead>
+    <tr><th>Width</th><th>Layout</th><th>Navigation</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>under 768 px</td><td>`tabs`</td><td>a bottom tab bar, a `Fab` for the `action`</td></tr>
+    <tr><td>768 to 1023 px</td><td>`rail`</td><td>an 84 px rail of icons beside the content</td></tr>
+    <tr><td>from 1024 px</td><td>`sidebar`</td><td>a 236 px sidebar with the title, labels, shortcuts and an optional `sidebar` slot</td></tr>
+  </tbody>
+</table>
+
+- `list` is a second pane (322 px) shown when it fits beside a content column of at least 460 px
+  (`listFits`); `reserve` keeps room for a pane the screen adds itself.
+- `bare` hides the navigation, for full-screen tasks such as focus mode.
+- `commands` (and `onQueryChange` for a search the app runs itself) add the command palette,
+  opened with Ctrl+K or ⌘K, from the search button, or from the app.
+- `action` and each item can have a `shortcut`, registered with `useShortcuts` and shown with
+  `ShortcutHint`.
+
+### Labels in the rail
+
+The rail is too narrow for words such as «Налаштування» or "Shared with me", and a shortened word
+is a different word. So the rail shows each item as its icon only:
+
+- the item's full `label` is its accessible name;
+- on the web, hovering or focusing the item shows the full label in a tooltip beside the rail; the
+  tooltip is hidden from assistive technology because it repeats the name;
+- the current item is marked with `aria-current` and the accent background.
+
+Tabs keep a visible label under the icon. Choose item labels that read well as one or two short
+words in both languages; the glossary has the agreed terms.
+
+## Chrome
+
+`ScreenHeader`, `ScrollBody`, `BootSplash`, `GateMessage` and `ErrorText` are the pieces every app
+needs around its routes. `useTabScreenOptions`, `tabIcon` and `hiddenTabOptions` configure expo-router
+tabs so they match the shell's tab bar. `useDocumentTitle` and `pageTitle` set the browser and
+desktop window title per route.

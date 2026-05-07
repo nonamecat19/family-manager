@@ -1,0 +1,69 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Theming and dark mode" />
+
+# Theming and dark mode
+
+## The provider
+
+Every app wraps its root layout in one `ThemeProvider`:
+
+```tsx
+import { appTheme, ThemeProvider } from "@fm/ui";
+
+<ThemeProvider theme={appTheme} preference="light">
+  <Slot />
+</ThemeProvider>;
+```
+
+- `theme` is a `Theme` object or a name from `themes` in `@fm/theme`. `appTheme` is the organic
+  theme with the app font faces.
+- `preference` is `"light"` (the default), `"dark"` or `"system"`. `"system"` follows
+  `useColorScheme()`.
+- The provider resolves the scheme with `inScheme`: it swaps the colour roles for the dark or light
+  set and keeps the theme's name, radius, field style, label case and fonts.
+
+A component reads the resolved theme with `useTheme()`. Outside a provider it throws, so a missing
+provider fails loudly instead of rendering in the wrong colours.
+
+Switching the theme or the scheme changes every screen without touching app code, because no app
+holds a colour.
+
+## How colour reaches a component (E43)
+
+The colour classes in the `packages/config` presets (`text-fg`, `bg-surface`, `text-neutral-700`,
+…) are fixed light values. On the dark ground `text-fg` is 1.16:1, so they cannot carry dark mode.
+The decision recorded as E43 in `ESCALATIONS.md`:
+
+- Colour in `packages/ui` comes from `useTheme()`, passed in `style`. NativeWind classes stay for
+  layout, spacing, radius and type size.
+- No new colour class in `packages/ui/src`. `just ui-boundary` counts them as `colour-class` with a
+  baseline that only goes down.
+- Text on an accent or danger fill uses `accentFg` or `dangerFg`, never white.
+- The presets and `packages/widgets/src/palette.json` are not edited to make dark work.
+
+```tsx
+const t = useTheme();
+<View className="flex-row items-center gap-2 rounded-xl px-3" style={{ backgroundColor: t.surface }}>
+  <Text className="text-13.5" style={{ color: t.muted, fontFamily: t.fonts?.body }}>
+    {label}
+  </Text>
+</View>;
+```
+
+## Dark mode in practice
+
+- Every story renders in light and dark. Use the Theme switch in the toolbar to check a component;
+  `just ui-test` runs every story in both schemes and `just ui-visual` records both.
+- New colour pairs get WCAG AA tests in `@fm/theme` (`contrast.ts`): 4.5:1 for text, 3:1 for
+  non-text such as borders and focus rings.
+- Ramps are inverted in dark, so a step means the same job in both schemes. Do not branch on
+  `t.scheme` to pick a colour; pick the role that has the job.
+- No app turns on dark or `"system"` until its migration unit is done. Turning it on earlier needs
+  the owner's written approval in `ESCALATIONS.md`.
+
+## Accents
+
+There is one shared accent (`accent`) and a second ramp, `accent2`, which `Chip` and `Tag` offer as
+`tone="accent2"` and which carries `income`. Every app uses the same accent (brief 0011); a
+per-app accent would be a theme change in `@fm/theme`, never a value in an app.

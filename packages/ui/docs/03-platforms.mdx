@@ -1,0 +1,56 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Platforms" />
+
+# Platforms
+
+One implementation per component, in `Name.tsx`, runs on Android and on the web. Desktop is the web
+build inside Tauri (ADR 0009): wide layout, mouse, keyboard and focus are requirements of the web
+implementation, not a fourth platform.
+
+## When behaviour differs
+
+Put `Name.web.tsx` or `Name.native.tsx` beside `Name.tsx` and import it without an extension
+(`import { DateField } from "./DateField"`). Metro and Vite pick the file for the platform. Every
+variant exports the same props type, usually from a shared `types.ts`.
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Web</th><th>Native</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`DateField`</td><td>a field that opens the library's own calendar</td><td>the platform picker from `@react-native-community/datetimepicker`</td></tr>
+    <tr><td>`TimeField`</td><td>hour and minute segments typed or stepped with the keyboard</td><td>the platform picker</td></tr>
+    <tr><td>`RichBlockInput`</td><td>an editable DOM element with marks (`richDom.ts`)</td><td>`react-native-enriched-html`</td></tr>
+    <tr><td>`AppShell` rail tooltip</td><td>a label beside the icon on hover or focus</td><td>nothing drawn; the accessible name carries the label</td></tr>
+    <tr><td>`showAlert`</td><td>the browser's `alert` or `confirm`</td><td>`Alert.alert`</td></tr>
+  </tbody>
+</table>
+
+A platform file is also the way to keep a heavy web-only or native-only dependency out of the other
+bundle. Prefer it over `Platform.OS` branches when the branch pulls in code the other platform
+never runs.
+
+## Widths
+
+- `breakpoint.tablet` (768) and `breakpoint.desktop` (1024) from `@fm/theme` are the only widths.
+- Layout props take `Responsive` values: `gap={{ base: "sm", desktop: "lg" }}`,
+  `columns={{ base: 1, tablet: 2 }}`. `useBreakpoint()` returns `"base"`, `"tablet"` or `"desktop"`.
+- `AppShell` picks tabs, rail or sidebar from the width; screens never measure the window for that.
+- Visual tests record every story at 390 and 1240 px. Interaction tests run at phone width unless
+  a story sets `globals: { viewport: { value: "desktop" } }`.
+
+## Pointer and keyboard
+
+- `Touchable` is the one pressable. It gives a hover and pressed layer on the web, a focus ring
+  only after keyboard use, Space and Enter handling for the role, and a hit area of at least 44 px
+  on coarse pointers.
+- Desktop shortcuts go through `useShortcuts` and are shown with `ShortcutHint`, which prints ⌘ on
+  Apple platforms and Ctrl elsewhere.
+- Hover must never be the only way to reach something: whatever a hover shows is also reachable by
+  focus, and its text is also the control's accessible name.
+
+## Safe areas and the keyboard
+
+`Screen` handles safe-area edges, `KeyboardArea` moves content above the software keyboard, and the
+tab bar adds the bottom inset itself. Screens do not read insets.

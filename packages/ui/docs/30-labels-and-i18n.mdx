@@ -1,0 +1,51 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Labels and i18n" />
+
+# Labels and i18n
+
+Every app is Ukrainian and English (ADR 0022). The library holds no words of its own: what a
+component shows or announces reaches it from the app, either as a prop or through the labels
+provider.
+
+## The rule
+
+1. **Content is a prop.** A title, a row's text, a button's `title`, an icon button's `label`, a
+   block's `labels` or `strings` object: the app passes them, already translated with `t("key")`.
+2. **The library's own words go through `useUiTranslate()`.** The few words a component adds itself
+   ("Close", "Back", "Search and commands", the loading and failed states of an image) are keys
+   (`common.close`, `ui.commands`, `ui.imageFailed`, …) read with `useUiTranslate()`.
+3. **The app supplies those keys.** `createAppI18n` and `createDeviceI18n` in `@fm/i18n` mount
+   `UiLabelsProvider` with the app's translator. The shared words live in
+   `packages/i18n/src/catalog` (`ui/en.ts`, `ui/uk.ts`), so every app says them the same way.
+4. **English defaults only as a fallback.** `defaultUiTranslate` reads `labelDefaults.ts`. It keeps
+   a component readable in isolation; it is never how an app ships its words.
+
+```tsx
+const tLabel = useUiTranslate();
+<Touchable label={tLabel("common.close")} onPress={onClose} radius={12}>
+  <Icon name="x" size={20} color={t.muted} />
+</Touchable>;
+```
+
+Adding a key the library uses means adding it to `labelDefaults.ts` and to both shared catalogs, with
+the same placeholders. `just i18n-check` checks the library and the catalogs as one target (`ui`)
+and fails on a literal in a text position or a key missing from a catalog.
+
+## Length and plurals
+
+- Ukrainian is often a third longer than English. Every story is also tested in the pseudo locale
+  (`just ui-test` runs the `pseudo` project), which stretches each string by about 40% and fails on
+  text that sticks out, is truncated or cut off, overlaps other text or breaks inside a word.
+- A layout that cannot fit long words needs a rule, not an exemption: the shell's rail shows icons
+  with the full label as the name and a tooltip
+  ([Shell](?path=/docs/guide-shell--docs)); a chip row wraps.
+- A pseudo exemption (`parameters.pseudo.exempt`) or skip (`parameters.pseudo.skip`) needs a written
+  reason, and an exemption that matches nothing fails the test. Remove it when the layout is fixed.
+- Counts are plural keys: `one` and `other` in English; `one`, `few`, `many` and `other` in
+  Ukrainian. Pass the count as `count`.
+
+## Formatting
+
+Dates, times, numbers and money are formatted by the app with the `@fm/i18n` formatters and passed
+to components as strings. A component never calls `toLocale…`. Pickers take `locale` explicitly.

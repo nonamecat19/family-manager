@@ -1,0 +1,43 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Data" />
+
+# Data
+
+Components that show what the family has: lists, cards, numbers and the states around them.
+Stories: [List](?path=/docs/data-list--docs), [ListRow](?path=/docs/data-listrow--docs),
+[Card](?path=/docs/data-card--docs), [Stat](?path=/docs/data-stat--docs),
+[Badge](?path=/docs/data-badge--docs), [States](?path=/docs/data-states--docs),
+[Settings](?path=/docs/settings-settings--docs), [Surfaces](?path=/docs/surfaces-surfaces--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`List`, `SectionList`</td><td>any list that can grow: virtualised, with `header`, `footer`, `empty`, pull to refresh and paging</td></tr>
+    <tr><td>`ListRow`</td><td>one row: `title`, `subtitle`, `meta`, `leading`, `trailing`, `chevron`, `selected`</td></tr>
+    <tr><td>`ListHeader`, `SectionHeader`</td><td>the heading above a list or a section</td></tr>
+    <tr><td>`Card`, `CardHeader`</td><td>a group of related content; pressable when it has `onPress` and `label`</td></tr>
+    <tr><td>`Stat`, `StatTile`, `StatGroup`</td><td>a headline number with its label</td></tr>
+    <tr><td>`Badge`, `Tag`</td><td>a short status or a category</td></tr>
+    <tr><td>`Avatar`</td><td>a person's initial in their colour</td></tr>
+    <tr><td>`Progress`</td><td>a share done, with a `label` for what is announced</td></tr>
+    <tr><td>`Loading`, `Skeleton`</td><td>waiting: a spinner for an action, a skeleton for a screen's first load</td></tr>
+    <tr><td>`EmptyState`, `ErrorState`</td><td>nothing to show yet, or something failed, with the next step</td></tr>
+    <tr><td>`SettingsList`, `SettingsSection` and their rows</td><td>settings screens</td></tr>
+    <tr><td>`Panel`, `NutritionFacts`, `RatingMark`</td><td>framed content and the recipe facts</td></tr>
+  </tbody>
+</table>
+
+## Rules
+
+- Every list has an `empty` state that says what will appear and how to add the first item.
+- Every screen that loads has three states: loading, failed with a retry, and loaded. `ErrorState`
+  takes `onRetry` and an optional `reference` for support.
+- A row's title is the thing itself; the subtitle is one supporting fact. Put more in the detail
+  screen, not in a third line.
+- Lists render through `List`, never a `map` into a `ScrollView`, so a thousand rows stay fast (the
+  "Thousand rows" story).
+- Colour is never the only signal: a badge has text, a selected row has `selected`, an income or
+  expense amount has its sign.
