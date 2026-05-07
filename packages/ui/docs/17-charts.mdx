@@ -1,0 +1,38 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Charts" />
+
+# Charts
+
+Small, readable charts for money and progress, drawn with `react-native-svg` inside the library.
+Stories: [DonutChart](?path=/docs/charts-donutchart--docs),
+[StackedBarChart](?path=/docs/charts-stackedbarchart--docs), [SplitBar](?path=/docs/charts-splitbar--docs),
+[BudgetBar](?path=/docs/charts-budgetbar--docs), [ChartLegend](?path=/docs/charts-chartlegend--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`DonutChart`</td><td>shares of one total, up to about eight parts; `centerValue` and `centerLabel` for the total</td></tr>
+    <tr><td>`StackedBarChart`</td><td>totals over time split by series, such as spending per month by category</td></tr>
+    <tr><td>`SplitBar`</td><td>a one-line split of a total, such as who paid what</td></tr>
+    <tr><td>`BudgetBar`</td><td>spent against a limit; `budgetState` gives the ratio and whether it is over</td></tr>
+    <tr><td>`ChartLegend`</td><td>the key, as a wrapping row or a list; selectable when the chart is</td></tr>
+  </tbody>
+</table>
+
+## Rules
+
+- Every chart has a `label` that names what it shows; it becomes the accessible name of the chart.
+- Numbers are formatted by the caller: `valueText` on segments and parts, `formatValue` on bars.
+  The chart never formats money.
+- Colours come from `t.series`, in order, unless a part passes its own `color` from the theme.
+  Each series also has its own mark shape, so the legend and the tooltip never rely on colour
+  alone.
+- A part can be selected (`selectedId`, `onSelect`, `activeIndex`, `onPressPoint`); the selection is
+  the same on the chart and on its legend, and it works by keyboard.
+- Each bar is a button whose accessible name reads its label and values, so a screen reader user
+  gets the data without the drawing.
+- The tooltip appears on hover or press and never holds the only copy of a number.
+- `PieChart` is deprecated; use `DonutChart`.

@@ -1,0 +1,52 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Actions" />
+
+# Actions
+
+Everything pressable is built on `Touchable`, which gives every action the same hover and pressed
+layer, keyboard focus ring, Space and Enter handling and minimum touch target. Stories:
+[Button](?path=/docs/components-button--docs), [IconButton](?path=/docs/components-iconbutton--docs),
+[Fab](?path=/docs/components-fab--docs), [Chip](?path=/docs/components-chip--docs),
+[SegTabs](?path=/docs/components-segtabs--docs), [Menu](?path=/docs/components-menu--docs),
+[AvatarPill](?path=/docs/components-avatarpill--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`Button`</td><td>a labelled command; `tone` sets its weight, `size` its height</td></tr>
+    <tr><td>`IconButton`, `RoundButton`</td><td>a command shown as an icon; `label` is required and is its accessible name</td></tr>
+    <tr><td>`Fab`</td><td>the one main "add" action of a phone screen</td></tr>
+    <tr><td>`Chip`</td><td>a filter or a toggle among a few short options; `active` is its pressed state</td></tr>
+    <tr><td>`SegTabs`</td><td>a choice of one among two to five views of the same thing</td></tr>
+    <tr><td>`Menu`</td><td>a button that opens a list of secondary commands</td></tr>
+    <tr><td>`AvatarPill`</td><td>choosing a person, with their initial</td></tr>
+  </tbody>
+</table>
+
+## Choosing
+
+- One `primary` button per screen or sheet, for the action the screen exists for. `secondary`,
+  `outline` and `quiet` for the rest, `danger` for something destructive, `link` and `dangerLink`
+  for text-weight actions. `dashed` adds a new item to a list.
+- A row of commands that grows becomes a `Menu`, not more buttons.
+- Chips suit filters and quick picks among a few short options. A labelled choice inside a form is
+  a `RadioGroup`, `Select` or `PickerSheet`: see [Forms](?path=/docs/guide-forms--docs).
+- A chip row wraps (`Inline wrap`) or scrolls horizontally. It never squeezes its chips.
+- `busy` shows a spinner, disables the button and sets `aria-busy` while its command runs. When a
+  button is `disabled`, say why next to it.
+
+## Accessibility
+
+- An icon-only action always has a `label`. The label is the full name, even if a tooltip or a
+  short caption shows less.
+- Toggles say their state: `Chip` and other pressed buttons get `aria-pressed`, tabs
+  `aria-selected`, the current navigation item `aria-current`. `Touchable` and `pressA11y` set them;
+  see [Accessibility](?path=/docs/guide-accessibility--docs).
+- `SegTabs` is a tab list with roving focus: one tab is in the tab order and the arrow keys, Home
+  and End move between them.
+
+`PrimaryButton`, `OutlineButton`, `PillButton`, `DashedButton`, `InlineAction` and `DangerLink` are
+deprecated; use `Button` with a `tone`.

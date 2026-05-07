@@ -1,0 +1,77 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Introduction" />
+
+# The family-manager design system
+
+`@fm/ui` is the only source of visible components for finance, notes, recipes, tasks and home. The
+same components run on Android, on the web and in the Tauri desktop build, and every one of them has
+stories in this Storybook. The decision behind it is ADR 0021
+(`docs/adr/0021-design-system.md`); the plan is brief 0011.
+
+## What an app may contain
+
+- `app/**` route files whose default export composes `@fm/ui` components.
+- Renderless providers and gates in `providers/`: session, query, push, widget sync.
+- Hooks, formatting, translations and configuration.
+- Non-visual React Native APIs from the allowlist in `tools/ui-boundary` (`Linking`, `AppState`,
+  `Platform`, …).
+
+Nothing else. No component of its own, no `className`, no `style`, no colour literal, and no visual
+React Native, `react-native-svg` or date picker import. `just ui-boundary` enforces it; see
+[The UI boundary](?path=/docs/guide-the-ui-boundary--docs).
+
+## Three layers
+
+<table>
+  <thead>
+    <tr><th>Layer</th><th>Holds</th><th>Imported from</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Primitives</td><td>layout and text</td><td>`@fm/ui`</td></tr>
+    <tr><td>Components</td><td>actions, forms, data, overlays, shell, charts, media, pickers</td><td>`@fm/ui`, `@fm/ui/pickers`</td></tr>
+    <tr><td>Blocks</td><td>pieces that know one domain</td><td>`@fm/ui/finance`, `@fm/ui/notes`, `@fm/ui/recipes`, `@fm/ui/tasks`, `@fm/ui/home`</td></tr>
+  </tbody>
+</table>
+
+A lower layer never imports a higher one, and one domain subpath never imports another. A block
+becomes shared by moving down a layer when a second domain needs it, never by being copied.
+
+Library code is presentational: data and strings come in as props, intent goes out as callbacks. It
+imports no `@fm/api`, no generated SDK and no router.
+
+## Choosing a component
+
+1. Start from what the screen needs to say, not from what it looks like: a choice of one is a
+   `SegTabs`, `RadioGroup`, `Select` or `PickerSheet`, not a row of buttons.
+2. Search this Storybook by name or by the sidebar group in this guide. Each component's docs page
+   lists its props and every story shows one variant or state.
+3. If a component is close but needs a value its variants do not have, that is a missing variant:
+   add it in the library, with a story, before the screen uses it.
+4. Do not reach for a component under a `deprecated.tsx` file (`PrimaryButton`, `Body`,
+   `PieChart`, `SettingsGroup`, …). They remain for screens that have not moved yet.
+
+## Content rules
+
+- Write sentence case, in plain words. The terms and the tone are in `docs/i18n/glossary.md`.
+- Every visible string reaches a component as a prop or through the labels provider, never as a
+  literal in the library; see [Labels and i18n](?path=/docs/guide-labels-and-i18n--docs).
+- A control's accessible name is its full label, even when the screen shows less.
+- Dates, numbers and money are formatted by the caller with `@fm/i18n`; components display the
+  string they are given.
+
+## The rest of this guide
+
+- Foundations: [Tokens](?path=/docs/guide-tokens--docs),
+  [Theming and dark mode](?path=/docs/guide-theming-and-dark-mode--docs),
+  [Platforms](?path=/docs/guide-platforms--docs).
+- Components: [Text](?path=/docs/guide-text--docs), [Layout](?path=/docs/guide-layout--docs),
+  [Actions](?path=/docs/guide-actions--docs), [Forms](?path=/docs/guide-forms--docs),
+  [Data](?path=/docs/guide-data--docs), [Overlays](?path=/docs/guide-overlays--docs),
+  [Shell](?path=/docs/guide-shell--docs), [Charts](?path=/docs/guide-charts--docs),
+  [Media](?path=/docs/guide-media--docs), [Pickers](?path=/docs/guide-pickers--docs),
+  [App blocks](?path=/docs/guide-app-blocks--docs).
+- Rules: [Labels and i18n](?path=/docs/guide-labels-and-i18n--docs),
+  [Accessibility](?path=/docs/guide-accessibility--docs),
+  [The UI boundary](?path=/docs/guide-the-ui-boundary--docs),
+  [Adding a component](?path=/docs/guide-adding-a-component--docs).

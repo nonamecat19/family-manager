@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const tailwindConfig = fileURLToPath(new URL("../tailwind.config.cjs", import.meta.url));
 
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  stories: ["../docs/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: {
     name: "@storybook/react-native-web-vite",

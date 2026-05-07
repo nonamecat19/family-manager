@@ -1,0 +1,96 @@
+import { ColorItem, ColorPalette, Meta } from "@storybook/addon-docs/blocks";
+import { breakpoint, motion, organicDarkTheme, organicTheme, size, spacing, typography, zIndex } from "@fm/theme";
+
+<Meta title="Guide/Tokens" />
+
+# Tokens
+
+Every colour, radius, space, type size and font face comes from `@fm/theme`. It is the one token
+source: `just theme-presets` generates the Tailwind presets in `packages/config` and the widget
+palette in `packages/widgets/src/palette.json` from it. Nothing copies a value by hand, and nothing
+outside `@fm/theme` types a hex or `rgba()` value.
+
+The swatches below are read from the theme objects at build time, so they cannot drift.
+
+## Colour roles
+
+A component asks for a role (`t.text`, `t.surface`, `t.accent[700]`) through `useTheme()`, never for a
+palette colour. The roles are the same in light and dark; the values are not.
+
+<ColorPalette>
+  <ColorItem title="Ground" subtitle="bg, surface, divider, scrim" colors={{ bg: organicTheme.bg, surface: organicTheme.surface, divider: organicTheme.divider, scrim: organicTheme.scrim }} />
+  <ColorItem title="Ground, dark" subtitle="bg, surface, divider, scrim" colors={{ bg: organicDarkTheme.bg, surface: organicDarkTheme.surface, divider: organicDarkTheme.divider, scrim: organicDarkTheme.scrim }} />
+  <ColorItem title="Ink" subtitle="text, muted" colors={{ text: organicTheme.text, muted: organicTheme.muted }} />
+  <ColorItem title="Ink, dark" subtitle="text, muted" colors={{ text: organicDarkTheme.text, muted: organicDarkTheme.muted }} />
+  <ColorItem title="Accent" subtitle="accent.DEFAULT, accentFg, accentSoft" colors={{ DEFAULT: organicTheme.accent.DEFAULT, accentFg: organicTheme.accentFg, accentSoft: organicTheme.accentSoft }} />
+  <ColorItem title="Accent, dark" subtitle="accent.DEFAULT, accentFg, accentSoft" colors={{ DEFAULT: organicDarkTheme.accent.DEFAULT, accentFg: organicDarkTheme.accentFg, accentSoft: organicDarkTheme.accentSoft }} />
+  <ColorItem title="Status" subtitle="danger, dangerFg, income, expense, transfer" colors={{ danger: organicTheme.danger, dangerFg: organicTheme.dangerFg, income: organicTheme.income, expense: organicTheme.expense, transfer: organicTheme.transfer }} />
+  <ColorItem title="Status, dark" subtitle="danger, dangerFg, income, expense, transfer" colors={{ danger: organicDarkTheme.danger, dangerFg: organicDarkTheme.dangerFg, income: organicDarkTheme.income, expense: organicDarkTheme.expense, transfer: organicDarkTheme.transfer }} />
+</ColorPalette>
+
+## Ramps
+
+`neutral`, `accent` and `accent2` are ramps from 100 to 900. In dark they are inverted, so
+`neutral[700]` is still "the quiet text step" on either ground. Pick a step by its job, not by how
+it looks in one scheme.
+
+<ColorPalette>
+  <ColorItem title="neutral" subtitle="light" colors={organicTheme.neutral} />
+  <ColorItem title="neutral" subtitle="dark" colors={organicDarkTheme.neutral} />
+  <ColorItem title="accent" subtitle="light" colors={organicTheme.accent} />
+  <ColorItem title="accent" subtitle="dark" colors={organicDarkTheme.accent} />
+  <ColorItem title="accent2" subtitle="light" colors={organicTheme.accent2} />
+  <ColorItem title="accent2" subtitle="dark" colors={organicDarkTheme.accent2} />
+  <ColorItem title="series" subtitle="chart series, light" colors={[...organicTheme.series]} />
+  <ColorItem title="series" subtitle="chart series, dark" colors={[...organicDarkTheme.series]} />
+</ColorPalette>
+
+## Space
+
+Layout props (`gap`, `padding`, `paddingX`, `paddingY`) take these names, or `"none"`.
+
+<table>
+  <thead>
+    <tr><th>Token</th><th>px</th></tr>
+  </thead>
+  <tbody>
+    {Object.entries(spacing).map(([name, value]) => (
+      <tr key={name}><td><code>{name}</code></td><td>{value}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Radius
+
+`organicTheme.radius` is `sm` {organicTheme.radius.sm}, `md` {organicTheme.radius.md} and `lg`
+{organicTheme.radius.lg} px; `Box` and `Image` also take `"none"` and `"full"`.
+
+## Type
+
+Text sizes are fixed by the variants of `Text`, `Heading`, `Label` and `Money`, not chosen per
+screen. The role sizes behind them:
+
+<table>
+  <thead>
+    <tr><th>Role</th><th>Size</th><th>Line height</th></tr>
+  </thead>
+  <tbody>
+    {Object.entries(typography).map(([name, value]) => (
+      <tr key={name}><td><code>{name}</code></td><td>{value.size}</td><td>{value.lineHeight}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+Faces are Nunito Sans for text and Alegreya for display, loaded by `useAppFonts` from
+`@fm/ui/fonts`. A theme names them in `fonts` (`body`, `medium`, `semibold`, `bold`, `heavy`,
+`display`); components read `t.fonts?.bold` and so on.
+
+## Other roles
+
+- Breakpoints: tablet from {breakpoint.tablet} px, desktop from {breakpoint.desktop} px. Read them
+  with `useBreakpoint()` or a `Responsive` prop, never with a width check in a screen.
+- Touch target: {size.touchTarget} px minimum; `Touchable` widens smaller hit areas.
+- Motion: {motion.duration.fast}, {motion.duration.normal} and {motion.duration.slow} ms. Overlays
+  respect `useReducedMotion()`.
+- Stacking: `zIndex` has `base` {zIndex.base}, `sticky` {zIndex.sticky}, `overlay` {zIndex.overlay},
+  `modal` {zIndex.modal} and `toast` {zIndex.toast}.

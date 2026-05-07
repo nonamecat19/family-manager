@@ -1,0 +1,29 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Media" />
+
+# Media
+
+Story: [Image](?path=/docs/media-image--docs). Note photos and files have their own blocks in
+`@fm/ui/notes` (`PhotoBlock`, `FileList`, `NoteFilesPanel`).
+
+## Image
+
+`Image` shows a remote picture in a fixed frame, so the layout does not jump while it loads.
+
+- `alt` is required. Describe what the picture shows for someone who cannot see it. Pass `""` only
+  when the picture is decoration next to text that already says the same thing; it is then hidden
+  from assistive technology.
+- While loading, the frame is the sunken ground and the image is announced as busy; if it fails,
+  the frame shows an icon or the initial of `fallback`, and the accessible name says it did not
+  load. A failed image is announced even when `alt` is empty.
+- `aspectRatio` (default 1) and `width` fix the frame; `fit` is `cover` or `contain`; `radius` is a
+  corner token.
+- A missing `uri` shows the fallback straight away: a recipe without a photo, a person without an
+  avatar.
+
+## Icons
+
+`Icon` draws a named icon from the set in `icons.tsx` (`ICON_NAMES`), at a size and colour from the
+theme. An icon has no accessible name of its own; the control around it carries the name. Use `iconOr` or
+`isIconName` when the name comes from data, so an unknown name falls back to `FALLBACK_ICON`.

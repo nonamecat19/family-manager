@@ -1,0 +1,43 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Overlays" />
+
+# Overlays
+
+Anything that appears above a screen. Sheets and dialogs share one frame (`Overlay`), so the
+scrim, the close behaviour, the motion and the accessible name work the same in each. Stories:
+[Sheet](?path=/docs/overlays-sheet--docs), [ActionSheet](?path=/docs/overlays-actionsheet--docs),
+[Toast](?path=/docs/overlays-toast--docs), [Menu](?path=/docs/components-menu--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`Sheet`</td><td>a task that needs its own small form or list; a bottom sheet on phones, centred from tablet width, a right-hand panel on desktop with `side`; `scroll` for long content, `footer` for its buttons</td></tr>
+    <tr><td>`ActionSheet`</td><td>a short list of commands about one thing, with a cancel</td></tr>
+    <tr><td>`PickerSheet`</td><td>choosing one value from a list, with the current one selected</td></tr>
+    <tr><td>`Dialog`</td><td>a question that must be answered before going on: confirm, or cancel; `tone="danger"` for destructive ones</td></tr>
+    <tr><td>`Toast`</td><td>news about something that just happened, with an optional undo</td></tr>
+    <tr><td>`Menu`</td><td>secondary commands anchored to a button</td></tr>
+  </tbody>
+</table>
+
+## Choosing
+
+- Prefer a screen to a sheet when the task has more than one step or its own back history.
+- A `Dialog` interrupts: use it only for a destructive or irreversible step. Everything else is a
+  `Toast` with an undo, which is less work for the user.
+- A `Toast` with `tone="danger"` is announced as an alert, the default as a status. Give it a
+  `duration` only when it carries no action the user may still need.
+- Never stack overlays. Close one before opening the next, using `onDismissed` to wait until it is
+  gone.
+
+## Behaviour
+
+- `title` is the overlay's accessible name. On the web it becomes the dialog's `aria-label`.
+- The scrim, the Back button on Android and Escape on the web call `onClose`. The scrim is not in
+  the tab order; its accessible name is the shared "Close" label.
+- Keyboard focus stays inside an open overlay on the web.
+- Motion is off when the system asks for reduced motion (`useReducedMotion`) and on the web.
+- Overlays lift their content above the software keyboard.

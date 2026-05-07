@@ -1,0 +1,73 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/The UI boundary" />
+
+# The UI boundary
+
+Apps compose; the library draws. `just ui-boundary` (`tools/ui-boundary`) reads the source of the five
+apps and of `packages/ui/src` (tests and config files excepted) and fails when forbidden code grows.
+CI runs it in the `ui` job.
+
+## In an app
+
+<table>
+  <thead>
+    <tr><th>Rule</th><th>Fails on</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`component`</td><td>a function that returns JSX, other than a route file's default export under `app/**` or a provider under `providers/` that draws nothing of its own</td></tr>
+    <tr><td>`class-name`</td><td>a `className` prop, or any `…ClassName` prop</td></tr>
+    <tr><td>`style`</td><td>a `style` prop, or any `…Style` prop</td></tr>
+    <tr><td>`colour-literal`</td><td>a hex colour string, an arbitrary hex class such as `bg-[#fff]`, or an `rgb`, `rgba`, `hsl` or `hsla` value</td></tr>
+    <tr><td>`visual-import`</td><td>a visual React Native import (`View`, `Text`, `Pressable`, `ScrollView`, …), `react-native-svg` or a date picker module</td></tr>
+  </tbody>
+</table>
+
+Non-visual React Native APIs are allowed: `Platform`, `Linking`, `AppState`, `Keyboard`,
+`Dimensions`, `useWindowDimensions`, `useColorScheme`, `Share`, `BackHandler` and the rest of the
+allowlist in `tools/ui-boundary/lib.mjs`. Device data that happens to be a colour (the LED presets
+in home, which are sent to a light controller) is listed there with its reason.
+
+## In the library
+
+<table>
+  <thead>
+    <tr><th>Rule</th><th>Fails on</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`library-import`</td><td>`@fm/api`, the generated SDK, `@connectrpc`, `@bufbuild`, `expo-router` or React Navigation in `packages/ui/src`</td></tr>
+    <tr><td>`colour-class`</td><td>a NativeWind colour class (`text-fg`, `bg-surface`, `border-neutral-300`, an arbitrary colour value, …); colour comes from `useTheme()` (E43)</td></tr>
+  </tbody>
+</table>
+
+## Baselines only go down
+
+Code that predates the rule is counted per file and per rule in `tools/ui-boundary/baseline/<app>.json`.
+
+- A count above the baseline fails, and the output lists the lines.
+- A count below the baseline also fails, until `just ui-boundary --update <app>` writes the lower
+  number. Commit the lower baseline with the change that earned it.
+- When an app reaches zero, `--update` deletes its baseline file. Finance, notes and the library
+  are already there.
+- A baseline is never raised. If a change seems to need a new violation, the library is missing a
+  component or a variant: add it there first (see
+  [Adding a component](?path=/docs/guide-adding-a-component--docs)).
+
+The same rule holds for the story checks: `just ui-stories-check` fails when a public component has
+no story or a story leaves a prop undocumented, against a baseline that also only goes down.
+
+## What an app does instead
+
+<table>
+  <thead>
+    <tr><th>Instead of</th><th>Use</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`<View style={{ padding: 16 }}>`</td><td>`<Box padding="lg">` or `<Stack padding="lg">`</td></tr>
+    <tr><td>`<View className="flex-row gap-2">`</td><td>`<Inline gap="sm">`</td></tr>
+    <tr><td>`<Text className="text-muted">`</td><td>`<Text tone="muted">`</td></tr>
+    <tr><td>`<Pressable onPress>` with a label inside</td><td>`Button`, `ListRow`, `Card onPress`</td></tr>
+    <tr><td>a local `Card`, `Row` or `Sheet`</td><td>the `@fm/ui` component, or a new variant of it</td></tr>
+    <tr><td>a hex colour for a category</td><td>the category's `Tint` from `tintFor`, or a theme role</td></tr>
+  </tbody>
+</table>

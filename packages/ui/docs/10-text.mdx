@@ -1,0 +1,43 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Text" />
+
+# Text
+
+All visible text goes through a text component. A screen never sets a font size, weight, face or
+colour; it picks a variant and a tone. Stories: [Text](?path=/docs/text-text--docs),
+[Money](?path=/docs/text-money--docs).
+
+<table>
+  <thead>
+    <tr><th>Component</th><th>Use for</th><th>Main props</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>`Heading`</td><td>screen and section titles</td><td>`level` 1–3, `lines`</td></tr>
+    <tr><td>`Label`</td><td>the small label above a group or a field</td><td>`lines`</td></tr>
+    <tr><td>`Text`</td><td>everything else</td><td>`variant`, `tone`, `align`, `lines`, `tabular`</td></tr>
+    <tr><td>`Money`</td><td>amounts, coloured by their kind</td><td>`amount` (already formatted), `kind` (`neutral`, `income`, `expense`, `transfer`), `size` (`sm`, `md`, `lg`)</td></tr>
+    <tr><td>`Highlight`</td><td>search results with the query marked</td><td>`text`, `query`, and the `Text` props</td></tr>
+    <tr><td>`Link`</td><td>a text link</td><td>`label`, `onPress`, `variant`</td></tr>
+    <tr><td>`Display`</td><td>a large display-face headline</td><td>`size`</td></tr>
+  </tbody>
+</table>
+
+## Variants and tones
+
+- `variant`: `body` (15/22, the default), `small` (13.5/21), `note` (13), `caption` (12) and
+  `title` (15, semibold).
+- `tone`: `default`, `muted`, `accent`, `danger`, and `onAccent` or `onDanger` for text on a filled
+  accent or danger surface. Never put white text on a fill; use the `on…` tone.
+- `tabular` lines digits up for columns of numbers and times.
+
+## Rules
+
+- Long text wraps. Use `lines` only where the layout really has one line (a list row title), and
+  give the full text another way (a detail screen or the accessible name).
+- Let text wrap rather than shrink. Every story is tested in the pseudo locale, which makes each
+  string about 40% longer, and the toolbar's Text size switch shows it at 130% and 200%.
+- `Body`, `Caption`, `Kicker`, `Muted` and `Title` are deprecated aliases. New code uses `Text` and
+  `Heading`.
+- Numbers, dates and money are formatted by the caller with `@fm/i18n`; `Money` takes the
+  formatted string.

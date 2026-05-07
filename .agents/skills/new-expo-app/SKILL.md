@@ -29,8 +29,10 @@ Then make it a workspace citizen:
     "devDependencies": { "@fm/config": "workspace:*" }
   }
   ```
-- extend presets from `@fm/config`: `tsconfig.json`, eslint, babel (NativeWind plugin), metro,
-  and `tailwind.config.js` extending the `@fm/theme` preset. Do not fork configs into the app —
+- extend presets from `@fm/config`: `tsconfig.json`, eslint, babel (NativeWind plugin),
+  `metro.config.js` calling `createMetroConfig` from `@fm/config/metro.config.cjs`, and
+  `tailwind.config.js` extending the generated preset. `app.config.js` takes service URLs from
+  `resolveEndpoints` in `@fm/config/endpoints.cjs`. Do not fork configs into the app —
   a diverging metro/babel config is the usual cause of "works in one app only".
 - navigation is **expo-router** (file-based, `app/` directory); no react-navigation config by
   hand.
@@ -42,14 +44,34 @@ needed. Run `pnpm install` from the repo root, never from inside the app.
 
 ## Boundaries
 
-- Apps hold **screens and navigation only.** Anything reusable moves to `packages/ui`.
+- Apps hold **routes, data and navigation only** (ADR 0021). Every visible component comes from
+  `@fm/ui`; the design system guide is the "Guide" section of the `@fm/ui` Storybook
+  (`packages/ui/docs`, `just storybook-build`).
+- An app may contain `app/**` route files whose default export composes `@fm/ui` components,
+  renderless providers in `providers/`, hooks, formatting, translations and configuration. Nothing
+  else returns JSX.
+- No `className`, no `style`, no colour literal, no visual React Native import (`View`, `Text`,
+  `Pressable`, …), no `react-native-svg`, no date picker module. Non-visual APIs from the allowlist
+  in `tools/ui-boundary/lib.mjs` (`Platform`, `Linking`, `AppState`, …) are fine. Lay screens out
+  with `Screen`, `Stack`, `Inline`, `Grid` and their token props. A missing variant is added in
+  `packages/ui` first, with a story.
+- Wrap the root layout in `ThemeProvider theme={appTheme}` from `@fm/ui`; colour comes from the
+  theme, never from the app. Leave `preference` at `"light"` until the owner approves dark (E43).
+- Words: `en.ts` and `uk.ts` catalogs, the provider from `createAppI18n` (or `createDeviceI18n`
+  from `@fm/i18n/device` for an app without an account), which also mounts `UiLabelsProvider`;
+  add the app to `tools/i18n-check/targets.mjs`.
 - No app imports another app.
 - All service calls go through `packages/api`, which wraps generated `sdk/typescript` with
   `createClient` (ConnectRPC) + TanStack Query hooks. An app never imports `sdk/typescript`
   directly and never hand-writes a fetch to a service.
-- Styling is NativeWind classes against the `@fm/theme` Tailwind preset. A literal color, font
-  size or spacing value in an app is a review reject.
 - Tokens/sessions live in expo-secure-store via `@fm/auth` — never AsyncStorage, never a store.
+
+### Start at zero violations
+
+Add the app name to `APPS` in `tools/ui-boundary/lib.mjs`, and never
+create `tools/ui-boundary/baseline/<name>.json`: a new app has no legacy code to count. Run
+`just ui-boundary <name>` after every screen; it must print `0 violation(s)`. If it does not, the
+fix is in `@fm/ui`, not a baseline.
 
 ## New shared package instead
 
@@ -62,6 +84,8 @@ transpiles), a single public entry point, no deep imports from consumers.
 pnpm install
 just graph          # app:<name> node + DEPENDS_ON edges to each @fm/* package must appear
 just check-ts       # turbo lint + typecheck + test
+just ui-boundary    # 0 violations for the new app, no baseline file
+just i18n-check     # catalogs in step, no literal text
 just impact pkg:@fm/ui    # sanity: the new app shows up as a dependent
 ```
 

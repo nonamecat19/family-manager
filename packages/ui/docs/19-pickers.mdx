@@ -1,0 +1,39 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Guide/Pickers" />
+
+# Pickers
+
+Dates, times and colours. They live under their own subpaths so that an app which does not use
+them does not ship them:
+
+```ts
+import { DateField, TimeField, todayIso } from "@fm/ui/pickers";
+import { ColorPicker } from "@fm/ui/pickers/color";
+```
+
+Stories: [DateField](?path=/docs/pickers-datefield--docs), [TimeField](?path=/docs/pickers-timefield--docs),
+[ColorPicker](?path=/docs/pickers-colorpicker--docs).
+
+## DateField and TimeField
+
+- Values are plain strings: `YYYY-MM-DD` for a date and `HH:MM` for a time, never a `Date`. Use
+  `todayIso`, `parseIsoDate`, `isoFromLocal`, `parseTimeOfDay` and the other helpers from the same
+  subpath to convert.
+- `locale` is required. It sets the displayed format and, for the calendar, the first day of the
+  week (`weekStart`).
+- They take the usual field props: `label`, `hint`, `error`, `required`, `disabled`. `DateField`
+  also takes `min` and `max`.
+- On Android they open the system picker. On the web and desktop `DateField` opens the library's
+  calendar, a grid with roving focus: the arrow keys move by day and week, Home and End to the
+  start and end of the week, Page Up and Page Down by month and, with Shift, by year. `TimeField`
+  is two spin buttons, hours and minutes: type digits or step with Up and Down, and move between
+  them with Left and Right.
+- `formatDate` and `formatTime` give the same text the field shows, for summaries.
+
+## ColorPicker
+
+A shade square and a hue strip for a custom colour, for example a light's colour.
+`hueLabel` and `shadeLabel` name the two controls. Both are adjustable controls for assistive technology
+(increment and decrement) and take the arrow keys, which move a little, or a lot with Shift. The value is a hex string, which is
+data the app sends somewhere, not a theme colour; theme colours never come from a picker.
