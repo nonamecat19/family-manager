@@ -150,6 +150,7 @@ export const Rail: Story = {
     await expect(canvas.queryByTestId("shell-list") !== null).toBe(window.innerWidth - 84 - 322 >= 460);
     await expect(within(nav).queryByText(words.settings)).toBeNull();
     await expect(within(nav).queryByTestId("shell-rail-tip")).toBeNull();
+    await userEvent.keyboard("{Shift}");
     within(nav).getByRole("button", { name: words.settings }).focus();
     await expect(await within(nav).findByTestId("shell-rail-tip")).toHaveTextContent(words.settings);
     within(nav).getByRole("button", { name: words.starred }).focus();
