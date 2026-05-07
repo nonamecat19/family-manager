@@ -11,6 +11,7 @@ import { TAB_BAR, tabBarMetrics } from "../tabBar.ts";
 import { Heading } from "../text/Heading.tsx";
 import { useTheme } from "../theme.tsx";
 import { CommandPalette, type Command } from "./CommandPalette.tsx";
+import { RailTip } from "./RailTip";
 import { listFits, PALETTE_SHORTCUT, SHELL_PANE, shellLayout, type ShellLayout } from "./layout.ts";
 import { ShortcutHint } from "./ShortcutHint.tsx";
 import { useShortcuts, type Shortcut } from "./shortcuts.ts";
@@ -107,29 +108,42 @@ function TabBar({ items, current, onSelect, label }: { items: readonly ShellItem
 function NavRow({ item, on, compact, onPress }: { item: ShellItem; on: boolean; compact: boolean; onPress: () => void }) {
   const t = useTheme();
   const ink = on ? t.accent[800] : t.text;
+  const icon = (
+    <View>
+      <Icon name={item.icon} size={compact ? 22 : 18} color={on ? t.accent[700] : t.muted} />
+      {item.badge ? <Dot /> : null}
+    </View>
+  );
+  if (compact) {
+    return (
+      <Touchable
+        testID={`shell-nav-${item.key}`}
+        label={item.label}
+        current={on}
+        onPress={onPress}
+        radius={12}
+        style={{ alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
+      >
+        {({ hovered, focused }) => (
+          <>
+            {icon}
+            <RailTip label={item.label} shown={hovered || focused} />
+          </>
+        )}
+      </Touchable>
+    );
+  }
   return (
     <Touchable
       testID={`shell-nav-${item.key}`}
       current={on}
       onPress={onPress}
       radius={12}
-      style={
-        compact
-          ? { alignItems: "center", gap: 4, paddingVertical: 8, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }
-          : { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }
-      }
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
     >
-      <View>
-        <Icon name={item.icon} size={compact ? 22 : 18} color={on ? t.accent[700] : t.muted} />
-        {item.badge ? <Dot /> : null}
-      </View>
-      <Text
-        numberOfLines={compact ? 2 : undefined}
-        style={{ flexShrink: 1, flexGrow: compact ? 0 : 1, textAlign: compact ? "center" : "left", color: ink, fontSize: compact ? 11 : 14.5, fontFamily: on ? t.fonts?.bold : t.fonts?.medium }}
-      >
-        {item.label}
-      </Text>
-      {!compact && item.shortcut ? <ShortcutHint shortcut={item.shortcut} /> : null}
+      {icon}
+      <Text style={{ flexShrink: 1, flexGrow: 1, color: ink, fontSize: 14.5, fontFamily: on ? t.fonts?.bold : t.fonts?.medium }}>{item.label}</Text>
+      {item.shortcut ? <ShortcutHint shortcut={item.shortcut} /> : null}
     </Touchable>
   );
 }
@@ -257,6 +271,7 @@ export function AppShell({
             gap: 12,
             paddingHorizontal: compact ? 8 : 14,
             paddingVertical: 16,
+            zIndex: 1,
             borderRightWidth: 1,
             borderColor: t.neutral[300],
             backgroundColor: t.neutral[200],
