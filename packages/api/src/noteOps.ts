@@ -9,6 +9,11 @@ import {
 } from "@fm/sdk/notes/v1/notes_pb";
 
 export const TITLE_FIELD = "";
+export const TITLE_LIMIT = 255;
+
+export function titleFits(title: string): boolean {
+  return [...title.trim()].length <= TITLE_LIMIT;
+}
 
 export interface NoteSnapshot {
   title: string;
@@ -23,6 +28,7 @@ export interface MergedNote {
 
 export interface SettledNote extends MergedNote {
   moved: [string, string][];
+  titleCopy: string | null;
 }
 
 export function snapshotOf(note: NoteSnapshot): NoteSnapshot {
@@ -88,7 +94,7 @@ export function diffNote(base: NoteSnapshot, draft: NoteSnapshot, nextId: () => 
     ops.push(create(NoteOpSchema, { opId: nextId(), op }));
 
   const title = draft.title.trim();
-  if (title !== "" && !sameTitle(base.title, title)) {
+  if (title !== "" && titleFits(title) && !sameTitle(base.title, title)) {
     push({ case: "setTitle", value: { title, baseRevision: base.titleRevision } });
   }
 
@@ -331,6 +337,7 @@ export function settleNote(
   const moved: [string, string][] = [];
   const handled = new Set<string>();
   let holding = held;
+  let titleCopy: string | null = null;
 
   for (const conflict of conflicts) {
     const from = conflict.blockId;
@@ -353,6 +360,7 @@ export function settleNote(
       draft.title = remote.title;
       ancestor.title = remote.title;
       ancestor.titleRevision = remote.titleRevision;
+      titleCopy = to;
       continue;
     }
 
@@ -382,5 +390,5 @@ export function settleNote(
     }
   }
 
-  return { ...mergeNote(ancestor, draft, remote, holding), moved };
+  return { ...mergeNote(ancestor, draft, remote, holding), moved, titleCopy };
 }
