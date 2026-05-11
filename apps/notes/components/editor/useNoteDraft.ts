@@ -56,7 +56,7 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
     },
     [canEdit, sync],
   );
-  const flush = useCallback(() => sync?.flush() ?? Promise.resolve(), [sync]);
+  const flush = useCallback(() => sync?.drain() ?? Promise.resolve(), [sync]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
