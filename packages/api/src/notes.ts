@@ -13,7 +13,7 @@ import type {
 import { blocksToPlainText, countTasks } from "./noteBlocks.ts";
 import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.ts";
 import { NoteSync, acquireNoteSync, releaseNoteSync } from "./noteSync.ts";
-import { useClients } from "./provider.tsx";
+import { useClients, useNoteHost } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
 import { newRequestId } from "./requestId.ts";
 
@@ -131,7 +131,7 @@ export function useNote(id: string, opts: { pollMs?: number } = {}) {
 
 export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | null {
   const { notes } = useClients();
-  const qc = useQueryClient();
+  const host = useNoteHost();
   const [session, setSession] = useState<NoteSync<Note> | null>(null);
   const first = useRef(note);
   first.current = note;
@@ -140,13 +140,15 @@ export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | nul
   useEffect(() => {
     const initial = first.current;
     if (noteId === "" || !initial) return;
-    const sync = acquireNoteSync(qc, noteId, () => {
+    const sync = acquireNoteSync(host, noteId, () => {
       const prefix = newRequestId();
       let issued = 0;
       return new NoteSync<Note>(initial, {
         send: (ops) => notes.applyNoteOps({ noteId, ops }),
         nextId: () => `${prefix}-${++issued}`,
         onSaved: (saved) => {
+          const qc = host.client;
+          if (!qc) return;
           void qc.cancelQueries({ queryKey: queryKeys.note(noteId) });
           qc.setQueryData(queryKeys.note(noteId), saved);
           void qc.invalidateQueries({
@@ -159,9 +161,9 @@ export function useNoteSync(note: Note | null | undefined): NoteSync<Note> | nul
     setSession(sync);
     return () => {
       setSession(null);
-      releaseNoteSync(qc, noteId);
+      releaseNoteSync(host, noteId);
     };
-  }, [noteId, notes, qc]);
+  }, [noteId, notes, host]);
 
   useEffect(() => {
     if (session && note && note.id === noteId) session.receive(note);

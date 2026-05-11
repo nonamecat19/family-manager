@@ -27,6 +27,23 @@ export interface ApiProviderProps extends ClientsOptions {
 
 export type { Clients, ClientsOptions };
 
+export interface NoteHost {
+  scope: string;
+  client: QueryClient | null;
+}
+
+function createNoteHost(scope: string): NoteHost {
+  return { scope, client: null };
+}
+
+const NoteHostContext = createContext<NoteHost | null>(null);
+
+export function useNoteHost(): NoteHost {
+  const ctx = useContext(NoteHostContext);
+  if (!ctx) throw new Error("useNoteHost: no <ApiProvider> above this component");
+  return ctx;
+}
+
 export function createQueryClient(): QueryClient {
   const queryCache = new QueryCache();
   installQueryCacheRetention(queryCache);
@@ -67,13 +84,19 @@ export function ApiProvider({
     [queryClient, cacheScope],
   );
   const previousClient = useRef<QueryClient | null>(null);
+  const noteScope = JSON.stringify([memberId ?? "", familyId ?? ""]);
+  const noteHost = useMemo(() => createNoteHost(noteScope), [noteScope]);
 
   useEffect(() => {
     retireQueryClient(previousClient.current, qc);
     previousClient.current = qc;
   }, [qc]);
 
-  useEffect(() => () => disposeNoteSyncs(qc), [qc]);
+  useEffect(() => {
+    noteHost.client = qc;
+  }, [noteHost, qc]);
+
+  useEffect(() => () => disposeNoteSyncs(noteHost), [noteHost]);
 
   const sessionScope = useMemo<SessionScopeContextValue>(
     () => ({ sessionGeneration, familyId, memberId }),
@@ -84,7 +107,7 @@ export function ApiProvider({
     <QueryClientProvider client={qc}>
       <ClientsContext.Provider value={clients}>
         <SessionScopeContext.Provider value={sessionScope}>
-          {children}
+          <NoteHostContext.Provider value={noteHost}>{children}</NoteHostContext.Provider>
         </SessionScopeContext.Provider>
       </ClientsContext.Provider>
     </QueryClientProvider>
