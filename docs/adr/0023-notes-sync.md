@@ -104,6 +104,9 @@ A client that knows none of this keeps working:
 - The REST API must write through the same path or lose its write endpoints before trash and versions
   ship. A second path that skips them would break the promise that nothing is lost.
 
+Until n12 lands, an open note's queued operations and unsent draft live only in memory: they survive
+a token refresh and leaving the screen, not the process being killed.
+
 ### Local storage
 An agent decision, not an owner decision (0013/n11, within E31). Clients keep notes behind one
 `NoteStore` interface: `expo-sqlite` on Android, IndexedDB on web and in the Tauri shell. The cached
