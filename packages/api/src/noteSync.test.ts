@@ -352,6 +352,21 @@ test("a title that is too long does not hold back the rest of the note", async (
   assert.equal(ann.sync.pending, false);
 });
 
+test("draining also sends what was typed while a save was in flight", async () => {
+  const server = new NoteServer("Plan", ["x"]);
+  const ann = new Client("ann", server);
+  ann.write(0, "first");
+  await ann.send();
+  ann.write(0, "first second");
+  const drained = ann.sync.drain();
+  await ann.deliver();
+  while (ann.inFlight === false) await Promise.resolve();
+  await ann.deliver();
+  await drained;
+  assert.deepEqual(serverTexts(server), ["first second"]);
+  assert.equal(ann.sync.pending, false);
+});
+
 test("edits queued while offline go in one batch and make one copy per block", async () => {
   const server = new NoteServer("n", ["x"]);
   const ann = new Client("ann", server);

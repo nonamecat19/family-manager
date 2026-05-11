@@ -143,6 +143,12 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
     return this.sending;
   }
 
+  async drain(): Promise<void> {
+    do {
+      await this.flush();
+    } while (!this.disposed && !this.failed && (this.queue.length > 0 || this.changes().length > 0));
+  }
+
   dispose(): void {
     this.disposed = true;
     this.stopTimer();
