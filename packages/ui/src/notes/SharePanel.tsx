@@ -16,7 +16,7 @@ export interface SharePerson {
 
 export interface SharePanelProps {
   intro: string;
-  audience: Audience;
+  audience?: Audience;
   audienceLabels: Record<Audience, string>;
   accessLabels: Record<AccessLevel, string>;
   removeLabel: string;
