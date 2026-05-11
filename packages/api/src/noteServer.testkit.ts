@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import {
   BlockSchema,
@@ -56,6 +57,21 @@ function content(block: Block, extra: Partial<Block> = {}): Block {
   };
 }
 
+function validate(ops: readonly NoteOp[]): void {
+  const refuse = (why: string) => {
+    throw new ConnectError(why, Code.InvalidArgument);
+  };
+  if (ops.length > 500) refuse("too many operations");
+  const ids = new Set<string>();
+  for (const { opId, op } of ops) {
+    if (opId.trim() === "" || opId.length > 100 || ids.has(opId)) refuse("bad op_id");
+    ids.add(opId);
+    if (op.case !== "setTitle") continue;
+    const length = [...op.value.title.trim()].length;
+    if (length === 0 || length > 255) refuse("bad title");
+  }
+}
+
 export class NoteServer {
   title: string;
   titleRevision = 0;
@@ -83,6 +99,7 @@ export class NoteServer {
   }
 
   apply(ops: readonly NoteOp[], author = "u1"): { note: NoteSnapshot & { version: bigint }; conflicts: NoteConflict[] } {
+    validate(ops);
     const before = JSON.stringify([this.title, this.blocks.map((block) => [block.id, block.type, block.text, block.checked])]);
     const chains = new Map<string, Chain>();
     const copies = new Map<string, Copy>();

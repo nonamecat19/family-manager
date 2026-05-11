@@ -96,7 +96,7 @@ export {
   type NoteSyncView,
   type SyncedNote,
 } from "./noteSync.ts";
-export { TITLE_FIELD } from "./noteOps.ts";
+export { TITLE_FIELD, TITLE_LIMIT } from "./noteOps.ts";
 export * from "./tasks.ts";
 export * from "./birthdays.ts";
 export * from "./tasksSettings.ts";

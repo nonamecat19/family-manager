@@ -40,7 +40,12 @@ class Client {
           this.waiting = (outcome) => {
             this.waiting = null;
             if (outcome === "dropped") return reject(new ConnectError("offline", Code.Unavailable));
-            const response = server.apply(ops, name);
+            let response;
+            try {
+              response = server.apply(ops, name);
+            } catch (error) {
+              return reject(error);
+            }
             if (outcome === "lost") return reject(new ConnectError("offline", Code.Unavailable));
             resolve(response);
           };
@@ -311,9 +316,40 @@ test("a title changed by two people keeps both", async () => {
   await bob.deliver();
   assert.equal(bob.sync.view().title, "Plan A");
   assert.equal(bob.texts()[0], "Plan B2");
+  assert.equal(bob.sync.view().jump, null);
   await bob.save();
   assert.equal(server.title, "Plan A");
   assert.deepEqual(serverTexts(server), ["Plan B2", "x"]);
+});
+
+test("a writer still in a copied title follows their own text", async () => {
+  const server = new NoteServer("Plan", ["x"]);
+  const ann = new Client("ann", server);
+  const bob = new Client("bob", server);
+  ann.sync.setTitle("Plan A");
+  bob.sync.focus("");
+  bob.sync.setTitle("Plan B");
+  await ann.save();
+  await bob.save();
+  assert.equal(bob.sync.view().jump?.key, bob.sync.keyOf(bob.blocks[0]?.id ?? ""));
+  assert.equal(bob.sync.view().focusKey, bob.sync.view().jump?.key);
+  assert.equal(bob.texts()[0], "Plan B");
+});
+
+test("a title that is too long does not hold back the rest of the note", async () => {
+  const server = new NoteServer("Plan", ["x"]);
+  const ann = new Client("ann", server);
+  ann.sync.setTitle("a".repeat(256));
+  ann.write(0, "typed");
+  await ann.save();
+  assert.deepEqual(serverTexts(server), ["typed"]);
+  assert.equal(server.title, "Plan");
+  assert.equal(ann.sync.view().state, "error");
+  assert.equal(ann.sync.pending, true);
+  ann.sync.setTitle("short");
+  await ann.save();
+  assert.equal(server.title, "short");
+  assert.equal(ann.sync.pending, false);
 });
 
 test("edits queued while offline go in one batch and make one copy per block", async () => {

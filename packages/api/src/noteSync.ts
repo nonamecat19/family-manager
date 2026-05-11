@@ -9,6 +9,7 @@ import {
   mergeNote,
   settleNote,
   snapshotOf,
+  titleFits,
   type MergedNote,
   type NoteSnapshot,
 } from "./noteOps.ts";
@@ -28,6 +29,7 @@ export interface NoteSyncView {
   state: NoteSyncState;
   touched: boolean;
   focusKey: string | null;
+  jump: { key: string; nonce: number } | null;
 }
 
 export interface NoteSyncDeps<Saved extends SyncedNote> {
@@ -62,6 +64,7 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
   private keys = new Map<string, string>();
   private placeholder = "";
   private rekeyed = 0;
+  private jump: NoteSyncView["jump"] = null;
   private listeners = new Set<() => void>();
   private current: NoteSyncView;
 
@@ -85,7 +88,12 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
   }
 
   get pending(): boolean {
-    return this.sending !== null || this.queue.length > 0 || this.changes().length > 0;
+    return (
+      this.sending !== null ||
+      this.queue.length > 0 ||
+      this.changes().length > 0 ||
+      !titleFits(this.draft.title)
+    );
   }
 
   setTitle(title: string): void {
@@ -195,6 +203,11 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
       this.typed.delete(from);
       if (this.focused === from) this.focused = to;
     }
+    if (settled.titleCopy !== null && this.focused === TITLE_FIELD) {
+      this.focused = settled.titleCopy;
+      this.typed.set(settled.titleCopy, this.typed.get(TITLE_FIELD) ?? 0);
+      this.jump = { key: this.keyOf(settled.titleCopy), nonce: (this.jump?.nonce ?? 0) + 1 };
+    }
     this.adopt(settled, note);
   }
 
@@ -283,7 +296,7 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
     const dirty = this.sending === null && (this.queue.length > 0 || this.changes().length > 0);
     const state: NoteSyncState = this.sending
       ? "saving"
-      : this.failed
+      : this.failed || !titleFits(this.draft.title)
         ? "error"
         : dirty
           ? "dirty"
@@ -296,6 +309,7 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
       state,
       touched: this.touched,
       focusKey: this.focused === null || this.focused === TITLE_FIELD ? null : this.keyOf(this.focused),
+      jump: this.jump,
     };
   }
 
