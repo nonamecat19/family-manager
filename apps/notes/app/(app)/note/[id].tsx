@@ -1,5 +1,6 @@
 import { Code } from "@connectrpc/connect";
 import {
+  TITLE_LIMIT,
   useActivity,
   useAddNoteComment,
   useArchiveNote,
@@ -174,6 +175,7 @@ export default function NoteScreen() {
       focused={focused}
       onFocusedChange={setFocused}
       blockKey={draft.blockKey}
+      jump={draft.jump}
       authorName={(userId) => firstName(nameOf(userId))}
       size={desktop ? "roomy" : "compact"}
     />
@@ -183,7 +185,9 @@ export default function NoteScreen() {
     createNote.mutate(
       {
         notebookId: canEdit ? note.notebookId : "",
-        title: t("note.duplicateTitle", { title: draft.title || t("common.untitled") }),
+        title: Array.from(t("note.duplicateTitle", { title: draft.title || t("common.untitled") }))
+          .slice(0, TITLE_LIMIT)
+          .join(""),
         blocks: duplicateBlocks(draft.blocks, newBlockId),
       },
       { onSuccess: (copy) => copy && router.push(`/(app)/note/${copy.id}`) },

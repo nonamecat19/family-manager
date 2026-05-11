@@ -1,3 +1,4 @@
+import { TITLE_LIMIT } from "@fm/api";
 import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -33,10 +34,11 @@ export interface BlockEditorProps {
   blockKey: (block: Block) => string;
   authorName: (userId: string) => string;
   size?: "compact" | "roomy";
+  jump?: { key: string; nonce: number } | null;
 }
 
 interface PendingFocus {
-  index: number;
+  key: string;
   offset: number;
   nonce: number;
 }
@@ -52,16 +54,30 @@ export function BlockEditor({
   blockKey,
   authorName,
   size = "roomy",
+  jump = null,
 }: BlockEditorProps) {
   const { t } = useI18n();
   const [pending, setPending] = useState<PendingFocus | null>(null);
   const nonce = useRef(0);
 
-  const request = (index: number, offset: number) => {
-    nonce.current += 1;
-    setPending({ index, offset, nonce: nonce.current });
+  const request = (next: readonly Block[], index: number, offset: number) => {
+    const target = next[index];
+    if (target) {
+      nonce.current += 1;
+      setPending({ key: blockKey(target), offset, nonce: nonce.current });
+    }
     onFocusedChange(index);
   };
+
+  const jumped = useRef(jump?.nonce ?? 0);
+  useEffect(() => {
+    if (!jump || jump.nonce === jumped.current) return;
+    jumped.current = jump.nonce;
+    const target = blocks.find((block) => blockKey(block) === jump.key);
+    if (!target) return;
+    nonce.current += 1;
+    setPending({ key: jump.key, offset: target.text.length, nonce: nonce.current });
+  }, [jump, blocks, blockKey]);
 
   const handleText = (index: number, next: string) => {
     const block = blocks[index];
@@ -73,14 +89,15 @@ export function BlockEditor({
       const withText = replaceAt(blocks, index, { ...block, text: joined });
       const split = splitAt(withText, index, newline);
       onChangeBlocks(split.blocks);
-      request(split.focus, 0);
+      request(split.blocks, split.focus, 0);
       return;
     }
 
     const retyped = applyMarkdownPrefix(block, next);
     if (retyped) {
-      onChangeBlocks(replaceAt(blocks, index, retyped));
-      request(index, retyped.text.length);
+      const replaced = replaceAt(blocks, index, retyped);
+      onChangeBlocks(replaced);
+      request(replaced, index, retyped.text.length);
       return;
     }
 
@@ -90,13 +107,13 @@ export function BlockEditor({
   const handleBackspaceAtStart = (index: number) => {
     const merged = mergeBackwards(blocks, index);
     onChangeBlocks(merged.blocks);
-    request(merged.focus, merged.offset);
+    request(merged.blocks, merged.focus, merged.offset);
   };
 
   const handleInsert = (index: number) => {
     const next = insertAfter(blocks, index);
     onChangeBlocks(next.blocks);
-    request(next.focus, 0);
+    request(next.blocks, next.focus, 0);
   };
 
   const handleMove = (index: number, delta: number) => {
@@ -133,6 +150,7 @@ export function BlockEditor({
         className={`font-cap text-fg ${size === "roomy" ? "text-33 leading-[40px]" : "text-26 leading-[32px]"}`}
         style={{ letterSpacing: -0.6 }}
         onFocus={() => onFocusedChange(NO_BLOCK)}
+        maxLength={TITLE_LIMIT}
       />
 
       <View className="h-[10px]" />
@@ -157,7 +175,8 @@ export function BlockEditor({
           index={index}
           editable={editable}
           isFocused={focused === index}
-          pending={pending && pending.index === index ? pending : null}
+          pending={pending && pending.key === blockKey(block) ? pending : null}
+          onPlaced={() => setPending(null)}
           onFocus={() => onFocusedChange(index)}
           onChangeText={(next) => handleText(index, next)}
           onBackspaceAtStart={() => handleBackspaceAtStart(index)}
@@ -188,6 +207,7 @@ interface BlockRowProps {
   editable: boolean;
   isFocused: boolean;
   pending: PendingFocus | null;
+  onPlaced: () => void;
   ordinal: number;
   gutter: boolean;
   conflict: ReactNode;
@@ -204,6 +224,7 @@ function BlockRow({
   block,
   editable,
   pending,
+  onPlaced,
   ordinal,
   gutter,
   conflict,
@@ -220,11 +241,17 @@ function BlockRow({
   const caret = useRef({ start: 0, end: 0 });
   const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
 
+  const placed = useRef(onPlaced);
+  placed.current = onPlaced;
+
   useEffect(() => {
     if (!pending) return;
     input.current?.focus();
     setSelection({ start: pending.offset, end: pending.offset });
-    const id = setTimeout(() => setSelection(undefined), 0);
+    const id = setTimeout(() => {
+      setSelection(undefined);
+      placed.current();
+    }, 0);
     return () => clearTimeout(id);
   }, [pending]);
 
