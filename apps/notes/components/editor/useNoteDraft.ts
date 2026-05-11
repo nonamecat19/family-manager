@@ -17,6 +17,7 @@ export interface NoteDraft {
   setTitle: (title: string) => void;
   setBlocks: (next: Block[]) => void;
   flush: () => Promise<void>;
+  jump: NoteSyncView["jump"];
 }
 
 const noSubscription = () => () => {};
@@ -65,6 +66,7 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
   }, [flush]);
 
   return {
+    jump: view?.jump ?? null,
     title: view?.title ?? note?.title ?? "",
     blocks,
     state: view?.state ?? "clean",
