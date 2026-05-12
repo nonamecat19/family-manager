@@ -126,10 +126,10 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "E27: residual legacy revision-0 Notifications ordering, verifier cap reached",
       "id": "a05",
       "title": "Make domain event publication durable and consumers order-safe",
       "kind": "service",
@@ -332,5 +332,5 @@
       "notes": "Audit A14. Measure resource and connection use under service, backup, and deploy load; set explicit pool budgets with headroom; alert on backup age, disk, health, saturation, outbox age, and delivery exhaustion. Reconcile docs with validated runtime configuration."
     }
   ],
-  "updated_at": "2026-10-11T11:54:15.024Z"
+  "updated_at": "2026-12-06T11:03:13.721Z"
 }
