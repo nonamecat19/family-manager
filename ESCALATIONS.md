@@ -439,3 +439,14 @@ E16 follow-up (2026-12-06): the finance migration 000004 failure is fixed by rem
 non-immutable `WHERE created_at < NOW() - ...` predicate. The migration had never applied
 successfully on any Postgres, so it was edited in place; the index is now plain on `created_at`.
 No migration was applied to a non-local database.
+
+## E19 — family GetUserMembership/ListMembers read member row and event revision non-atomically (open, follow-up)
+
+Found while reviewing the tasks membership catch-up (0003 e2e fix). `services/family` reads the
+member row and its event revision as two statements outside a transaction
+(`handler.go` GetUserMembership, `convert.go` protoMembers). Tasks now preserves the stored
+revision when catching up, so a pending removal still applies, but a removal plus join to another
+family between the two reads could make family report a generation that tasks then records as
+active for the old family; exploiting it also needs an old-family token minted through the same
+race. Fix in family: read row and revision from one snapshot, or carry the per-family join
+revision in the responses. Not done in this run; no contract or migration change was made.

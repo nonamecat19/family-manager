@@ -137,6 +137,9 @@ func (noopBus) Publish(ctx context.Context, subject events.Subject, msg proto.Me
 }
 
 func (h *Handler) internal(ctx context.Context, err error, what string) error {
+	if errors.Is(err, errStaleMembership) {
+		return staleMembership()
+	}
 	return rpc.Internal(ctx, h.log, err, what)
 }
 
@@ -177,44 +180,6 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 		generation: claims.MembershipGeneration,
 		familyID:   familyID, userID: userID,
 	}, nil
-}
-
-func (h *Handler) touchKnownMember(ctx context.Context, c caller) error {
-	return h.membershipTx(ctx, c, func(q db.Querier) error {
-		return q.TouchKnownMember(ctx, db.TouchKnownMemberParams{
-			FamilyID:             c.familyID,
-			UserID:               c.userID,
-			Email:                c.email,
-			MembershipGeneration: c.generation,
-		})
-	})
-}
-
-func (h *Handler) membershipTx(ctx context.Context, c caller, fn func(db.Querier) error) error {
-	return h.tx.InTx(ctx, func(q db.Querier) error {
-		if err := requireActiveMembership(ctx, q, c); err != nil {
-			return err
-		}
-		return fn(q)
-	})
-}
-
-func requireActiveMembership(ctx context.Context, q db.Querier, c caller) error {
-	return requireActiveUserMembership(ctx, q, c.familyID, c.userID, c.generation)
-}
-
-func requireActiveUserMembership(ctx context.Context, q db.Querier, familyID, userID pgtype.UUID, generation int64) error {
-	if err := q.EnsureMembershipState(ctx, db.EnsureMembershipStateParams{FamilyID: familyID, UserID: userID}); err != nil {
-		return fmt.Errorf("ensure membership state: %w", err)
-	}
-	state, err := q.GetMembershipStateForUpdate(ctx, db.GetMembershipStateForUpdateParams{FamilyID: familyID, UserID: userID})
-	if err != nil {
-		return fmt.Errorf("lock membership state: %w", err)
-	}
-	if !state.Active || state.Generation != generation {
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("membership token is stale or inactive"))
-	}
-	return nil
 }
 
 func invalid(format string, args ...any) error {

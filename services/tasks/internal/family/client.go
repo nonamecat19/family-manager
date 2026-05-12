@@ -71,3 +71,21 @@ func (c *Client) FamilyOf(ctx context.Context, userID string) (string, error) {
 	}
 	return res.Msg.GetFamilyId(), nil
 }
+
+type Membership struct {
+	InFamily   bool
+	FamilyID   string
+	Generation int64
+}
+
+func (c *Client) Membership(ctx context.Context, userID string) (Membership, error) {
+	res, err := c.internal.GetUserMembership(ctx, connect.NewRequest(&familyv1.GetUserMembershipRequest{UserId: userID}))
+	if err != nil {
+		return Membership{}, err
+	}
+	return Membership{
+		InFamily:   res.Msg.GetInFamily(),
+		FamilyID:   res.Msg.GetFamilyId(),
+		Generation: res.Msg.GetMembershipGeneration(),
+	}, nil
+}
