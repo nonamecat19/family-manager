@@ -717,3 +717,29 @@ func TestSubscribeUnwindsOnFailure(t *testing.T) {
 		t.Errorf("stopped %d consumers, want %d", bus.stopped, wantStopped)
 	}
 }
+
+func TestMembershipProjectionIgnoresAnOlderFamilyJoinAfterANewerJoinElsewhere(t *testing.T) {
+	const other = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	f := newFixture()
+	f.member(bob, "", "notes")
+	f.families.of[bob] = other
+
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: other, UserId: bob, Revision: 3,
+	}); err != nil {
+		t.Fatalf("newer join: %v", err)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: family, UserId: bob, Revision: 1,
+	}); err != nil {
+		t.Fatalf("older join: %v", err)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
+		FamilyId: family, UserId: bob, RemovedByUserId: alice, Revision: 2,
+	}); err != nil {
+		t.Fatalf("older remove: %v", err)
+	}
+	if got := pgconv.UUIDString(f.store.Tokens[token(bob, "notes", "phone")].FamilyID); got != other {
+		t.Fatalf("tokens family = %q, want %q", got, other)
+	}
+}

@@ -27,7 +27,13 @@ WITH applied AS (
         updated_at = NOW()
     FROM applied
     WHERE tokens.user_id = applied.user_id
-      AND (NOT applied.removed OR tokens.family_id = applied.family_id)
+      AND (
+          (applied.removed AND tokens.family_id = applied.family_id)
+          OR (NOT applied.removed AND $3::bigint >= COALESCE((
+              SELECT MAX(other.revision) FROM user_family_revisions AS other
+              WHERE other.user_id = applied.user_id AND other.family_id <> applied.family_id
+          ), 0))
+      )
     RETURNING tokens.token
 )
 SELECT EXISTS (SELECT 1 FROM applied) AND (SELECT COUNT(*) >= 0 FROM changed) AS applied
