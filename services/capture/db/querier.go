@@ -29,6 +29,7 @@ type Querier interface {
 	FindPrefillRuleByMerchant(ctx context.Context, arg FindPrefillRuleByMerchantParams) (PrefillRule, error)
 	GetCaptureSettings(ctx context.Context, arg GetCaptureSettingsParams) (CaptureSetting, error)
 	GetCapturedNotification(ctx context.Context, arg GetCapturedNotificationParams) (CapturedNotification, error)
+	GetCapturedNotificationByKey(ctx context.Context, arg GetCapturedNotificationByKeyParams) (CapturedNotification, error)
 	GetPrefillRule(ctx context.Context, arg GetPrefillRuleParams) (PrefillRule, error)
 	GetSuggestion(ctx context.Context, arg GetSuggestionParams) (Suggestion, error)
 	GetSuggestionByNotification(ctx context.Context, arg GetSuggestionByNotificationParams) (Suggestion, error)
