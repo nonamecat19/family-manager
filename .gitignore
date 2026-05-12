@@ -33,3 +33,6 @@ apps/*/android/
 
 .opencode/
 .pnpm-store/
+
+tools/release/release
+services/telegram/server
