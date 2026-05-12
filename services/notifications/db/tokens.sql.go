@@ -20,6 +20,8 @@ WITH applied AS (
         removed = EXCLUDED.removed,
         applied_at = NOW()
     WHERE user_family_revisions.revision < EXCLUDED.revision
+       OR (EXCLUDED.revision = 0 AND EXCLUDED.removed
+           AND NOT user_family_revisions.removed AND user_family_revisions.revision = 0)
     RETURNING family_id, user_id, removed
 ), changed AS (
     UPDATE push_tokens AS tokens
@@ -29,10 +31,15 @@ WITH applied AS (
     WHERE tokens.user_id = applied.user_id
       AND (
           (applied.removed AND tokens.family_id = applied.family_id)
-          OR (NOT applied.removed AND $3::bigint >= COALESCE((
+          OR (NOT applied.removed AND $3::bigint > 0 AND $3::bigint >= COALESCE((
               SELECT MAX(other.revision) FROM user_family_revisions AS other
               WHERE other.user_id = applied.user_id AND other.family_id <> applied.family_id
           ), 0))
+          OR (NOT applied.removed AND $3::bigint = 0 AND NOT EXISTS (
+              SELECT 1 FROM user_family_revisions AS other
+              WHERE other.user_id = applied.user_id AND other.family_id <> applied.family_id
+                AND NOT other.removed
+          ))
       )
     RETURNING tokens.token
 )
