@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26.9-alpine AS builder
 
 WORKDIR /app
 
@@ -12,16 +12,15 @@ COPY services/capture/go.mod services/capture/go.sum ./services/capture/
 COPY libs/go/auth/go.mod libs/go/auth/go.sum ./libs/go/auth/
 COPY libs/go/database/go.mod libs/go/database/go.sum ./libs/go/database/
 COPY libs/go/events/go.mod libs/go/events/go.sum ./libs/go/events/
-COPY libs/go/logger/go.mod libs/go/logger/go.sum ./libs/go/logger/
+COPY libs/go/logger/go.mod ./libs/go/logger/
 COPY libs/go/rpc/go.mod libs/go/rpc/go.sum ./libs/go/rpc/
 COPY libs/go/storage/go.mod libs/go/storage/go.sum ./libs/go/storage/
 COPY sdk/go/go.mod sdk/go/go.sum ./sdk/go/
+COPY tools/release/go.mod ./tools/release/
+COPY . .
 
 # Download dependencies
 RUN go work sync
-
-# Copy source code
-COPY . .
 
 # Build the service
 WORKDIR /app/services/capture
