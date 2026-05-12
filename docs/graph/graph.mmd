@@ -1,6 +1,7 @@
 graph LR
   subgraph apps
     app_finance["app:finance"]
+    app_home["app:home"]
     app_notes["app:notes"]
     app_recipes["app:recipes"]
     app_tasks["app:tasks"]
@@ -138,6 +139,11 @@ graph LR
   app_finance -->|DEPENDS_ON| pkg__fm_sdk
   app_finance -->|DEPENDS_ON| pkg__fm_theme
   app_finance -->|DEPENDS_ON| pkg__fm_ui
+  app_home -->|DEPENDS_ON| pkg__fm_api
+  app_home -->|DEPENDS_ON| pkg__fm_auth
+  app_home -->|DEPENDS_ON| pkg__fm_config
+  app_home -->|DEPENDS_ON| pkg__fm_theme
+  app_home -->|DEPENDS_ON| pkg__fm_ui
   app_notes -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   app_notes -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   app_notes -->|CONSUMES| proto_libs_proto_family_v1_family_proto
