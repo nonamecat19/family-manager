@@ -743,3 +743,38 @@ func TestMembershipProjectionIgnoresAnOlderFamilyJoinAfterANewerJoinElsewhere(t 
 		t.Fatalf("tokens family = %q, want %q", got, other)
 	}
 }
+
+func TestLegacyUnrevisionedEventsStillOrderWithinAFamily(t *testing.T) {
+	const other = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	f := newFixture()
+	f.member(bob, "", "notes")
+	f.families.of[bob] = family
+
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: family, UserId: bob,
+	}); err != nil {
+		t.Fatalf("join: %v", err)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
+		FamilyId: family, UserId: bob, RemovedByUserId: alice,
+	}); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if f.store.Tokens[token(bob, "notes", "phone")].FamilyID.Valid {
+		t.Fatal("legacy removal did not clear the family")
+	}
+	f.families.of[bob] = other
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: other, UserId: bob,
+	}); err != nil {
+		t.Fatalf("join other: %v", err)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: family, UserId: bob,
+	}); err != nil {
+		t.Fatalf("late join: %v", err)
+	}
+	if got := pgconv.UUIDString(f.store.Tokens[token(bob, "notes", "phone")].FamilyID); got != other {
+		t.Fatalf("tokens family = %q, want %q", got, other)
+	}
+}

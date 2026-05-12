@@ -172,14 +172,21 @@ func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamily
 		return nil, err
 	}
 	key := pgconv.UUIDString(arg.FamilyID) + ":" + pgconv.UUIDString(arg.UserID)
-	if current, ok := f.Revisions[key]; ok && current.Revision >= arg.Revision {
+	if current, ok := f.Revisions[key]; ok && current.Revision >= arg.Revision &&
+		!(arg.Revision == 0 && arg.Removed && !current.Removed && current.Revision == 0) {
 		accepted := false
 		return &accepted, nil
 	}
 	var newest int64
+	activeElsewhere := false
 	for k, r := range f.Revisions {
-		if k != key && strings.HasSuffix(k, ":"+pgconv.UUIDString(arg.UserID)) && r.Revision > newest {
-			newest = r.Revision
+		if k != key && strings.HasSuffix(k, ":"+pgconv.UUIDString(arg.UserID)) {
+			if r.Revision > newest {
+				newest = r.Revision
+			}
+			if !r.Removed {
+				activeElsewhere = true
+			}
 		}
 	}
 	f.Revisions[key] = UserFamilyRevision{Revision: arg.Revision, Removed: arg.Removed}
@@ -187,7 +194,7 @@ func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamily
 		if t.UserID != arg.UserID || (arg.Removed && t.FamilyID != arg.FamilyID) {
 			continue
 		}
-		if !arg.Removed && arg.Revision < newest {
+		if !arg.Removed && (arg.Revision < newest || (arg.Revision == 0 && activeElsewhere)) {
 			continue
 		}
 		if arg.Removed {
