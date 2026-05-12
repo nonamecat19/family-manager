@@ -631,10 +631,10 @@
         "u24"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "awaiting-human-approval-for-local-compose-stop-surface",
+      "commit": "443ae8d",
+      "blocked_reason": null,
       "id": "u26",
       "title": "Local runtime wiring: tasks in compose, tasks DB init, telegram TASKS addr/token, tgemu fake token",
       "kind": "infra",
@@ -789,10 +789,10 @@
         "u26"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "task-only-e2e-passes-but-full-acceptance-blocked-by-finance-migration-and-u26-human-gate",
+      "commit": "23e8b57",
+      "blocked_reason": null,
       "id": "t7",
       "title": "tgemu e2e for the tasks bot (commands, reminder, digest, buttons, no non-200 Bot API calls)",
       "kind": "test",
@@ -1218,7 +1218,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "apk-build-and-four-maestro-flows-pass-but-gated-on-u26-review",
+      "blocked_reason": "emulator-stays-offline-in-this-session-flows-committed-in-443ae8d-and-passed-earlier-rerun-just-install-apk-release-tasks-and-test-android-tasks",
       "id": "p9",
       "title": "Maestro suite .maestro/flows/tasks: register, family, task with two assignees, mine, complete, birthday with age",
       "kind": "test",
@@ -1273,10 +1273,10 @@
         "u06"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "awaiting-human-approval-for-production-infra-stop-surface",
+      "commit": "443ae8d",
+      "blocked_reason": null,
       "id": "h3",
       "title": "Prod deploy surface: Caddy host tasks.<domain>, tasks + telegram TASKS env in prod compose",
       "kind": "infra",
@@ -1388,5 +1388,5 @@
       "notes": "From u25 verify: 3 errcheck on res.Body.Close (gcal/http.go), 3 forcetypeassert (gcal/http_test.go). Handler gofmt/contextcheck issues belong to u12b (it owns those files). Separately: golangci-lint 2.12.2 staticcheck panics on go1.27 repo-wide (pre-existing; see E12)."
     }
   ],
-  "updated_at": "2026-10-10T10:13:44.555Z"
+  "updated_at": "2026-12-06T10:51:59.307Z"
 }
