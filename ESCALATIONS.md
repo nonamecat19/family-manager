@@ -350,11 +350,11 @@ Review the range against its originating brief decisions and record any missing 
 before treating the autonomous run as complete. Do not apply migrations or deploy as part of this
 review. The task-only Telegram commit itself contains no STOP surface.
 
-## E17 — 0006/a12: explicit note edit version presence breaks the contract gate (open)
+## E17 — 0006/a12: Notes edit-version wire compatibility (resolved)
 
-The `expected_version` field is currently an implicit-presence scalar. Making it `optional` lets the Notes service distinguish an omitted version from version zero, but `just proto-check` rejects the descriptor cardinality change as breaking. The current Connect and legacy callers also omit the field; service tests show five failures when the server enforces presence (3 `LegacyNoteAccessIT`, 2 `NotesRpcServiceIT`). Notes app lint/typecheck pass, while its test run has one failure in the offline queue startup error path (`QueueOwnerError` masks the storage error).
+The human chose to preserve the implicit `int64 expected_version` scalar. Omission therefore remains version zero for old clients, while the service still requires equality with the current version; stale writes after version zero fail compare-and-set. The Notes editor supplies the current version, `@fm/api` now requires it, and Java success-path tests send the current value. The regression test confirms omission works at version zero and is rejected after the note advances.
 
-The change has been stopped before merge. Decide whether to approve the descriptor breaking change and require a coordinated caller migration, or choose a protocol that preserves existing field presence. If approved, resume a12, walk the 288-node impact list from `just impact proto:libs/proto/notes/v1/notes.proto`, repair the offline queue lifecycle regression, then run contract and downstream checks. No generated contract changes from the isolated worktree have been integrated.
+RESOLVED: 2026-10-11 — `just proto` regenerated stubs without changing the wire descriptor, `just proto-check` passed, and the 303-node Notes proto impact was walked: Notes service validation/tests, API typing, and the Notes editor caller were updated; other downstream nodes had no direct caller edits required. The three legacy Connect tests now pass current versions after their REST update. The offline queue cold-start mutation now hydrates before enforcing ownership; all 18 Notes app tests and `just check-ts` passed. `cd services/notes && ./gradlew --no-daemon test` passed. No breaking contract change was made.
 
 2026-10-11 continuation recheck: `node tools/autonomy/gate-check.mjs --range 73f3ce181b9ad9c48db061eaef75204b8c34a6b3..HEAD` returns the same 17 STOP surfaces recorded in E16. The newer 0007 range `7dca87d..HEAD` passes. No new approval is inferred from this check; E15 remains open and E14 remains limited to the notifications tasks-token migration. Capture e1/g1 remain blocked on rt and the full-range review.
 
@@ -377,15 +377,41 @@ The approved Family outbox pair (E18) and the reviewed Auth claim changes establ
 
 Independent review confirmed legacy rows remain generation 0 and cleanup is generation-scoped. The Tasks down migration was removed because dropping generation metadata would discard the safety invariant. `just sqlc capture`, `just sqlc tasks`, focused tests, both service race suites, and workspace `just check-go` passed. No migrations were applied. RESOLVED: 2026-10-11 — the human approved committing the forward-only Capture and Tasks membership-generation migrations. They were committed in `f3521c3`; approval does not authorize applying them to any database or deploying.
 
-## E21 — 0006/a05: Finance outbox and membership revision migrations (approval needed)
+## E21 — 0006/a05: Finance outbox and membership revision migrations (approved, implementation commit pending)
 
 The Finance transactional outbox and revision projection add two forward-only migrations:
 
 - `services/finance/internal/db/migrations/000005_event_outbox.up.sql`
 - `services/finance/internal/db/migrations/000006_member_revisions.up.sql`
 
-The Finance outbox and revision projection passed `just check-go`, the Finance race suite, focused handler/outbox/projection tests, graph check, and independent reviews. No migration was applied. Approve committing these two Finance migrations for 0006/a05 only; this does not authorize applying them to any database or deploying.
+The Finance outbox and revision projection passed `just check-go`, the Finance race suite, focused handler/outbox/projection tests, graph check, and independent reviews. A fresh scope review found the clean Finance files and the mixed handler/SQLC files that must be committed from the working tree without including the separately staged A06 delta. RESOLVED: 2026-10-11 — the human approved the scoped Finance outbox and revision migration commit for 0006/a05 only. No migration was applied. Commit remains pending because the current environment makes `.git/index` read-only; `git write-tree` failed to create `.git/index.lock`, so the real index was left untouched. This does not authorize applying migrations to any database or deploying.
+
+2026-10-15 follow-up — after explicit production approval and successful application recorded in E26, the human approved committing the two migration files. They are committed as `54e9b0d`; their graph generated from the committed tree is `702c9c5`. Existing unrelated staged changes were preserved byte-for-byte. The associated Finance implementation remains in the working tree for its separately scoped commit; these two commits do not include or deploy it.
 
 ## E22 — 0006/a05: Notifications membership revision migration (resolved, scoped)
 
 The Notifications revision projection adds the forward-only migration `services/notifications/internal/db/migrations/000004_user_family_revisions.up.sql`. SQLC generation, `go test ./...` for Notifications, workspace `just check-go`, graph check, and independent review passed. RESOLVED: 2026-10-11 — the human approved committing this Notifications migration and its reviewed A05 implementation for 0006/a05 only. It was committed in the Notifications A05 slice. No migration was applied; approval does not authorize applying it to any database or deploying.
+
+## E23 — October project audit: JWKS refresh protection (review pending)
+
+The audit prepared `libs/go/auth/verifier.go` and `verifier_test.go` to coalesce simultaneous JWKS fetches and throttle unknown-key/failed fetch attempts to at most one per five seconds (or the shorter configured cache TTL). Cached valid keys remain usable; a newly rotated key can wait up to that cooldown. This prevents unauthenticated cache misses from causing one outbound auth request per token. Race tests cover concurrent fetches, unknown keys, failures, cancellation, and rotation; independent review passed. `docs/autonomy.md` and the gate checker require shared auth changes to be hand-reviewed before committing. No commit or deployment was performed. The full working-tree gate check also reports deployment, auth Dockerfile, and dependency edits that predate this audit; this entry does not approve them.
+
+## E24 — October project audit: dependency patches and unresolved advisories (review pending)
+
+Prepared six compatible published transitive updates in `pnpm-workspace.yaml` and `pnpm-lock.yaml`: shell-quote 1.11.0, xmldom 0.9.12 (>=0.9 branch), js-yaml 4.3.2, brace-expansion 5.0.12 (>=4 branches), source-map-js 1.2.2, compression 1.8.2. Frozen install passed and production audit decreased from 31 to 11 advisories, with zero critical remaining. The workspace lockfile is a gated dependency surface, so these changes remain uncommitted for review.
+
+Eleven advisories remain: LangSmith, UUID, URI decoding, image-size, selector parsing, braces, and node-forge. Fixed versions for the first five require compatibility work in their parents; advertised patched braces/node-forge versions were not published in the registry when checked. The exact advisories, affected versions, and proposed next steps are recorded in `docs/audits/2026-10-project-audit.md`. This audit does not declare the remaining dependencies safe. No deployment was performed.
+
+## E25 — October project audit: patched Go release baseline (review pending)
+
+The vulnerability scan using Go 1.25.6 found 26 distinct reachable advisories in the standard library and `golang.org/x/net` 0.58.0. Prepared Go 1.26.9 in `go.work`, all nine Go Docker builder stages, and the deployment workflow's release-manifest builder. Storage and recipes now resolve `x/net` 0.60.0 and its required dependencies. Full `just verify`, `just lint-go`, and `just vuln` passed with Go 1.26.9; the final scan reports zero reachable vulnerabilities. These CI, auth Dockerfile, and dependency changes require the repository's human review before committing. Validation details and remaining findings are recorded in `docs/audits/2026-10-project-audit.md`. No images were deployed and no commits were made.
+
+## E26 — Finance migrations 000005/000006: production application (resolved, scoped)
+
+2026-10-15 — the human approved applying the two Finance migrations, then explicitly selected the production database. This authorization covers only `000005_event_outbox.up.sql` and `000006_member_revisions.up.sql`; it does not approve an application deployment, other migrations, or the outstanding E23–E25 review surfaces.
+
+Read-only preflight on `79.108.160.103`, database `finance`, found clean versions 1 and 2 with checksums matching the repository; versions 3 and 4 were absent. The three new tables were absent. The running Finance service connects as `admin`, matching existing table ownership. Independent review confirmed migrations 5/6 create standalone tables and do not depend on 3/4; the existing migration runner tolerates newer recorded versions. General service startup was not used because it would also attempt the unapproved missing migrations.
+
+A protected custom-format Finance dump was created at `/var/backups/family-manager/manual-finance-20261015T090536Z/finance.dump`, read back with `pg_restore --list`, and SHA-256 checked before application. The exact approved SQL and checksum ledger inserts committed in one transaction, with bounded lock/statement timeouts, an exclusive migration-ledger lock, and assertions of the preflight history and object absence. Recorded versions are now 1, 2, 5, and 6, all clean; existing checksums were preserved.
+
+Version 5 checksum: `e6fa4e32f60e1a347ca578ccd48f982d1a79d5c1037fe131db587f56e09c521c`. Version 6 checksum: `8cbbc72d5513cc2bb93deaaf6e50e7da89a20107b74d47f0b7fdbbe8f9bae503`. Execution evidence is retained in `tmp/project-audit/finance-production-apply.log`. Postflight verified table ownership, all 18 columns, five indexes, and clean ledger checksums; Finance and PostgreSQL remain healthy with their original start times, recorded in `finance-production-postflight.log`. No application image was deployed or restarted. Versions 3/4 remain unapplied; version 4's existing non-immutable partial-index predicate remains a blocker to a future deployment that runs all pending migrations. The migration files were subsequently committed with explicit approval as `54e9b0d`; the accompanying graph commit is `702c9c5`. Neither commit was pushed.

@@ -225,9 +225,9 @@
         "u10"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "881614f256f2309ef051c9764a47c74ba847aa93",
       "blocked_reason": null,
       "id": "u11",
       "title": "@fm/api: widget write functions outside React (LogTemplate, CreateTransaction, CreateNote)",
@@ -1024,9 +1024,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "195df5d70a571b1709940953ee6e7481c8ba39d3",
       "blocked_reason": null,
       "id": "d01",
       "title": "Docs: ADR for home-screen widgets (shared session via App Group keychain, no extension refresh) + stack.md rows",
@@ -1062,5 +1062,5 @@
       "notes": "Does not wait on the tasks chain (t00 is gated on brief 0003) or on r07. The tasks tail is m02 + t09 + t07, so run just verify again when they land."
     }
   ],
-  "updated_at": "2026-10-08T17:03:07.290Z"
+  "updated_at": "2026-10-10T10:34:08.064Z"
 }

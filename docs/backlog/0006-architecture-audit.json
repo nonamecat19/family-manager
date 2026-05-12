@@ -1,6 +1,6 @@
 {
   "brief": "0006-architecture-audit",
-  "base": null,
+  "base": "45746de1d522d08223446a6ea1bfbeba992b063f",
   "created_at": "2026-10-09T14:10:32.361Z",
   "units": [
     {
@@ -13,9 +13,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1394ca8",
       "blocked_reason": null,
       "id": "a01",
       "title": "Unify notes authorization across Connect and legacy REST",
@@ -56,9 +56,9 @@
         "a02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8644d1a62293cc7c89a779f14c969a97d7a3e12c",
       "blocked_reason": null,
       "id": "a03",
       "title": "Isolate API query caches by session and family identity",
@@ -94,25 +94,47 @@
         "service:family",
         "service:finance",
         "service:recipes",
-        "service:notifications"
+        "service:notifications",
+        "proto:libs/proto/family/v1/family.proto",
+        "service:auth",
+        "golib:auth",
+        "service:capture",
+        "service:tasks"
       ],
       "files": [
+        "libs/go/events/",
+        "libs/proto/family/v1/family.proto",
+        "sdk/go/family/v1/",
+        "sdk/typescript/src/family/v1/",
+        "services/family/cmd/",
         "services/family/internal/",
+        "services/finance/cmd/",
         "services/finance/internal/",
+        "services/recipes/cmd/",
         "services/recipes/internal/",
-        "services/notifications/internal/"
+        "services/notifications/internal/",
+        "services/family/db/",
+        "services/family/internal/db/migrations/",
+        "libs/go/auth/claims.go",
+        "services/auth/internal/family/",
+        "services/auth/internal/handler/",
+        "services/auth/internal/token/",
+        "services/capture/internal/",
+        "services/capture/internal/db/migrations/",
+        "services/tasks/internal/",
+        "services/tasks/internal/db/migrations/"
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
       "id": "a05",
       "title": "Make domain event publication durable and consumers order-safe",
       "kind": "service",
-      "acceptance": "just check-go",
-      "notes": "Audit A05. Use transactional outbox for important state changes, define retry/replay behavior, and make membership projections resilient to duplicate and out-of-order events. Include broker-unavailable and replay regressions."
+      "acceptance": "just check-go plus focused Family/Auth/Capture/Tasks/Finance/Notifications/Recipes tests and fresh reviewers for generation safety and outbox durability",
+      "notes": "Audit A05. Use transactional outbox for important state changes, define retry/replay behavior, and make membership projections resilient to duplicate and out-of-order events. Include broker-unavailable and replay regressions. Implementation plan: add JetStream message-ID publishing; transactional outboxes and relays in family, finance, and recipes; monotonic per-member family revisions with order-safe Finance and Notifications projections. Preserve E17 Notes gate. Progress (2026-10-11): shared JetStream Msg-Id API committed as 55b0452; Recipes transactional outbox committed as c6e68ea and reviewed. Membership revision contract/projections are in isolated commit 7da2565 (not yet integrated because Finance has active staged/unstaged handler/sqlc edits). Family outbox is in progress. Finance producer outbox remains pending until the existing Finance edits can be reconciled without overwriting them.\nFamily outbox slice (2026-10-11): isolated implementation passed just sqlc family, focused Family tests, just check-go, graph check, and git diff --check. Root integration is retained uncommitted pending E18 because just gate-check stops on the down migration DROP; no database was changed. A fresh architecture review found revision-aware removal consumers are insufficient while Capture and Tasks writes are tagged only by family/user: stale removals can delete post-rejoin rows. Order-safe completion requires a persisted membership generation, generation-tagged writes, and generation-limited cleanup in both services, or a separately tracked follow-up. Do not mark a05 done until this race is addressed and the migration gate is cleared. Expanded 2026-10-11 after human direction: include generation-tagged Capture and Tasks writes with generation-limited cleanup. Protocol: event revision orders lifecycle events; membership_generation identifies one active incarnation; each service local projection serializes event application and writes. Family/Auth foundation now returns the active generation in GetUserMembership/ListMembers and signed access claims. Capture and Tasks are implementing disjoint service slices. Full-range proto-check remains blocked only by documented Notes E17. Fresh impact recheck after code generation: Family proto 264 nodes; Notes proto 297 nodes. For Family, generated Go/TypeScript SDKs and the family/auth/capture/tasks implementation paths were updated; apps and @fm/api consume the regenerated SDKs without additional Family contract edits, while finance/notifications revision projections remain deferred to isolated commit 7da2565 because of Finance working-tree changes. Recipes/Telegram are generated-contract consumers with no required app/service edits from these additive Family fields. For Notes, Go/TypeScript/Java generated SDKs were regenerated; the explicit-presence break remains stopped at E17, with downstream caller migration not approved. Family/Auth/Capture/Tasks implementation committed in f3521c3; Tasks runtime transaction wiring committed in 6f6670c. Auth and Capture/Tasks migration human reviews are resolved; no migrations were applied. Remaining A05 work is Finance transactional outbox plus Finance/Notifications revision-projection integration.\nLatest continuation (2026-10-11): Finance outbox producers and worker are implemented, with Finance and Notifications revision projections integrated. Capture/Tasks generation migrations and Family/Auth foundation are committed; none of the migrations were applied. Finance and Notifications forward-only migrations are independently reviewed and awaiting separate scoped commit approvals in E21/E22. Workspace just check-go passed; just verify stopped at five existing Java Notes failures, and Node 22 just check-ts stopped at the existing Notes offline-queue test failure. Notes E17 proto-check remains unchanged. E21 and E22 are approved for scoped commits; Notifications A05 is committed as 3296bb8. Fresh Finance scope review approved the file boundary but found the real index must remain untouched. E17 chose the implicit Notes scalar; just proto and proto-check passed, the Notes Gradle suite and Node 22 check-ts passed, and a12 is done. Finance alternate-index setup could not start because .git/index.lock is blocked by read-only Git metadata; no Finance commit was made and no migration was applied."
     },
     {
       "nodes": [
@@ -252,7 +274,7 @@
         "a01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -310,5 +332,5 @@
       "notes": "Audit A14. Measure resource and connection use under service, backup, and deploy load; set explicit pool budgets with headroom; alert on backup age, disk, health, saturation, outbox age, and delivery exhaustion. Reconcile docs with validated runtime configuration."
     }
   ],
-  "updated_at": "2026-10-09T14:10:51.745Z"
+  "updated_at": "2026-10-11T11:54:15.024Z"
 }
