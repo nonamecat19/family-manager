@@ -9,5 +9,4 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 );
 
 CREATE INDEX IF NOT EXISTS idx_idempotency_keys_expires
-    ON idempotency_keys (created_at)
-    WHERE created_at < NOW() - INTERVAL '30 days';
+    ON idempotency_keys (created_at);
