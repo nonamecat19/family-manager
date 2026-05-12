@@ -5,6 +5,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-}
+      FAMILY_DB_PASSWORD: ${FAMILY_DB_PASSWORD:-}
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:-}
+      NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD:-}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-}
+      RECIPES_DB_PASSWORD: ${RECIPES_DB_PASSWORD:-}
+      TELEGRAM_DB_PASSWORD: ${TELEGRAM_DB_PASSWORD:-}
+      TASKS_DB_PASSWORD: ${TASKS_DB_PASSWORD:-}
       PGDATA: /var/lib/postgresql/data
     command:
       - postgres
@@ -306,7 +314,7 @@ services:
       auth:
         condition: service_started
       tasks:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD", "/server", "-healthcheck"]
       interval: 15s
