@@ -485,3 +485,7 @@ field numbers). p13 approve (.dockerignore and Dockerfiles only). p14 approve (a
 p15 last, deterministic checks only.
 
 The E16 range review remains a completion condition for the whole run.
+
+## E27 — 0006/a05: residual legacy revision-0 ordering in Notifications projection (open, decision needed)
+
+a05 outbox durability passed fresh review in family, finance and recipes. Verifier rounds found and fixed two Notifications projection holes (14ee24a cross-family older join, 88b12fc legacy revision-0 handling). A third round (retry cap reached) found one remaining ordering, only with legacy revision-0 events (emitted before the outbox, not by current producers): join A, join B, remove A leaves push_tokens.family_id NULL instead of B. Not a possible real sequence for a one-family-per-user model, but redelivery of pre-outbox events could trigger it. Candidate fix: on a removal, reassign tokens to another active row for the same user instead of clearing (tokens.sql ApplyUserFamilyRevision plus dbtest/fake.go), with a test. Also noted, not fixed: finance/recipes/family outbox workers do not start or reconnect if NATS is down at boot; JetStream Duplicates window (2 min default) is shorter than relay backoff (5 min to 1 h); poison outbox rows retry forever. a05 is left blocked; a07 (family last-admin lock, committed as 3bf25be with tests) waits on a05 closure.
