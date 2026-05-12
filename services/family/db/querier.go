@@ -29,6 +29,7 @@ type Querier interface {
 	InsertFamilyOutboxEvent(ctx context.Context, arg InsertFamilyOutboxEventParams) error
 	ListInvitations(ctx context.Context, familyID pgtype.UUID) ([]FamilyInvitation, error)
 	ListMembers(ctx context.Context, familyID pgtype.UUID) ([]FamilyMember, error)
+	LockFamily(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	MarkFamilyOutboxPublished(ctx context.Context, id pgtype.UUID) (int64, error)
 	MarkInvitationAccepted(ctx context.Context, arg MarkInvitationAcceptedParams) (FamilyInvitation, error)
 	MarkInvitationRevoked(ctx context.Context, id pgtype.UUID) (int64, error)

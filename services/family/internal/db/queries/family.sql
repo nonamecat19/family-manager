@@ -40,6 +40,11 @@ WHERE family_id = $1 AND user_id = $2;
 DELETE FROM family_members
 WHERE family_id = $1 AND user_id = $2;
 
+-- name: LockFamily :one
+SELECT id FROM families
+WHERE id = $1
+FOR UPDATE;
+
 -- name: CountAdmins :one
 SELECT count(*) FROM family_members
 WHERE family_id = $1 AND role = 'admin';

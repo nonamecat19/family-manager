@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
+	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 )
@@ -601,5 +602,76 @@ func TestAcceptInvitationLeavesNoMemberWhenTheInvitationCannotBeSpent(t *testing
 
 	if n := len(f.store.members); n != 1 {
 		t.Fatalf("%d member(s) after a failed accept, want 1", n)
+	}
+}
+
+func (f *fixture) makeAdmin(t *testing.T, familyID, userID string) {
+	t.Helper()
+	fid, uid := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
+	key := memberKey(fid, uid)
+	m := f.store.members[key]
+	m.Role = roleAdmin
+	f.store.members[key] = m
+}
+
+func TestLeaveFamilyRechecksLastAdminInsideTheLockedTransaction(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	f.accept(t, bob, f.invite(t, alice, fam.GetId(), "bob@example.test"))
+	f.makeAdmin(t, fam.GetId(), bob)
+
+	f.store.onTx = func() {
+		delete(f.store.members, memberKey(pgconv.MustUUID(fam.GetId()), pgconv.MustUUID(bob)))
+	}
+	_, err := f.h.LeaveFamily(asUser(alice),
+		connect.NewRequest(&familyv1.LeaveFamilyRequest{FamilyId: fam.GetId()}))
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("code = %v, want failed_precondition", connect.CodeOf(err))
+	}
+	if f.store.locks == 0 {
+		t.Error("family row was not locked")
+	}
+	if _, ok := f.store.members[memberKey(pgconv.MustUUID(fam.GetId()), pgconv.MustUUID(alice))]; !ok {
+		t.Error("last admin was removed")
+	}
+}
+
+func TestRemoveMemberCannotRemoveTheLastAdmin(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	f.accept(t, bob, f.invite(t, alice, fam.GetId(), "bob@example.test"))
+	f.makeAdmin(t, fam.GetId(), bob)
+
+	f.store.onTx = func() {
+		delete(f.store.members, memberKey(pgconv.MustUUID(fam.GetId()), pgconv.MustUUID(alice)))
+	}
+	_, err := f.h.RemoveMember(asUser(alice), connect.NewRequest(&familyv1.RemoveMemberRequest{
+		FamilyId: fam.GetId(), UserId: bob,
+	}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("code = %v, want permission_denied", connect.CodeOf(err))
+	}
+	if _, ok := f.store.members[memberKey(pgconv.MustUUID(fam.GetId()), pgconv.MustUUID(bob))]; !ok {
+		t.Error("remaining admin was removed by a stale requester")
+	}
+}
+
+func TestRemoveMemberRejectsARequesterDemotedBeforeTheLock(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	f.accept(t, bob, f.invite(t, alice, fam.GetId(), "bob@example.test"))
+	f.makeAdmin(t, fam.GetId(), bob)
+
+	f.store.onTx = func() {
+		k := memberKey(pgconv.MustUUID(fam.GetId()), pgconv.MustUUID(alice))
+		m := f.store.members[k]
+		m.Role = "member"
+		f.store.members[k] = m
+	}
+	_, err := f.h.RemoveMember(asUser(alice), connect.NewRequest(&familyv1.RemoveMemberRequest{
+		FamilyId: fam.GetId(), UserId: bob,
+	}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("code = %v, want permission_denied", connect.CodeOf(err))
 	}
 }
