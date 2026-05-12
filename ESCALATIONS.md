@@ -450,3 +450,38 @@ family between the two reads could make family report a generation that tasks th
 active for the old family; exploiting it also needs an old-family token minted through the same
 race. Fix in family: read row and revision from one snapshot, or carry the per-family join
 revision in the responses. Not done in this run; no contract or migration change was made.
+
+## E20 — delegated gate decisions for 0004, 0005, 0006, 0007 (2026-12-06)
+
+The owner delegated human-gate decisions to a separate decision agent. These are that agent's
+rulings, recorded as the scoped authorization for the named units only. Every approval means
+"implement and commit to local master"; none permits a push, a deploy, applying anything to a
+non-local database, committing a secret, or inventing a credential or real-data fixture. Where
+`gate-check` still reports a STOP on an approved file, this entry is the scoped authorization.
+
+0004: u01 approve (react-native-android-widget, @bacons/apple-targets dev, expo-background-task,
+expo-task-manager, @fm/widgets in finance/notes/recipes/tasks; folds in t01; no packages/config
+change). u08 approve (iOS App Group keychain, opt-in via expo.extra.widgets.appGroup, migrate
+read-new-then-old, keep default-group item on write failure; security verifier must pass).
+r07 design: recipes basket lives in the @fm/widgets native shared store keyed
+`recipes.basket.v1.<userId>.<familyId>`, last-write-wins, cleared on sign-out/family change, iOS
+tap-to-open. t00 approve once `pnpm turbo run lint typecheck test --filter=@fm/app-tasks` passes.
+c01 approve (macos job in verify.yml only). h01 cannot-automate (Apple Team ID).
+
+0005: hk cannot-automate (owner runs `openssl rand -base64 32` into .env); rt/e1 use an
+ephemeral process-env key. rt approve (capture DB role in init-services.sh, SEAL_KEY required in
+compose, port 8089, local DB only). e1, g1 auto. bk approve code+test only (mandatory
+encryption, fake keys, no plaintext secrets in archives; real restore test is the owner's).
+hr approve once a fresh verifier maps the checklist to code and tests. hp file edits only after
+bk and hr. hr2 cannot-automate (real bank notifications).
+
+0006: a04, a06, a07, a13 approved (additive only; workflow edits local; migration 000004
+untouched thereafter, further schema in 000007+; prod versions 3 and 4 remain a human gate).
+
+0007: p02 approve (prometheus/client_golang already present, bounded labels, no version bump).
+p08 auto. p09-p11: add a perf-harness prerequisite (`check app-<name>`, deterministic export
+size blocks, emulator cold start reported only). p12 approve (continuation fields only, fresh
+field numbers). p13 approve (.dockerignore and Dockerfiles only). p14 approve (after a04, a13).
+p15 last, deterministic checks only.
+
+The E16 range review remains a completion condition for the whole run.
