@@ -277,7 +277,7 @@ func refreshKnownMembers(ctx context.Context, q db.Querier, c caller, members []
 		if err != nil {
 			continue
 		}
-		if err := requireActiveUserMembership(ctx, q, c.familyID, uid, m.MembershipGeneration); err != nil {
+		if err := requireConfirmedMembership(ctx, q, c.familyID, uid, m.MembershipGeneration); err != nil {
 			return fmt.Errorf("validate member generation for %s: %w", m.UserID, err)
 		}
 		if err := q.UpsertKnownMember(ctx, db.UpsertKnownMemberParams{
