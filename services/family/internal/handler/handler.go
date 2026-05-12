@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/rpc"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
@@ -221,6 +222,24 @@ func (h *Handler) RemoveMember(
 	}
 
 	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		if _, err := q.LockFamily(ctx, membership.FamilyID); err != nil {
+			return h.internal(ctx, err, "lock family")
+		}
+		requester, err := q.GetMember(ctx, db.GetMemberParams{
+			FamilyID: membership.FamilyID, UserID: membership.UserID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodePermissionDenied, errors.New("admin role required"))
+			}
+			return h.internal(ctx, err, "recheck requester")
+		}
+		if requester.Role != roleAdmin {
+			return connect.NewError(connect.CodePermissionDenied, errors.New("admin role required"))
+		}
+		if err := h.requireAnotherAdmin(ctx, q, membership.FamilyID, targetID); err != nil {
+			return err
+		}
 		rows, err := q.RemoveMember(ctx, db.RemoveMemberParams{
 			FamilyID: membership.FamilyID, UserID: targetID,
 		})
@@ -257,18 +276,13 @@ func (h *Handler) LeaveFamily(
 		return nil, err
 	}
 
-	if membership.Role == roleAdmin {
-		admins, err := h.q.CountAdmins(ctx, membership.FamilyID)
-		if err != nil {
-			return nil, h.internal(ctx, err, "count admins")
-		}
-		if admins <= 1 {
-			return nil, connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("promote another admin before leaving"))
-		}
-	}
-
 	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		if _, err := q.LockFamily(ctx, membership.FamilyID); err != nil {
+			return h.internal(ctx, err, "lock family")
+		}
+		if err := h.requireAnotherAdmin(ctx, q, membership.FamilyID, membership.UserID); err != nil {
+			return err
+		}
 		rows, err := q.RemoveMember(ctx, db.RemoveMemberParams{
 			FamilyID: membership.FamilyID, UserID: membership.UserID,
 		})
@@ -291,6 +305,30 @@ func (h *Handler) LeaveFamily(
 	}
 
 	return connect.NewResponse(&familyv1.LeaveFamilyResponse{}), nil
+}
+
+func (h *Handler) requireAnotherAdmin(
+	ctx context.Context, q db.Querier, familyID, userID pgtype.UUID,
+) error {
+	member, err := q.GetMember(ctx, db.GetMemberParams{FamilyID: familyID, UserID: userID})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+		}
+		return h.internal(ctx, err, "load member")
+	}
+	if member.Role != roleAdmin {
+		return nil
+	}
+	admins, err := q.CountAdmins(ctx, familyID)
+	if err != nil {
+		return h.internal(ctx, err, "count admins")
+	}
+	if admins <= 1 {
+		return connect.NewError(connect.CodeFailedPrecondition,
+			errors.New("promote another admin before removing the last admin"))
+	}
+	return nil
 }
 
 func (h *Handler) InviteMember(

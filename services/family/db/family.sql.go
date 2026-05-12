@@ -323,6 +323,19 @@ func (q *Queries) ListMembers(ctx context.Context, familyID pgtype.UUID) ([]Fami
 	return items, nil
 }
 
+const lockFamily = `-- name: LockFamily :one
+SELECT id FROM families
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) LockFamily(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockFamily, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const markInvitationAccepted = `-- name: MarkInvitationAccepted :one
 UPDATE family_invitations
 SET status = 'accepted', accepted_by = $2

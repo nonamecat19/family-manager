@@ -24,6 +24,9 @@ type fakeStore struct {
 	outbox      []db.FamilyEventOutbox
 
 	failOn map[string]error
+
+	onTx  func()
+	locks int
 }
 
 func newFakeStore() *fakeStore {
@@ -280,7 +283,20 @@ func newUUID() string {
 	return fmt.Sprintf("00000000-0000-4000-8000-%012d", uuidCounter)
 }
 
+func (s *fakeStore) LockFamily(_ context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	if _, ok := s.families[pgconv.UUIDString(id)]; !ok {
+		return pgtype.UUID{}, pgx.ErrNoRows
+	}
+	s.locks++
+	return id, nil
+}
+
 func (s *fakeStore) InTx(_ context.Context, fn func(db.Querier) error) error {
+	if s.onTx != nil {
+		hook := s.onTx
+		s.onTx = nil
+		hook()
+	}
 	families := maps.Clone(s.families)
 	members := maps.Clone(s.members)
 	invitations := maps.Clone(s.invitations)
