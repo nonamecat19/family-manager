@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -175,9 +176,18 @@ func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamily
 		accepted := false
 		return &accepted, nil
 	}
+	var newest int64
+	for k, r := range f.Revisions {
+		if k != key && strings.HasSuffix(k, ":"+pgconv.UUIDString(arg.UserID)) && r.Revision > newest {
+			newest = r.Revision
+		}
+	}
 	f.Revisions[key] = UserFamilyRevision{Revision: arg.Revision, Removed: arg.Removed}
 	for token, t := range f.Tokens {
 		if t.UserID != arg.UserID || (arg.Removed && t.FamilyID != arg.FamilyID) {
+			continue
+		}
+		if !arg.Removed && arg.Revision < newest {
 			continue
 		}
 		if arg.Removed {
