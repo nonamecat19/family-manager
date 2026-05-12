@@ -415,3 +415,27 @@ Read-only preflight on `79.108.160.103`, database `finance`, found clean version
 A protected custom-format Finance dump was created at `/var/backups/family-manager/manual-finance-20261015T090536Z/finance.dump`, read back with `pg_restore --list`, and SHA-256 checked before application. The exact approved SQL and checksum ledger inserts committed in one transaction, with bounded lock/statement timeouts, an exclusive migration-ledger lock, and assertions of the preflight history and object absence. Recorded versions are now 1, 2, 5, and 6, all clean; existing checksums were preserved.
 
 Version 5 checksum: `e6fa4e32f60e1a347ca578ccd48f982d1a79d5c1037fe131db587f56e09c521c`. Version 6 checksum: `8cbbc72d5513cc2bb93deaaf6e50e7da89a20107b74d47f0b7fdbbe8f9bae503`. Execution evidence is retained in `tmp/project-audit/finance-production-apply.log`. Postflight verified table ownership, all 18 columns, five indexes, and clean ledger checksums; Finance and PostgreSQL remain healthy with their original start times, recorded in `finance-production-postflight.log`. No application image was deployed or restarted. Versions 3/4 remain unapplied; version 4's existing non-immutable partial-index predicate remains a blocker to a future deployment that runs all pending migrations. The migration files were subsequently committed with explicit approval as `54e9b0d`; the accompanying graph commit is `702c9c5`. Neither commit was pushed.
+
+## E15 decision — 0003/u26 and h3 (resolved by delegated decision agents)
+
+DECIDED: 2026-12-06 — the human delegated gate decisions to separate decision agents for this
+continuation. Two fresh-context reviewers examined the E15 surfaces.
+
+- u26 (local compose wiring): VERDICT approve. No secrets committed, tasks published only on
+  host :8088, tasks:9090 not published, TASKS_GOOGLE_* empty by default, no remote action.
+- h3 (prod surface): VERDICT reject with corrections. Fixed in 57248ff: init-services.sh looked
+  up the password value instead of a variable name (aborted on fresh volumes), created databases
+  before their owner roles, rotated live role passwords on re-run, and did not escape quotes; the
+  prod postgres container received no `*_DB_PASSWORD` variables; telegram required tasks
+  `service_healthy` so one tasks failure could take every bot down. The script was verified on
+  fresh postgres:18-alpine volumes with and without per-service passwords and re-run clean.
+  Remaining h3 corrections are covered by that commit; the h3 surface is otherwise approved.
+- 443ae8d committed the h3 files before this review; nothing has been pushed or deployed.
+
+Approval does not authorize pushing, deployment, or applying migrations to a non-local database.
+E4/E5 credentials (h1, h2) remain human-only. E16's finance migration failure is unchanged.
+
+E16 follow-up (2026-12-06): the finance migration 000004 failure is fixed by removing the
+non-immutable `WHERE created_at < NOW() - ...` predicate. The migration had never applied
+successfully on any Postgres, so it was edited in place; the index is now plain on `created_at`.
+No migration was applied to a non-local database.
