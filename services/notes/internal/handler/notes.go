@@ -613,33 +613,31 @@ func visibleNote(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (seenNo
 	if err != nil {
 		return seenNote{}, err
 	}
-	rows, err := db.New(tx).NoteLiveInFamily(ctx, db.NoteLiveInFamilyParams{ID: id, FamilyID: c.FamilyID})
+	seen, visible, err := seeNote(ctx, tx, c, id)
 	if err != nil {
 		return seenNote{}, err
 	}
-	if len(rows) == 0 {
+	if !visible {
 		return seenNote{}, NoteNotFound()
+	}
+	return seen, nil
+}
+
+func seeNote(ctx context.Context, tx pgx.Tx, c Caller, id int64) (seenNote, bool, error) {
+	rows, err := db.New(tx).NoteLiveInFamily(ctx, db.NoteLiveInFamilyParams{ID: id, FamilyID: c.FamilyID})
+	if err != nil || len(rows) == 0 {
+		return seenNote{}, false, err
 	}
 	grant, notebook, err := noteAccess(ctx, tx, c, rows[0])
-	if err != nil {
-		return seenNote{}, err
+	if err != nil || !grant.Visible {
+		return seenNote{}, false, err
 	}
-	if !grant.Visible {
-		return seenNote{}, NoteNotFound()
-	}
-	return seenNote{note: rows[0], notebook: notebook, access: grant}, nil
+	return seenNote{note: rows[0], notebook: notebook, access: grant}, true, nil
 }
 
 func canSee(ctx context.Context, tx pgx.Tx, c Caller, noteID int64) (bool, error) {
-	rows, err := db.New(tx).NoteLiveInFamily(ctx, db.NoteLiveInFamilyParams{ID: noteID, FamilyID: c.FamilyID})
-	if err != nil || len(rows) == 0 {
-		return false, err
-	}
-	grant, _, err := noteAccess(ctx, tx, c, rows[0])
-	if err != nil {
-		return false, err
-	}
-	return grant.Visible, nil
+	_, visible, err := seeNote(ctx, tx, c, noteID)
+	return visible, err
 }
 
 func editableNote(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (seenNote, error) {

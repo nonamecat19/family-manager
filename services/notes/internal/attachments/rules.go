@@ -23,6 +23,8 @@ const (
 	maxNameCodePoints = 255
 )
 
+var imageObject = regexp.MustCompile(`/[0-9a-f]{32}\.(jpg|png|webp|gif)$`)
+
 var clientUploadID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 var types = map[string]bool{
@@ -245,4 +247,8 @@ func imageMatches(contentType string, data []byte) bool {
 func ImageKey(family string, noteID int64, data []byte, extension string) string {
 	sum := sha256.Sum256(data)
 	return family + "/" + strconv.FormatInt(noteID, 10) + "/" + hex.EncodeToString(sum[:16]) + extension
+}
+
+func IsImageKey(key string) bool {
+	return imageObject.MatchString(key)
 }

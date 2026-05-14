@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -367,8 +368,11 @@ func (h *Handler) ListAttachments(ctx context.Context, req *connect.Request[note
 		if err != nil {
 			return fmt.Errorf("list attachments: %w", err)
 		}
+		shown := shownTo(seen)
 		for _, row := range rows {
-			out.Attachments = append(out.Attachments, convert.Attachment(row))
+			if shown(row) {
+				out.Attachments = append(out.Attachments, convert.Attachment(row))
+			}
 		}
 		return nil
 	})
@@ -396,11 +400,11 @@ func (h *Handler) GetAttachmentUrl(ctx context.Context, req *connect.Request[not
 		if !attachment.ConfirmedAt.Valid {
 			return attachmentMissing()
 		}
-		visible, err := canSee(ctx, tx, caller, *attachment.NoteID)
+		seen, visible, err := seeNote(ctx, tx, caller, *attachment.NoteID)
 		if err != nil {
 			return err
 		}
-		if !visible {
+		if !visible || !shownTo(seen)(attachment) {
 			return attachmentMissing()
 		}
 		link, err := store.PresignGet(ctx, attachment.ObjectKey, attachments.LinkValid, attachment.ContentType,
@@ -415,4 +419,17 @@ func (h *Handler) GetAttachmentUrl(ctx context.Context, req *connect.Request[not
 		return nil, h.Fail(ctx, err, "get attachment url")
 	}
 	return connect.NewResponse(out), nil
+}
+
+func shownTo(seen seenNote) func(db.NoteAttachment) bool {
+	if seen.access.CanEdit {
+		return func(db.NoteAttachment) bool { return true }
+	}
+	referenced := map[string]bool{}
+	for _, block := range storedBlocks(seen.note) {
+		referenced[block.GetImageUrl()] = true
+	}
+	return func(attachment db.NoteAttachment) bool {
+		return !attachments.IsImageKey(attachment.ObjectKey) || referenced["attachment:"+strconv.FormatInt(attachment.ID, 10)]
+	}
 }

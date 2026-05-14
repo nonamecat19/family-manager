@@ -428,3 +428,92 @@ func TestAttachmentOversizedPutIsRefusedByTheStore(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestImageKeyTellsImagesFromFiles(t *testing.T) {
+	for key, want := range map[string]bool{
+		attachments.ImageKey("fam", 7, []byte("x"), ".png"): true,
+		"fam/7/2d711642b726b04401627ca9fbac32f5.jpg":        true,
+		"fam/7/0b9c2625-dc21-4a83-8a4b-3d4d2f8e3a11":        false,
+		"fam/7/2d711642b726b04401627ca9fbac32f5.pdf":        false,
+		"fam/7/2d711642b726b04401627ca9fbac32f.png":         false,
+	} {
+		if got := attachments.IsImageKey(key); got != want {
+			t.Fatalf("IsImageKey(%q) = %v, want %v", key, got, want)
+		}
+	}
+}
+
+func TestViewersSeeOnlyImagesTheNoteShows(t *testing.T) {
+	f := h3NewFixture(t)
+	image, err := f.h.UploadNoteImage(f.editor.ctx(f.ctx), connect.NewRequest(&notesv1.UploadNoteImageRequest{NoteId: f.note, Image: h3PNG, ContentType: "image/png"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	imageID := strings.TrimPrefix(image.Msg.GetImageUrl(), "attachment:")
+	file, err := f.create(f.owner, &notesv1.CreateAttachmentUploadRequest{FileName: "a.png", ContentType: "image/png", SizeBytes: int32(len(h3PNG))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.store.mu.Lock()
+	f.store.objects[uploadKeyOf(t, file.GetUploadUrl())] = h3PNG
+	f.store.mu.Unlock()
+	if _, err := f.confirm(f.owner, file.GetAttachment().GetId()); err != nil {
+		t.Fatal(err)
+	}
+	fileID := file.GetAttachment().GetId()
+
+	listed := func(p h3Person) string {
+		t.Helper()
+		resp, err := f.h.ListAttachments(p.ctx(f.ctx), connect.NewRequest(&notesv1.ListAttachmentsRequest{NoteId: f.note}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []string{}
+		for _, a := range resp.Msg.GetAttachments() {
+			ids = append(ids, a.GetId())
+		}
+		return strings.Join(ids, ",")
+	}
+	link := func(p h3Person, id string) error {
+		_, err := f.h.GetAttachmentUrl(p.ctx(f.ctx), connect.NewRequest(&notesv1.GetAttachmentUrlRequest{AttachmentId: id}))
+		return err
+	}
+	setBlocks := func(blocks string) {
+		t.Helper()
+		if _, err := f.pool.Exec(f.ctx, "UPDATE notes SET blocks = $1 WHERE id = $2::bigint", blocks, f.note); err != nil {
+			t.Fatal(err)
+		}
+	}
+	missing := h3Want{connect.CodeNotFound, "", "that attachment does not exist"}
+	both := imageID + "," + fileID
+
+	for _, p := range []h3Person{f.owner, f.editor} {
+		if got := listed(p); got != both {
+			t.Fatalf("an editor lists %s, want %s", got, both)
+		}
+		if err := link(p, imageID); err != nil {
+			t.Fatalf("an editor cannot open an image no block shows: %v", err)
+		}
+	}
+	if got := listed(f.viewer); got != fileID {
+		t.Fatalf("a viewer lists %s before any block shows the image", got)
+	}
+	h3Expect(t, link(f.viewer, imageID), missing)
+	if err := link(f.viewer, fileID); err != nil {
+		t.Fatalf("a viewer cannot open a file attachment: %v", err)
+	}
+
+	setBlocks(`[{"id":"i","type":"BLOCK_TYPE_IMAGE","imageUrl":"attachment:` + imageID + `","revision":1}]`)
+	if got := listed(f.viewer); got != both {
+		t.Fatalf("a viewer lists %s while a block shows the image", got)
+	}
+	if err := link(f.viewer, imageID); err != nil {
+		t.Fatalf("a viewer cannot open an image the note shows: %v", err)
+	}
+
+	setBlocks(`[{"id":"p","type":"BLOCK_TYPE_PARAGRAPH","text":"attachment:` + imageID + `","revision":1}]`)
+	if got := listed(f.viewer); got != fileID {
+		t.Fatalf("a viewer lists %s after the image block was removed", got)
+	}
+	h3Expect(t, link(f.viewer, imageID), missing)
+}

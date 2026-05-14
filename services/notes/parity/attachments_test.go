@@ -292,10 +292,21 @@ func TestImages(t *testing.T) {
 		if again.GetImageUrl() != uploaded.GetImageUrl() {
 			t.Fatalf("the same image bytes made a second attachment: %s vs %s", again.GetImageUrl(), uploaded.GetImageUrl())
 		}
+		shown := L{JAttachment(M{"id": id, "noteId": note.GetId(), "fileName": "image.png", "contentType": "image/png",
+			"sizeBytes": len(pngBytes), "uploadedByUserId": editor.ID})}
 		var list notesv1.ListAttachmentsResponse
+		raw = editor.Call("ListAttachments", &notesv1.ListAttachmentsRequest{NoteId: note.GetId()}, &list)
+		Shape(t, raw, M{"attachments": shown})
 		raw = viewer.Call("ListAttachments", &notesv1.ListAttachmentsRequest{NoteId: note.GetId()}, &list)
-		Shape(t, raw, M{"attachments": L{JAttachment(M{"id": id, "noteId": note.GetId(), "fileName": "image.png", "contentType": "image/png",
-			"sizeBytes": len(pngBytes), "uploadedByUserId": editor.ID})}})
+		Shape(t, raw, M{"attachments": L{}})
+		missing := Want{Code: "not_found", Message: "that attachment does not exist"}
+		Expect(t, viewer.Refuse("GetAttachmentUrl", &notesv1.GetAttachmentUrlRequest{AttachmentId: id}, &notesv1.GetAttachmentUrlResponse{}), missing)
+
+		var placed notesv1.UpdateNoteResponse
+		owner.Call("UpdateNote", &notesv1.UpdateNoteRequest{NoteId: note.GetId(), ExpectedVersion: getNote(t, owner, note.GetId()).GetVersion(),
+			Blocks: []*notesv1.Block{{Id: "i", Type: notesv1.BlockType_BLOCK_TYPE_IMAGE, ImageUrl: uploaded.GetImageUrl()}}}, &placed)
+		raw = viewer.Call("ListAttachments", &notesv1.ListAttachmentsRequest{NoteId: note.GetId()}, &list)
+		Shape(t, raw, M{"attachments": shown})
 		var link notesv1.GetAttachmentUrlResponse
 		viewer.Call("GetAttachmentUrl", &notesv1.GetAttachmentUrlRequest{AttachmentId: id}, &link)
 		download := checkSigned(t, link.GetUrl(), "300", "image")
@@ -306,6 +317,12 @@ func TestImages(t *testing.T) {
 		if status != http.StatusOK || !bytes.Equal(body, pngBytes) || header.Get("Content-Disposition") != "inline; filename*=UTF-8''image.png" {
 			t.Fatalf("image download: %d %q", status, header.Get("Content-Disposition"))
 		}
+		owner.Call("UpdateNote", &notesv1.UpdateNoteRequest{NoteId: note.GetId(), ExpectedVersion: placed.GetNote().GetVersion(),
+			Blocks: []*notesv1.Block{paragraph("p", uploaded.GetImageUrl())}}, &notesv1.UpdateNoteResponse{})
+		raw = viewer.Call("ListAttachments", &notesv1.ListAttachmentsRequest{NoteId: note.GetId()}, &list)
+		Shape(t, raw, M{"attachments": L{}})
+		Expect(t, viewer.Refuse("GetAttachmentUrl", &notesv1.GetAttachmentUrlRequest{AttachmentId: id}, &notesv1.GetAttachmentUrlResponse{}), missing)
+		editor.Call("GetAttachmentUrl", &notesv1.GetAttachmentUrlRequest{AttachmentId: id}, &link)
 
 		other := createNote(t, owner, &notesv1.CreateNoteRequest{Title: "Same picture elsewhere"})
 		var elsewhere notesv1.UploadNoteImageResponse
