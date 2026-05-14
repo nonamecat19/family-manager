@@ -324,7 +324,7 @@ desktop-dev app='notes': (desktop-shell app)
     cd apps/{{app}}/desktop/src-tauri && cargo tauri dev
 
 desktop-build app='notes': (desktop-shell app)
-    pnpm --filter @fm/app-{{app}} exec expo export --platform web
+    EXPO_PUBLIC_DESKTOP_SHELL=tauri pnpm --filter @fm/app-{{app}} exec expo export --platform web
     cd apps/{{app}}/desktop/src-tauri && cargo tauri build
 
 check-desktop:

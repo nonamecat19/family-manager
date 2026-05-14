@@ -7,7 +7,8 @@ pkgdesc="Family tasks — deadlines, priority, difficulty and assignees inside o
 arch=('x86_64')
 url="https://github.com/nnc/family-manager"
 license=('custom')
-depends=('webkit2gtk-4.1' 'gtk3' 'librsvg' 'libappindicator-gtk3')
+depends=('webkit2gtk-4.1' 'gtk3' 'librsvg' 'libappindicator-gtk3' 'dbus')
+optdepends=('gnome-keyring: a Secret Service provider, so the session survives a restart (KeePassXC works too)')
 makedepends=('rust' 'cargo' 'nodejs' 'pnpm' 'pkgconf' 'patchelf')
 source=()
 sha256sums=()
@@ -17,7 +18,7 @@ _repo="$(cd "$startdir/../../../.." && pwd)"
 build() {
   cd "$_repo"
   pnpm install --frozen-lockfile
-  pnpm --filter @fm/app-tasks exec expo export --platform web
+  EXPO_PUBLIC_DESKTOP_SHELL=tauri pnpm --filter @fm/app-tasks exec expo export --platform web
 
   cd "$_repo/apps/tasks/desktop/src-tauri"
   cargo build --release --locked
