@@ -194,8 +194,8 @@ What remains, and the brief's acceptance stays open until it is done:
   every shape, mark done) are not written yet; an agent writes and runs them on an emulator in a
   separate session, in en and uk, light and dark (E62). Then the owner checks the widget by eye on
   a physical phone.
-- **k16, desktop session.** Whether the desktop shell keeps its session in the system keyring.
-  Until decided, web and desktop sessions stay in memory only (ADR 0005).
+- **k16, desktop session.** Decided (E66): the tasks desktop shell keeps its refresh token in the
+  system keyring through three narrow commands (ADR 0009 amendment); browsers stay memory-only.
 - **k20, web hosting.** The address that serves the web client, its DNS and CORS origins. Nothing
   is hosted before the owner chooses and has reviewed E39.
 - **k19, CI.** The desktop job's Rust cache and the Dependabot cargo entry for the tasks shell
