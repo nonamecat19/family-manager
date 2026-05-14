@@ -3,7 +3,7 @@ import "../global.css";
 import { isRefreshRejection } from "@fm/api";
 import { appExtra, authUrlOf } from "@fm/api/app-extra";
 import { createSessionRefresher } from "@fm/api/session";
-import { AuthProvider, secureTokenStore } from "@fm/auth";
+import { AuthProvider } from "@fm/auth";
 import { appTheme, BootSplash, ErrorBoundary, ThemeProvider } from "@fm/ui";
 import { useAppFonts } from "@fm/ui/fonts";
 import Constants from "expo-constants";
@@ -11,6 +11,7 @@ import { setStatusBarStyle } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { useBootT } from "../components/i18n/index.tsx";
+import { tasksTokenStore } from "../components/session/tokenStore";
 import { SessionGate } from "../providers/session.tsx";
 
 const extra = appExtra(Constants.expoConfig?.extra, "http://localhost:8088");
@@ -42,7 +43,7 @@ export default function RootLayout() {
     >
       <ThemeProvider theme={theme}>
         <AuthProvider
-          store={secureTokenStore}
+          store={tasksTokenStore}
           refresh={refresh}
           revoke={revoke}
           isRefreshRejection={isRefreshRejection}
