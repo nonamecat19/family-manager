@@ -9,6 +9,7 @@ old=1111111111111111111111111111111111111111
 new=2222222222222222222222222222222222222222
 bad=3333333333333333333333333333333333333333
 absent=4444444444444444444444444444444444444444
+web=5555555555555555555555555555555555555555
 
 failures=0
 check() {
@@ -28,10 +29,25 @@ cat >"$work/bin/docker" <<'FAKE'
 set -euo pipefail
 printf 'tag=%s %s\n' "${IMAGE_TAG:-}" "$*" >>"$FAKE/calls"
 image_dir() { printf '%s/images/%s' "$FAKE" "${1##*/}"; }
+config_check() {
+	local file="" env_file=.env
+	while (($#)); do
+		case "$1" in
+		-f) file="$2" ;;
+		--env-file) env_file="$2" ;;
+		esac
+		shift
+	done
+	if grep -q 'needs TASKS_WEB_HOST' "$file" && ! grep -q '^TASKS_WEB_HOST=.' "$env_file"; then
+		echo "required variable TASKS_WEB_HOST is missing a value" >&2
+		return 1
+	fi
+}
 case "$1" in
 compose)
 	case " $* " in
 	*" ps -q "*) echo cid ;;
+	*" config -q "*) config_check "$@" ;;
 	esac
 	;;
 inspect)
@@ -92,6 +108,9 @@ config_image "$bad" broken
 echo "auth 000001 aaa" >"$work/images/config:$old/migrations.txt"
 printf 'auth 000001 aaa\nauth 000002 bbb\n' >"$work/images/config:$new/migrations.txt"
 echo "auth 000001 aaa" >"$work/images/config:$bad/migrations.txt"
+config_image "$web" web
+echo "compose of $web needs TASKS_WEB_HOST" >"$work/images/config:$web/docker-compose.prod.yml"
+echo "auth 000001 aaa" >"$work/images/config:$web/migrations.txt"
 
 box() {
 	rm -rf -- "$work/box"
@@ -149,6 +168,26 @@ echo "CONFIG_SYNC=1" >"$work/deploy.env"
 check "the host switch file turns syncing on" deploy bash "$here/deploy.sh" "$new"
 check "the switch file reached the deploy" content "$work/box/current/Caddyfile" "caddy changed"
 rm -f -- "$work/deploy.env"
+
+box
+deploy CONFIG_SYNC=1 bash "$here/deploy.sh" "$old"
+: >"$work/calls"
+check "a release whose compose needs an unset variable is refused" refused CONFIG_SYNC=1 bash "$here/deploy.sh" "$web"
+check "the release compose file was checked against the box .env" called "--project-directory releases/$web --env-file .env -f releases/$web/docker-compose.prod.yml config -q"
+check "nothing was pulled for the refused release" not_called ' pull$'
+check "nothing was started for the refused release" not_called ' up -d'
+check "the running config is unchanged" content "$work/box/current/docker-compose.prod.yml" "compose of $old"
+check "the refused tag is not recorded" content "$work/box/.deployed-tag" "$old"
+echo "TASKS_WEB_HOST=tasks-web.example.test" >"$work/box/.env"
+check "the same release deploys once the variable is set" deploy CONFIG_SYNC=1 bash "$here/deploy.sh" "$web"
+check "and runs its compose file" content "$work/box/current/docker-compose.prod.yml" "compose of $web needs TASKS_WEB_HOST"
+
+box
+echo "compose hand copied needs TASKS_WEB_HOST" >"$work/box/docker-compose.prod.yml"
+check "a hand-copied compose file that needs an unset variable is refused" refused bash "$here/deploy.sh" "$new"
+check "the hand-copied compose file was checked" called ' compose -p family-manager -f docker-compose.prod.yml config -q$'
+check "nothing was pulled without the variable" not_called ' pull$'
+check "nothing was started without the variable" not_called ' up -d'
 
 synced_from_old() {
 	box

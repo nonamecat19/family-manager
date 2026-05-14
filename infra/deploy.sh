@@ -223,6 +223,18 @@ if [[ "$CONFIG_SYNC" == 1 ]]; then
 	fi
 fi
 
+config_accepts_env() {
+	if [[ "$CONFIG_SYNC" == 1 ]]; then
+		docker compose -p "$PROJECT" --project-directory "$RELEASES_DIR/$1" --env-file .env \
+			-f "$RELEASES_DIR/$1/$COMPOSE_FILE" config -q
+	else
+		compose config -q
+	fi
+}
+
+config_accepts_env "$tag" ||
+	fail "the compose file of $tag rejects $DEPLOY_DIR/.env (see the error above; a required variable such as TASKS_WEB_HOST is missing?); nothing was changed"
+
 if [[ "$BACKUP_BEFORE_MIGRATIONS" == 1 && "$tag" != "$previous" ]] && database_running && adds_migrations; then
 	take_backup
 fi
