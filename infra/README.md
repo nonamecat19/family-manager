@@ -349,21 +349,29 @@ prints in the `script-src` of the `{$TASKS_WEB_HOST}` site in `Caddyfile`.
 
 What the owner does before the first push that contains this site:
 
-1. Choose the address, for example `tasks-web.nonamecat.pp.ua`, and add its A record:
+1. Confirm that `/etc/family-manager/deploy.env` on the box has `CONFIG_SYNC=1` (see "Versioned
+   config"). Without it the first deploy that contains `tasks-web` cannot roll back by image: the
+   box runs the hand-copied compose file, which names `tasks-web:<tag>`, and the previous tag has
+   no such image, so a rollback to it fails at `pull` and leaves the failed release running. With
+   it, a rollback also restores the previous release's compose file, which has no `tasks-web`.
+2. Choose the address, for example `tasks-web.nonamecat.pp.ua`, and add its A record:
    ```
    tasks-web.nonamecat.pp.ua  A  79.108.160.103
    ```
    Check with `getent ahostsv4 tasks-web.nonamecat.pp.ua` before deploying; a host that does not
    resolve here cannot get a certificate (see "Point DNS at the box").
-2. In `/opt/family-manager/.env` on the box, set:
+3. In `/opt/family-manager/.env` on the box, set:
    ```
    TASKS_WEB_HOST=tasks-web.nonamecat.pp.ua
    CORS_ALLOWED_ORIGINS=https://tasks-web.nonamecat.pp.ua
    ```
    Keep any origin already in `CORS_ALLOWED_ORIGINS` and add this one after a comma. The origin is
-   `https://` plus the host, with no path and no trailing slash. Without `TASKS_WEB_HOST`,
-   `docker compose` refuses to start and the deploy stops before it changes anything.
-3. Push. After the deploy, check the headers:
+   `https://` plus the host, with no path and no trailing slash. Without `TASKS_WEB_HOST`, the
+   deploy stops before it pulls an image or copies a file: `deploy.sh` first runs
+   `docker compose config -q` on the release's compose file against `.env` (with versioned config,
+   on `releases/<sha>/` before anything is copied into `current/`), and that check names the
+   missing variable.
+4. Push. After the deploy, check the headers:
    ```sh
    curl -sSI https://tasks-web.nonamecat.pp.ua/ | grep -i 'content-security-policy\|strict-transport'
    ```
@@ -448,7 +456,9 @@ ssh root@79.108.160.103 '/opt/family-manager/deploy.sh <older-sha>'
 ```
 
 Images are tagged by SHA and the weekly prune keeps a week of them, so a recent rollback needs
-no rebuild. Note that **a rollback does not roll back migrations** — services migrate their own
+no rebuild. The exception is the first release that contains `tasks-web`: without versioned
+config, the previous tag has no `tasks-web` image and the rollback fails (see "Tasks web client").
+Note that **a rollback does not roll back migrations** — services migrate their own
 schema at boot and nothing reverses that. A schema change that is not backwards compatible with
 the previous image cannot be rolled back this way, which is why migrations carry a human gate.
 
@@ -924,6 +934,7 @@ Next scheduled drill: 2027-01-01
 ### Deploy-time checks
 
 `deploy.sh` validates:
+- [ ] The release's compose file accepts `.env` (`compose config -q`) before anything is pulled or copied
 - [ ] All service images pulled successfully
 - [ ] Postgres and NATS healthy before starting services
 - [ ] Each service healthcheck passes within 180s
