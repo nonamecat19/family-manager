@@ -26,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https://auth.nonamecat.pp.ua https://family.nonamecat.pp.ua https://notifications.nonamecat.pp.ua https://tasks.nonamecat.pp.ua http://localhost:8081 http://localhost:8082 http://localhost:8087 http://localhost:8088; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://auth.nonamecat.pp.ua https://family.nonamecat.pp.ua https://notifications.nonamecat.pp.ua https://tasks.nonamecat.pp.ua http://localhost:8081 http://localhost:8082 http://localhost:8087 http://localhost:8088; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {
