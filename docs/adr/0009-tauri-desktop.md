@@ -118,3 +118,63 @@ capability and the false global.
 
 Sessions are unchanged: memory only, as on the web and in the notes shell. Keeping the desktop
 session in the system keyring is the owner's open question (0014/k16).
+
+## Amendment, 2026-12-11: the tasks shell keeps its session in the system keyring
+
+The owner chose the system keyring for the tasks desktop app (E66, 0014/k16). Signing in on
+every launch was the price of the memory-only rule, and a desk app that is opened many times a day
+paid it most. This is the first capability granted to a webview in this repo that reaches beyond
+the page, so its bounds are written down here.
+
+**What the page can do.** `apps/tasks/desktop/src-tauri/capabilities/default.json` grants the
+`main` window exactly `allow-session-get`, `allow-session-set` and `allow-session-clear`. These
+are the app's own commands, made permission-gated by `AppManifest::commands` in `build.rs`, so a
+window or a remote origin without the capability cannot call them. The capability has no `remote`
+entry and so applies to the bundled page only. There is no `core:` permission, no event, window,
+filesystem, shell, HTTP or plugin permission, and no new plugin. `app.withGlobalTauri` stays
+false.
+
+**What the commands do.** All three work on one fixed entry, service `dev.familymanager.tasks`,
+account `session`, through the `keyring` crate: Secret Service over D-Bus on Linux (libsecret,
+GNOME Keyring or KeePassXC), Keychain on macOS, Credential Manager on Windows. The page chooses
+neither the service nor the account. `session_set` takes only a refresh token: it accepts 1 to
+512 bytes of base64url and refuses anything else, so the entry cannot be used to store arbitrary
+data. `session_get` returns the token or nothing, and drops a stored value that is not a token.
+`session_clear` deletes the entry and succeeds when there is none. Errors are two fixed strings
+("session token rejected", "system keyring unavailable"); no error and no log line carries the
+token. Each call runs on a blocking thread, not the main one.
+
+**Only the refresh token is kept.** The access token stays in memory. On launch the page gets a
+session with an empty, already expired access token, and the first request refreshes it as usual,
+which also rotates the stored token. Sign-out clears the entry, and so does a refresh the auth
+service rejects (`SessionManager.clear`). If the keyring is missing or locked, every command
+fails, the page keeps the session in memory as before and the member signs in at the next launch;
+a failed write also clears the entry so an older token is not left behind.
+
+**The CSP.** `connect-src` gains `ipc:` and `http://ipc.localhost`, the two IPC transports Tauri
+uses. Nothing else in the CSP changes; there is still no `unsafe-eval` and no wildcard.
+
+**The web bundle.** The page imports `@tauri-apps/api/core` (`invoke`, `isTauri`) in one module,
+`apps/tasks/components/session/desktopTokenStore.ts`, and reaches it only through a dynamic import
+behind `process.env.EXPO_PUBLIC_DESKTOP_SHELL === "tauri"`. `just desktop-build` and the PKGBUILD
+set that variable; a plain web export does not, so the branch folds away and the browser bundle
+carries no Tauri code and stays memory-only (+237 bytes of JS for the switch, measured with
+`just perf-check app-tasks`). Native builds resolve `tokenStore.ts`, which is `@fm/auth`'s secure
+store. Inside a desktop export the store still checks `isTauri()`, so the same files served in a
+browser fall back to memory. This narrows the escape hatch above: the desktop export is no longer
+byte-for-byte the browser one, but the browser one still is a complete product.
+
+**What it costs.** ADR 0005 kept tokens out of browser storage because an injected script could
+read a stored refresh token and keep using it. In this window an injected script could call
+`session_get` and read it, though it could already read the token from memory while the page is
+open. The difference is time: the token now outlives the window, for up to its 30-day lifetime or
+until it is rotated or rejected. On Linux any process of the same user can read an unlocked
+Secret Service collection, and on Windows the same holds for Credential Manager; on macOS the
+item's access list names the shell, so another app normally has to ask. The defences are the ones that already guard the
+page: only bundled files load (`default-src 'self'`, no remote capability), and the
+`connect-src` list names only the family's services.
+
+The notes shell is unchanged and still keeps its session in memory. Tests pin the bounds: the
+Rust unit tests in `src/session.rs` (keyring mock), `components/task/desktopShortcut.test.ts`
+(capability, command list, CSP, global) and `components/session/keyringStore.test.ts` (adapter,
+sign-out and rejected refresh clear the entry, the bundle split).

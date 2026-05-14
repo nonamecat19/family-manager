@@ -99,9 +99,10 @@ Widgets already on a home screen keep working. There are no iOS widgets yet.
 
 ## Sessions
 
-On Android the session is kept in the secure store. In a browser and in the desktop window it
-lives in memory only ([ADR 0005](../../docs/adr/0005-auth.md)), so reloading the page or
-closing the window signs the member out.
+On Android the session is kept in the secure store. In a browser it lives in memory only
+([ADR 0005](../../docs/adr/0005-auth.md)), so reloading the page signs the member out. The
+desktop window keeps the refresh token in the system keyring and stays signed in across launches
+([ADR 0009](../../docs/adr/0009-tauri-desktop.md), E66); see [desktop/README.md](desktop/README.md).
 
 ## Running
 
@@ -121,8 +122,6 @@ just test-android tasks                # Maestro flows on an emulator
   and runs them on an emulator in a separate session, in en and uk, light and dark (E62). After
   that the owner checks the widget by eye on a real phone: resize handles, real density and dark
   mode.
-- **Desktop session (0014/k16).** Whether the desktop window keeps its session in the system
-  keyring instead of memory. Until decided, nothing changes.
 - **Web hosting (0014/k20).** Which address serves the web client, with its DNS and CORS origins.
   Nothing is hosted until the owner chooses, after reviewing E39.
 - **CI hunks (0014/k19).** The desktop job's Rust cache and the Dependabot cargo entry for
