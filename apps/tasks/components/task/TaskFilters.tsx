@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import type { TaskListFilters } from "@fm/api/tasks";
 
-import { useTheme, pressA11y } from "@fm/ui";
+import { useFontScale, useTheme, pressA11y } from "@fm/ui";
 
 interface TaskFiltersProps {
   filter: TaskFilter;
@@ -13,6 +13,7 @@ type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
 export function TaskFilters({ filter, onChange, labels }: TaskFiltersProps) {
   const t = useTheme();
+  const large = useFontScale() > 1;
   const options: TaskFilter[] = ["mine", "all", "done"];
 
   return (
@@ -30,6 +31,9 @@ export function TaskFilters({ filter, onChange, labels }: TaskFiltersProps) {
             className={`flex-1 items-center rounded-full py-2.25 ${active ? "bg-neutral-100" : ""}`}
           >
             <Text
+              numberOfLines={large ? 1 : undefined}
+              adjustsFontSizeToFit={large}
+              minimumFontScale={0.6}
               className={`text-14 ${active ? "text-fg" : "text-neutral-600"}`}
               style={{ fontFamily: t.fonts?.bold }}
             >
