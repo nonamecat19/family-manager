@@ -6,14 +6,14 @@
 ## What exists
 - A Spring Boot 4 / Java 26 service, about 7,200 lines in `src/main` and 55 test classes. ADR 0012 records why it was built in Spring.
 - It implements every `NotesService` rpc, 35 in total, through a hand-written Connect controller that speaks both binary protobuf and proto3 JSON.
-- It has 16 Flyway migrations (`V1`–`V16`) over 17 tables in the `notes` database. Ids are `bigint`, rendered as decimal strings on the wire.
+- It has 17 Flyway migrations (`V1`–`V17`) over 17 tables in the `notes` database. Ids are `bigint`, rendered as decimal strings on the wire.
 - It publishes `notes.note.shared` and `notes.comment.added` through `note_event_outbox` and `EventRelay`. It consumes `family.member.joined` and `family.member.removed` into `notes_member_revisions`.
 - It stores attachments in a private bucket (`notes-attachments`) and images in `notes` via MinIO.
 - Block merge lives in `note/merge`: `NoteMerge`, `NoteDocument` and `InlineFormatting` (ADR 0023). This is the part where a port can silently lose text.
 - It also has a REST API (`/api/notes`, `/api/groups`). Nothing in `apps/`, `packages/`, `services/telegram` or `tools/` calls it.
 
 ## Design (to be fixed in a new ADR that supersedes 0012, unit 1)
-- **Same database, same tables.** The Go service adopts the schema Flyway left behind and does not migrate the data. Its first golang-migrate migration is a baseline: the exact current schema, written so it is a no-op on a database that already has `flyway_schema_history` at `V16`, and a full create on an empty one. `flyway_schema_history` is dropped only in a later, separately gated migration after the cutover has held.
+- **Same database, same tables.** The Go service adopts the schema Flyway left behind and does not migrate the data. Its first golang-migrate migration is a baseline: the exact current schema, written so it is a no-op on a database that already has `flyway_schema_history` at the last Flyway version (`V17` now; if the Java service gains another before the cutover, the baseline follows it), and a full create on an empty one. `flyway_schema_history` is dropped only in a later, separately gated migration after the cutover has held.
 - **Same ids.** `bigint` ids stay decimal strings. Moving to UUIDs is a breaking change for stored client state and is out of scope (ADR 0012, consequences).
 - **Same wire.** connect-go serves binary and JSON natively. The procedure paths, error codes and error-detail reason codes must match the Java service exactly, because apps word errors from reason codes (ADR 0022).
 - **A parity suite decides.** A black-box Go test suite drives every rpc over HTTP against a base URL. It runs against the Java service first and becomes the acceptance test for the Go one. Merge parity is checked with golden fixtures: input documents plus concurrent op sets, together with the merged result that the Java `NoteMerge` produces. The fixtures are recorded from the Java implementation before it is deleted.
@@ -33,7 +33,7 @@
 ## Acceptance
 - [ ] The parity suite passes against the Java service, then passes against the Go service with no test changes.
 - [ ] The merge golden fixtures pass in Go, including concurrent edits to the same block, where both versions must be kept.
-- [ ] The Go service starts against a copy of the production `notes` database at Flyway `V16`. It applies its baseline as a no-op and serves existing notes, shares, versions and attachments.
+- [ ] The Go service starts against a copy of the production `notes` database at Flyway `V17`. It applies its baseline as a no-op and serves existing notes, shares, versions and attachments.
 - [ ] It starts against an empty database and creates the full schema.
 - [ ] `notes.note.shared` and `notes.comment.added` arrive in `services/notifications` the same as before. A `family.member.removed` revokes access the same as before.
 - [ ] `just impact service:notes` shows `service:notes` as a `gomod`/`go.work` service implementing all 35 rpcs. `just graph-check` passes and no `notes.v1` rpc is orphaned.
@@ -42,7 +42,7 @@
 - [ ] The Maestro notes flows and the 0013 two-person/offline flow (n31) pass against the Go service.
 
 ## Affected nodes
-- `service:notes` (blast radius 344): 17 tables, 16 migrations, 35 rpcs.
+- `service:notes` (blast radius 344): 17 tables, 17 migrations, 35 rpcs.
 - `proto:libs/proto/notes/v1/notes.proto` is consumed by `app:notes`, `app:finance`, `app:recipes`, `app:tasks` and `pkg:@fm/api`. These are unchanged if parity holds.
 - Event peers: `service:notifications` consumes the notes events; `service:family` produces the member events.
 - Infra: `docker-compose.services.yml`, `infra/docker-compose.prod.yml`, `infra/k8s`, `infra/postgres/init`, Prometheus and Grafana config, `.github/workflows/{verify,deploy}.yml`, `justfile`, `tools/repo-graph/extract.mjs`.
@@ -57,5 +57,5 @@
 - 0013/n14 (private attachment storage) is blocked. The Go port must keep the current attachment behaviour, whatever state n14 is in.
 
 ## Open questions
-- Should the baseline migration be one file that reproduces `V1`–`V16`, or 16 golang-migrate files that mirror them one to one? Suggested: one file, because the Flyway history adds nothing once it is gone.
+- Should the baseline migration be one file that reproduces `V1`–`V17`, or 17 golang-migrate files that mirror them one to one? Suggested: one file, because the Flyway history adds nothing once it is gone.
 - Does any client cache depend on Java-specific JSON details, such as default-value omission or `int64` as a string vs a number? The parity suite should compare raw JSON bodies, not only decoded messages, to catch this.
