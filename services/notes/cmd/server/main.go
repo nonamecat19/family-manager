@@ -1,0 +1,139 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/logger"
+	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
+	"github.com/nnc/family-manager/services/notes/internal/config"
+)
+
+var healthcheck = flag.Bool("healthcheck", false,
+	"probe this container's own /healthz over loopback and exit")
+
+func main() {
+	flag.Parse()
+
+	if *healthcheck {
+		if err := probe(); err != nil {
+			fmt.Fprintln(os.Stderr, "healthcheck:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if err := run(); err != nil {
+		slog.Error("fatal", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+}
+
+func probe() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	return rpc.Probe(cfg.HTTPPort, 0)
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	log := logger.New(logger.Options{Service: "notes", Level: cfg.LogLevel, JSON: cfg.LogJSON})
+	logger.SetDefault(log)
+	defer logger.SetupTracing(context.Background(), "notes", log)()
+	log.Info("config", slog.Any("config", cfg))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: cfg.DBMaxConns})
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	health := database.NewHealth(pool)
+
+	var notes notesv1connect.NotesServiceHandler = notesv1connect.UnimplementedNotesServiceHandler{}
+
+	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(notes, health, log)))
+	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
+
+	errc := make(chan error, 2)
+	serve := func(srv *http.Server, name string) {
+		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errc <- fmt.Errorf("%s listener: %w", name, err)
+		}
+	}
+	go serve(publicSrv, "public")
+	go serve(internalSrv, "internal")
+
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+		log.Info("shutting down")
+		health.Drain()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
+			return err
+		}
+		return internalSrv.Shutdown(shutdownCtx)
+	}
+}
+
+func publicMux(notes notesv1connect.NotesServiceHandler, pool database.Pinger, log *slog.Logger) *http.ServeMux {
+	mux := http.NewServeMux()
+	path, svc := notesv1connect.NewNotesServiceHandler(
+		notes,
+		connect.WithReadMaxBytes(maxRequestBytes),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
+	)
+	mux.Handle(path, svc)
+	database.RegisterProbes(mux, pool)
+	return mux
+}
+
+func internalMux(pool database.Pinger) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
+	database.RegisterProbes(mux, pool)
+	return mux
+}
+
+const maxRequestBytes = 12 << 20
+
+func newServer(port string, root http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              fmt.Sprintf(":%s", port),
+		Handler:           root,
+		Protocols:         h1AndUnencryptedH2(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+}
+
+func h1AndUnencryptedH2() *http.Protocols {
+	p := new(http.Protocols)
+	p.SetHTTP1(true)
+	p.SetUnencryptedHTTP2(true)
+	return p
+}
