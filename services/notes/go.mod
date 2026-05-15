@@ -14,11 +14,14 @@ replace (
 
 require (
 	connectrpc.com/connect v1.21.1
+	github.com/jackc/pgx/v5 v5.13.0
+	github.com/nnc/family-manager/libs/go/auth v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/libs/go/database v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/libs/go/logger v0.0.0
 	github.com/nnc/family-manager/libs/go/rpc v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/sdk/go v0.0.0
 	github.com/spf13/viper v1.21.0
+	google.golang.org/protobuf v1.36.12
 )
 
 require (
@@ -29,11 +32,11 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
-	github.com/jackc/pgx/v5 v5.13.0 // indirect
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
@@ -64,5 +67,4 @@ require (
 	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
 )
