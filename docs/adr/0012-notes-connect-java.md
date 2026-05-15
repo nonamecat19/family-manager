@@ -1,6 +1,6 @@
 # ADR 0012 — `services/notes` serves `notes.v1` over Connect from Spring
 
-- Status: accepted
+- Status: superseded by [0026](0026-notes-in-go.md)
 - Date: 2026-09-25
 
 ## Context
