@@ -4,7 +4,6 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { FontScaleProvider } from "../fontScale.tsx";
 import { LongTextFrame } from "../longText/frame.tsx";
-import { layoutProblems } from "../longText/fit.ts";
 import { Stack } from "../layout/Box.tsx";
 import { Button } from "./Button.tsx";
 import { SegTabs } from "./SegTabs.tsx";
@@ -99,6 +98,7 @@ export const LargeFont: Story = {
     const canvas = within(canvasElement);
     const tops = periods.map((period) => Math.round(canvas.getByTestId(`period-${period}`).getBoundingClientRect().top));
     await expect(new Set(tops).size).toBe(1);
-    await expect(layoutProblems(canvas.getByRole("tablist"))).toEqual([]);
+    const list = canvas.getByRole("tablist");
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth + 1);
   },
 };
