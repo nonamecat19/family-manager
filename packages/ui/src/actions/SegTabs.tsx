@@ -73,7 +73,7 @@ export function SegTabs<T extends string>({
             }}
           >
             <Text
-              numberOfLines={large ? 2 : undefined}
+              numberOfLines={large ? 1 : undefined}
               adjustsFontSizeToFit={large}
               minimumFontScale={0.7}
               className="text-center text-14"
