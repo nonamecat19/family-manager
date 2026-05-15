@@ -22,7 +22,7 @@
       "title": "Write ADR 0026: notes in Go, superseding 0012",
       "kind": "docs",
       "acceptance": "test -s docs/adr/0026-notes-in-go.md && grep -q 0026 docs/adr/README.md && grep -qi 'superseded' docs/adr/0012-notes-connect-java.md",
-      "notes": "Fix: same DB and tables, bigint ids as decimal strings, identical procedure paths, codes and ADR 0022 reason codes, REST API not ported, side-by-side then switch, rollback = previous image until the Java delete. Answer the open questions: one baseline file reproducing V1-V16 (no-op when flyway_schema_history is at V16); parity compares raw JSON bodies. Record: outbox follows services/family/internal/outbox (libs/go/events has no relay), sqlc emit_interface=false so area units touch disjoint generated files, Go config reads the same NOTES_* env names (accept the jdbc: URL form or add NOTES_DATABASE_URL), parity suite lives in services/notes/parity behind the 'parity' build tag."
+      "notes": "Fix: same DB and tables, bigint ids as decimal strings, identical procedure paths, codes and ADR 0022 reason codes, REST API not ported, side-by-side then switch, rollback = previous image until the Java delete. Answer the open questions: one baseline file reproducing V1-V17 (no-op when flyway_schema_history is at V17); parity compares raw JSON bodies. Record: outbox follows services/family/internal/outbox (libs/go/events has no relay), sqlc emit_interface=false so area units touch disjoint generated files, Go config reads the same NOTES_* env names (accept the jdbc: URL form or add NOTES_DATABASE_URL), parity suite lives in services/notes/parity behind the 'parity' build tag."
     },
     {
       "nodes": [
@@ -342,10 +342,10 @@
       "commit": null,
       "blocked_reason": null,
       "id": "g14",
-      "title": "Snapshot the Flyway V16 schema for sqlc and generate the base db package",
+      "title": "Snapshot the Flyway V17 schema for sqlc and generate the base db package",
       "kind": "service",
       "acceptance": "cd services/notes && sqlc compile && sqlc diff && test \"$(grep -ci 'create table' internal/db/schema.sql)\" -ge 17",
-      "notes": "schema.sql is a pg_dump --schema-only of a local DB migrated by Flyway to V16, unqualified table names (extract.mjs would read 'public' as a table). Not a migration, applied nowhere. emit_interface=false; output to services/notes/db. Later area units regenerate identical models.go/db.go."
+      "notes": "schema.sql is a pg_dump --schema-only of a local DB migrated by Flyway to V17, unqualified table names (extract.mjs would read 'public' as a table). Not a migration, applied nowhere. emit_interface=false; output to services/notes/db. Later area units regenerate identical models.go/db.go."
     },
     {
       "nodes": [
@@ -526,7 +526,7 @@
       "title": "Serve notebook rpcs",
       "kind": "service",
       "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run Notebook",
-      "notes": "Includes the family Home notebook (family_homes), concurrency-safe first open, and what deleting a notebook does to its notes."
+      "notes": "Includes the family Home notebook (family_homes), concurrency-safe first open, and what deleting a notebook does to its notes. Optional request `locale` (E52, amended by E53): request locale over token claim over uk; the home notebook is named in that locale."
     },
     {
       "nodes": [
@@ -707,7 +707,8 @@
       "id": "g27",
       "title": "Serve the change feed",
       "kind": "service",
-      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Changes'"
+      "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Changes'",
+      "notes": " Optional request `locale` (E52, amended by E53): request locale over token claim over uk; the home notebook is named in that locale."
     },
     {
       "nodes": [
@@ -769,7 +770,7 @@
       "title": "Serve attachment and image rpcs",
       "kind": "service",
       "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/handler/... -run 'Attachment|Image'",
-      "notes": "libs/go/storage; private notes-attachments bucket with presigned URLs, public notes bucket for images, same size limit as UploadSizeLimitIT. Keep current behaviour regardless of 0013/n14."
+      "notes": "libs/go/storage; private notes-attachments bucket with presigned URLs, public notes bucket for images, same size limit as UploadSizeLimitIT. Keep current behaviour regardless of 0013/n14. Mirror V17/E51: client_upload_id with one pending attachment row per upload id; ConfirmAttachmentUpload holds no transaction across storage calls, and a retried confirm completes when the storage step already succeeded."
     },
     {
       "nodes": [
@@ -845,7 +846,7 @@
       "title": "Port trash purge and version retention jobs",
       "kind": "service",
       "acceptance": "cd services/notes && GOWORK=off go vet ./... && GOWORK=off go test -race ./internal/maintenance/...",
-      "notes": "Mirrors NoteMaintenance: daily purge after 30 days (incl. stored objects), versions kept 30 days then one a day for a year."
+      "notes": "Mirrors NoteMaintenance: daily purge after 30 days (incl. stored objects), versions kept 30 days then one a day for a year. Includes the 24 h cleanup of pending attachment rows added by V17/E51."
     },
     {
       "nodes": [
@@ -904,10 +905,10 @@
       "commit": null,
       "blocked_reason": null,
       "id": "g34",
-      "title": "Add the golang-migrate baseline that adopts the Flyway V16 schema",
+      "title": "Add the golang-migrate baseline that adopts the Flyway V17 schema",
       "kind": "migration",
       "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 GOWORK=off go test -race -count=1 -run Baseline ./internal/db/",
-      "notes": "Migration on a DB holding production data. One file: no-op when flyway_schema_history is at V16, full create on an empty DB; tests both and that the catalog equals internal/db/schema.sql. Down migration must not drop data tables. Needs NOTES_TEST_DATABASE_URL."
+      "notes": "Migration on a DB holding production data. One file: no-op when flyway_schema_history is at V17, full create on an empty DB; tests both and that the catalog equals internal/db/schema.sql. Down migration must not drop data tables. Needs NOTES_TEST_DATABASE_URL."
     },
     {
       "nodes": [
@@ -938,7 +939,7 @@
       "title": "Pass the parity suite against the Go service with no test changes",
       "kind": "test",
       "acceptance": "just notes-parity-go && git diff --quiet HEAD -- services/notes/parity",
-      "notes": "Adds `just notes-parity-go`: runs the Go server on a side port against the local compose notes DB (Flyway V16, Java still owns :8085) and runs the full suite. Differences are fixed in Go, never in parity/ or notes.v1. If fixes exceed ~5 files, split them into follow-up units by area. The notes-parity-go recipe takes an optional database URL (default: the local notes DB) so g44 can point it at the restored production copy."
+      "notes": "Adds `just notes-parity-go`: runs the Go server on a side port against the local compose notes DB (Flyway V17, Java still owns :8085) and runs the full suite. Differences are fixed in Go, never in parity/ or notes.v1. If fixes exceed ~5 files, split them into follow-up units by area. The notes-parity-go recipe takes an optional database URL (default: the local notes DB) so g44 can point it at the restored production copy."
     },
     {
       "nodes": [
@@ -1132,7 +1133,7 @@
       "title": "Start the Go service on a restored copy of the production notes DB",
       "kind": "test",
       "acceptance": "cd services/notes && REQUIRE_INTEGRATION=1 NOTES_TEST_DATABASE_URL=\"${NOTES_PRODCOPY_DATABASE_URL:?}\" GOWORK=off go test -count=1 -run Baseline ./internal/db/ && just notes-parity-go \"$NOTES_PRODCOPY_DATABASE_URL\"",
-      "notes": "Owner restores the backup locally (infra/restore.sh); nothing here touches production. Baseline is a no-op at V16 and existing notes, shares, versions and attachments are served."
+      "notes": "Owner restores the backup locally (infra/restore.sh); nothing here touches production. Baseline is a no-op at V17 and existing notes, shares, versions and attachments are served."
     },
     {
       "nodes": [
