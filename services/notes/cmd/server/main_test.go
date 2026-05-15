@@ -8,11 +8,22 @@ import (
 	"strings"
 	"testing"
 
+	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
+	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
 
 type okPinger struct{}
+
+type oneToken struct{}
+
+func (oneToken) Verify(_ context.Context, token string) (*fmauth.Claims, error) {
+	if token != "good" {
+		return nil, fmauth.ErrInvalidToken
+	}
+	return &fmauth.Claims{UserID: "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d", FamilyID: "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60"}, nil
+}
 
 func (okPinger) Ping(context.Context) error { return nil }
 
@@ -25,14 +36,21 @@ func TestRunMissingConfig(t *testing.T) {
 }
 
 func TestPublicMuxServesTheNotesContract(t *testing.T) {
-	mux := publicMux(notesv1connect.UnimplementedNotesServiceHandler{}, okPinger{}, slog.New(slog.DiscardHandler))
-	req := httptest.NewRequest(http.MethodPost, notesv1connect.NotesServiceListNotebooksProcedure, strings.NewReader("{}"))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	if rec.Code != http.StatusNotImplemented || !strings.Contains(rec.Body.String(), `"code":"unimplemented"`) {
-		t.Fatalf("ListNotebooks = %d %s", rec.Code, rec.Body.String())
+	log := slog.New(slog.DiscardHandler)
+	mux := publicMux(handler.New(handler.Options{Log: log}), oneToken{}, okPinger{}, log)
+	for token, want := range map[string]int{"": http.StatusUnauthorized, "bad": http.StatusUnauthorized, "good": http.StatusNotImplemented} {
+		req := httptest.NewRequest(http.MethodPost, notesv1connect.NotesServiceListNotebooksProcedure, strings.NewReader("{}"))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("ListNotebooks with token %q = %d %s, want %d", token, rec.Code, rec.Body.String(), want)
+		}
 	}
+	rec := httptest.NewRecorder()
 	for _, path := range []string{"/healthz", "/livez", "/readyz"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
@@ -40,7 +58,6 @@ func TestPublicMuxServesTheNotesContract(t *testing.T) {
 			t.Errorf("GET %s = %d", path, rec.Code)
 		}
 	}
-	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rpc.MetricsPath, nil))
 	if rec.Code == http.StatusOK {
 		t.Error("metrics must not be served on the public listener")

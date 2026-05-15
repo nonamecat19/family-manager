@@ -61,7 +61,7 @@ state (0012, consequences) and are out of scope.
   carry no reason in Java carry none in Go. The table lives in
   `services/notes/internal/handler/errors.go`; a test reads the Java sources while they exist and
   fails if a reason or its code differs.
-- Three differences are deliberate and harmless to clients, which read the code from the JSON body:
+- Four differences are deliberate and harmless to clients, which read the code from the JSON body:
   - an unexpected failure goes through `rpc.Internal` (ADR 0008), so it carries the `internal`
     reason and a `ref`, where Java sent a bare `internal` with no detail. `@fm/api` already shows
     the reference for it.
@@ -69,6 +69,8 @@ state (0012, consequences) and are out of scope.
     read the code from the body; the parity suite compares codes, not statuses, for this one case.
   - a missing or invalid token answers a Connect `unauthenticated` JSON error, where Spring Security
     answered 401 with `application/problem+json`. connect-es maps both to `Unauthenticated`.
+  - a procedure name `notes.v1` does not declare answers HTTP 404 from the mux, where the Java
+    controller answered `unimplemented`. Generated clients only call declared procedures.
 - The request body cap stays 12 MiB (`connect.WithReadMaxBytes`), answering `resource_exhausted`.
 - A NUL in any string field answers `invalid_argument` with the same message, through
   `rpc.RejectNUL`.

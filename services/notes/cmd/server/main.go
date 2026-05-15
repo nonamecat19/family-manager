@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"connectrpc.com/connect"
-
+	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/internal/config"
+	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
@@ -70,9 +70,18 @@ func run() error {
 	defer pool.Close()
 	health := database.NewHealth(pool)
 
-	var notes notesv1connect.NotesServiceHandler = notesv1connect.UnimplementedNotesServiceHandler{}
+	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
+		JWKSURL:  cfg.JWKSURL,
+		Issuer:   cfg.Issuer,
+		Audience: cfg.Audience,
+	})
+	if err != nil {
+		return err
+	}
 
-	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(notes, health, log)))
+	h := handler.New(handler.Options{Log: log, Now: time.Now})
+
+	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
 
 	errc := make(chan error, 2)
@@ -100,13 +109,11 @@ func run() error {
 	}
 }
 
-func publicMux(notes notesv1connect.NotesServiceHandler, pool database.Pinger, log *slog.Logger) *http.ServeMux {
+func publicMux(
+	notes notesv1connect.NotesServiceHandler, verifier fmauth.TokenVerifier, pool database.Pinger, log *slog.Logger,
+) *http.ServeMux {
 	mux := http.NewServeMux()
-	path, svc := notesv1connect.NewNotesServiceHandler(
-		notes,
-		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
-	)
+	path, svc := notesv1connect.NewNotesServiceHandler(notes, handler.HandlerOptions(log, verifier)...)
 	mux.Handle(path, svc)
 	database.RegisterProbes(mux, pool)
 	return mux
@@ -118,8 +125,6 @@ func internalMux(pool database.Pinger) *http.ServeMux {
 	database.RegisterProbes(mux, pool)
 	return mux
 }
-
-const maxRequestBytes = 12 << 20
 
 func newServer(port string, root http.Handler) *http.Server {
 	return &http.Server{
