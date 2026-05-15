@@ -192,12 +192,6 @@
     "component": 1,
     "visual-import": 3
   },
-  "components/screens/add-transaction/PickerField.tsx": {
-    "class-name": 4,
-    "component": 1,
-    "style": 1,
-    "visual-import": 3
-  },
   "components/screens/add-transaction/TemplateStrip.tsx": {
     "class-name": 3,
     "component": 1,
