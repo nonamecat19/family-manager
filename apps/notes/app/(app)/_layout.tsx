@@ -5,6 +5,7 @@ import {
   useCreateNotebook,
   useDeleteNotebook,
   useFamily,
+  useFamilyGateView,
   useNotebooks,
   useNotes,
   useUpdateNotebook,
@@ -153,10 +154,11 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
+  const view = useFamilyGateView(family.status, isOnboarding);
 
-  if (family.isPending && !isOnboarding) return <BootSplash title={strings.app.name} label={strings.gate.settingUp} />;
+  if (view === "loading") return <BootSplash title={strings.app.name} label={strings.gate.settingUp} />;
 
-  if (family.isError && !isOnboarding) {
+  if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
     if (code === Code.FailedPrecondition) {
       return (

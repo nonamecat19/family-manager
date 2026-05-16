@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { Member, Role as WireRole } from "@fm/sdk/family/v1/family_pb";
 
-import { familyStanding } from "./family.ts";
+import { familyGateView, familyStanding, type FamilyGateView } from "./family.ts";
 
 const Role: Record<"UNSPECIFIED" | "ADMIN" | "MEMBER", WireRole> = {
   UNSPECIFIED: 0,
@@ -78,4 +78,50 @@ test("an unspecified role is not treated as admin", () => {
   assert.equal(s.isAdmin, false);
   assert.equal(s.adminCount, 0);
   assert.equal(s.canLeave, true, "a non-admin may still leave");
+});
+
+function replayGate(
+  renders: readonly [status: "pending" | "error" | "success", isOnboarding: boolean, memberId?: string][],
+) {
+  const views: FamilyGateView[] = [];
+  let mountedFor: string | null = null;
+  for (const [status, isOnboarding, memberId = "olena"] of renders) {
+    const view = familyGateView({ status, isOnboarding, memberId, mountedFor });
+    mountedFor = view === "navigator" ? memberId : null;
+    views.push(view);
+  }
+  return views;
+}
+
+test("leaving onboarding while the re-keyed family query is pending keeps the navigator mounted", () => {
+  const views = replayGate([
+    ["pending", false],
+    ["error", false],
+    ["pending", true],
+    ["success", true],
+    ["pending", true],
+    ["pending", false],
+    ["success", false],
+  ]);
+  assert.deepEqual(views, ["loading", "blocked", "navigator", "navigator", "navigator", "navigator", "navigator"]);
+});
+
+test("a cold start waits for the family before mounting the navigator", () => {
+  assert.deepEqual(replayGate([["pending", false], ["success", false]]), ["loading", "navigator"]);
+});
+
+test("retrying from the blocked screen shows loading, not the navigator", () => {
+  assert.deepEqual(replayGate([["error", false], ["pending", false], ["error", false]]), [
+    "blocked",
+    "loading",
+    "blocked",
+  ]);
+});
+
+test("a family that stops loading after the navigator mounted still blocks", () => {
+  assert.deepEqual(replayGate([["success", false], ["error", false]]), ["navigator", "blocked"]);
+});
+
+test("signing out unmounts the navigator instead of keeping it through the pending query", () => {
+  assert.deepEqual(replayGate([["success", false], ["pending", false, ""]]), ["navigator", "loading"]);
 });

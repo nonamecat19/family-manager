@@ -25,3 +25,18 @@ export function familyStanding(
     canLeave: self !== undefined && (!isAdmin || adminCount > 1),
   };
 }
+
+export type FamilyGateView = "navigator" | "loading" | "blocked";
+
+export interface FamilyGateInput {
+  status: "pending" | "error" | "success";
+  isOnboarding: boolean;
+  memberId: string;
+  mountedFor: string | null;
+}
+
+export function familyGateView({ status, isOnboarding, memberId, mountedFor }: FamilyGateInput): FamilyGateView {
+  if (isOnboarding || status === "success") return "navigator";
+  if (status === "error") return "blocked";
+  return mountedFor === memberId ? "navigator" : "loading";
+}

@@ -1,4 +1,4 @@
-import { createClients, toDisplayError, useFamily, usePendingSuggestionsCount } from "@fm/api";
+import { createClients, toDisplayError, useFamily, useFamilyGateView, usePendingSuggestionsCount } from "@fm/api";
 import { getInstallId, useAuth } from "@fm/auth";
 import { Code } from "@connectrpc/connect";
 import Constants from "expo-constants";
@@ -31,10 +31,11 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
+  const view = useFamilyGateView(family.status, isOnboarding);
 
   useCaptureUploadOnForeground();
 
-  if (family.isPending && !isOnboarding) {
+  if (view === "loading") {
     return (
       <Screen>
         <GateMessage title={t("gate.appName")} body={t("gate.preparing")} />
@@ -42,7 +43,7 @@ function Gate() {
     );
   }
 
-  if (family.isError && !isOnboarding) {
+  if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
     if (code === Code.FailedPrecondition) {
       return (

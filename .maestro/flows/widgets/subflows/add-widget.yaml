@@ -2,7 +2,7 @@ appId: ${APP_ID}
 ---
 - pressKey: home
 - longPressOn:
-    point: "50%,40%"
+    point: "50%,60%"
 - tapOn: "Widgets"
 - scrollUntilVisible:
     element: ${APP_LABEL}
