@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import {
   AccountKind,
@@ -36,6 +37,7 @@ import {
 import { toWire } from "./convert.ts";
 import type { Money } from "./money.ts";
 import { bumpTemplateUsage } from "./optimistic.ts";
+import { familyGateView, type FamilyGateInput, type FamilyGateView } from "./family.ts";
 import { useClients, useSessionScope } from "./provider.tsx";
 import {
   queryKeys,
@@ -105,6 +107,15 @@ export function useFamily() {
     queryKey: familyDetailKey,
     queryFn: () => family.getFamily({}),
   });
+}
+
+export function useFamilyGateView(status: FamilyGateInput["status"], isOnboarding: boolean): FamilyGateView {
+  const { memberId } = useSessionScope();
+  const [mountedFor, setMountedFor] = useState<string | null>(null);
+  const view = familyGateView({ status, isOnboarding, memberId, mountedFor });
+  const nextMountedFor = view === "navigator" ? memberId : null;
+  if (mountedFor !== nextMountedFor) setMountedFor(nextMountedFor);
+  return view;
 }
 
 export function useMembers(familyId: string) {

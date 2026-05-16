@@ -1,4 +1,4 @@
-import { toDisplayError, useFamily } from "@fm/api";
+import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { BootSplash, GateMessage, tabIcon, useTabScreenOptions } from "@fm/ui";
@@ -20,11 +20,12 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
+  const view = useFamilyGateView(family.status, isOnboarding);
   const tabScreenOptions = useTabScreenOptions();
 
-  if (family.isPending && !isOnboarding) return <BootSplash title={t("kitchen.appName")} label={t("kitchen.settingTheTable")} />;
+  if (view === "loading") return <BootSplash title={t("kitchen.appName")} label={t("kitchen.settingTheTable")} />;
 
-  if (family.isError && !isOnboarding) {
+  if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
     if (code === Code.FailedPrecondition) {
       return (

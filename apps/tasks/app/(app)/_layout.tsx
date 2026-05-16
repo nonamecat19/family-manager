@@ -1,4 +1,4 @@
-import { toDisplayError, useFamily } from "@fm/api";
+import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
@@ -19,8 +19,9 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
+  const view = useFamilyGateView(family.status, isOnboarding);
 
-  if (family.isPending && !isOnboarding) {
+  if (view === "loading") {
     return (
       <Screen>
         <GateMessage title={t("gate.appName")} body={t("gate.preparing")} />
@@ -28,7 +29,7 @@ function Gate() {
     );
   }
 
-  if (family.isError && !isOnboarding) {
+  if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
     if (code === Code.FailedPrecondition) {
       return (
