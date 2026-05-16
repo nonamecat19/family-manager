@@ -3,6 +3,7 @@ name: "Widgets: tasks Mark done completes a task"
 tags:
   - widgets
 ---
+- clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../tasks/auth-register.yaml
     env:
@@ -14,8 +15,8 @@ tags:
 - tapOn: "Title|Назва"
 - inputText: "Widget chore"
 - hideKeyboard
-- tapOn: "Due date|Термін.*"
-- tapOn: "OK"
+- tapOn: "Pick a date|Обрати дату"
+- tapOn: "OK|ОК"
 - tapOn: "Save|Зберегти"
 - extendedWaitUntil:
     visible: "Widget chore"
@@ -27,9 +28,9 @@ tags:
       APP_LABEL: "Family Tasks"
       WIDGET_LABEL: "Today and overdue"
 - extendedWaitUntil:
-    visible: "Widget chore"
+    visible: "Widget chore.*"
     timeout: 60000
 - tapOn: "Mark done|Виконано"
 - extendedWaitUntil:
-    notVisible: "Widget chore"
+    notVisible: "Widget chore.*"
     timeout: 60000

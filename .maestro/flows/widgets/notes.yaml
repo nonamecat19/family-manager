@@ -3,6 +3,7 @@ name: "Widgets: notes New note action creates a note"
 tags:
   - widgets
 ---
+- clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../notes/auth-register.yaml
     env:
@@ -14,7 +15,7 @@ tags:
       APP_LABEL: "Commonplace"
       WIDGET_LABEL: "Recent notes"
 - extendedWaitUntil:
-    visible: "Nothing here yet"
+    visible: "Recent notes, Nothing here yet.*"
     timeout: 60000
 - runFlow:
     file: subflows/add-widget.yaml
@@ -30,5 +31,5 @@ tags:
     below: "Start a note straight from your home screen."
 - pressKey: home
 - extendedWaitUntil:
-    notVisible: "Nothing here yet"
+    notVisible: "Recent notes, Nothing here yet.*"
     timeout: 60000

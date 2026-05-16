@@ -3,6 +3,7 @@ name: "Widgets: finance month widget opens the app"
 tags:
   - widgets
 ---
+- clearState: com.google.android.apps.nexuslauncher
 - runFlow:
     file: ../finance/auth-register.yaml
     env:
@@ -14,10 +15,10 @@ tags:
       APP_LABEL: "Family Money"
       WIDGET_LABEL: "Month"
 - extendedWaitUntil:
-    visible: "Updated.*|Оновлено.*"
+    visible: "(Month|Місяць), .*(Updated|Оновлено).*"
     timeout: 60000
-- assertNotVisible: "Open app to sign in.*|Couldn't load this widget"
-- tapOn: "Updated.*|Оновлено.*"
+- assertNotVisible: "(Month|Місяць), (Open app to sign in|Couldn't load this widget).*"
+- tapOn: "(Month|Місяць), .*(Updated|Оновлено).*"
 - extendedWaitUntil:
     visible: "Home|Головна|Transactions.*"
     timeout: 20000
