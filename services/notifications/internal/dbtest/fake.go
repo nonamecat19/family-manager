@@ -173,7 +173,7 @@ func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamily
 	}
 	key := pgconv.UUIDString(arg.FamilyID) + ":" + pgconv.UUIDString(arg.UserID)
 	if current, ok := f.Revisions[key]; ok && current.Revision >= arg.Revision &&
-		!(arg.Revision == 0 && arg.Removed && !current.Removed && current.Revision == 0) {
+		(arg.Revision != 0 || !arg.Removed || current.Removed || current.Revision != 0) {
 		accepted := false
 		return &accepted, nil
 	}
