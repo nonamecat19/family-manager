@@ -5,23 +5,22 @@ Everything here was measured on `master` before any 0008 upgrade commit.
 ## RELEASE_SHA
 
 ```
-RELEASE_SHA=b23bf2856d686fa6edc5376215661e57e0f71018
+RELEASE_SHA=5e9f6f8e735417b4c99613a71da8492e8c0a9aa1
 ```
 
-This is `b23bf28`, `fix(notes): give a new note a fallback title so the server accepts it`, the
-parent of the commit that adds this file. The owner releases it first, as a fast-forward:
+This is `5e9f6f8`, a one-line lint fix in a notifications test fake on top of `b23bf28`
+(`fix(notes): give a new note a fallback title so the server accepts it`). The test counts, audit,
+APK sizes and verification below were measured at `b23bf28`; the only difference is that test file.
+The owner releases it first, as a fast-forward:
 
 ```
-git push origin b23bf2856d686fa6edc5376215661e57e0f71018:master
+git push origin 5e9f6f8e735417b4c99613a71da8492e8c0a9aa1:master
 ```
 
 Nothing has been pushed or deployed. Read the next section before pushing.
 
 ## Before releasing
 
-- **The CI `lint-go` job is expected to fail on RELEASE_SHA.** golangci-lint 2.12.2 under
-  Go 1.26.9 reports one finding (see below). `deploy.yml` runs only after a successful `verify`, so
-  the push would not deploy until this is fixed or the owner dispatches `deploy` by hand.
 - **Unpushed range.** `origin/master..RELEASE_SHA` is 244 commits, 891 files, +87872 / -9438.
   `origin/master` is `4db43e134f6f03ae4cd24d8b4fb57c79823b928c`, confirmed with `git ls-remote`.
 - **E16 range review is open.** `just gate-check-range` on `origin/master..RELEASE_SHA` exits 3 with
@@ -67,7 +66,7 @@ in each of the 17 modules. **Red:** 16 modules report 0 issues, `services/notifi
 services/notifications/internal/dbtest/fake.go:176:3: QF1001: could apply De Morgan's law (staticcheck)
 ```
 
-It was left unfixed here, because v01 changes documentation only.
+Fixed in `5e9f6f8`; `services/notifications` reports 0 issues with the same toolchain after it.
 
 ## Test counts
 
