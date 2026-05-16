@@ -953,7 +953,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "flows-written-17f9b1c-equivalent-syntax-checked-only-needs-a-booting-emulator",
+      "blocked_reason": "finance-flow-passes-notes-and-recipes-crash-on-onboarding-max-update-depth",
       "id": "m01",
       "title": "Maestro .maestro/flows/widgets: add one widget per app (finance, notes, recipes) + one action",
       "kind": "test",
@@ -970,10 +970,10 @@
         "t06"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "todo",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "flows-written-syntax-checked-only-needs-a-booting-emulator",
+      "blocked_reason": null,
       "id": "m02",
       "title": "Maestro: tasks widget flow (add widget, Mark done)",
       "kind": "test",
@@ -1062,5 +1062,5 @@
       "notes": "Does not wait on the tasks chain (t00 is gated on brief 0003) or on r07. The tasks tail is m02 + t09 + t07, so run just verify again when they land."
     }
   ],
-  "updated_at": "2026-12-07T14:38:50.581Z"
+  "updated_at": "2026-12-07T16:06:15.106Z"
 }
