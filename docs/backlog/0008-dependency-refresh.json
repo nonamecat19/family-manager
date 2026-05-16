@@ -10,9 +10,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "58d9eef",
       "blocked_reason": null,
       "id": "v01",
       "title": "Record the pre-upgrade baseline and release sha",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-07T15:00:23.751Z"
+  "updated_at": "2026-12-07T17:09:39.838Z"
 }
