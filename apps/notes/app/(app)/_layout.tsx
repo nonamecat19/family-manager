@@ -49,6 +49,7 @@ import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
 import type { QueuedNote } from "../../components/offline/index.ts";
 import { buildListRows } from "../../components/listRows.ts";
+import { newNoteTitle } from "../../components/newNote.ts";
 
 
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -213,7 +214,7 @@ function Shell() {
   const newNote = useCallback(
     (title = "") => {
       createNote.mutate(
-        { notebookId, title, blocks: [makeBlock()] },
+        { notebookId, title: newNoteTitle(title, strings.common.untitled), blocks: [makeBlock()] },
         { onSuccess: (note) => note && router.push(`/(app)/note/${note.id}`) },
       );
     },
