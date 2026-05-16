@@ -62,6 +62,9 @@ function Gate() {
       <Tabs.Screen name="index" options={{ title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
       <Tabs.Screen name="birthdays" options={{ title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
       <Tabs.Screen name="settings" options={{ title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
+      <Tabs.Screen name="tasks/new" options={{ href: null }} />
+      <Tabs.Screen name="tasks/[id]" options={{ href: null }} />
+      <Tabs.Screen name="birthdays/new" options={{ href: null }} />
       <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
