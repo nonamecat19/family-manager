@@ -1220,6 +1220,7 @@ message UpdateInvestmentRequest {
   optional string name = 2;
   InvestmentKind kind = 3;
   optional bool archived = 4;
+  string idempotency_key = 5;
 }
 message UpdateInvestmentResponse {
   Investment investment = 1;
@@ -1229,6 +1230,7 @@ message SetInvestmentValueRequest {
   string investment_id = 1;
   Money value = 2;
   string valued_on = 3;
+  string idempotency_key = 4;
 }
 message SetInvestmentValueResponse {
   Investment investment = 1;
@@ -1236,6 +1238,7 @@ message SetInvestmentValueResponse {
 
 message DeleteInvestmentRequest {
   string investment_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteInvestmentResponse {}
 
@@ -1256,6 +1259,7 @@ message CreateInstallmentRequest {
   string member_id = 6;
   string purchased_on = 7;
   string first_due_on = 8;
+  string idempotency_key = 9;
 }
 message CreateInstallmentResponse {
   Installment installment = 1;
@@ -1268,6 +1272,7 @@ message UpdateInstallmentRequest {
   optional string account_id = 4;
   optional string member_id = 5;
   optional string next_due_on = 6;
+  string idempotency_key = 7;
 }
 message UpdateInstallmentResponse {
   Installment installment = 1;
