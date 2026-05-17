@@ -186,6 +186,76 @@ function extractProto(localModules) {
   }
 }
 
+// Extract GENERATES (contract -> generated SDK) and CONSUMES (consumer -> contract/rpc) relations
+function extractGeneratesAndConsumes(localModules) {
+  // GENERATES: each canonical contract (in libs/proto) generates the shared SDK packages
+  const sdkGoNode = nodes.get("golib:sdk");
+  const sdkTsNode = nodes.get("pkg:@fm/sdk");
+  
+  // If SDK nodes don't exist yet, create them
+  if (!sdkGoNode && nodes.has("gomod:github.com/nnc/family-manager/sdk/go")) {
+    // The go module for sdk/go is already extracted as a gomodule
+  }
+  if (!sdkTsNode) {
+    // The TypeScript SDK package is extracted in extractNode()
+  }
+
+  for (const contract of [...nodes.values()].filter((n) => n.type === "contract" && n.props.canonical)) {
+    const source = contract.source;
+    // GENERATES -> Go SDK (golib)
+    const goSdkId = "golib:sdk";
+    if (nodes.has(goSdkId)) {
+      addEdge(contract.id, "GENERATES", goSdkId, { source, confidence: 0.9 });
+    }
+    // GENERATES -> TypeScript SDK (package)
+    const tsSdkId = "pkg:@fm/sdk";
+    if (nodes.has(tsSdkId)) {
+      addEdge(contract.id, "GENERATES", tsSdkId, { source, confidence: 0.9 });
+    }
+  }
+
+  // CONSUMES: services consume contracts they depend on
+  // For Go services: check go.mod for sdk/go imports
+  for (const svc of [...nodes.values()].filter((n) => n.type === "service" && n.props.module)) {
+    const modPath = svc.props.module;
+    const goModPath = path.join(ROOT, svc.props.dir, "go.mod");
+    const goModText = read(goModPath);
+    if (!goModText) continue;
+    // Check for sdk/go imports
+    for (const m of goModText.matchAll(/github\.com\/nnc\/family-manager\/sdk\/go\/([\w-]+)\/v\d+/g)) {
+      const domain = m[1];
+      // Find the canonical contract for this domain
+      for (const contract of [...nodes.values()].filter((n) => n.type === "contract" && n.props.canonical)) {
+        if (contract.props.package?.startsWith(domain) || contract.source.includes(`/${domain}/`)) {
+          addEdge(svc.id, "CONSUMES", contract.id, { source: `${svc.props.dir}/go.mod`, confidence: 0.8 });
+          // Also add CONSUMES to individual RPCs
+          for (const rpc of [...nodes.values()].filter((n) => n.type === "rpc" && n.source === contract.source)) {
+            addEdge(svc.id, "CONSUMES", rpc.id, { source: `${svc.props.dir}/go.mod`, confidence: 0.7 });
+          }
+        }
+      }
+    }
+  }
+
+  // For TypeScript apps/packages: check package.json for @fm/sdk imports
+  for (const consumer of [...nodes.values()].filter((n) => n.type === "app" || n.type === "package")) {
+    const pkgPath = path.join(ROOT, consumer.props.dir, "package.json");
+    const pkgText = read(pkgPath);
+    if (!pkgText) continue;
+    const pkg = JSON.parse(pkgText);
+    const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+    for (const dep of Object.keys(deps)) {
+      if (dep === "@fm/sdk" || dep.startsWith("@fm/sdk/")) {
+        // This consumer uses the SDK, so it consumes all canonical contracts
+        for (const contract of [...nodes.values()].filter((n) => n.type === "contract" && n.props.canonical)) {
+          addEdge(consumer.id, "CONSUMES", contract.id, { source: consumer.props.dir + "/package.json", confidence: 0.8 });
+        }
+        break;
+      }
+    }
+  }
+}
+
 // Services are not all Go: a JVM service is a services/<name>/ with a Gradle build and no go.mod.
 function extractJvm() {
   const servicesDir = path.join(ROOT, "services");
@@ -212,7 +282,7 @@ function extractSql() {
     const text = read(file);
     if (!text) continue;
     const source = rel(file);
-    const isMigration = source.includes("/migrations/");
+    const isMigration = source.includes("/migrations/") || source.includes("/migration/");
     if (isMigration) addNode(`migration:${source}`, "migration", {}, { source });
     for (const m of text.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?/gi)) {
       const t = `table:${m[1]}`;
@@ -308,6 +378,7 @@ extractNode();
 const localModules = extractGo();
 extractJvm();
 extractProto(localModules);
+extractGeneratesAndConsumes(localModules);
 extractSql();
 extractInfra();
 
