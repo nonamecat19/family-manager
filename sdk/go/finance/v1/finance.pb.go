@@ -8786,6 +8786,7 @@ type CreateBudgetRequest struct {
 	StartOn        string                       `protobuf:"bytes,5,opt,name=start_on,json=startOn,proto3" json:"start_on,omitempty"`
 	MemberId       string                       `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
 	NotifyOnExceed bool                         `protobuf:"varint,7,opt,name=notify_on_exceed,json=notifyOnExceed,proto3" json:"notify_on_exceed,omitempty"`
+	IdempotencyKey string                       `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -8880,6 +8881,13 @@ func (x *CreateBudgetRequest) GetNotifyOnExceed() bool {
 	return false
 }
 
+func (x *CreateBudgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type isCreateBudgetRequest_Target interface {
 	isCreateBudgetRequest_Target()
 }
@@ -8948,6 +8956,7 @@ type UpdateBudgetRequest struct {
 	StartOn        *string                `protobuf:"bytes,4,opt,name=start_on,json=startOn,proto3,oneof" json:"start_on,omitempty"`
 	NotifyOnExceed *bool                  `protobuf:"varint,5,opt,name=notify_on_exceed,json=notifyOnExceed,proto3,oneof" json:"notify_on_exceed,omitempty"`
 	Archived       *bool                  `protobuf:"varint,6,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -9024,6 +9033,13 @@ func (x *UpdateBudgetRequest) GetArchived() bool {
 	return false
 }
 
+func (x *UpdateBudgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateBudgetResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Budget        *BudgetStatus          `protobuf:"bytes,1,opt,name=budget,proto3" json:"budget,omitempty"`
@@ -9069,10 +9085,11 @@ func (x *UpdateBudgetResponse) GetBudget() *BudgetStatus {
 }
 
 type DeleteBudgetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BudgetId      string                 `protobuf:"bytes,1,opt,name=budget_id,json=budgetId,proto3" json:"budget_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	BudgetId       string                 `protobuf:"bytes,1,opt,name=budget_id,json=budgetId,proto3" json:"budget_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteBudgetRequest) Reset() {
@@ -9108,6 +9125,13 @@ func (*DeleteBudgetRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteBudgetRequest) GetBudgetId() string {
 	if x != nil {
 		return x.BudgetId
+	}
+	return ""
+}
+
+func (x *DeleteBudgetRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -10037,19 +10061,20 @@ func (x *ListRecurringPaymentsResponse) GetPayments() []*RecurringPaymentStatus 
 }
 
 type CreateRecurringPaymentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,2,opt,name=amount,proto3" json:"amount,omitempty"`
-	Type          TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
-	CategoryId    string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	AccountId     string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	MemberId      string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	Cadence       *Cadence               `protobuf:"bytes,7,opt,name=cadence,proto3" json:"cadence,omitempty"`
-	NextDueOn     string                 `protobuf:"bytes,8,opt,name=next_due_on,json=nextDueOn,proto3" json:"next_due_on,omitempty"`
-	EndOn         string                 `protobuf:"bytes,9,opt,name=end_on,json=endOn,proto3" json:"end_on,omitempty"`
-	AutoPost      bool                   `protobuf:"varint,10,opt,name=auto_post,json=autoPost,proto3" json:"auto_post,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,2,opt,name=amount,proto3" json:"amount,omitempty"`
+	Type           TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
+	CategoryId     string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	AccountId      string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	MemberId       string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	Cadence        *Cadence               `protobuf:"bytes,7,opt,name=cadence,proto3" json:"cadence,omitempty"`
+	NextDueOn      string                 `protobuf:"bytes,8,opt,name=next_due_on,json=nextDueOn,proto3" json:"next_due_on,omitempty"`
+	EndOn          string                 `protobuf:"bytes,9,opt,name=end_on,json=endOn,proto3" json:"end_on,omitempty"`
+	AutoPost       bool                   `protobuf:"varint,10,opt,name=auto_post,json=autoPost,proto3" json:"auto_post,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,11,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateRecurringPaymentRequest) Reset() {
@@ -10152,6 +10177,13 @@ func (x *CreateRecurringPaymentRequest) GetAutoPost() bool {
 	return false
 }
 
+func (x *CreateRecurringPaymentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateRecurringPaymentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Payment       *RecurringPayment      `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
@@ -10197,20 +10229,21 @@ func (x *CreateRecurringPaymentResponse) GetPayment() *RecurringPayment {
 }
 
 type UpdateRecurringPaymentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RecurringId   string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	CategoryId    *string                `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
-	AccountId     *string                `protobuf:"bytes,4,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
-	MemberId      *string                `protobuf:"bytes,5,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
-	NextDueOn     *string                `protobuf:"bytes,6,opt,name=next_due_on,json=nextDueOn,proto3,oneof" json:"next_due_on,omitempty"`
-	EndOn         *string                `protobuf:"bytes,7,opt,name=end_on,json=endOn,proto3,oneof" json:"end_on,omitempty"`
-	AutoPost      *bool                  `protobuf:"varint,8,opt,name=auto_post,json=autoPost,proto3,oneof" json:"auto_post,omitempty"`
-	Active        *bool                  `protobuf:"varint,9,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,10,opt,name=amount,proto3" json:"amount,omitempty"`
-	Cadence       *Cadence               `protobuf:"bytes,11,opt,name=cadence,proto3" json:"cadence,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RecurringId    string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
+	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	CategoryId     *string                `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
+	AccountId      *string                `protobuf:"bytes,4,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
+	MemberId       *string                `protobuf:"bytes,5,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
+	NextDueOn      *string                `protobuf:"bytes,6,opt,name=next_due_on,json=nextDueOn,proto3,oneof" json:"next_due_on,omitempty"`
+	EndOn          *string                `protobuf:"bytes,7,opt,name=end_on,json=endOn,proto3,oneof" json:"end_on,omitempty"`
+	AutoPost       *bool                  `protobuf:"varint,8,opt,name=auto_post,json=autoPost,proto3,oneof" json:"auto_post,omitempty"`
+	Active         *bool                  `protobuf:"varint,9,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,10,opt,name=amount,proto3" json:"amount,omitempty"`
+	Cadence        *Cadence               `protobuf:"bytes,11,opt,name=cadence,proto3" json:"cadence,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,12,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateRecurringPaymentRequest) Reset() {
@@ -10320,6 +10353,13 @@ func (x *UpdateRecurringPaymentRequest) GetCadence() *Cadence {
 	return nil
 }
 
+func (x *UpdateRecurringPaymentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateRecurringPaymentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Payment       *RecurringPayment      `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
@@ -10365,10 +10405,11 @@ func (x *UpdateRecurringPaymentResponse) GetPayment() *RecurringPayment {
 }
 
 type DeleteRecurringPaymentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RecurringId   string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RecurringId    string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteRecurringPaymentRequest) Reset() {
@@ -10404,6 +10445,13 @@ func (*DeleteRecurringPaymentRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteRecurringPaymentRequest) GetRecurringId() string {
 	if x != nil {
 		return x.RecurringId
+	}
+	return ""
+}
+
+func (x *DeleteRecurringPaymentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -10449,6 +10497,7 @@ type PostRecurringOccurrenceRequest struct {
 	RecurringId    string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
 	DueOn          string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
 	AmountOverride *Money                 `protobuf:"bytes,3,opt,name=amount_override,json=amountOverride,proto3" json:"amount_override,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -10502,6 +10551,13 @@ func (x *PostRecurringOccurrenceRequest) GetAmountOverride() *Money {
 		return x.AmountOverride
 	}
 	return nil
+}
+
+func (x *PostRecurringOccurrenceRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type PostRecurringOccurrenceResponse struct {
@@ -16119,7 +16175,7 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\abudgets\x18\x01 \x03(\v2\x18.finance.v1.BudgetStatusR\abudgets\x12,\n" +
 	"\x12within_limit_count\x18\x02 \x01(\x05R\x10withinLimitCount\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x05R\n" +
-	"totalCount\"\x9c\x02\n" +
+	"totalCount\"\xc5\x02\n" +
 	"\x13CreateBudgetRequest\x12\x1b\n" +
 	"\bgroup_id\x18\x01 \x01(\tH\x00R\agroupId\x12!\n" +
 	"\vcategory_id\x18\x02 \x01(\tH\x00R\n" +
@@ -16128,25 +16184,28 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x06period\x18\x04 \x01(\x0e2\x18.finance.v1.BudgetPeriodR\x06period\x12\x19\n" +
 	"\bstart_on\x18\x05 \x01(\tR\astartOn\x12\x1b\n" +
 	"\tmember_id\x18\x06 \x01(\tR\bmemberId\x12(\n" +
-	"\x10notify_on_exceed\x18\a \x01(\bR\x0enotifyOnExceedB\b\n" +
+	"\x10notify_on_exceed\x18\a \x01(\bR\x0enotifyOnExceed\x12'\n" +
+	"\x0fidempotency_key\x18\b \x01(\tR\x0eidempotencyKeyB\b\n" +
 	"\x06target\"H\n" +
 	"\x14CreateBudgetResponse\x120\n" +
-	"\x06budget\x18\x01 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\"\xbc\x02\n" +
+	"\x06budget\x18\x01 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\"\xe5\x02\n" +
 	"\x13UpdateBudgetRequest\x12\x1b\n" +
 	"\tbudget_id\x18\x01 \x01(\tR\bbudgetId\x12'\n" +
 	"\x05limit\x18\x02 \x01(\v2\x11.finance.v1.MoneyR\x05limit\x125\n" +
 	"\x06period\x18\x03 \x01(\x0e2\x18.finance.v1.BudgetPeriodH\x00R\x06period\x88\x01\x01\x12\x1e\n" +
 	"\bstart_on\x18\x04 \x01(\tH\x01R\astartOn\x88\x01\x01\x12-\n" +
 	"\x10notify_on_exceed\x18\x05 \x01(\bH\x02R\x0enotifyOnExceed\x88\x01\x01\x12\x1f\n" +
-	"\barchived\x18\x06 \x01(\bH\x03R\barchived\x88\x01\x01B\t\n" +
+	"\barchived\x18\x06 \x01(\bH\x03R\barchived\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\a \x01(\tR\x0eidempotencyKeyB\t\n" +
 	"\a_periodB\v\n" +
 	"\t_start_onB\x13\n" +
 	"\x11_notify_on_exceedB\v\n" +
 	"\t_archived\"H\n" +
 	"\x14UpdateBudgetResponse\x120\n" +
-	"\x06budget\x18\x01 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\"2\n" +
+	"\x06budget\x18\x01 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\"[\n" +
 	"\x13DeleteBudgetRequest\x12\x1b\n" +
-	"\tbudget_id\x18\x01 \x01(\tR\bbudgetId\"\x16\n" +
+	"\tbudget_id\x18\x01 \x01(\tR\bbudgetId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x16\n" +
 	"\x14DeleteBudgetResponse\"\x9d\x01\n" +
 	"\x15GetHomeSummaryRequest\x12'\n" +
 	"\x05scope\x18\x01 \x01(\v2\x11.finance.v1.ScopeR\x05scope\x12*\n" +
@@ -16214,7 +16273,7 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x10include_inactive\x18\x01 \x01(\bR\x0fincludeInactive\x12\x13\n" +
 	"\x05as_of\x18\x02 \x01(\tR\x04asOf\"_\n" +
 	"\x1dListRecurringPaymentsResponse\x12>\n" +
-	"\bpayments\x18\x01 \x03(\v2\".finance.v1.RecurringPaymentStatusR\bpayments\"\xef\x02\n" +
+	"\bpayments\x18\x01 \x03(\v2\".finance.v1.RecurringPaymentStatusR\bpayments\"\x98\x03\n" +
 	"\x1dCreateRecurringPaymentRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12)\n" +
 	"\x06amount\x18\x02 \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12/\n" +
@@ -16228,9 +16287,10 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\vnext_due_on\x18\b \x01(\tR\tnextDueOn\x12\x15\n" +
 	"\x06end_on\x18\t \x01(\tR\x05endOn\x12\x1b\n" +
 	"\tauto_post\x18\n" +
-	" \x01(\bR\bautoPost\"X\n" +
+	" \x01(\bR\bautoPost\x12'\n" +
+	"\x0fidempotency_key\x18\v \x01(\tR\x0eidempotencyKey\"X\n" +
 	"\x1eCreateRecurringPaymentResponse\x126\n" +
-	"\apayment\x18\x01 \x01(\v2\x1c.finance.v1.RecurringPaymentR\apayment\"\x8b\x04\n" +
+	"\apayment\x18\x01 \x01(\v2\x1c.finance.v1.RecurringPaymentR\apayment\"\xb4\x04\n" +
 	"\x1dUpdateRecurringPaymentRequest\x12!\n" +
 	"\frecurring_id\x18\x01 \x01(\tR\vrecurringId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12$\n" +
@@ -16245,7 +16305,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x06active\x18\t \x01(\bH\aR\x06active\x88\x01\x01\x12)\n" +
 	"\x06amount\x18\n" +
 	" \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12-\n" +
-	"\acadence\x18\v \x01(\v2\x13.finance.v1.CadenceR\acadenceB\a\n" +
+	"\acadence\x18\v \x01(\v2\x13.finance.v1.CadenceR\acadence\x12'\n" +
+	"\x0fidempotency_key\x18\f \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_category_idB\r\n" +
 	"\v_account_idB\f\n" +
@@ -16257,14 +16318,16 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"_auto_postB\t\n" +
 	"\a_active\"X\n" +
 	"\x1eUpdateRecurringPaymentResponse\x126\n" +
-	"\apayment\x18\x01 \x01(\v2\x1c.finance.v1.RecurringPaymentR\apayment\"B\n" +
+	"\apayment\x18\x01 \x01(\v2\x1c.finance.v1.RecurringPaymentR\apayment\"k\n" +
 	"\x1dDeleteRecurringPaymentRequest\x12!\n" +
-	"\frecurring_id\x18\x01 \x01(\tR\vrecurringId\" \n" +
-	"\x1eDeleteRecurringPaymentResponse\"\x96\x01\n" +
+	"\frecurring_id\x18\x01 \x01(\tR\vrecurringId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\" \n" +
+	"\x1eDeleteRecurringPaymentResponse\"\xbf\x01\n" +
 	"\x1ePostRecurringOccurrenceRequest\x12!\n" +
 	"\frecurring_id\x18\x01 \x01(\tR\vrecurringId\x12\x15\n" +
 	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\x12:\n" +
-	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\"|\n" +
+	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"|\n" +
 	"\x1fPostRecurringOccurrenceResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12\x1e\n" +
 	"\vnext_due_on\x18\x02 \x01(\tR\tnextDueOn\"Z\n" +
