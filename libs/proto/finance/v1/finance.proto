@@ -1048,6 +1048,7 @@ message UpdateBudgetResponse {
 
 message DeleteBudgetRequest {
   string budget_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteBudgetResponse {}
 
@@ -1146,6 +1147,7 @@ message CreateRecurringPaymentRequest {
   string next_due_on = 8;
   string end_on = 9;
   bool auto_post = 10;
+  string idempotency_key = 11;
 }
 message CreateRecurringPaymentResponse {
   RecurringPayment payment = 1;
@@ -1163,6 +1165,7 @@ message UpdateRecurringPaymentRequest {
   optional bool active = 9;
   Money amount = 10;
   Cadence cadence = 11;
+  string idempotency_key = 12;
 }
 message UpdateRecurringPaymentResponse {
   RecurringPayment payment = 1;
@@ -1170,6 +1173,7 @@ message UpdateRecurringPaymentResponse {
 
 message DeleteRecurringPaymentRequest {
   string recurring_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteRecurringPaymentResponse {}
 
@@ -1177,6 +1181,7 @@ message PostRecurringOccurrenceRequest {
   string recurring_id = 1;
   string due_on = 2;
   Money amount_override = 3;
+  string idempotency_key = 4;
 }
 message PostRecurringOccurrenceResponse {
   Transaction transaction = 1;
