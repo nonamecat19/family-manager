@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cleanupSuggestionsOnFamilyMemberRemoved = `-- name: CleanupSuggestionsOnFamilyMemberRemoved :execrows
+DELETE FROM suggestions
+WHERE family_id = $1 AND user_id = $2
+`
+
+type CleanupSuggestionsOnFamilyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) CleanupSuggestionsOnFamilyMemberRemoved(ctx context.Context, arg CleanupSuggestionsOnFamilyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cleanupSuggestionsOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countPendingSuggestions = `-- name: CountPendingSuggestions :one
 SELECT COUNT(*)::int FROM suggestions
 WHERE family_id = $1 AND user_id = $2 AND status = 'pending'

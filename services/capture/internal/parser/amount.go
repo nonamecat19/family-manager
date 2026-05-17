@@ -217,3 +217,13 @@ func HasDigits(s string) bool {
 	}
 	return false
 }
+
+func detectCurrency(text string) string {
+	lower := strings.ToLower(text)
+	for sym, code := range currencySymbols {
+		if strings.Contains(lower, strings.ToLower(sym)) {
+			return code
+		}
+	}
+	return ""
+}

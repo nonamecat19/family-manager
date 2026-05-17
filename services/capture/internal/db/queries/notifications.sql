@@ -23,7 +23,7 @@ WHERE id = $1 AND family_id = $2 AND user_id = $3;
 
 -- name: PurgeNotificationText :execrows
 UPDATE captured_notifications
-SET title_sealed = NULL, text_sealed = NULL, text_purged = TRUE
+SET title_sealed = NULL, text_sealed = NULL
 WHERE id = $1 AND family_id = $2 AND user_id = $3;
 
 
@@ -42,3 +42,20 @@ WHERE family_id = $1 AND user_id = $2
        OR (deleted_at = @cursor_deleted_at AND device_id < sqlc.narg('cursor_device_id')::text))
 ORDER BY deleted_at DESC, device_id DESC
 LIMIT sqlc.arg('page_size')::int;
+
+-- name: IsDeletedKey :one
+SELECT 1 FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2 AND device_id = $3 AND notification_key = $4;
+
+-- name: PruneTombstonesOlderThan1Year :execrows
+DELETE FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2
+  AND deleted_at < NOW() - INTERVAL '1 year';
+
+-- name: CleanupOnFamilyMemberRemoved :execrows
+DELETE FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2;
+
+-- name: CleanupCapturedNotificationsOnFamilyMemberRemoved :execrows
+DELETE FROM captured_notifications
+WHERE family_id = $1 AND user_id = $2;

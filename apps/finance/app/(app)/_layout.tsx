@@ -71,6 +71,11 @@ function Gate() {
         listeners={freshOnTabPress("add")}
       />
       <Tabs.Screen
+        name="capture"
+        options={{ title: t("capture.title"), tabBarIcon: tabIcon("tray") }}
+        listeners={freshOnTabPress("capture")}
+      />
+      <Tabs.Screen
         name="accounts"
         options={{ title: t("tabs.accounts"), tabBarIcon: tabIcon("wallet") }}
       />

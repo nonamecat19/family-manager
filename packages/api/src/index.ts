@@ -84,3 +84,4 @@ export * from "./widgetData.ts";
 export * from "./captureUtils.ts";
 export * from "./captureQueue.ts";
 export * from "./captureBanks.ts";
+export * from "./capture/index.ts";

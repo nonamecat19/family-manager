@@ -43,3 +43,7 @@ RETURNING *;
 -- name: DeleteSuggestion :execrows
 DELETE FROM suggestions
 WHERE id = $1 AND family_id = $2 AND user_id = $3;
+
+-- name: CleanupSuggestionsOnFamilyMemberRemoved :execrows
+DELETE FROM suggestions
+WHERE family_id = $1 AND user_id = $2;

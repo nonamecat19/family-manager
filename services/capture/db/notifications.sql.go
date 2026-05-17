@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cleanupCapturedNotificationsOnFamilyMemberRemoved = `-- name: CleanupCapturedNotificationsOnFamilyMemberRemoved :execrows
+DELETE FROM captured_notifications
+WHERE family_id = $1 AND user_id = $2
+`
+
+type CleanupCapturedNotificationsOnFamilyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) CleanupCapturedNotificationsOnFamilyMemberRemoved(ctx context.Context, arg CleanupCapturedNotificationsOnFamilyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cleanupCapturedNotificationsOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const cleanupOnFamilyMemberRemoved = `-- name: CleanupOnFamilyMemberRemoved :execrows
+DELETE FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2
+`
+
+type CleanupOnFamilyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) CleanupOnFamilyMemberRemoved(ctx context.Context, arg CleanupOnFamilyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cleanupOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteCapturedNotification = `-- name: DeleteCapturedNotification :execrows
 DELETE FROM captured_notifications
 WHERE id = $1 AND family_id = $2 AND user_id = $3
@@ -136,6 +172,30 @@ func (q *Queries) InsertDeletedNotificationKey(ctx context.Context, arg InsertDe
 	return i, err
 }
 
+const isDeletedKey = `-- name: IsDeletedKey :one
+SELECT 1 FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2 AND device_id = $3 AND notification_key = $4
+`
+
+type IsDeletedKeyParams struct {
+	FamilyID        pgtype.UUID
+	UserID          pgtype.UUID
+	DeviceID        string
+	NotificationKey string
+}
+
+func (q *Queries) IsDeletedKey(ctx context.Context, arg IsDeletedKeyParams) (int32, error) {
+	row := q.db.QueryRow(ctx, isDeletedKey,
+		arg.FamilyID,
+		arg.UserID,
+		arg.DeviceID,
+		arg.NotificationKey,
+	)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const listCapturedNotifications = `-- name: ListCapturedNotifications :many
 SELECT id, family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at, received_at FROM captured_notifications
 WHERE family_id = $1 AND user_id = $2
@@ -241,9 +301,28 @@ func (q *Queries) ListDeletedNotificationKeys(ctx context.Context, arg ListDelet
 	return items, nil
 }
 
+const pruneTombstonesOlderThan1Year = `-- name: PruneTombstonesOlderThan1Year :execrows
+DELETE FROM deleted_notification_keys
+WHERE family_id = $1 AND user_id = $2
+  AND deleted_at < NOW() - INTERVAL '1 year'
+`
+
+type PruneTombstonesOlderThan1YearParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) PruneTombstonesOlderThan1Year(ctx context.Context, arg PruneTombstonesOlderThan1YearParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneTombstonesOlderThan1Year, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const purgeNotificationText = `-- name: PurgeNotificationText :execrows
 UPDATE captured_notifications
-SET title_sealed = NULL, text_sealed = NULL, text_purged = TRUE
+SET title_sealed = NULL, text_sealed = NULL
 WHERE id = $1 AND family_id = $2 AND user_id = $3
 `
 
