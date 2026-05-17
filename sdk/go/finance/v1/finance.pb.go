@@ -10917,13 +10917,14 @@ func (x *CreateInvestmentResponse) GetInvestment() *Investment {
 }
 
 type UpdateInvestmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InvestmentId  string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Kind          InvestmentKind         `protobuf:"varint,3,opt,name=kind,proto3,enum=finance.v1.InvestmentKind" json:"kind,omitempty"`
-	Archived      *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InvestmentId   string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
+	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Kind           InvestmentKind         `protobuf:"varint,3,opt,name=kind,proto3,enum=finance.v1.InvestmentKind" json:"kind,omitempty"`
+	Archived       *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateInvestmentRequest) Reset() {
@@ -10984,6 +10985,13 @@ func (x *UpdateInvestmentRequest) GetArchived() bool {
 	return false
 }
 
+func (x *UpdateInvestmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateInvestmentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Investment    *Investment            `protobuf:"bytes,1,opt,name=investment,proto3" json:"investment,omitempty"`
@@ -11029,12 +11037,13 @@ func (x *UpdateInvestmentResponse) GetInvestment() *Investment {
 }
 
 type SetInvestmentValueRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InvestmentId  string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
-	Value         *Money                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
-	ValuedOn      string                 `protobuf:"bytes,3,opt,name=valued_on,json=valuedOn,proto3" json:"valued_on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InvestmentId   string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
+	Value          *Money                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	ValuedOn       string                 `protobuf:"bytes,3,opt,name=valued_on,json=valuedOn,proto3" json:"valued_on,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SetInvestmentValueRequest) Reset() {
@@ -11088,6 +11097,13 @@ func (x *SetInvestmentValueRequest) GetValuedOn() string {
 	return ""
 }
 
+func (x *SetInvestmentValueRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type SetInvestmentValueResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Investment    *Investment            `protobuf:"bytes,1,opt,name=investment,proto3" json:"investment,omitempty"`
@@ -11133,10 +11149,11 @@ func (x *SetInvestmentValueResponse) GetInvestment() *Investment {
 }
 
 type DeleteInvestmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InvestmentId  string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InvestmentId   string                 `protobuf:"bytes,1,opt,name=investment_id,json=investmentId,proto3" json:"investment_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteInvestmentRequest) Reset() {
@@ -11172,6 +11189,13 @@ func (*DeleteInvestmentRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteInvestmentRequest) GetInvestmentId() string {
 	if x != nil {
 		return x.InvestmentId
+	}
+	return ""
+}
+
+func (x *DeleteInvestmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -11301,17 +11325,18 @@ func (x *ListInstallmentsResponse) GetInstallments() []*Installment {
 }
 
 type CreateInstallmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Total         *Money                 `protobuf:"bytes,2,opt,name=total,proto3" json:"total,omitempty"`
-	Months        int32                  `protobuf:"varint,3,opt,name=months,proto3" json:"months,omitempty"`
-	Monthly       *Money                 `protobuf:"bytes,4,opt,name=monthly,proto3" json:"monthly,omitempty"`
-	AccountId     string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	MemberId      string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	PurchasedOn   string                 `protobuf:"bytes,7,opt,name=purchased_on,json=purchasedOn,proto3" json:"purchased_on,omitempty"`
-	FirstDueOn    string                 `protobuf:"bytes,8,opt,name=first_due_on,json=firstDueOn,proto3" json:"first_due_on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Total          *Money                 `protobuf:"bytes,2,opt,name=total,proto3" json:"total,omitempty"`
+	Months         int32                  `protobuf:"varint,3,opt,name=months,proto3" json:"months,omitempty"`
+	Monthly        *Money                 `protobuf:"bytes,4,opt,name=monthly,proto3" json:"monthly,omitempty"`
+	AccountId      string                 `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	MemberId       string                 `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	PurchasedOn    string                 `protobuf:"bytes,7,opt,name=purchased_on,json=purchasedOn,proto3" json:"purchased_on,omitempty"`
+	FirstDueOn     string                 `protobuf:"bytes,8,opt,name=first_due_on,json=firstDueOn,proto3" json:"first_due_on,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,9,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateInstallmentRequest) Reset() {
@@ -11396,6 +11421,13 @@ func (x *CreateInstallmentRequest) GetPurchasedOn() string {
 func (x *CreateInstallmentRequest) GetFirstDueOn() string {
 	if x != nil {
 		return x.FirstDueOn
+	}
+	return ""
+}
+
+func (x *CreateInstallmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -16365,33 +16397,36 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x18CreateInvestmentResponse\x126\n" +
 	"\n" +
 	"investment\x18\x01 \x01(\v2\x16.finance.v1.InvestmentR\n" +
-	"investment\"\xbe\x01\n" +
+	"investment\"\xe7\x01\n" +
 	"\x17UpdateInvestmentRequest\x12#\n" +
 	"\rinvestment_id\x18\x01 \x01(\tR\finvestmentId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12.\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x1a.finance.v1.InvestmentKindR\x04kind\x12\x1f\n" +
-	"\barchived\x18\x04 \x01(\bH\x01R\barchived\x88\x01\x01B\a\n" +
+	"\barchived\x18\x04 \x01(\bH\x01R\barchived\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\v\n" +
 	"\t_archived\"R\n" +
 	"\x18UpdateInvestmentResponse\x126\n" +
 	"\n" +
 	"investment\x18\x01 \x01(\v2\x16.finance.v1.InvestmentR\n" +
-	"investment\"\x86\x01\n" +
+	"investment\"\xaf\x01\n" +
 	"\x19SetInvestmentValueRequest\x12#\n" +
 	"\rinvestment_id\x18\x01 \x01(\tR\finvestmentId\x12'\n" +
 	"\x05value\x18\x02 \x01(\v2\x11.finance.v1.MoneyR\x05value\x12\x1b\n" +
-	"\tvalued_on\x18\x03 \x01(\tR\bvaluedOn\"T\n" +
+	"\tvalued_on\x18\x03 \x01(\tR\bvaluedOn\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"T\n" +
 	"\x1aSetInvestmentValueResponse\x126\n" +
 	"\n" +
 	"investment\x18\x01 \x01(\v2\x16.finance.v1.InvestmentR\n" +
-	"investment\">\n" +
+	"investment\"g\n" +
 	"\x17DeleteInvestmentRequest\x12#\n" +
-	"\rinvestment_id\x18\x01 \x01(\tR\finvestmentId\"\x1a\n" +
+	"\rinvestment_id\x18\x01 \x01(\tR\finvestmentId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x1a\n" +
 	"\x18DeleteInvestmentResponse\"@\n" +
 	"\x17ListInstallmentsRequest\x12%\n" +
 	"\x0einclude_closed\x18\x01 \x01(\bR\rincludeClosed\"W\n" +
 	"\x18ListInstallmentsResponse\x12;\n" +
-	"\finstallments\x18\x01 \x03(\v2\x17.finance.v1.InstallmentR\finstallments\"\x9d\x02\n" +
+	"\finstallments\x18\x01 \x03(\v2\x17.finance.v1.InstallmentR\finstallments\"\xc6\x02\n" +
 	"\x18CreateInstallmentRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12'\n" +
 	"\x05total\x18\x02 \x01(\v2\x11.finance.v1.MoneyR\x05total\x12\x16\n" +
@@ -16402,7 +16437,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\tmember_id\x18\x06 \x01(\tR\bmemberId\x12!\n" +
 	"\fpurchased_on\x18\a \x01(\tR\vpurchasedOn\x12 \n" +
 	"\ffirst_due_on\x18\b \x01(\tR\n" +
-	"firstDueOn\"V\n" +
+	"firstDueOn\x12'\n" +
+	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\"V\n" +
 	"\x19CreateInstallmentResponse\x129\n" +
 	"\vinstallment\x18\x01 \x01(\v2\x17.finance.v1.InstallmentR\vinstallment\"\xa8\x02\n" +
 	"\x18UpdateInstallmentRequest\x12%\n" +
