@@ -998,6 +998,7 @@ message LogTemplateRequest {
   string template_id = 1;
   string occurred_on = 2;
   Money amount_override = 3;
+  string idempotency_key = 4;
 }
 message LogTemplateResponse {
   Transaction transaction = 1;
@@ -1026,6 +1027,7 @@ message CreateBudgetRequest {
   string start_on = 5;
   string member_id = 6;
   bool notify_on_exceed = 7;
+  string idempotency_key = 8;
 }
 message CreateBudgetResponse {
   BudgetStatus budget = 1;
@@ -1038,6 +1040,7 @@ message UpdateBudgetRequest {
   optional string start_on = 4;
   optional bool notify_on_exceed = 5;
   optional bool archived = 6;
+  string idempotency_key = 7;
 }
 message UpdateBudgetResponse {
   BudgetStatus budget = 1;

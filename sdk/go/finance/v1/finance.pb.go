@@ -8449,6 +8449,7 @@ func (*DeleteTemplateResponse) Descriptor() ([]byte, []int) {
 type ReorderTemplatesRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	TemplateIdsInOrder []string               `protobuf:"bytes,1,rep,name=template_ids_in_order,json=templateIdsInOrder,proto3" json:"template_ids_in_order,omitempty"`
+	IdempotencyKey     string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -8488,6 +8489,13 @@ func (x *ReorderTemplatesRequest) GetTemplateIdsInOrder() []string {
 		return x.TemplateIdsInOrder
 	}
 	return nil
+}
+
+func (x *ReorderTemplatesRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type ReorderTemplatesResponse struct {
@@ -8531,6 +8539,7 @@ type LogTemplateRequest struct {
 	TemplateId     string                 `protobuf:"bytes,1,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
 	OccurredOn     string                 `protobuf:"bytes,2,opt,name=occurred_on,json=occurredOn,proto3" json:"occurred_on,omitempty"`
 	AmountOverride *Money                 `protobuf:"bytes,3,opt,name=amount_override,json=amountOverride,proto3" json:"amount_override,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -8584,6 +8593,13 @@ func (x *LogTemplateRequest) GetAmountOverride() *Money {
 		return x.AmountOverride
 	}
 	return nil
+}
+
+func (x *LogTemplateRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type LogTemplateResponse struct {
@@ -16080,16 +16096,18 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12'\n" +
 	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x18\n" +
-	"\x16DeleteTemplateResponse\"L\n" +
+	"\x16DeleteTemplateResponse\"u\n" +
 	"\x17ReorderTemplatesRequest\x121\n" +
-	"\x15template_ids_in_order\x18\x01 \x03(\tR\x12templateIdsInOrder\"\x1a\n" +
-	"\x18ReorderTemplatesResponse\"\x92\x01\n" +
+	"\x15template_ids_in_order\x18\x01 \x03(\tR\x12templateIdsInOrder\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x1a\n" +
+	"\x18ReorderTemplatesResponse\"\xbb\x01\n" +
 	"\x12LogTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12\x1f\n" +
 	"\voccurred_on\x18\x02 \x01(\tR\n" +
 	"occurredOn\x12:\n" +
-	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\"\x95\x01\n" +
+	"\x0famount_override\x18\x03 \x01(\v2\x11.finance.v1.MoneyR\x0eamountOverride\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"\x95\x01\n" +
 	"\x13LogTemplateResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12C\n" +
 	"\x10affected_budgets\x18\x02 \x03(\v2\x18.finance.v1.BudgetStatusR\x0faffectedBudgets\"\x8c\x01\n" +
