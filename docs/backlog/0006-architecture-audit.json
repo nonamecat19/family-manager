@@ -1,0 +1,314 @@
+{
+  "brief": "0006-architecture-audit",
+  "base": null,
+  "created_at": "2026-10-09T14:10:32.361Z",
+  "units": [
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/src/main/java/com/example/notesjava/note/api/",
+        "services/notes/src/main/java/com/example/notesjava/note/service/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a01",
+      "title": "Unify notes authorization across Connect and legacy REST",
+      "kind": "service",
+      "acceptance": "cd services/notes && ./gradlew test",
+      "notes": "Audit A01. Remove unused REST controllers or route them through the same AccessService/AccessPolicy used by Connect. Cover private notes, notebooks, share roles, and ownerless legacy rows with two-user HTTP tests. Protected invariant: every transport enforces the same visibility and mutation policy."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/auth"
+      ],
+      "files": [
+        "packages/auth/src/session.ts",
+        "packages/auth/src/session.test.ts"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a02",
+      "title": "Guard auth session operations with session generation",
+      "kind": "package",
+      "acceptance": "pnpm --filter @fm/auth test",
+      "notes": "Audit A02. Guard refresh success, rejection, finalizers, and secure-store writes against logout, a newer sign-in, and out-of-order storage completion. Bound remote revocation so local logout completes promptly. Auth changes require human gate per docs/autonomy.md."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/provider.tsx",
+        "packages/api/src/queryKeys.ts",
+        "packages/api/src/hooks.ts"
+      ],
+      "depends_on": [
+        "a02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a03",
+      "title": "Isolate API query caches by session and family identity",
+      "kind": "package",
+      "acceptance": "pnpm --filter @fm/api test",
+      "notes": "Audit A03. Replace/cancel cache lifecycle on principal or family changes; include family identifiers in family-scoped keys; prevent late old-session results from repopulating the active cache. Graph blast radius: all four Expo apps."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        ".github/workflows/verify.yml",
+        "justfile",
+        "services/notes/Dockerfile"
+      ],
+      "depends_on": [
+        "a01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a04",
+      "title": "Require Java notes tests in the release gate",
+      "kind": "infra",
+      "acceptance": "just verify",
+      "notes": "Audit A04. Add required Java tests including integration tests to CI and ensure a failing Java test prevents deployment. Reconcile local and CI verification inventories; do not silently skip required integration environments."
+    },
+    {
+      "nodes": [
+        "service:family",
+        "service:finance",
+        "service:recipes",
+        "service:notifications"
+      ],
+      "files": [
+        "services/family/internal/",
+        "services/finance/internal/",
+        "services/recipes/internal/",
+        "services/notifications/internal/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a05",
+      "title": "Make domain event publication durable and consumers order-safe",
+      "kind": "service",
+      "acceptance": "just check-go",
+      "notes": "Audit A05. Use transactional outbox for important state changes, define retry/replay behavior, and make membership projections resilient to duplicate and out-of-order events. Include broker-unavailable and replay regressions."
+    },
+    {
+      "nodes": [
+        "proto:libs/proto/finance/v1/finance.proto",
+        "service:finance",
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "libs/proto/finance/v1/finance.proto",
+        "services/finance/",
+        "packages/api/"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a06",
+      "title": "Make financial commands idempotent after ambiguous failures",
+      "kind": "contract",
+      "acceptance": "just verify",
+      "notes": "Audit A06. One sequential slice: additive idempotency key contract, codegen, server persistence/handler behavior, and API/client integration. Keep key scope and retention explicit; retrying after a timeout must not create a second transaction."
+    },
+    {
+      "nodes": [
+        "service:family"
+      ],
+      "files": [
+        "services/family/internal/handler/",
+        "services/family/internal/store/"
+      ],
+      "depends_on": [
+        "a05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a07",
+      "title": "Serialize membership changes that could remove the last administrator",
+      "kind": "service",
+      "acceptance": "just check-go",
+      "notes": "Audit A07. Lock or otherwise serialize concurrent role/removal operations and enforce the last-admin invariant in the transaction. Add concurrent Postgres regression coverage. Coordinate with A05 membership event transaction changes."
+    },
+    {
+      "nodes": [
+        "infra:backup"
+      ],
+      "files": [
+        "infra/",
+        "docs/"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a08",
+      "title": "Establish off-host backup and restore proof",
+      "kind": "infra",
+      "acceptance": "just verify",
+      "notes": "Audit A08. Store encrypted backups off-host with keys held separately, define retention and restore objectives, and run a documented restore drill. Verify recoverability from a host-loss scenario; keep production restore actions behind the human gate."
+    },
+    {
+      "nodes": [
+        "infra:deployment"
+      ],
+      "files": [
+        ".github/workflows/",
+        "infra/",
+        "tools/"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a09",
+      "title": "Define complete release identity and schema compatibility checks",
+      "kind": "infra",
+      "acceptance": "just verify",
+      "notes": "Audit A09. Include runtime configuration and schema compatibility in release identity; establish safe expand/contract checks and rollback criteria. Do not claim commit-tagged application images alone identify a release."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/ontology.yaml",
+        "tools/repo-graph/extract.mjs",
+        "tools/repo-graph/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a10",
+      "title": "Repair graph consumer, generation, and ownership semantics",
+      "kind": "test",
+      "acceptance": "just graph-check",
+      "notes": "Audit A10. Add consumer/generation relations and distinguish dependency from ownership. Represent capture and Java Flyway migrations; avoid collapsing same-named tables across logical databases. Preserve provenance and demonstrate impact results against known consumers."
+    },
+    {
+      "nodes": [
+        "infra:postgres"
+      ],
+      "files": [
+        "infra/",
+        "docker-compose.services.yml",
+        "services/"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a11",
+      "title": "Enforce logical database ownership with service credentials",
+      "kind": "infra",
+      "acceptance": "just verify",
+      "notes": "Audit A11. Replace shared/broad database access with per-service roles and least privilege, including migration/admin access. Document rollout and verify each service cannot access another logical database."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/src/main/java/com/example/notesjava/note/",
+        "apps/notes/components/offline/"
+      ],
+      "depends_on": [
+        "a01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a12",
+      "title": "Enforce expected note edit versions and repair offline save lifecycle",
+      "kind": "service",
+      "acceptance": "cd services/notes && ./gradlew test",
+      "notes": "Audit A12. Reject stale expected versions instead of overwriting newer note content; cover offline startup, drafts, conflict, and save lifecycle. Add server and client regressions."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/",
+        "justfile",
+        "libs/proto/",
+        "sdk/"
+      ],
+      "depends_on": [
+        "a04"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a13",
+      "title": "Add seam-focused integration and generated-artifact checks",
+      "kind": "test",
+      "acceptance": "just verify",
+      "notes": "Audit A13. Require real Postgres, broker, HTTP authorization, and session lifecycle suites where specified; report executed test counts and fail when required environments are missing. Pin generators, require clean regenerated outputs, and compare contracts to a meaningful released baseline."
+    },
+    {
+      "nodes": [
+        "infra:deployment"
+      ],
+      "files": [
+        "infra/README.md",
+        "docs/stack.md",
+        "services/notes/"
+      ],
+      "depends_on": [
+        "a08",
+        "a09",
+        "a11"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a14",
+      "title": "Measure runtime budgets and reconcile operational documentation",
+      "kind": "docs",
+      "acceptance": "just verify",
+      "notes": "Audit A14. Measure resource and connection use under service, backup, and deploy load; set explicit pool budgets with headroom; alert on backup age, disk, health, saturation, outbox age, and delivery exhaustion. Reconcile docs with validated runtime configuration."
+    }
+  ],
+  "updated_at": "2026-10-09T14:10:51.745Z"
+}
