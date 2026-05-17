@@ -10613,11 +10613,12 @@ func (x *PostRecurringOccurrenceResponse) GetNextDueOn() string {
 }
 
 type SkipRecurringOccurrenceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RecurringId   string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
-	DueOn         string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RecurringId    string                 `protobuf:"bytes,1,opt,name=recurring_id,json=recurringId,proto3" json:"recurring_id,omitempty"`
+	DueOn          string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SkipRecurringOccurrenceRequest) Reset() {
@@ -10660,6 +10661,13 @@ func (x *SkipRecurringOccurrenceRequest) GetRecurringId() string {
 func (x *SkipRecurringOccurrenceRequest) GetDueOn() string {
 	if x != nil {
 		return x.DueOn
+	}
+	return ""
+}
+
+func (x *SkipRecurringOccurrenceRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -10797,12 +10805,13 @@ func (x *ListInvestmentsResponse) GetInvestments() []*Investment {
 }
 
 type CreateInvestmentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Kind          InvestmentKind         `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.InvestmentKind" json:"kind,omitempty"`
-	CurrencyCode  string                 `protobuf:"bytes,3,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind           InvestmentKind         `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.InvestmentKind" json:"kind,omitempty"`
+	CurrencyCode   string                 `protobuf:"bytes,3,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateInvestmentRequest) Reset() {
@@ -10852,6 +10861,13 @@ func (x *CreateInvestmentRequest) GetKind() InvestmentKind {
 func (x *CreateInvestmentRequest) GetCurrencyCode() string {
 	if x != nil {
 		return x.CurrencyCode
+	}
+	return ""
+}
+
+func (x *CreateInvestmentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -16330,20 +16346,22 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"|\n" +
 	"\x1fPostRecurringOccurrenceResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12\x1e\n" +
-	"\vnext_due_on\x18\x02 \x01(\tR\tnextDueOn\"Z\n" +
+	"\vnext_due_on\x18\x02 \x01(\tR\tnextDueOn\"\x83\x01\n" +
 	"\x1eSkipRecurringOccurrenceRequest\x12!\n" +
 	"\frecurring_id\x18\x01 \x01(\tR\vrecurringId\x12\x15\n" +
-	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\"A\n" +
+	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"A\n" +
 	"\x1fSkipRecurringOccurrenceResponse\x12\x1e\n" +
 	"\vnext_due_on\x18\x01 \x01(\tR\tnextDueOn\"C\n" +
 	"\x16ListInvestmentsRequest\x12)\n" +
 	"\x10include_archived\x18\x01 \x01(\bR\x0fincludeArchived\"S\n" +
 	"\x17ListInvestmentsResponse\x128\n" +
-	"\vinvestments\x18\x01 \x03(\v2\x16.finance.v1.InvestmentR\vinvestments\"\x82\x01\n" +
+	"\vinvestments\x18\x01 \x03(\v2\x16.finance.v1.InvestmentR\vinvestments\"\xab\x01\n" +
 	"\x17CreateInvestmentRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12.\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1a.finance.v1.InvestmentKindR\x04kind\x12#\n" +
-	"\rcurrency_code\x18\x03 \x01(\tR\fcurrencyCode\"R\n" +
+	"\rcurrency_code\x18\x03 \x01(\tR\fcurrencyCode\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"R\n" +
 	"\x18CreateInvestmentResponse\x126\n" +
 	"\n" +
 	"investment\x18\x01 \x01(\v2\x16.finance.v1.InvestmentR\n" +

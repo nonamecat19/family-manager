@@ -1191,6 +1191,7 @@ message PostRecurringOccurrenceResponse {
 message SkipRecurringOccurrenceRequest {
   string recurring_id = 1;
   string due_on = 2;
+  string idempotency_key = 3;
 }
 message SkipRecurringOccurrenceResponse {
   string next_due_on = 1;
@@ -1208,6 +1209,7 @@ message CreateInvestmentRequest {
   string name = 1;
   InvestmentKind kind = 2;
   string currency_code = 3;
+  string idempotency_key = 4;
 }
 message CreateInvestmentResponse {
   Investment investment = 1;
