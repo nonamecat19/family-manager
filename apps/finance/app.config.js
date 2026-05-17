@@ -53,6 +53,7 @@ module.exports = {
       "expo-secure-store",
       "expo-localization",
       "expo-notifications",
+      "./plugins/capture-notification-listener",
     ],
     experiments: {
       typedRoutes: true,

@@ -18,3 +18,7 @@ SET enabled = COALESCE(sqlc.narg('enabled')::bool, enabled),
     updated_at = NOW()
 WHERE family_id = $1 AND user_id = $2
 RETURNING *;
+
+-- name: CleanupCaptureSettingsOnFamilyMemberRemoved :execrows
+DELETE FROM capture_settings
+WHERE family_id = $1 AND user_id = $2;

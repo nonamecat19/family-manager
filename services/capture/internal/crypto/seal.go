@@ -70,3 +70,11 @@ func (b *Box) Open(sealed []byte, owner []byte) (string, error) {
 	}
 	return string(plaintext), nil
 }
+
+func GenerateKey() (string, error) {
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(key), nil
+}

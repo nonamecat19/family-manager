@@ -10,6 +10,7 @@ use (
 	./libs/go/storage
 	./sdk/go
 	./services/auth
+	./services/capture
 	./services/family
 	./services/finance
 	./services/notifications

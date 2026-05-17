@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cleanupPrefillRulesOnFamilyMemberRemoved = `-- name: CleanupPrefillRulesOnFamilyMemberRemoved :execrows
+DELETE FROM prefill_rules
+WHERE family_id = $1 AND user_id = $2
+`
+
+type CleanupPrefillRulesOnFamilyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) CleanupPrefillRulesOnFamilyMemberRemoved(ctx context.Context, arg CleanupPrefillRulesOnFamilyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cleanupPrefillRulesOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const clearPrefillRules = `-- name: ClearPrefillRules :execrows
+DELETE FROM prefill_rules
+WHERE family_id = $1 AND user_id = $2
+`
+
+type ClearPrefillRulesParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) ClearPrefillRules(ctx context.Context, arg ClearPrefillRulesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, clearPrefillRules, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deletePrefillRule = `-- name: DeletePrefillRule :execrows
 DELETE FROM prefill_rules
 WHERE family_id = $1 AND user_id = $2 AND match_kind = $3 AND match_value = $4

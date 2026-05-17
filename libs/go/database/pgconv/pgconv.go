@@ -83,3 +83,11 @@ func TextString(t pgtype.Text) string {
 	}
 	return t.String
 }
+
+func UUIDStringPtr(u pgtype.UUID) *string {
+	if !u.Valid {
+		return nil
+	}
+	s := uuid.UUID(u.Bytes).String()
+	return &s
+}

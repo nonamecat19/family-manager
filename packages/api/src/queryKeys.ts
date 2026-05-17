@@ -1,5 +1,6 @@
 import type { NoteListFilters } from "./notes.ts";
 import type { RecipeListFilters } from "./recipes.ts";
+import type { SuggestionStatus } from "@fm/sdk/capture/v1/capture_pb";
 import {
   periodKey,
   scopeKey,
@@ -199,6 +200,12 @@ export const queryKeys = {
 
   notifications: ["notifications"] as const,
   notificationPreferences: () => ["notifications", "preferences"] as const,
+
+  capture: ["capture"] as const,
+  captureSuggestions: (status: SuggestionStatus) => ["capture", "suggestions", status] as const,
+  capturePendingCount: () => ["capture", "pendingCount"] as const,
+  captureSettings: () => ["capture", "settings"] as const,
+  captureNotifications: () => ["capture", "notifications"] as const,
 
   tasks: ["tasks"] as const,
   tasksList: (filters: TaskListFilters = {}) => ["tasks", "list", normalizeTaskFilters(filters)] as const,

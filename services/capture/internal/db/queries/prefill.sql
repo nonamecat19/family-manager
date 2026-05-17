@@ -25,6 +25,14 @@ RETURNING *;
 DELETE FROM prefill_rules
 WHERE family_id = $1 AND user_id = $2 AND match_kind = $3 AND match_value = $4;
 
+-- name: ClearPrefillRules :execrows
+DELETE FROM prefill_rules
+WHERE family_id = $1 AND user_id = $2;
+
+-- name: CleanupPrefillRulesOnFamilyMemberRemoved :execrows
+DELETE FROM prefill_rules
+WHERE family_id = $1 AND user_id = $2;
+
 -- name: FindPrefillRuleByCardHint :one
 SELECT * FROM prefill_rules
 WHERE family_id = $1 AND user_id = $2 AND match_kind = 'card_hint' AND match_value = $3;

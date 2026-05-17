@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cleanupCaptureSettingsOnFamilyMemberRemoved = `-- name: CleanupCaptureSettingsOnFamilyMemberRemoved :execrows
+DELETE FROM capture_settings
+WHERE family_id = $1 AND user_id = $2
+`
+
+type CleanupCaptureSettingsOnFamilyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) CleanupCaptureSettingsOnFamilyMemberRemoved(ctx context.Context, arg CleanupCaptureSettingsOnFamilyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cleanupCaptureSettingsOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getCaptureSettings = `-- name: GetCaptureSettings :one
 SELECT family_id, user_id, enabled, allowed_packages, created_at, updated_at FROM capture_settings
 WHERE family_id = $1 AND user_id = $2
