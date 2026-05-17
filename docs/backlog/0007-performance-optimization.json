@@ -1,0 +1,395 @@
+{
+  "brief": "0007-performance-optimization",
+  "base": null,
+  "created_at": "2026-10-09T19:16:38.298Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "tools/perf/",
+        "docs/performance/",
+        "justfile"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p01",
+      "title": "Create reproducible performance fixtures, budgets, and comparison commands",
+      "kind": "test",
+      "acceptance": "just perf-smoke && just perf-check baseline",
+      "notes": "Audit P01. Add deterministic small/representative/stress fixtures, machine and Android device profile capture, median and p95 comparison, and a versioned budget manifest. Cover RPC, query count, database wait, workers, mobile startup/list/export, Docker context, local verify and CI. A budget failure must print baseline, candidate, delta, sample count and profile. No production SLO claim from local-only data. This is the shared foundation for every later unit."
+    },
+    {
+      "nodes": [
+        "golib:rpc",
+        "golib:database",
+        "golib:events"
+      ],
+      "files": [
+        "libs/go/rpc/",
+        "libs/go/database/",
+        "libs/go/events/",
+        "services/*/cmd/server/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p02",
+      "title": "Expose Go database, outbound RPC, and worker saturation telemetry",
+      "kind": "golib",
+      "acceptance": "just check-go && just perf-check telemetry-go",
+      "notes": "Audit P08. Add bounded-label metrics for pgx pool acquired/idle/total, acquire wait, query or transaction duration at the responsible layer, outbound RPC duration/code, worker batch duration/count/errors and oldest pending age where available. Do not label by user, family, SQL text, event id or URL. Graph blast radius: golib:rpc and golib:database each report 230 nodes. Any new shared dependency or dependency bump is human-gated. Feed measurements to architecture unit A14 instead of choosing production pool sizes here."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/src/main/java/",
+        "services/notes/src/main/resources/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p03",
+      "title": "Expose notes database-pool, repository, and JVM runtime performance telemetry",
+      "kind": "service",
+      "acceptance": "cd services/notes && ./gradlew test && cd ../.. && just perf-check telemetry-notes",
+      "notes": "Audit P08. Use existing Micrometer support to report JDBC pool saturation and wait, repository/transaction duration, JVM heap/GC and request latency with bounded labels. Add scrape-level tests or meter assertions. Do not duplicate architecture unit A04's CI enforcement. Graph blast radius: service:notes reports 29 nodes."
+    },
+    {
+      "nodes": [
+        "proto:libs/proto/recipes/v1/recipes.proto",
+        "service:recipes",
+        "pkg:@fm/api",
+        "app:recipes"
+      ],
+      "files": [
+        "libs/proto/recipes/v1/recipes.proto",
+        "sdk/go/recipes/",
+        "sdk/typescript/src/recipes/",
+        "services/recipes/internal/db/queries/recipes.sql",
+        "services/recipes/internal/handler/",
+        "services/recipes/db/",
+        "packages/api/src/recipes.ts",
+        "packages/api/src/queryKeys.ts",
+        "apps/recipes/app/(app)/recipes.tsx"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p04",
+      "title": "Bound recipes listing and eliminate its 2N+1 query path",
+      "kind": "contract",
+      "acceptance": "just proto-check && cd services/recipes && go test -race ./internal/handler/... && cd ../.. && pnpm --filter @fm/api test && just perf-check recipes-list",
+      "notes": "Audit P02. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, service query/handler, API infinite query and app list. Return list summaries without per-row ingredient and step queries, or bulk-load children in a constant number of queries if summaries require them. Preserve every filter and stable sort using a tie-breaker. Representative and stress pages must have constant SQL query count and meet the recorded p95 budget. Graph blast radius: service:recipes 30 nodes; pkg:@fm/api four apps."
+    },
+    {
+      "nodes": [
+        "proto:libs/proto/tasks/v1/tasks.proto",
+        "service:tasks",
+        "pkg:@fm/api",
+        "app:tasks"
+      ],
+      "files": [
+        "libs/proto/tasks/v1/tasks.proto",
+        "sdk/go/tasks/",
+        "sdk/typescript/src/tasks/",
+        "services/tasks/internal/db/queries/tasks.sql",
+        "services/tasks/internal/handler/tasks.go",
+        "services/tasks/db/",
+        "packages/api/src/tasks.ts",
+        "packages/api/src/queryKeys.ts",
+        "apps/tasks/app/(app)/index.tsx"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p05",
+      "title": "Paginate task history, sort in Postgres, and restore list virtualization",
+      "kind": "contract",
+      "acceptance": "just proto-check && cd services/tasks && go test -race ./internal/handler/... && cd ../.. && pnpm --filter @fm/api test && just perf-check tasks-list",
+      "notes": "Audit P03 and P05. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, stable SQL ordering for open and completed views, API infinite query and app screen. The FlatList must own vertical scrolling; filters and header become list header content. Preserve pull-to-refresh, empty/error states and mutations. Representative and stress pages must keep constant query count, bounded mounted rows and stable cursor semantics. Graph blast radius: service:tasks 48 nodes; pkg:@fm/api four apps."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/provider.tsx",
+        "packages/api/src/queryKeys.ts",
+        "packages/api/src/hooks.ts",
+        "packages/api/src/*.test.ts"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p06",
+      "title": "Set measured query-cache retention and invalidation policies",
+      "kind": "package",
+      "acceptance": "pnpm --filter @fm/api test && just perf-check api-cache",
+      "notes": "Audit P07. External prerequisite: architecture backlog unit A03 must be complete because cache isolation is a correctness and privacy requirement. After isolation, replace the blanket 24-hour inactive retention and whole-cache invalidations with measured domain policies. The stress scenario must switch scopes, traverse high-cardinality filters and paginate feeds, then assert bounded retained entries, no cross-session data, and bounded refetch count. Graph blast radius: all four Expo apps."
+    },
+    {
+      "nodes": [
+        "service:finance"
+      ],
+      "files": [
+        "services/finance/internal/db/queries/",
+        "services/finance/internal/db/migrations/",
+        "services/finance/internal/handler/",
+        "services/finance/internal/perftest/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p07",
+      "title": "Profile and tune finance transaction aggregates on representative histories",
+      "kind": "service",
+      "acceptance": "cd services/finance && go test -race ./internal/... && cd ../.. && just perf-check finance-sql",
+      "notes": "Audit P09. Seed multiple years of transactions with realistic family, account, category and member distributions. Record EXPLAIN (ANALYZE, BUFFERS) for feed and aggregate filter combinations. Add indexes, query rewrites or bounded summaries only when the same fixture proves a material improvement without write-path or correctness regression. Any additive migration applies only to local Postgres and must include rollback reasoning. Graph blast radius: service:finance reports 94 nodes."
+    },
+    {
+      "nodes": [
+        "service:notifications",
+        "service:tasks",
+        "service:telegram",
+        "golib:events"
+      ],
+      "files": [
+        "services/notifications/internal/",
+        "services/tasks/internal/reminder/",
+        "services/tasks/internal/calsync/",
+        "services/telegram/internal/",
+        "libs/go/events/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p01",
+        "p02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p08",
+      "title": "Benchmark and bound background-worker catch-up behavior",
+      "kind": "service",
+      "acceptance": "just check-go && just perf-check workers",
+      "notes": "Audit P10. External prerequisite: architecture backlog unit A05 must establish durable and order-safe semantics before throughput tuning. Exercise 10,000 queued events or domain-equivalent items, broker redelivery and slow external APIs. Set explicit batch, concurrency, retry and memory bounds while keeping single-owner constraints such as calendar sync intact. Prove backlog age decreases, duplicate delivery stays safe, and shutdown drains or abandons work predictably. Files must be split by service if run in parallel; one writer per file."
+    },
+    {
+      "nodes": [
+        "app:recipes"
+      ],
+      "files": [
+        "apps/recipes/app/",
+        "apps/recipes/components/",
+        "apps/recipes/app.config.js"
+      ],
+      "depends_on": [
+        "p04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p09",
+      "title": "Meet recipes startup, long-list, and release-export budgets",
+      "kind": "app",
+      "acceptance": "pnpm --filter @fm/app-recipes typecheck && just perf-check app-recipes",
+      "notes": "Audit P14. Profile the release build after P04, including cold start, recipe scrolling, filter changes, image-heavy rows, mounted-row count and export size. Defer routes/modules, stabilize render inputs and tune images only where the profile demonstrates cost. Preserve visuals, accessibility and offline/error behavior. App blast radius: zero inbound nodes."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/app/",
+        "apps/tasks/components/",
+        "apps/tasks/app.config.js"
+      ],
+      "depends_on": [
+        "p05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p10",
+      "title": "Meet tasks startup, interaction, and release-export budgets",
+      "kind": "app",
+      "acceptance": "pnpm --filter @fm/app-tasks typecheck && just perf-check app-tasks",
+      "notes": "Audit P14. Profile the release build after P05, including cold start, filter switches, task completion, long-list scroll, date picker loading, mounted-row count and export size. Optimize only profiled costs and preserve calendar, reminder and mutation behavior. App blast radius: zero inbound nodes."
+    },
+    {
+      "nodes": [
+        "app:finance"
+      ],
+      "files": [
+        "apps/finance/app/",
+        "apps/finance/components/",
+        "apps/finance/app.config.js"
+      ],
+      "depends_on": [
+        "p06",
+        "p07"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p11",
+      "title": "Meet finance startup, chart, feed, and release-export budgets",
+      "kind": "app",
+      "acceptance": "pnpm --filter @fm/app-finance typecheck && just perf-check app-finance",
+      "notes": "Audit P14. Profile the release build after cache and SQL work, including cold start, transaction feed, home summary, chart interaction, category/account lists, capture inbox and export size. The existing transaction FlatList and infinite query are reference patterns. Optimize only measured costs and preserve correctness and visual behavior. App blast radius: zero inbound nodes."
+    },
+    {
+      "nodes": [
+        "proto:libs/proto/notes/v1/notes.proto",
+        "service:notes",
+        "pkg:@fm/api",
+        "app:notes"
+      ],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "sdk/java/src/main/java/com/nnc/familymanager/notes/",
+        "sdk/typescript/src/notes/",
+        "services/notes/src/main/java/com/example/notesjava/note/",
+        "packages/api/src/notes.ts",
+        "packages/api/src/queryKeys.ts",
+        "apps/notes/app/(app)/_layout.tsx",
+        "apps/notes/components/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p12",
+      "title": "Add notes continuation and virtualize grouped note lists",
+      "kind": "contract",
+      "acceptance": "just proto-check && cd services/notes && ./gradlew test && cd ../.. && pnpm --filter @fm/api test && just perf-check notes-list && just perf-check app-notes",
+      "notes": "Audit P04 and P14. One sequential owner for additive continuation fields, generated Java/TypeScript SDKs, stable repository continuation, API infinite query and the grouped app list. Preserve access filtering, sort modes, offline queued rows, selected-row behavior and desktop panes. External prerequisite: architecture units A01 and A12 must be reconciled so authorization and version-conflict changes are not overwritten. Graph blast radius: service:notes 29 nodes; pkg:@fm/api four apps."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".dockerignore",
+        "services/*/Dockerfile",
+        "tools/perf/docker-context/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p13",
+      "title": "Shrink Docker contexts and preserve service image cache locality",
+      "kind": "infra",
+      "acceptance": "just perf-check docker-context && just perf-check docker-build-cache && just verify",
+      "notes": "Audit P06. Exclude node_modules, pnpm stores, Android/iOS native outputs, Expo exports, APKs, local service builds, coverage, caches and editor artifacts while retaining every file referenced by Dockerfiles. Measure context bytes/files on a dependency-installed checkout and warm rebuild behavior after app-only, unrelated-service and target-service changes. Target under 250 MB and no target image rebuild for irrelevant app output changes. Do not change deployment manifests."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "turbo.json",
+        "justfile",
+        "package.json",
+        "tools/perf/verify/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p14",
+      "title": "Reduce Turborepo invalidation and parallelize verification safely",
+      "kind": "test",
+      "acceptance": "just check-go && just check-ts && just perf-check verify",
+      "notes": "Audit P11 and P12. Prove cache hit/miss behavior for app-only, package, proto and environment changes; replace global inputs with the narrowest correct task inputs. Benchmark safe Go module sharding or consolidated invocation while retaining build, vet, race, shuffle and failure reporting for every module. Record cold and warm medians; target at least 20% improvement in the affected path without reducing the correctness inventory."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml",
+        "tools/perf/",
+        "docs/performance/"
+      ],
+      "depends_on": [
+        "p02",
+        "p03",
+        "p06",
+        "p07",
+        "p08",
+        "p09",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "p15",
+      "title": "Publish deterministic performance comparisons and enforce stable budgets in CI",
+      "kind": "infra",
+      "acceptance": "just perf-smoke && just perf-check all && just verify",
+      "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
+    }
+  ]
+}
