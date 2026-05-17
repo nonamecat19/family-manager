@@ -114,6 +114,14 @@ graph LR
     infra_postgres["infra:postgres"]
     infra_prometheus["infra:prometheus"]
   end
+  app_finance -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  app_finance -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  app_finance -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  app_finance -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  app_finance -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  app_finance -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  app_finance -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  app_finance -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   app_finance -->|DEPENDS_ON| pkg__fm_api
   app_finance -->|DEPENDS_ON| pkg__fm_auth
   app_finance -->|DEPENDS_ON| pkg__fm_config
@@ -121,6 +129,14 @@ graph LR
   app_finance -->|DEPENDS_ON| pkg__fm_sdk
   app_finance -->|DEPENDS_ON| pkg__fm_theme
   app_finance -->|DEPENDS_ON| pkg__fm_ui
+  app_notes -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  app_notes -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  app_notes -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  app_notes -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  app_notes -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  app_notes -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  app_notes -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  app_notes -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   app_notes -->|DEPENDS_ON| pkg__fm_api
   app_notes -->|DEPENDS_ON| pkg__fm_auth
   app_notes -->|DEPENDS_ON| pkg__fm_config
@@ -128,6 +144,14 @@ graph LR
   app_notes -->|DEPENDS_ON| pkg__fm_sdk
   app_notes -->|DEPENDS_ON| pkg__fm_theme
   app_notes -->|DEPENDS_ON| pkg__fm_ui
+  app_recipes -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  app_recipes -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   app_recipes -->|DEPENDS_ON| pkg__fm_api
   app_recipes -->|DEPENDS_ON| pkg__fm_auth
   app_recipes -->|DEPENDS_ON| pkg__fm_config
@@ -135,6 +159,14 @@ graph LR
   app_recipes -->|DEPENDS_ON| pkg__fm_sdk
   app_recipes -->|DEPENDS_ON| pkg__fm_theme
   app_recipes -->|DEPENDS_ON| pkg__fm_ui
+  app_tasks -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  app_tasks -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   app_tasks -->|DEPENDS_ON| pkg__fm_api
   app_tasks -->|DEPENDS_ON| pkg__fm_auth
   app_tasks -->|DEPENDS_ON| pkg__fm_config
@@ -144,6 +176,14 @@ graph LR
   app_tasks -->|DEPENDS_ON| pkg__fm_ui
   golib_auth -->|DEPENDS_ON| golib_logger
   golib_events -->|DEPENDS_ON| golib_logger
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_family_v1_family_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_finance_v1_finance_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_notes_v1_notes_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_notifications_v1_notifications_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_recipes_v1_recipes_proto
+  pkg__fm_api -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   pkg__fm_api -->|DEPENDS_ON| pkg__fm_auth
   pkg__fm_api -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_api -->|DEPENDS_ON| pkg__fm_sdk
@@ -153,6 +193,14 @@ graph LR
   pkg__fm_theme -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_theme
+  proto_libs_proto_auth_v1_auth_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_capture_v1_capture_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_family_v1_family_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_finance_v1_finance_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_notes_v1_notes_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_notifications_v1_notifications_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_recipes_v1_recipes_proto -->|GENERATES| pkg__fm_sdk
+  proto_libs_proto_tasks_v1_tasks_proto -->|GENERATES| pkg__fm_sdk
   service_auth -->|DEPENDS_ON| golib_auth
   service_auth -->|DEPENDS_ON| golib_database
   service_auth -->|DEPENDS_ON| golib_go
