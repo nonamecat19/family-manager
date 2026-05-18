@@ -57,6 +57,19 @@ type RecipeComment struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type RecipeEventOutbox struct {
+	SequenceID  int64
+	ID          pgtype.UUID
+	FamilyID    pgtype.UUID
+	Subject     string
+	Payload     []byte
+	CreatedAt   pgtype.Timestamptz
+	AvailableAt pgtype.Timestamptz
+	Attempts    int32
+	LastError   string
+	PublishedAt pgtype.Timestamptz
+}
+
 type RecipeFavorite struct {
 	RecipeID  pgtype.UUID
 	UserID    pgtype.UUID

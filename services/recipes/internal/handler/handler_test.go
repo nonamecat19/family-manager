@@ -27,8 +27,8 @@ const (
 
 func newTestHandler() (*Handler, *fakeStore, *recorder) {
 	store := newFakeStore()
-	rec := &recorder{}
-	h := New(Options{Queries: store, Tx: store, Bus: rec})
+	rec := &recorder{store: store}
+	h := New(Options{Queries: store, Tx: store})
 	return h, store, rec
 }
 
@@ -72,6 +72,25 @@ func TestCreateRecipe(t *testing.T) {
 
 	if !rec.sawSubject("recipes.recipe.created") {
 		t.Error("RecipeCreatedEvent not published")
+	}
+}
+
+func TestCreateRecipeOutboxFailureRollsBackRecipe(t *testing.T) {
+	h, store, _ := newTestHandler()
+	store.failOn["EnqueueRecipeEvent"] = errBoom
+	ctx := withClaims(context.Background(), testUser, testFamily)
+
+	_, err := h.CreateRecipe(ctx, connect.NewRequest(&recipesv1.CreateRecipeRequest{
+		Title: "Borscht", Servings: 4,
+	}))
+	if err == nil {
+		t.Fatal("CreateRecipe succeeded despite a failing outbox insert")
+	}
+	if len(store.recipes) != 0 {
+		t.Fatalf("recipe committed despite outbox failure: %d recipe(s)", len(store.recipes))
+	}
+	if len(store.outboxSubjects) != 0 {
+		t.Fatalf("outbox row remained after rollback: %v", store.outboxSubjects)
 	}
 }
 

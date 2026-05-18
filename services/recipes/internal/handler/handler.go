@@ -31,7 +31,6 @@ type ImageStore interface {
 type Handler struct {
 	q           db.Querier
 	tx          Tx
-	bus         EventBus
 	images      ImageStore
 	imageBucket string
 	log         *slog.Logger
@@ -45,7 +44,6 @@ type Tx interface {
 type Options struct {
 	Queries     db.Querier
 	Tx          Tx
-	Bus         EventBus
 	Images      ImageStore
 	ImageBucket string
 	Log         *slog.Logger
@@ -56,7 +54,6 @@ func New(opts Options) *Handler {
 	h := &Handler{
 		q:           opts.Queries,
 		tx:          opts.Tx,
-		bus:         opts.Bus,
 		images:      opts.Images,
 		imageBucket: opts.ImageBucket,
 		log:         opts.Log,
@@ -70,9 +67,6 @@ func New(opts Options) *Handler {
 	}
 	if h.tx == nil {
 		h.tx = withoutTx{h.q}
-	}
-	if h.bus == nil {
-		h.bus = noopBus{}
 	}
 	if h.images == nil {
 		h.images = noopImages{}
@@ -255,7 +249,12 @@ func (h *Handler) CreateRecipe(
 		if err != nil {
 			return h.internal(ctx, err, "create recipe")
 		}
-		return h.saveIngredientsAndSteps(ctx, q, r.ID, req.Msg.GetIngredients(), req.Msg.GetSteps())
+		if err := h.saveIngredientsAndSteps(ctx, q, r.ID, req.Msg.GetIngredients(), req.Msg.GetSteps()); err != nil {
+			return err
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeCreated, &recipesv1.RecipeCreatedEvent{
+			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), AuthorUserId: userID, OccurredAt: h.timestamp(),
+		})
 	}); err != nil {
 		return nil, err
 	}
@@ -264,13 +263,6 @@ func (h *Handler) CreateRecipe(
 	if err != nil {
 		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectRecipesRecipeCreated, &recipesv1.RecipeCreatedEvent{
-		FamilyId:     familyID,
-		RecipeId:     pgconv.UUIDString(r.ID),
-		AuthorUserId: userID,
-		OccurredAt:   h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.CreateRecipeResponse{
 		Recipe: toProtoRecipe(r, ingredients, steps),
@@ -438,20 +430,22 @@ func (h *Handler) RateRecipe(
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
 	}
 
-	r, err = h.q.SetRecipeRating(ctx, db.SetRecipeRatingParams{ID: r.ID, Rating: int16(rating)})
-	if err != nil {
-		return nil, h.internal(ctx, err, "set rating")
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		r, err = q.SetRecipeRating(ctx, db.SetRecipeRatingParams{ID: r.ID, Rating: int16(rating)})
+		if err != nil {
+			return h.internal(ctx, err, "set rating")
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
+			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), OccurredAt: h.timestamp(),
+		})
+	}); err != nil {
+		return nil, err
 	}
 	ingredients, steps, err := h.loadIngredientsAndSteps(ctx, r.ID)
 	if err != nil {
 		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
-		FamilyId:   familyID,
-		RecipeId:   pgconv.UUIDString(r.ID),
-		OccurredAt: h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.RateRecipeResponse{
 		Recipe: toProtoRecipe(r, ingredients, steps),
@@ -523,7 +517,12 @@ func (h *Handler) UpdateRecipe(
 		if err := q.DeleteSteps(ctx, r.ID); err != nil {
 			return h.internal(ctx, err, "clear steps")
 		}
-		return h.saveIngredientsAndSteps(ctx, q, r.ID, req.Msg.GetIngredients(), req.Msg.GetSteps())
+		if err := h.saveIngredientsAndSteps(ctx, q, r.ID, req.Msg.GetIngredients(), req.Msg.GetSteps()); err != nil {
+			return err
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
+			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), OccurredAt: h.timestamp(),
+		})
 	}); err != nil {
 		return nil, err
 	}
@@ -532,12 +531,6 @@ func (h *Handler) UpdateRecipe(
 	if err != nil {
 		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
-		FamilyId:   familyID,
-		RecipeId:   pgconv.UUIDString(r.ID),
-		OccurredAt: h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.UpdateRecipeResponse{
 		Recipe: toProtoRecipe(r, ingredients, steps),
@@ -567,19 +560,20 @@ func (h *Handler) DeleteRecipe(
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
 	}
 
-	rows, err := h.q.DeleteRecipe(ctx, recipeID)
-	if err != nil {
-		return nil, h.internal(ctx, err, "delete recipe")
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		rows, err := q.DeleteRecipe(ctx, recipeID)
+		if err != nil {
+			return h.internal(ctx, err, "delete recipe")
+		}
+		if rows == 0 {
+			return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeDeleted, &recipesv1.RecipeDeletedEvent{
+			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), OccurredAt: h.timestamp(),
+		})
+	}); err != nil {
+		return nil, err
 	}
-	if rows == 0 {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
-	}
-
-	h.publish(ctx, events.SubjectRecipesRecipeDeleted, &recipesv1.RecipeDeletedEvent{
-		FamilyId:   familyID,
-		RecipeId:   pgconv.UUIDString(r.ID),
-		OccurredAt: h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.DeleteRecipeResponse{}), nil
 }
@@ -628,21 +622,23 @@ func (h *Handler) UploadRecipeImage(
 		return nil, h.internal(ctx, err, "upload image")
 	}
 
-	r, err = h.q.UpdateRecipeImage(ctx, db.UpdateRecipeImageParams{ID: recipeID, ImageUrl: url})
-	if err != nil {
-		return nil, h.internal(ctx, err, "save image url")
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		r, err = q.UpdateRecipeImage(ctx, db.UpdateRecipeImageParams{ID: recipeID, ImageUrl: url})
+		if err != nil {
+			return h.internal(ctx, err, "save image url")
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
+			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), OccurredAt: h.timestamp(),
+		})
+	}); err != nil {
+		return nil, err
 	}
 
 	ingredients, steps, err := h.loadIngredientsAndSteps(ctx, r.ID)
 	if err != nil {
 		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectRecipesRecipeUpdated, &recipesv1.RecipeUpdatedEvent{
-		FamilyId:   familyID,
-		RecipeId:   pgconv.UUIDString(r.ID),
-		OccurredAt: h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.UploadRecipeImageResponse{
 		Recipe: toProtoRecipe(r, ingredients, steps),
@@ -847,25 +843,23 @@ func (h *Handler) PlanMeal(
 	}
 
 	famUUID := pgconv.MustUUID(familyID)
-	entry, err := h.q.PlanMeal(ctx, db.PlanMealParams{
-		FamilyID: famUUID,
-		RecipeID: recipeID,
-		PlanDate: date,
-		Slot:     slotFromProto(req.Msg.GetSlot()),
-		Servings: atLeastOneServing(req.Msg.GetServings()),
-	})
-	if err != nil {
-		return nil, h.internal(ctx, err, "plan meal")
+	var entry db.MealPlanEntry
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		entry, err = q.PlanMeal(ctx, db.PlanMealParams{
+			FamilyID: famUUID, RecipeID: recipeID, PlanDate: date,
+			Slot: slotFromProto(req.Msg.GetSlot()), Servings: atLeastOneServing(req.Msg.GetServings()),
+		})
+		if err != nil {
+			return h.internal(ctx, err, "plan meal")
+		}
+		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesMealPlanned, &recipesv1.MealPlannedEvent{
+			FamilyId: familyID, EntryId: pgconv.UUIDString(entry.ID), RecipeId: pgconv.UUIDString(recipeID),
+			Date: req.Msg.GetDate(), Slot: req.Msg.GetSlot(), OccurredAt: h.timestamp(),
+		})
+	}); err != nil {
+		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectRecipesMealPlanned, &recipesv1.MealPlannedEvent{
-		FamilyId:   familyID,
-		EntryId:    pgconv.UUIDString(entry.ID),
-		RecipeId:   pgconv.UUIDString(recipeID),
-		Date:       req.Msg.GetDate(),
-		Slot:       req.Msg.GetSlot(),
-		OccurredAt: h.timestamp(),
-	})
 
 	return connect.NewResponse(&recipesv1.PlanMealResponse{Entry: toProtoMealPlanEntry(entry)}), nil
 }

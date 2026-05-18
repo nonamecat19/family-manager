@@ -12,7 +12,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
@@ -28,6 +27,7 @@ type fakeStore struct {
 	favorites                 map[string]bool
 	comments                  map[string]db.RecipeComment
 	mealPlan                  map[string]db.MealPlanEntry
+	outboxSubjects            []events.Subject
 	listRecipesCalls          int
 	listIngredientsBatchCalls int
 	listStepsBatchCalls       int
@@ -571,26 +571,35 @@ func (s *fakeStore) SumIngredientsForBasket(
 	return out, nil
 }
 
-type recorder struct {
-	published []events.Subject
-	err       error
-}
-
-func (r *recorder) Publish(_ context.Context, subject events.Subject, _ proto.Message) error {
-	if r.err != nil {
-		return r.err
-	}
-	r.published = append(r.published, subject)
-	return nil
-}
+type recorder struct{ store *fakeStore }
 
 func (r *recorder) sawSubject(s events.Subject) bool {
-	for _, got := range r.published {
+	for _, got := range r.store.outboxSubjects {
 		if got == s {
 			return true
 		}
 	}
 	return false
+}
+
+func (s *fakeStore) LockRecipeEventFamily(context.Context, string) error { return nil }
+
+func (s *fakeStore) EnqueueRecipeEvent(_ context.Context, arg db.EnqueueRecipeEventParams) (pgtype.UUID, error) {
+	if err := s.fail("EnqueueRecipeEvent"); err != nil {
+		return pgtype.UUID{}, err
+	}
+	s.outboxSubjects = append(s.outboxSubjects, events.Subject(arg.Subject))
+	return pgconv.MustUUID(newUUID()), nil
+}
+
+func (s *fakeStore) ClaimRecipeEvent(context.Context) (db.ClaimRecipeEventRow, error) {
+	return db.ClaimRecipeEventRow{}, pgx.ErrNoRows
+}
+
+func (s *fakeStore) MarkRecipeEventPublished(context.Context, pgtype.UUID) error { return nil }
+
+func (s *fakeStore) RecordRecipeEventFailure(context.Context, db.RecordRecipeEventFailureParams) error {
+	return nil
 }
 
 var errBoom = errors.New("boom")
@@ -635,6 +644,7 @@ func (s *fakeStore) snapshot() func() {
 	favorites := maps.Clone(s.favorites)
 	comments := maps.Clone(s.comments)
 	mealPlan := maps.Clone(s.mealPlan)
+	outboxSubjects := slices.Clone(s.outboxSubjects)
 
 	ingredients := make(map[string][]db.RecipeIngredient, len(s.ingredients))
 	for k, v := range s.ingredients {
@@ -648,6 +658,7 @@ func (s *fakeStore) snapshot() func() {
 	return func() {
 		s.categories, s.subcategories, s.recipes = categories, subcategories, recipes
 		s.favorites, s.comments, s.mealPlan = favorites, comments, mealPlan
+		s.outboxSubjects = outboxSubjects
 		s.ingredients, s.steps = ingredients, steps
 	}
 }
