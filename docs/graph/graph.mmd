@@ -86,6 +86,7 @@ graph LR
     table_quick_templates["table:quick_templates"]
     table_recipe_categories["table:recipe_categories"]
     table_recipe_comments["table:recipe_comments"]
+    table_recipe_event_outbox["table:recipe_event_outbox"]
     table_recipe_favorites["table:recipe_favorites"]
     table_recipe_ingredients["table:recipe_ingredients"]
     table_recipe_steps["table:recipe_steps"]
@@ -353,6 +354,7 @@ graph LR
   service_recipes -->|PERSISTS_TO| table_meal_plan_entries
   service_recipes -->|PERSISTS_TO| table_recipe_categories
   service_recipes -->|PERSISTS_TO| table_recipe_comments
+  service_recipes -->|PERSISTS_TO| table_recipe_event_outbox
   service_recipes -->|PERSISTS_TO| table_recipe_favorites
   service_recipes -->|PERSISTS_TO| table_recipe_ingredients
   service_recipes -->|PERSISTS_TO| table_recipe_steps
@@ -445,6 +447,7 @@ graph LR
   table_quick_templates -->|OWNED_BY| service_finance
   table_recipe_categories -->|OWNED_BY| service_recipes
   table_recipe_comments -->|OWNED_BY| service_recipes
+  table_recipe_event_outbox -->|OWNED_BY| service_recipes
   table_recipe_favorites -->|OWNED_BY| service_recipes
   table_recipe_ingredients -->|OWNED_BY| service_recipes
   table_recipe_steps -->|OWNED_BY| service_recipes
