@@ -60,7 +60,9 @@ graph LR
     table_deleted_notification_keys["table:deleted_notification_keys"]
     table_digest_sends["table:digest_sends"]
     table_families["table:families"]
+    table_family_event_outbox["table:family_event_outbox"]
     table_family_invitations["table:family_invitations"]
+    table_family_member_event_revisions["table:family_member_event_revisions"]
     table_family_members["table:family_members"]
     table_family_settings["table:family_settings"]
     table_finance_members["table:finance_members"]
@@ -268,7 +270,9 @@ graph LR
   service_family -->|DEPENDS_ON| golib_rpc
   service_family -->|IMPLEMENTS| proto_libs_proto_family_v1_family_proto
   service_family -->|PERSISTS_TO| table_families
+  service_family -->|PERSISTS_TO| table_family_event_outbox
   service_family -->|PERSISTS_TO| table_family_invitations
+  service_family -->|PERSISTS_TO| table_family_member_event_revisions
   service_family -->|PERSISTS_TO| table_family_members
   service_family -->|PERSISTS_TO| table_user_settings
   service_family -->|RUNS_ON| infra_nats
@@ -420,7 +424,9 @@ graph LR
   table_deleted_notification_keys -->|OWNED_BY| service_capture
   table_digest_sends -->|OWNED_BY| service_tasks
   table_families -->|OWNED_BY| service_family
+  table_family_event_outbox -->|OWNED_BY| service_family
   table_family_invitations -->|OWNED_BY| service_family
+  table_family_member_event_revisions -->|OWNED_BY| service_family
   table_family_members -->|OWNED_BY| service_family
   table_family_settings -->|OWNED_BY| service_tasks
   table_finance_members -->|OWNED_BY| service_finance
