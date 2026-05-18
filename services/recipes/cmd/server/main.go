@@ -24,6 +24,7 @@ import (
 	"github.com/nnc/family-manager/services/recipes/internal/config"
 	dbfs "github.com/nnc/family-manager/services/recipes/internal/db"
 	"github.com/nnc/family-manager/services/recipes/internal/handler"
+	"github.com/nnc/family-manager/services/recipes/internal/outbox"
 	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
 
@@ -109,11 +110,20 @@ func run() error {
 	h := handler.New(handler.Options{
 		Queries:     st.Queries(),
 		Tx:          st,
-		Bus:         busOrNil(bus),
 		Images:      images,
 		ImageBucket: cfg.StorageBucket,
 		Log:         log,
 	})
+	var relay *outbox.Relay
+	var relayDone chan struct{}
+	if bus != nil {
+		relay = outbox.New(st, bus, log)
+		relayDone = make(chan struct{})
+		go func() {
+			defer close(relayDone)
+			relay.Run(ctx)
+		}()
+	}
 
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
@@ -130,6 +140,10 @@ func run() error {
 
 	select {
 	case err := <-errc:
+		stop()
+		if relayDone != nil {
+			<-relayDone
+		}
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
@@ -138,7 +152,16 @@ func run() error {
 		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
 			return err
 		}
-		return internalSrv.Shutdown(shutdownCtx)
+		if err := internalSrv.Shutdown(shutdownCtx); err != nil {
+			return err
+		}
+		if relayDone != nil {
+			<-relayDone
+			if err := relay.Drain(shutdownCtx); err != nil {
+				return fmt.Errorf("drain recipes outbox: %w", err)
+			}
+		}
+		return nil
 	}
 }
 
@@ -176,13 +199,6 @@ func newServer(port string, mux *http.ServeMux) *http.Server {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-}
-
-func busOrNil(bus *events.Bus) handler.EventBus {
-	if bus == nil {
-		return nil
-	}
-	return bus
 }
 
 func imagesOrNil(ctx context.Context, cfg *config.Config, log *slog.Logger) (handler.ImageStore, error) {

@@ -2,9 +2,9 @@ package handler
 
 import (
 	"context"
-	"log/slog"
 	"strings"
 
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -22,19 +22,24 @@ const (
 	slotDessert   = "dessert"
 )
 
-type EventBus interface {
-	Publish(ctx context.Context, subject events.Subject, msg proto.Message) error
-}
-
-type noopBus struct{}
-
-func (noopBus) Publish(context.Context, events.Subject, proto.Message) error { return nil }
-
-func (h *Handler) publish(ctx context.Context, subject events.Subject, msg proto.Message) {
-	if err := h.bus.Publish(ctx, subject, msg); err != nil {
-		h.log.WarnContext(ctx, "publish failed", slog.String("subject", string(subject)),
-			slog.String("error", err.Error()))
+func enqueueEvent(ctx context.Context, q db.Querier, familyID string, subject events.Subject, msg proto.Message) error {
+	payload, err := protojson.Marshal(msg)
+	if err != nil {
+		return err
 	}
+	familyUUID, err := pgconv.UUID(familyID)
+	if err != nil {
+		return err
+	}
+	if err := q.LockRecipeEventFamily(ctx, familyID); err != nil {
+		return err
+	}
+	_, err = q.EnqueueRecipeEvent(ctx, db.EnqueueRecipeEventParams{
+		FamilyID: familyUUID,
+		Subject:  string(subject),
+		Payload:  payload,
+	})
+	return err
 }
 
 func (h *Handler) timestamp() *timestamppb.Timestamp {

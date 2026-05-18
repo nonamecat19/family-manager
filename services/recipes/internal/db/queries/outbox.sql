@@ -1,0 +1,34 @@
+-- name: LockRecipeEventFamily :exec
+SELECT pg_advisory_xact_lock(hashtextextended(@family_id::text, 0));
+
+-- name: EnqueueRecipeEvent :one
+INSERT INTO recipe_event_outbox (family_id, subject, payload)
+VALUES ($1, $2, $3)
+RETURNING id;
+
+-- name: ClaimRecipeEvent :one
+SELECT id, family_id, subject, payload
+FROM recipe_event_outbox current
+WHERE published_at IS NULL
+  AND available_at <= NOW()
+  AND NOT EXISTS (
+      SELECT 1 FROM recipe_event_outbox earlier
+      WHERE earlier.family_id = current.family_id
+        AND earlier.published_at IS NULL
+        AND earlier.sequence_id < current.sequence_id
+  )
+ORDER BY sequence_id
+FOR UPDATE SKIP LOCKED
+LIMIT 1;
+
+-- name: MarkRecipeEventPublished :exec
+UPDATE recipe_event_outbox
+SET published_at = NOW(), last_error = ''
+WHERE id = $1 AND published_at IS NULL;
+
+-- name: RecordRecipeEventFailure :exec
+UPDATE recipe_event_outbox
+SET attempts = attempts + 1,
+    available_at = NOW() + LEAST(INTERVAL '1 hour', INTERVAL '1 second' * power(2, LEAST(attempts, 12))),
+    last_error = $2
+WHERE id = $1 AND published_at IS NULL;
