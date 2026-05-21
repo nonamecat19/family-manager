@@ -240,6 +240,7 @@ graph LR
   service_capture -->|CONSUMES| proto_libs_proto_tasks_v1_tasks_proto
   service_capture -->|DEPENDS_ON| golib_auth
   service_capture -->|DEPENDS_ON| golib_database
+  service_capture -->|DEPENDS_ON| golib_events
   service_capture -->|DEPENDS_ON| golib_go
   service_capture -->|DEPENDS_ON| golib_logger
   service_capture -->|DEPENDS_ON| golib_rpc
