@@ -16,6 +16,10 @@ service CaptureService {
 
   rpc GetCaptureSettings(GetCaptureSettingsRequest) returns (GetCaptureSettingsResponse);
   rpc SetCaptureSettings(SetCaptureSettingsRequest) returns (SetCaptureSettingsResponse);
+
+  rpc ListPrefillRules(ListPrefillRulesRequest) returns (ListPrefillRulesResponse);
+  rpc DeletePrefillRule(DeletePrefillRuleRequest) returns (DeletePrefillRuleResponse);
+  rpc ClearPrefillRules(ClearPrefillRulesRequest) returns (ClearPrefillRulesResponse);
 }
 
 enum SuggestionStatus {
@@ -43,6 +47,12 @@ enum SubmitResult {
   SUBMIT_RESULT_ACCEPTED = 1;
   SUBMIT_RESULT_DUPLICATE = 2;
   SUBMIT_RESULT_REJECTED = 3;
+}
+
+enum PrefillMatchKind {
+  PREFILL_MATCH_KIND_UNSPECIFIED = 0;
+  PREFILL_MATCH_KIND_CARD_HINT = 1;
+  PREFILL_MATCH_KIND_MERCHANT = 2;
 }
 
 message CapturedNotification {
@@ -174,3 +184,29 @@ message SetCaptureSettingsRequest {
 message SetCaptureSettingsResponse {
   CaptureSettings settings = 1;
 }
+
+message PrefillRule {
+  PrefillMatchKind match_kind = 1;
+  string match_value = 2;
+  string account_id = 3;
+  string category_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ListPrefillRulesRequest {}
+
+message ListPrefillRulesResponse {
+  repeated PrefillRule rules = 1;
+}
+
+message DeletePrefillRuleRequest {
+  PrefillMatchKind match_kind = 1;
+  string match_value = 2;
+}
+
+message DeletePrefillRuleResponse {}
+
+message ClearPrefillRulesRequest {}
+
+message ClearPrefillRulesResponse {}
