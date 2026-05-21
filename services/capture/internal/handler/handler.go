@@ -637,7 +637,23 @@ func (h *Handler) ListCapturedNotifications(
 
 	protoNotifications := make([]*capturev1.StoredNotification, 0, len(notifications))
 	for _, n := range notifications {
-		protoNotifications = append(protoNotifications, h.toProtoStoredNotification(n))
+		stored, err := h.toProtoStoredNotification(n, familyID, userID)
+		if err != nil {
+			return nil, h.internal(ctx, err, "open captured notification text")
+		}
+		suggestion, err := h.q.GetSuggestionByNotification(ctx, db.GetSuggestionByNotificationParams{
+			NotificationID: n.ID,
+			FamilyID:       famUUID,
+			UserID:         userUUID,
+		})
+		if err == nil {
+			stored.SuggestionId = pgconv.UUIDString(suggestion.ID)
+			stored.Suggestion = h.toProtoSuggestion(suggestion)
+			stored.Suggestion.PackageName = n.PackageName
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, h.internal(ctx, err, "get notification suggestion")
+		}
+		protoNotifications = append(protoNotifications, stored)
 	}
 
 	return connect.NewResponse(&capturev1.ListCapturedNotificationsResponse{
@@ -667,33 +683,34 @@ func (h *Handler) DeleteCapturedNotification(
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid notification_id: %w", err))
 	}
 
-	notif, err := h.q.GetCapturedNotification(ctx, db.GetCapturedNotificationParams{
-		ID:       notificationID,
-		FamilyID: famUUID,
-		UserID:   userUUID,
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		notif, err := q.GetCapturedNotification(ctx, db.GetCapturedNotificationParams{
+			ID: notificationID, FamilyID: famUUID, UserID: userUUID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodeNotFound, errors.New("notification not found"))
+			}
+			return h.internal(ctx, err, "get notification")
+		}
+		if _, err := q.InsertDeletedNotificationKey(ctx, db.InsertDeletedNotificationKeyParams{
+			FamilyID: famUUID, UserID: userUUID, DeviceID: notif.DeviceID, NotificationKey: notif.NotificationKey,
+		}); err != nil {
+			return h.internal(ctx, err, "insert deleted notification key")
+		}
+		deleted, err := q.DeleteCapturedNotification(ctx, db.DeleteCapturedNotificationParams{
+			ID: notificationID, FamilyID: famUUID, UserID: userUUID,
+		})
+		if err != nil {
+			return h.internal(ctx, err, "delete notification")
+		}
+		if deleted == 0 {
+			return connect.NewError(connect.CodeNotFound, errors.New("notification not found"))
+		}
+		return nil
 	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("notification not found"))
-		}
-		return nil, h.internal(ctx, err, "get notification")
-	}
-
-	if _, err := h.q.DeleteCapturedNotification(ctx, db.DeleteCapturedNotificationParams{
-		ID:       notificationID,
-		FamilyID: famUUID,
-		UserID:   userUUID,
-	}); err != nil {
-		return nil, h.internal(ctx, err, "delete notification")
-	}
-
-	if _, err := h.q.InsertDeletedNotificationKey(ctx, db.InsertDeletedNotificationKeyParams{
-		FamilyID:        famUUID,
-		UserID:          userUUID,
-		DeviceID:        notif.DeviceID,
-		NotificationKey: notif.NotificationKey,
-	}); err != nil {
-		h.log.Warn("insert deleted key failed", slog.String("error", err.Error()))
+		return nil, err
 	}
 
 	return connect.NewResponse(&capturev1.DeleteCapturedNotificationResponse{}), nil
@@ -881,17 +898,35 @@ func (h *Handler) toProtoSuggestion(s db.Suggestion) *capturev1.Suggestion {
 	}
 }
 
-func (h *Handler) toProtoStoredNotification(n db.CapturedNotification) *capturev1.StoredNotification {
-	return &capturev1.StoredNotification{
+func (h *Handler) toProtoStoredNotification(n db.CapturedNotification, familyID, userID string) (*capturev1.StoredNotification, error) {
+	stored := &capturev1.StoredNotification{
 		Id:          pgconv.UUIDString(n.ID),
 		DeviceId:    n.DeviceID,
 		PackageName: n.PackageName,
-		Title:       "",
-		Text:        "",
 		PostedAt:    h.timestampFromTime(n.PostedAt.Time),
 		ReceivedAt:  h.timestampFromTime(n.ReceivedAt.Time),
 		TextPurged:  n.TitleSealed == nil && n.TextSealed == nil,
 	}
+	if stored.TextPurged {
+		return stored, nil
+	}
+	owner := crypto.Owner("capture", familyID, userID, n.NotificationKey, "title")
+	if len(n.TitleSealed) > 0 {
+		title, err := h.box.Open(n.TitleSealed, owner)
+		if err != nil {
+			return nil, fmt.Errorf("open notification title: %w", err)
+		}
+		stored.Title = title
+	}
+	owner = crypto.Owner("capture", familyID, userID, n.NotificationKey, "text")
+	if len(n.TextSealed) > 0 {
+		text, err := h.box.Open(n.TextSealed, owner)
+		if err != nil {
+			return nil, fmt.Errorf("open notification text: %w", err)
+		}
+		stored.Text = text
+	}
+	return stored, nil
 }
 
 func (h *Handler) toProtoMoney(amountMinor *int64, currencyCode *string) *capturev1.Money {
