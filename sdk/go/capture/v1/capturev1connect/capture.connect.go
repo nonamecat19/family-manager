@@ -57,6 +57,15 @@ const (
 	// CaptureServiceSetCaptureSettingsProcedure is the fully-qualified name of the CaptureService's
 	// SetCaptureSettings RPC.
 	CaptureServiceSetCaptureSettingsProcedure = "/capture.v1.CaptureService/SetCaptureSettings"
+	// CaptureServiceListPrefillRulesProcedure is the fully-qualified name of the CaptureService's
+	// ListPrefillRules RPC.
+	CaptureServiceListPrefillRulesProcedure = "/capture.v1.CaptureService/ListPrefillRules"
+	// CaptureServiceDeletePrefillRuleProcedure is the fully-qualified name of the CaptureService's
+	// DeletePrefillRule RPC.
+	CaptureServiceDeletePrefillRuleProcedure = "/capture.v1.CaptureService/DeletePrefillRule"
+	// CaptureServiceClearPrefillRulesProcedure is the fully-qualified name of the CaptureService's
+	// ClearPrefillRules RPC.
+	CaptureServiceClearPrefillRulesProcedure = "/capture.v1.CaptureService/ClearPrefillRules"
 )
 
 // CaptureServiceClient is a client for the capture.v1.CaptureService service.
@@ -69,6 +78,9 @@ type CaptureServiceClient interface {
 	DeleteCapturedNotification(context.Context, *connect.Request[v1.DeleteCapturedNotificationRequest]) (*connect.Response[v1.DeleteCapturedNotificationResponse], error)
 	GetCaptureSettings(context.Context, *connect.Request[v1.GetCaptureSettingsRequest]) (*connect.Response[v1.GetCaptureSettingsResponse], error)
 	SetCaptureSettings(context.Context, *connect.Request[v1.SetCaptureSettingsRequest]) (*connect.Response[v1.SetCaptureSettingsResponse], error)
+	ListPrefillRules(context.Context, *connect.Request[v1.ListPrefillRulesRequest]) (*connect.Response[v1.ListPrefillRulesResponse], error)
+	DeletePrefillRule(context.Context, *connect.Request[v1.DeletePrefillRuleRequest]) (*connect.Response[v1.DeletePrefillRuleResponse], error)
+	ClearPrefillRules(context.Context, *connect.Request[v1.ClearPrefillRulesRequest]) (*connect.Response[v1.ClearPrefillRulesResponse], error)
 }
 
 // NewCaptureServiceClient constructs a client for the capture.v1.CaptureService service. By
@@ -130,6 +142,24 @@ func NewCaptureServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(captureServiceMethods.ByName("SetCaptureSettings")),
 			connect.WithClientOptions(opts...),
 		),
+		listPrefillRules: connect.NewClient[v1.ListPrefillRulesRequest, v1.ListPrefillRulesResponse](
+			httpClient,
+			baseURL+CaptureServiceListPrefillRulesProcedure,
+			connect.WithSchema(captureServiceMethods.ByName("ListPrefillRules")),
+			connect.WithClientOptions(opts...),
+		),
+		deletePrefillRule: connect.NewClient[v1.DeletePrefillRuleRequest, v1.DeletePrefillRuleResponse](
+			httpClient,
+			baseURL+CaptureServiceDeletePrefillRuleProcedure,
+			connect.WithSchema(captureServiceMethods.ByName("DeletePrefillRule")),
+			connect.WithClientOptions(opts...),
+		),
+		clearPrefillRules: connect.NewClient[v1.ClearPrefillRulesRequest, v1.ClearPrefillRulesResponse](
+			httpClient,
+			baseURL+CaptureServiceClearPrefillRulesProcedure,
+			connect.WithSchema(captureServiceMethods.ByName("ClearPrefillRules")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +173,9 @@ type captureServiceClient struct {
 	deleteCapturedNotification *connect.Client[v1.DeleteCapturedNotificationRequest, v1.DeleteCapturedNotificationResponse]
 	getCaptureSettings         *connect.Client[v1.GetCaptureSettingsRequest, v1.GetCaptureSettingsResponse]
 	setCaptureSettings         *connect.Client[v1.SetCaptureSettingsRequest, v1.SetCaptureSettingsResponse]
+	listPrefillRules           *connect.Client[v1.ListPrefillRulesRequest, v1.ListPrefillRulesResponse]
+	deletePrefillRule          *connect.Client[v1.DeletePrefillRuleRequest, v1.DeletePrefillRuleResponse]
+	clearPrefillRules          *connect.Client[v1.ClearPrefillRulesRequest, v1.ClearPrefillRulesResponse]
 }
 
 // SubmitNotifications calls capture.v1.CaptureService.SubmitNotifications.
@@ -185,6 +218,21 @@ func (c *captureServiceClient) SetCaptureSettings(ctx context.Context, req *conn
 	return c.setCaptureSettings.CallUnary(ctx, req)
 }
 
+// ListPrefillRules calls capture.v1.CaptureService.ListPrefillRules.
+func (c *captureServiceClient) ListPrefillRules(ctx context.Context, req *connect.Request[v1.ListPrefillRulesRequest]) (*connect.Response[v1.ListPrefillRulesResponse], error) {
+	return c.listPrefillRules.CallUnary(ctx, req)
+}
+
+// DeletePrefillRule calls capture.v1.CaptureService.DeletePrefillRule.
+func (c *captureServiceClient) DeletePrefillRule(ctx context.Context, req *connect.Request[v1.DeletePrefillRuleRequest]) (*connect.Response[v1.DeletePrefillRuleResponse], error) {
+	return c.deletePrefillRule.CallUnary(ctx, req)
+}
+
+// ClearPrefillRules calls capture.v1.CaptureService.ClearPrefillRules.
+func (c *captureServiceClient) ClearPrefillRules(ctx context.Context, req *connect.Request[v1.ClearPrefillRulesRequest]) (*connect.Response[v1.ClearPrefillRulesResponse], error) {
+	return c.clearPrefillRules.CallUnary(ctx, req)
+}
+
 // CaptureServiceHandler is an implementation of the capture.v1.CaptureService service.
 type CaptureServiceHandler interface {
 	SubmitNotifications(context.Context, *connect.Request[v1.SubmitNotificationsRequest]) (*connect.Response[v1.SubmitNotificationsResponse], error)
@@ -195,6 +243,9 @@ type CaptureServiceHandler interface {
 	DeleteCapturedNotification(context.Context, *connect.Request[v1.DeleteCapturedNotificationRequest]) (*connect.Response[v1.DeleteCapturedNotificationResponse], error)
 	GetCaptureSettings(context.Context, *connect.Request[v1.GetCaptureSettingsRequest]) (*connect.Response[v1.GetCaptureSettingsResponse], error)
 	SetCaptureSettings(context.Context, *connect.Request[v1.SetCaptureSettingsRequest]) (*connect.Response[v1.SetCaptureSettingsResponse], error)
+	ListPrefillRules(context.Context, *connect.Request[v1.ListPrefillRulesRequest]) (*connect.Response[v1.ListPrefillRulesResponse], error)
+	DeletePrefillRule(context.Context, *connect.Request[v1.DeletePrefillRuleRequest]) (*connect.Response[v1.DeletePrefillRuleResponse], error)
+	ClearPrefillRules(context.Context, *connect.Request[v1.ClearPrefillRulesRequest]) (*connect.Response[v1.ClearPrefillRulesResponse], error)
 }
 
 // NewCaptureServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -252,6 +303,24 @@ func NewCaptureServiceHandler(svc CaptureServiceHandler, opts ...connect.Handler
 		connect.WithSchema(captureServiceMethods.ByName("SetCaptureSettings")),
 		connect.WithHandlerOptions(opts...),
 	)
+	captureServiceListPrefillRulesHandler := connect.NewUnaryHandler(
+		CaptureServiceListPrefillRulesProcedure,
+		svc.ListPrefillRules,
+		connect.WithSchema(captureServiceMethods.ByName("ListPrefillRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	captureServiceDeletePrefillRuleHandler := connect.NewUnaryHandler(
+		CaptureServiceDeletePrefillRuleProcedure,
+		svc.DeletePrefillRule,
+		connect.WithSchema(captureServiceMethods.ByName("DeletePrefillRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	captureServiceClearPrefillRulesHandler := connect.NewUnaryHandler(
+		CaptureServiceClearPrefillRulesProcedure,
+		svc.ClearPrefillRules,
+		connect.WithSchema(captureServiceMethods.ByName("ClearPrefillRules")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/capture.v1.CaptureService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CaptureServiceSubmitNotificationsProcedure:
@@ -270,6 +339,12 @@ func NewCaptureServiceHandler(svc CaptureServiceHandler, opts ...connect.Handler
 			captureServiceGetCaptureSettingsHandler.ServeHTTP(w, r)
 		case CaptureServiceSetCaptureSettingsProcedure:
 			captureServiceSetCaptureSettingsHandler.ServeHTTP(w, r)
+		case CaptureServiceListPrefillRulesProcedure:
+			captureServiceListPrefillRulesHandler.ServeHTTP(w, r)
+		case CaptureServiceDeletePrefillRuleProcedure:
+			captureServiceDeletePrefillRuleHandler.ServeHTTP(w, r)
+		case CaptureServiceClearPrefillRulesProcedure:
+			captureServiceClearPrefillRulesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -309,4 +384,16 @@ func (UnimplementedCaptureServiceHandler) GetCaptureSettings(context.Context, *c
 
 func (UnimplementedCaptureServiceHandler) SetCaptureSettings(context.Context, *connect.Request[v1.SetCaptureSettingsRequest]) (*connect.Response[v1.SetCaptureSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("capture.v1.CaptureService.SetCaptureSettings is not implemented"))
+}
+
+func (UnimplementedCaptureServiceHandler) ListPrefillRules(context.Context, *connect.Request[v1.ListPrefillRulesRequest]) (*connect.Response[v1.ListPrefillRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("capture.v1.CaptureService.ListPrefillRules is not implemented"))
+}
+
+func (UnimplementedCaptureServiceHandler) DeletePrefillRule(context.Context, *connect.Request[v1.DeletePrefillRuleRequest]) (*connect.Response[v1.DeletePrefillRuleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("capture.v1.CaptureService.DeletePrefillRule is not implemented"))
+}
+
+func (UnimplementedCaptureServiceHandler) ClearPrefillRules(context.Context, *connect.Request[v1.ClearPrefillRulesRequest]) (*connect.Response[v1.ClearPrefillRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("capture.v1.CaptureService.ClearPrefillRules is not implemented"))
 }
