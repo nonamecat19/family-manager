@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
 import { queryCacheScope, queryClientForScope, retireQueryClient } from "./providerCache.ts";
+import { applyQueryRetentionDefaults, installQueryCacheRetention, queryRetentionPolicy } from "./queryKeys.ts";
 import { shouldRetryQuery } from "./retry.ts";
 
 const ClientsContext = createContext<Clients | null>(null);
@@ -26,17 +27,22 @@ export interface ApiProviderProps extends ClientsOptions {
 export type { Clients, ClientsOptions };
 
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const queryCache = new QueryCache();
+  installQueryCacheRetention(queryCache);
+  const client = new QueryClient({
+    queryCache,
     defaultOptions: {
       queries: {
-        staleTime: 30_000,
-        gcTime: 24 * 60 * 60_000,
+        staleTime: (query) => queryRetentionPolicy(query.queryKey).staleTime,
+        gcTime: 5 * 60_000,
         retry: shouldRetryQuery,
         refetchOnWindowFocus: false,
       },
       mutations: { retry: 0 },
     },
   });
+  applyQueryRetentionDefaults(client);
+  return client;
 }
 
 export function ApiProvider({
