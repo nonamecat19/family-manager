@@ -1,6 +1,7 @@
 import type { NoteListFilters } from "./notes.ts";
 import type { RecipeListFilters } from "./recipes.ts";
 import type { SuggestionStatus } from "@fm/sdk/capture/v1/capture_pb";
+import type { Query, QueryCache, QueryClient } from "@tanstack/react-query";
 import {
   periodKey,
   scopeKey,
@@ -75,6 +76,104 @@ export function sessionScopedKey<T extends readonly unknown[]>(
   return ["session", sessionGeneration, "family", familyId, ...baseKey] as const;
 }
 
+export interface QueryRetentionPolicy {
+  staleTime: number;
+  gcTime: number;
+  maxInactiveEntries?: number;
+  maxPages?: number;
+}
+
+const transientRetention: QueryRetentionPolicy = {
+  staleTime: 15_000,
+  gcTime: 60_000,
+  maxInactiveEntries: 30,
+};
+
+export function queryRetentionPolicy(queryKey: readonly unknown[]): QueryRetentionPolicy {
+  const key = domainQueryKey(queryKey);
+  if (key[0] === "notes" && key[1] === "search") return { ...transientRetention, maxInactiveEntries: 20 };
+  if (key[0] === "finance" && key[1] === "transactions" && key[2] === "feed") {
+    return { ...transientRetention, maxPages: 10 };
+  }
+  if (key[0] === "finance" && key[1] === "transactions" && key[2] === "list") return { ...transientRetention };
+  if (key[0] === "recipes" && (key[1] === "list" || key[1] === "listPages")) {
+    return {
+      staleTime: 60_000,
+      gcTime: 120_000,
+      maxInactiveEntries: 30,
+      ...(key[1] === "listPages" ? { maxPages: 10 } : {}),
+    };
+  }
+  return { staleTime: 30_000, gcTime: 5 * 60_000 };
+}
+
+function domainQueryKey(queryKey: readonly unknown[]) {
+  return queryKey[0] === "session" ? queryKey.slice(4) : queryKey;
+}
+
+function retentionBucket(queryKey: readonly unknown[]): string | undefined {
+  const key = domainQueryKey(queryKey);
+  const scopePrefix = queryKey[0] === "session" ? JSON.stringify(queryKey.slice(0, 4)) : "raw";
+  if (key[0] === "notes" && key[1] === "search") return `${scopePrefix}:notes-search`;
+  if (key[0] === "finance" && key[1] === "transactions" && (key[2] === "list" || key[2] === "feed")) {
+    return `${scopePrefix}:finance-transactions-${String(key[2])}`;
+  }
+  if (key[0] === "recipes" && (key[1] === "list" || key[1] === "listPages")) {
+    return `${scopePrefix}:recipes-${String(key[1])}`;
+  }
+  return undefined;
+}
+
+export function trimInactiveQueryEntries(queryCache: QueryCache, query: Query, preserveQuery = false) {
+  const policy = queryRetentionPolicy(query.queryKey);
+  const bucket = retentionBucket(query.queryKey);
+  if (!bucket || policy.maxInactiveEntries === undefined) return;
+
+  const entries = queryCache.findAll({ predicate: (candidate) => retentionBucket(candidate.queryKey) === bucket });
+  let excess = entries.length - policy.maxInactiveEntries;
+  if (excess <= 0) return;
+
+  for (const entry of entries) {
+    if (excess <= 0) break;
+    if (preserveQuery && entry === query) continue;
+    if (entry.getObserversCount() > 0) continue;
+    queryCache.remove(entry);
+    excess -= 1;
+  }
+}
+
+function applyQueryRetentionPolicy(query: Query) {
+  const { gcTime, maxPages } = queryRetentionPolicy(query.queryKey);
+  query.setOptions({
+    ...query.options,
+    gcTime,
+    ...(maxPages === undefined ? {} : { maxPages }),
+  });
+}
+
+export function installQueryCacheRetention(queryCache: QueryCache) {
+  return queryCache.subscribe((event) => {
+    if (event.type === "added") {
+      applyQueryRetentionPolicy(event.query);
+      trimInactiveQueryEntries(queryCache, event.query, true);
+    }
+    if (event.type === "observerRemoved") trimInactiveQueryEntries(queryCache, event.query);
+  });
+}
+
+export function applyQueryRetentionDefaults(queryClient: QueryClient) {
+  for (const queryKey of [
+    ["notes", "search"],
+    ["finance", "transactions", "list"],
+    ["finance", "transactions", "feed"],
+    ["recipes", "list"],
+    ["recipes", "listPages"],
+  ]) {
+    const { staleTime, gcTime, maxPages } = queryRetentionPolicy(queryKey);
+    queryClient.setQueryDefaults(queryKey, { staleTime, gcTime, ...(maxPages === undefined ? {} : { maxPages }) });
+  }
+}
+
 export const queryKeys = {
   auth: ["auth"] as const,
   identities: () => ["auth", "identities"] as const,
@@ -124,6 +223,7 @@ export const queryKeys = {
   finance: ["finance"] as const,
 
   financeSettings: () => ["finance", "settings"] as const,
+  financeOverviewRoot: ["finance", "overview"] as const,
   financeOverview: (period: PeriodInput) => ["finance", "overview", periodKey(period)] as const,
   financeMembers: (includePending = false) => ["finance", "members", includePending] as const,
 
