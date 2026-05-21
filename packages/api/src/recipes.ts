@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { MealSlot, RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 
@@ -51,13 +51,45 @@ export interface RecipeListFilters {
   minRating?: number;
   maxTotalSeconds?: number;
   ingredient?: string;
+  pageSize?: number;
 }
 
 export function useRecipes(filters: RecipeListFilters = {}, opts: { enabled?: boolean } = {}) {
   const { recipes } = useClients();
   return useQuery({
     queryKey: queryKeys.recipesList(filters),
-    queryFn: async () => (await recipes.listRecipes(filters)).recipes,
+    queryFn: async () => {
+      const items = [];
+      let cursor = "";
+      do {
+        const page = await recipes.listRecipes({
+          ...filters,
+          pageSize: filters.pageSize ?? 100,
+          cursor,
+        });
+        items.push(...page.recipes);
+        if (page.nextCursor === cursor && page.nextCursor !== "") {
+          throw new Error("recipe list cursor did not advance");
+        }
+        cursor = page.nextCursor;
+      } while (cursor !== "");
+      return items;
+    },
+    enabled: opts.enabled ?? true,
+  });
+}
+
+export function useRecipePages(filters: RecipeListFilters = {}, opts: { enabled?: boolean } = {}) {
+  const { recipes } = useClients();
+  return useInfiniteQuery({
+    queryKey: queryKeys.recipePagesList(filters),
+    initialPageParam: "",
+    queryFn: async ({ pageParam }) => recipes.listRecipes({
+      ...filters,
+      pageSize: filters.pageSize ?? 30,
+      cursor: pageParam,
+    }),
+    getNextPageParam: (page) => page.nextCursor || undefined,
     enabled: opts.enabled ?? true,
   });
 }

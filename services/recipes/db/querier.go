@@ -31,9 +31,11 @@ type Querier interface {
 	ListComments(ctx context.Context, recipeID pgtype.UUID) ([]RecipeComment, error)
 	ListFavoriteRecipes(ctx context.Context, userID pgtype.UUID) ([]Recipe, error)
 	ListIngredients(ctx context.Context, recipeID pgtype.UUID) ([]RecipeIngredient, error)
+	ListIngredientsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeIngredient, error)
 	ListMealPlan(ctx context.Context, arg ListMealPlanParams) ([]MealPlanEntry, error)
 	ListRecipes(ctx context.Context, arg ListRecipesParams) ([]Recipe, error)
 	ListSteps(ctx context.Context, recipeID pgtype.UUID) ([]RecipeStep, error)
+	ListStepsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeStep, error)
 	ListSubcategories(ctx context.Context, categoryID pgtype.UUID) ([]RecipeSubcategory, error)
 	PlanMeal(ctx context.Context, arg PlanMealParams) (MealPlanEntry, error)
 	RemoveFavorite(ctx context.Context, arg RemoveFavoriteParams) error

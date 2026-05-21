@@ -88,7 +88,16 @@ export const queryKeys = {
   recipes: ["recipes"] as const,
   recipeCategories: () => ["recipes", "categories"] as const,
   recipeSubcategories: (categoryId: string) => ["recipes", "categories", categoryId, "subcategories"] as const,
-  recipesList: (filters: RecipeListFilters) => ["recipes", "list", filters] as const,
+  recipesList: (filters: RecipeListFilters) => [
+    "recipes",
+    "list",
+    { ...filters, pageSize: filters.pageSize ?? 100 },
+  ] as const,
+  recipePagesList: (filters: RecipeListFilters) => [
+    "recipes",
+    "listPages",
+    { ...filters, pageSize: filters.pageSize ?? 30 },
+  ] as const,
   recipe: (id: string) => ["recipes", "detail", id] as const,
   favoriteRecipes: () => ["recipes", "favorites"] as const,
   recipeComments: (recipeId: string) => ["recipes", "comments", recipeId] as const,

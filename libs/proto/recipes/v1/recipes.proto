@@ -183,9 +183,12 @@ message ListRecipesRequest {
   int32 min_rating = 6;
   int32 max_total_seconds = 7;
   string ingredient = 8;
+  int32 page_size = 9;
+  string cursor = 10;
 }
 message ListRecipesResponse {
   repeated Recipe recipes = 1;
+  string next_cursor = 2;
 }
 message UpdateRecipeRequest {
   string recipe_id = 1;

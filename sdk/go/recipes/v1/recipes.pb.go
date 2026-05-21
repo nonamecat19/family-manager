@@ -1460,6 +1460,8 @@ type ListRecipesRequest struct {
 	MinRating       int32                  `protobuf:"varint,6,opt,name=min_rating,json=minRating,proto3" json:"min_rating,omitempty"`
 	MaxTotalSeconds int32                  `protobuf:"varint,7,opt,name=max_total_seconds,json=maxTotalSeconds,proto3" json:"max_total_seconds,omitempty"`
 	Ingredient      string                 `protobuf:"bytes,8,opt,name=ingredient,proto3" json:"ingredient,omitempty"`
+	PageSize        int32                  `protobuf:"varint,9,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Cursor          string                 `protobuf:"bytes,10,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1550,9 +1552,24 @@ func (x *ListRecipesRequest) GetIngredient() string {
 	return ""
 }
 
+func (x *ListRecipesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListRecipesRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
 type ListRecipesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Recipes       []*Recipe              `protobuf:"bytes,1,rep,name=recipes,proto3" json:"recipes,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1592,6 +1609,13 @@ func (x *ListRecipesResponse) GetRecipes() []*Recipe {
 		return x.Recipes
 	}
 	return nil
+}
+
+func (x *ListRecipesResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
 }
 
 type UpdateRecipeRequest struct {
@@ -3381,7 +3405,7 @@ const file_recipes_v1_recipes_proto_rawDesc = "" +
 	"\x10GetRecipeRequest\x12\x1b\n" +
 	"\trecipe_id\x18\x01 \x01(\tR\brecipeId\"?\n" +
 	"\x11GetRecipeResponse\x12*\n" +
-	"\x06recipe\x18\x01 \x01(\v2\x12.recipes.v1.RecipeR\x06recipe\"\xb0\x02\n" +
+	"\x06recipe\x18\x01 \x01(\v2\x12.recipes.v1.RecipeR\x06recipe\"\xe5\x02\n" +
 	"\x12ListRecipesRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\tR\n" +
 	"categoryId\x12%\n" +
@@ -3394,9 +3418,14 @@ const file_recipes_v1_recipes_proto_rawDesc = "" +
 	"\x11max_total_seconds\x18\a \x01(\x05R\x0fmaxTotalSeconds\x12\x1e\n" +
 	"\n" +
 	"ingredient\x18\b \x01(\tR\n" +
-	"ingredient\"C\n" +
+	"ingredient\x12\x1b\n" +
+	"\tpage_size\x18\t \x01(\x05R\bpageSize\x12\x16\n" +
+	"\x06cursor\x18\n" +
+	" \x01(\tR\x06cursor\"d\n" +
 	"\x13ListRecipesResponse\x12,\n" +
-	"\arecipes\x18\x01 \x03(\v2\x12.recipes.v1.RecipeR\arecipes\"\xd9\x03\n" +
+	"\arecipes\x18\x01 \x03(\v2\x12.recipes.v1.RecipeR\arecipes\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"\xd9\x03\n" +
 	"\x13UpdateRecipeRequest\x12\x1b\n" +
 	"\trecipe_id\x18\x01 \x01(\tR\brecipeId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +

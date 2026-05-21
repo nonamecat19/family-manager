@@ -20,14 +20,17 @@ import (
 )
 
 type fakeStore struct {
-	categories    map[string]db.RecipeCategory
-	subcategories map[string]db.RecipeSubcategory
-	recipes       map[string]db.Recipe
-	ingredients   map[string][]db.RecipeIngredient
-	steps         map[string][]db.RecipeStep
-	favorites     map[string]bool
-	comments      map[string]db.RecipeComment
-	mealPlan      map[string]db.MealPlanEntry
+	categories                map[string]db.RecipeCategory
+	subcategories             map[string]db.RecipeSubcategory
+	recipes                   map[string]db.Recipe
+	ingredients               map[string][]db.RecipeIngredient
+	steps                     map[string][]db.RecipeStep
+	favorites                 map[string]bool
+	comments                  map[string]db.RecipeComment
+	mealPlan                  map[string]db.MealPlanEntry
+	listRecipesCalls          int
+	listIngredientsBatchCalls int
+	listStepsBatchCalls       int
 
 	failOn map[string]error
 }
@@ -143,6 +146,7 @@ func (s *fakeStore) GetRecipe(_ context.Context, id pgtype.UUID) (db.Recipe, err
 }
 
 func (s *fakeStore) ListRecipes(_ context.Context, arg db.ListRecipesParams) ([]db.Recipe, error) {
+	s.listRecipesCalls++
 	var out []db.Recipe
 	for _, r := range s.recipes {
 		if pgconv.UUIDString(r.FamilyID) != pgconv.UUIDString(arg.FamilyID) {
@@ -170,10 +174,54 @@ func (s *fakeStore) ListRecipes(_ context.Context, arg db.ListRecipesParams) ([]
 		if arg.FavoriteOnly && !s.favorites[pgconv.UUIDString(r.ID)+"|"+pgconv.UUIDString(arg.UserID)] {
 			continue
 		}
+		if arg.CursorCreatedAt.Valid && !afterRecipeCursor(r, arg) {
+			continue
+		}
 		out = append(out, r)
 	}
 	sortRecipes(out, arg.Sort)
+	if len(out) > int(arg.PageSize) {
+		out = out[:arg.PageSize]
+	}
 	return out, nil
+}
+
+func afterRecipeCursor(recipe db.Recipe, arg db.ListRecipesParams) bool {
+	cursorTime := arg.CursorCreatedAt.Time
+	createdAt := recipe.CreatedAt.Time
+	compareCreated := func() bool {
+		if !createdAt.Equal(cursorTime) {
+			return createdAt.Before(cursorTime)
+		}
+		return pgconv.UUIDString(recipe.ID) < pgconv.UUIDString(arg.CursorID)
+	}
+	switch arg.Sort {
+	case "title":
+		title := strings.ToLower(strings.Trim(recipe.Title, " "))
+		cursorTitle := strings.ToLower(strings.Trim(arg.CursorTitle, " "))
+		if title != cursorTitle {
+			return title > cursorTitle
+		}
+		return compareCreated()
+	case "rating":
+		if int32(recipe.Rating) != arg.CursorSortValue {
+			return int32(recipe.Rating) < arg.CursorSortValue
+		}
+		return compareCreated()
+	case "time":
+		total := recipe.PrepSeconds + recipe.CookSeconds
+		if total != arg.CursorSortValue {
+			return total > arg.CursorSortValue
+		}
+		return compareCreated()
+	case "favorites":
+		if recipe.FavoriteCount != arg.CursorSortValue {
+			return recipe.FavoriteCount < arg.CursorSortValue
+		}
+		return compareCreated()
+	default:
+		return compareCreated()
+	}
 }
 
 func (s *fakeStore) hasIngredientLike(recipeID pgtype.UUID, needle string) bool {
@@ -188,19 +236,57 @@ func (s *fakeStore) hasIngredientLike(recipeID pgtype.UUID, needle string) bool 
 func sortRecipes(rs []db.Recipe, key string) {
 	sort.SliceStable(rs, func(i, j int) bool {
 		a, b := rs[i], rs[j]
+		createdBefore := func() bool {
+			if !a.CreatedAt.Time.Equal(b.CreatedAt.Time) {
+				return a.CreatedAt.Time.After(b.CreatedAt.Time)
+			}
+			return pgconv.UUIDString(a.ID) > pgconv.UUIDString(b.ID)
+		}
 		switch key {
 		case "title":
-			return strings.ToLower(strings.TrimSpace(a.Title)) < strings.ToLower(strings.TrimSpace(b.Title))
+			titleA, titleB := strings.ToLower(strings.Trim(a.Title, " ")), strings.ToLower(strings.Trim(b.Title, " "))
+			if titleA != titleB {
+				return titleA < titleB
+			}
+			return createdBefore()
 		case "rating":
-			return a.Rating > b.Rating
+			if a.Rating != b.Rating {
+				return a.Rating > b.Rating
+			}
+			return createdBefore()
 		case "time":
-			return a.PrepSeconds+a.CookSeconds < b.PrepSeconds+b.CookSeconds
+			totalA, totalB := a.PrepSeconds+a.CookSeconds, b.PrepSeconds+b.CookSeconds
+			if totalA != totalB {
+				return totalA < totalB
+			}
+			return createdBefore()
 		case "favorites":
-			return a.FavoriteCount > b.FavoriteCount
+			if a.FavoriteCount != b.FavoriteCount {
+				return a.FavoriteCount > b.FavoriteCount
+			}
+			return createdBefore()
 		default:
-			return a.Title < b.Title
+			return createdBefore()
 		}
 	})
+}
+
+func (s *fakeStore) ListIngredientsByRecipeIDs(_ context.Context, recipeIDs []pgtype.UUID) ([]db.RecipeIngredient, error) {
+	s.listIngredientsBatchCalls++
+	var out []db.RecipeIngredient
+	for _, id := range recipeIDs {
+		out = append(out, s.ingredients[pgconv.UUIDString(id)]...)
+	}
+	return out, nil
+}
+
+func (s *fakeStore) ListStepsByRecipeIDs(_ context.Context, recipeIDs []pgtype.UUID) ([]db.RecipeStep, error) {
+	s.listStepsBatchCalls++
+	var out []db.RecipeStep
+	for _, id := range recipeIDs {
+		out = append(out, s.steps[pgconv.UUIDString(id)]...)
+	}
+	return out, nil
 }
 
 func (s *fakeStore) ListFavoriteRecipes(_ context.Context, userID pgtype.UUID) ([]db.Recipe, error) {
