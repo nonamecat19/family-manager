@@ -1,4 +1,4 @@
-import { useRecipeCategories, useRecipeSubcategories, useRecipes } from "@fm/api";
+import { useRecipeCategories, useRecipePages, useRecipeSubcategories } from "@fm/api";
 import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -60,7 +60,7 @@ export default function RecipeListScreen() {
 
   const categories = useRecipeCategories();
   const subcategories = useRecipeSubcategories(categoryId);
-  const list = useRecipes({
+  const list = useRecipePages({
     categoryId: categoryId || undefined,
     subcategoryId: subcategoryId || undefined,
     sort,
@@ -71,7 +71,7 @@ export default function RecipeListScreen() {
   });
 
   const category = categories.data?.find((c) => c.id === categoryId);
-  const recipes = list.data ?? [];
+  const recipes = list.data?.pages.flatMap((page) => page.recipes) ?? [];
   const activeFilters = [minRating > 0, maxTotalSeconds > 0, favoriteOnly, debouncedIngredient !== ""].filter(
     Boolean,
   ).length;
@@ -93,6 +93,10 @@ export default function RecipeListScreen() {
         contentContainerClassName="gap-2.5 px-5.5 pb-25"
         refreshing={list.isRefetching}
         onRefresh={() => void list.refetch()}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View className="-mx-5.5 pb-3">
             <View className="flex-row items-center justify-between gap-3 px-5.5 pt-sm">
@@ -175,6 +179,11 @@ export default function RecipeListScreen() {
             onPress={() => router.push(`/(app)/recipe/${item.id}`)}
           />
         )}
+        ListFooterComponent={list.isFetchingNextPage ? (
+          <Text className="py-4 text-center font-fig text-14 text-neutral-600">
+            {t("common.loadingEllipsis")}
+          </Text>
+        ) : null}
         ListEmptyComponent={
           list.isPending ? null : (
             <View className="gap-sm pt-10">

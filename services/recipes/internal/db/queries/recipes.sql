@@ -26,12 +26,43 @@ WHERE r.family_id = $1
   AND (NOT sqlc.arg('favorite_only')::bool OR EXISTS (
         SELECT 1 FROM recipe_favorites f
         WHERE f.recipe_id = r.id AND f.user_id = sqlc.arg('user_id')::uuid))
+  AND (sqlc.narg('cursor_created_at')::timestamptz IS NULL
+       OR (sqlc.arg('sort')::text = 'title' AND (
+            lower(btrim(r.title)) > lower(btrim(sqlc.arg('cursor_title')::text))
+            OR (lower(btrim(r.title)) = lower(btrim(sqlc.arg('cursor_title')::text))
+                AND (r.created_at, r.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid))))
+       OR (sqlc.arg('sort')::text = 'rating' AND (
+            r.rating < sqlc.arg('cursor_sort_value')::int
+            OR (r.rating = sqlc.arg('cursor_sort_value')::int
+                AND (r.created_at, r.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid))))
+       OR (sqlc.arg('sort')::text = 'time' AND (
+            r.prep_seconds + r.cook_seconds > sqlc.arg('cursor_sort_value')::int
+            OR (r.prep_seconds + r.cook_seconds = sqlc.arg('cursor_sort_value')::int
+                AND (r.created_at, r.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid))))
+       OR (sqlc.arg('sort')::text = 'favorites' AND (
+            r.favorite_count < sqlc.arg('cursor_sort_value')::int
+            OR (r.favorite_count = sqlc.arg('cursor_sort_value')::int
+                AND (r.created_at, r.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid))))
+       OR (sqlc.arg('sort')::text NOT IN ('title', 'rating', 'time', 'favorites')
+           AND (r.created_at, r.id) < (sqlc.narg('cursor_created_at')::timestamptz, sqlc.narg('cursor_id')::uuid)))
 ORDER BY
     CASE WHEN sqlc.arg('sort')::text = 'title' THEN lower(btrim(r.title)) END ASC,
     CASE WHEN sqlc.arg('sort')::text = 'rating' THEN r.rating END DESC,
     CASE WHEN sqlc.arg('sort')::text = 'time' THEN r.prep_seconds + r.cook_seconds END ASC,
     CASE WHEN sqlc.arg('sort')::text = 'favorites' THEN r.favorite_count END DESC,
-    r.created_at DESC;
+    r.created_at DESC,
+    r.id DESC
+LIMIT sqlc.arg('page_size')::int;
+
+-- name: ListIngredientsByRecipeIDs :many
+SELECT * FROM recipe_ingredients
+WHERE recipe_id = ANY(sqlc.arg('recipe_ids')::uuid[])
+ORDER BY recipe_id, position;
+
+-- name: ListStepsByRecipeIDs :many
+SELECT * FROM recipe_steps
+WHERE recipe_id = ANY(sqlc.arg('recipe_ids')::uuid[])
+ORDER BY recipe_id, position;
 
 -- name: ListFavoriteRecipes :many
 SELECT r.* FROM recipes r

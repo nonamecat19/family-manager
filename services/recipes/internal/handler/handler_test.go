@@ -2,10 +2,13 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
@@ -347,6 +350,143 @@ func TestListRecipesFiltersAndSort(t *testing.T) {
 	wantTime := []string{"Chicken WOK", "Apple Pie", "Beef Stew"}
 	if got := titles(t, &recipesv1.ListRecipesRequest{Sort: recipesv1.RecipeSort_RECIPE_SORT_TIME}); !equalStrings(got, wantTime) {
 		t.Errorf("sort time = %v, want %v", got, wantTime)
+	}
+}
+
+func TestListRecipesUsesStableCursorAndConstantChildQueries(t *testing.T) {
+	h, store, _ := newTestHandler()
+	ctx := withClaims(context.Background(), testUser, testFamily)
+	createdAt := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+	wantIDs := []string{
+		"00000000-0000-4000-8000-000000000005",
+		"00000000-0000-4000-8000-000000000004",
+		"00000000-0000-4000-8000-000000000003",
+		"00000000-0000-4000-8000-000000000002",
+		"00000000-0000-4000-8000-000000000001",
+	}
+	for _, id := range wantIDs {
+		recipeID := pgconv.MustUUID(id)
+		store.recipes[id] = db.Recipe{
+			ID:        recipeID,
+			FamilyID:  pgconv.MustUUID(testFamily),
+			Title:     "Same title",
+			Rating:    4,
+			CreatedAt: pgtype.Timestamptz{Time: createdAt, Valid: true},
+		}
+		store.ingredients[id] = []db.RecipeIngredient{{RecipeID: recipeID, Position: 1, Name: "ingredient"}}
+		store.steps[id] = []db.RecipeStep{{RecipeID: recipeID, Position: 1, Instruction: "step"}}
+	}
+
+	var gotIDs []string
+	cursor := ""
+	for {
+		resp, err := h.ListRecipes(ctx, connect.NewRequest(&recipesv1.ListRecipesRequest{
+			Sort:     recipesv1.RecipeSort_RECIPE_SORT_RATING,
+			PageSize: 2,
+			Cursor:   cursor,
+		}))
+		if err != nil {
+			t.Fatalf("ListRecipes page: %v", err)
+		}
+		for _, recipe := range resp.Msg.GetRecipes() {
+			gotIDs = append(gotIDs, recipe.GetId())
+			if len(recipe.GetIngredients()) != 1 || recipe.GetIngredients()[0].GetName() != "ingredient" {
+				t.Errorf("recipe %s ingredients = %v", recipe.GetId(), recipe.GetIngredients())
+			}
+			if len(recipe.GetSteps()) != 1 || recipe.GetSteps()[0].GetInstruction() != "step" {
+				t.Errorf("recipe %s steps = %v", recipe.GetId(), recipe.GetSteps())
+			}
+		}
+		cursor = resp.Msg.GetNextCursor()
+		if cursor == "" {
+			break
+		}
+	}
+	if !equalStrings(gotIDs, wantIDs) {
+		t.Fatalf("paged recipe ids = %v, want %v", gotIDs, wantIDs)
+	}
+	if store.listRecipesCalls != 3 || store.listIngredientsBatchCalls != 3 || store.listStepsBatchCalls != 3 {
+		t.Fatalf("query calls recipes=%d ingredients=%d steps=%d, want 3 pages with one query each", store.listRecipesCalls, store.listIngredientsBatchCalls, store.listStepsBatchCalls)
+	}
+}
+
+func TestListRecipesRejectsCursorForDifferentSort(t *testing.T) {
+	h, _, _ := newTestHandler()
+	ctx := withClaims(context.Background(), testUser, testFamily)
+	cursor, err := encodeRecipeCursor(db.Recipe{
+		ID:        pgconv.MustUUID("00000000-0000-4000-8000-000000000001"),
+		CreatedAt: pgtype.Timestamptz{Time: time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC), Valid: true},
+	}, "rating")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = h.ListRecipes(ctx, connect.NewRequest(&recipesv1.ListRecipesRequest{
+		Sort:   recipesv1.RecipeSort_RECIPE_SORT_TITLE,
+		Cursor: cursor,
+	}))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListRecipes cursor error = %v, want InvalidArgument", err)
+	}
+}
+
+func TestRecipeCursorPreservesTitleForDatabaseNormalization(t *testing.T) {
+	title := "\u00a0Soup\u2003"
+	encoded, err := encodeRecipeCursor(db.Recipe{
+		ID:        pgconv.MustUUID("00000000-0000-4000-8000-000000000001"),
+		Title:     title,
+		CreatedAt: pgtype.Timestamptz{Time: time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC), Valid: true},
+	}, "title")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursor, err := decodeRecipeCursor(encoded, "title")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cursor.Title != title {
+		t.Fatalf("cursor title = %q, want raw title %q", cursor.Title, title)
+	}
+}
+
+func TestListRecipesStressPageUsesThreeQueriesPerPage(t *testing.T) {
+	h, store, _ := newTestHandler()
+	ctx := withClaims(context.Background(), testUser, testFamily)
+	createdAt := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+	for index := 1; index <= 1000; index++ {
+		id := fmt.Sprintf("00000000-0000-4000-8000-%012d", index)
+		recipeID := pgconv.MustUUID(id)
+		store.recipes[id] = db.Recipe{
+			ID:        recipeID,
+			FamilyID:  pgconv.MustUUID(testFamily),
+			Title:     "Recipe",
+			Rating:    int16(index % 6),
+			CreatedAt: pgtype.Timestamptz{Time: createdAt, Valid: true},
+		}
+		store.ingredients[id] = []db.RecipeIngredient{{RecipeID: recipeID, Position: 1, Name: "ingredient"}}
+		store.steps[id] = []db.RecipeStep{{RecipeID: recipeID, Position: 1, Instruction: "step"}}
+	}
+
+	loaded := 0
+	cursor := ""
+	for {
+		resp, err := h.ListRecipes(ctx, connect.NewRequest(&recipesv1.ListRecipesRequest{
+			PageSize: 100,
+			Cursor:   cursor,
+		}))
+		if err != nil {
+			t.Fatalf("ListRecipes page: %v", err)
+		}
+		loaded += len(resp.Msg.GetRecipes())
+		cursor = resp.Msg.GetNextCursor()
+		if cursor == "" {
+			break
+		}
+	}
+	if loaded != 1000 {
+		t.Fatalf("loaded %d recipes, want 1000", loaded)
+	}
+	if store.listRecipesCalls != 10 || store.listIngredientsBatchCalls != 10 || store.listStepsBatchCalls != 10 {
+		t.Fatalf("query calls recipes=%d ingredients=%d steps=%d, want 10 per operation for 10 pages", store.listRecipesCalls, store.listIngredientsBatchCalls, store.listStepsBatchCalls)
 	}
 }
 

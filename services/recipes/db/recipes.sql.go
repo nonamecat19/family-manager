@@ -283,6 +283,38 @@ func (q *Queries) ListIngredients(ctx context.Context, recipeID pgtype.UUID) ([]
 	return items, nil
 }
 
+const listIngredientsByRecipeIDs = `-- name: ListIngredientsByRecipeIDs :many
+SELECT recipe_id, position, name, amount, unit FROM recipe_ingredients
+WHERE recipe_id = ANY($1::uuid[])
+ORDER BY recipe_id, position
+`
+
+func (q *Queries) ListIngredientsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeIngredient, error) {
+	rows, err := q.db.Query(ctx, listIngredientsByRecipeIDs, recipeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecipeIngredient
+	for rows.Next() {
+		var i RecipeIngredient
+		if err := rows.Scan(
+			&i.RecipeID,
+			&i.Position,
+			&i.Name,
+			&i.Amount,
+			&i.Unit,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecipes = `-- name: ListRecipes :many
 SELECT r.id, r.family_id, r.title, r.description, r.category_id, r.subcategory_id, r.servings, r.prep_seconds, r.cook_seconds, r.author_user_id, r.favorite_count, r.comment_count, r.created_at, r.updated_at, r.image_url, r.rating, r.notes, r.kcal, r.protein_g, r.fat_g, r.carbs_g FROM recipes r
 WHERE r.family_id = $1
@@ -300,12 +332,33 @@ WHERE r.family_id = $1
   AND (NOT $8::bool OR EXISTS (
         SELECT 1 FROM recipe_favorites f
         WHERE f.recipe_id = r.id AND f.user_id = $9::uuid))
+  AND ($10::timestamptz IS NULL
+       OR ($11::text = 'title' AND (
+            lower(btrim(r.title)) > lower(btrim($12::text))
+            OR (lower(btrim(r.title)) = lower(btrim($12::text))
+                AND (r.created_at, r.id) < ($10::timestamptz, $13::uuid))))
+       OR ($11::text = 'rating' AND (
+            r.rating < $14::int
+            OR (r.rating = $14::int
+                AND (r.created_at, r.id) < ($10::timestamptz, $13::uuid))))
+       OR ($11::text = 'time' AND (
+            r.prep_seconds + r.cook_seconds > $14::int
+            OR (r.prep_seconds + r.cook_seconds = $14::int
+                AND (r.created_at, r.id) < ($10::timestamptz, $13::uuid))))
+       OR ($11::text = 'favorites' AND (
+            r.favorite_count < $14::int
+            OR (r.favorite_count = $14::int
+                AND (r.created_at, r.id) < ($10::timestamptz, $13::uuid))))
+       OR ($11::text NOT IN ('title', 'rating', 'time', 'favorites')
+           AND (r.created_at, r.id) < ($10::timestamptz, $13::uuid)))
 ORDER BY
-    CASE WHEN $10::text = 'title' THEN lower(btrim(r.title)) END ASC,
-    CASE WHEN $10::text = 'rating' THEN r.rating END DESC,
-    CASE WHEN $10::text = 'time' THEN r.prep_seconds + r.cook_seconds END ASC,
-    CASE WHEN $10::text = 'favorites' THEN r.favorite_count END DESC,
-    r.created_at DESC
+    CASE WHEN $11::text = 'title' THEN lower(btrim(r.title)) END ASC,
+    CASE WHEN $11::text = 'rating' THEN r.rating END DESC,
+    CASE WHEN $11::text = 'time' THEN r.prep_seconds + r.cook_seconds END ASC,
+    CASE WHEN $11::text = 'favorites' THEN r.favorite_count END DESC,
+    r.created_at DESC,
+    r.id DESC
+LIMIT $15::int
 `
 
 type ListRecipesParams struct {
@@ -318,7 +371,12 @@ type ListRecipesParams struct {
 	MaxTotalSeconds int32
 	FavoriteOnly    bool
 	UserID          pgtype.UUID
+	CursorCreatedAt pgtype.Timestamptz
 	Sort            string
+	CursorTitle     string
+	CursorID        pgtype.UUID
+	CursorSortValue int32
+	PageSize        int32
 }
 
 func (q *Queries) ListRecipes(ctx context.Context, arg ListRecipesParams) ([]Recipe, error) {
@@ -332,7 +390,12 @@ func (q *Queries) ListRecipes(ctx context.Context, arg ListRecipesParams) ([]Rec
 		arg.MaxTotalSeconds,
 		arg.FavoriteOnly,
 		arg.UserID,
+		arg.CursorCreatedAt,
 		arg.Sort,
+		arg.CursorTitle,
+		arg.CursorID,
+		arg.CursorSortValue,
+		arg.PageSize,
 	)
 	if err != nil {
 		return nil, err
@@ -382,6 +445,37 @@ ORDER BY position
 
 func (q *Queries) ListSteps(ctx context.Context, recipeID pgtype.UUID) ([]RecipeStep, error) {
 	rows, err := q.db.Query(ctx, listSteps, recipeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecipeStep
+	for rows.Next() {
+		var i RecipeStep
+		if err := rows.Scan(
+			&i.RecipeID,
+			&i.Position,
+			&i.Instruction,
+			&i.DurationSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStepsByRecipeIDs = `-- name: ListStepsByRecipeIDs :many
+SELECT recipe_id, position, instruction, duration_seconds FROM recipe_steps
+WHERE recipe_id = ANY($1::uuid[])
+ORDER BY recipe_id, position
+`
+
+func (q *Queries) ListStepsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeStep, error) {
+	rows, err := q.db.Query(ctx, listStepsByRecipeIDs, recipeIds)
 	if err != nil {
 		return nil, err
 	}

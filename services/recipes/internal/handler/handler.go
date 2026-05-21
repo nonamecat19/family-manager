@@ -326,6 +326,29 @@ func (h *Handler) ListRecipes(
 		userUUID = pgconv.MustUUID(userID)
 	}
 
+	order := sortKey(req.Msg.GetSort())
+	pageSize := req.Msg.GetPageSize()
+	if pageSize <= 0 {
+		pageSize = defaultRecipePageSize
+	}
+	if pageSize > maxRecipePageSize {
+		pageSize = maxRecipePageSize
+	}
+	var cursor recipeCursor
+	if req.Msg.GetCursor() != "" {
+		cursor, err = decodeRecipeCursor(req.Msg.GetCursor(), order)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+	}
+	cursorCreatedAt, cursorID := pgtype.Timestamptz{}, pgtype.UUID{}
+	if cursor.Version != 0 {
+		cursorCreatedAt, cursorID, err = recipeCursorParams(cursor)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+	}
+
 	arg := db.ListRecipesParams{
 		FamilyID:        pgconv.MustUUID(familyID),
 		CategoryID:      pgconv.MustUUID(req.Msg.GetCategoryId()),
@@ -336,21 +359,56 @@ func (h *Handler) ListRecipes(
 		MaxTotalSeconds: max0(req.Msg.GetMaxTotalSeconds()),
 		FavoriteOnly:    req.Msg.GetFavoriteOnly(),
 		UserID:          userUUID,
-		Sort:            sortKey(req.Msg.GetSort()),
+		CursorCreatedAt: cursorCreatedAt,
+		Sort:            order,
+		CursorTitle:     cursor.Title,
+		CursorID:        cursorID,
+		CursorSortValue: cursor.SortValue,
+		PageSize:        pageSize + 1,
 	}
 	rows, err := h.q.ListRecipes(ctx, arg)
 	if err != nil {
 		return nil, h.internal(ctx, err, "list recipes")
 	}
-	out := make([]*recipesv1.Recipe, 0, len(rows))
-	for _, r := range rows {
-		ingredients, steps, err := h.loadIngredientsAndSteps(ctx, r.ID)
+	response := &recipesv1.ListRecipesResponse{Recipes: make([]*recipesv1.Recipe, 0, len(rows))}
+	hasNext := len(rows) > int(pageSize)
+	if hasNext {
+		rows = rows[:pageSize]
+		response.NextCursor, err = encodeRecipeCursor(rows[len(rows)-1], order)
 		if err != nil {
-			return nil, err
+			return nil, h.internal(ctx, err, "encode recipe cursor")
 		}
-		out = append(out, toProtoRecipe(r, ingredients, steps))
 	}
-	return connect.NewResponse(&recipesv1.ListRecipesResponse{Recipes: out}), nil
+	if len(rows) == 0 {
+		return connect.NewResponse(response), nil
+	}
+	ids := make([]pgtype.UUID, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+	}
+	ingredients, err := h.q.ListIngredientsByRecipeIDs(ctx, ids)
+	if err != nil {
+		return nil, h.internal(ctx, err, "list recipe ingredients")
+	}
+	steps, err := h.q.ListStepsByRecipeIDs(ctx, ids)
+	if err != nil {
+		return nil, h.internal(ctx, err, "list recipe steps")
+	}
+	ingredientsByRecipe := make(map[string][]db.RecipeIngredient, len(rows))
+	for _, ingredient := range ingredients {
+		id := pgconv.UUIDString(ingredient.RecipeID)
+		ingredientsByRecipe[id] = append(ingredientsByRecipe[id], ingredient)
+	}
+	stepsByRecipe := make(map[string][]db.RecipeStep, len(rows))
+	for _, step := range steps {
+		id := pgconv.UUIDString(step.RecipeID)
+		stepsByRecipe[id] = append(stepsByRecipe[id], step)
+	}
+	for _, r := range rows {
+		id := pgconv.UUIDString(r.ID)
+		response.Recipes = append(response.Recipes, toProtoRecipe(r, ingredientsByRecipe[id], stepsByRecipe[id]))
+	}
+	return connect.NewResponse(response), nil
 }
 
 func (h *Handler) RateRecipe(
