@@ -1,8 +1,9 @@
 -- name: InsertCapturedNotification :one
-INSERT INTO captured_notifications (family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO captured_notifications (id, family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (family_id, user_id, device_id, notification_key) DO NOTHING
 RETURNING *;
+
 
 -- name: GetCapturedNotification :one
 SELECT * FROM captured_notifications
