@@ -46,9 +46,9 @@ Refresh this snapshot with `just backlog status <brief>` before acting. The CLI 
 | 0002-test-workflow | 1/1 done | Placeholder acceptance `echo hello` completed; no corresponding brief exists |
 | 0003-tasks-app | 52 done, 6 blocked, no runnable units | Await u26/h3 review and credentials for h1/h2; t7 and p9 already have acceptance evidence |
 | 0004-home-screen-widgets | 7 done, 33 todo, 7 blocked | d01 ADR/stack/index (`195df5d`) and u11 widget API actions (`881614f`) are committed; u01/u08 remain human gates |
-| 0005-bank-notification-capture | 16 done, 2 doing, 24 todo, 6 blocked | h1 (`0cb4ee8`), m1 (`293d038`), pr1 (`122258b`), pr2 (`dad8785`), and pr3 (`88c5025`) are verified; pr4 Sense and a1 API client are underway; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
+| 0005-bank-notification-capture | 23 done, 1 doing, 18 todo, 6 blocked | h6 is integrated as `99acb64`; h3 is being corrected for concurrent terminal transitions and idempotent dismissal; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
 | 0006-architecture-audit | 8 done, 0 doing, 6 todo | a01 REST-vs-Connect notebook permission parity (`1394ca8`) passed fresh review; a03 cache isolation is committed as `8644d1a`; a05 and a07/a12 remain candidates; a04, a06, and a13 have human gates |
-| 0007-performance-optimization | 1 done, 1 doing, 13 todo | p01 harness committed as `45746de`; p03 notes telemetry is underway; baseline is illustrative pending real measurements; later device measurements must run headlessly |
+| 0007-performance-optimization | 3 done, 1 doing, 11 todo | p01 and p03 are complete; p04 recipe pagination is integrated as `65b2825`; p06 cache retention is underway; baseline is illustrative and later device measurements must run headlessly |
 
 The `0002` backlog was a test placeholder (`echo hello`), not a product brief. Its stated acceptance is complete. Do not treat its completion as product work.
 
@@ -63,15 +63,24 @@ The performance foundation p01 is committed as `45746de`. `just perf-smoke` and
 data before using it to justify optimization or capacity decisions. No emulator window was opened;
 all future device acceptance must use a headless/background AVD.
 
+Recipe pagination p04 is integrated as `65b2825`. Its cursor tests cover filters, stable title ties,
+and three batched list queries per page, including a 1,000-recipe stress fixture. The shared perf
+baseline remains illustrative and is not recipe-specific latency evidence. Cache policy p06 is
+being implemented and must cover both raw and session-prefixed query keys plus member-switch
+client replacement. The `perf-check` CLI accepts only `baseline`; use focused API stress tests for
+cache bounds and do not claim a separate measured cache profile.
+
 The capture generic parser pr0 is committed as `0fa99f4`, retention worker h5 as `da9b138`,
 transaction helper s5 as `816e7bf`, and session cache isolation a03 as `8644d1a`. Independent
 verifiers passed these units. Parser fixtures cover Ukrainian and English amounts plus OTP,
 promotion, and date negatives. The h1 handler and m1 member-removal cleanup are committed as
 `0cb4ee8` and `293d038`, each with a fresh verifier pass. m1 uses a single transaction with family
 and user scoping. Capture main wiring remains separate, so do not describe that consumer as active
-until s6 is complete. Monobank, PrivatBank, and PUMB parsers pr1 (`122258b`), pr2 (`dad8785`), and
-pr3 (`88c5025`) are committed with synthetic fixtures; Sense pr4 and capture API unit a1 are in
-progress. Bank package IDs and recorded samples remain unverified until human gate hr2.
+until s6 is complete. Monobank, PrivatBank, PUMB, and Sense parsers are committed with synthetic
+fixtures; the parser registry is `4ec0c84`. Capture API isolation a1 is `50bdb95`. Prefill
+management h6 is integrated as `99acb64`; h3 is under review for SQL compare-and-set terminal
+transitions and idempotent dismissal. Bank package IDs and recorded samples remain unverified
+until human gate hr2.
 
 The API cache isolation work a03 is committed as `8644d1a` and passed its independent review.
 The package's 136 focused tests, lint, and typecheck passed; the full app TypeScript check in the
@@ -95,3 +104,17 @@ Local evidence from this continuation:
 - Do not open an emulator window. If a device check is required, use the already proven background/headless AVD flow (`just build-apk-release emulator tasks`, `just install-apk-release tasks`, `just test-android tasks`).
 - `just verify` passed after these changes, including the Go, Java, TypeScript, and graph checks. `just gate-check-range ae5c7a24b17ef4b307fde9d1c1fe6a26752628b8..HEAD` still reports earlier STOP findings; E16 records the scope for human review.
 - The production Compose config validates using `infra/.env.example`; an independent verifier returned `VERDICT: pass`. E15 in `ESCALATIONS.md` requests review of the local and production STOP-surface edits. No deployment or non-local database action is authorized.
+
+## Active continuation (2026-10-10)
+
+The latest continuation is working across 0005 and 0007. p04 is integrated as `65b2825`; h6 is
+integrated as `99acb64`. h3 is in a fresh-review repair round for concurrent suggestion status
+updates and retry-idempotent dismissal. p06 is implementing bounded cache retention, targeted
+finance invalidation, and stress tests. Keep each worker in its isolated worktree, verify before
+integration, and preserve the root Tasks/infra changes and three staged Tasks PNGs.
+
+The root graph was refreshed after the p04 contract change and reports 863 nodes and 2,846 edges.
+The latest broad `just verify` in the pagination worker reached the unrelated Tasks app typecheck
+failure; rerun full verification after the active units finish and report any remaining Tasks
+errors separately. No emulator window has been used; device checks may run only headlessly or in
+the background.
