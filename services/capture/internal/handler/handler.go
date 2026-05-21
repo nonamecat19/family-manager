@@ -22,7 +22,6 @@ import (
 	capturev1connect "github.com/nnc/family-manager/sdk/go/capture/v1/capturev1connect"
 	"github.com/nnc/family-manager/services/capture/db"
 	"github.com/nnc/family-manager/services/capture/internal/crypto"
-	"github.com/nnc/family-manager/services/capture/internal/parser"
 )
 
 type Handler struct {
@@ -76,144 +75,6 @@ func New(opts Options) *Handler {
 		h.box = &crypto.Box{}
 	}
 	return h
-}
-
-func (h *Handler) SubmitNotifications(
-	ctx context.Context, req *connect.Request[capturev1.SubmitNotificationsRequest],
-) (*connect.Response[capturev1.SubmitNotificationsResponse], error) {
-	claims, err := auth.Require(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	familyID, userID, err := h.membershipOf(ctx, claims.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	settings, err := h.q.GetCaptureSettings(ctx, db.GetCaptureSettingsParams{
-		FamilyID: pgconv.MustUUID(familyID),
-		UserID:   pgconv.MustUUID(userID),
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("capture not configured"))
-		}
-		return nil, h.internal(ctx, err, "get capture settings")
-	}
-
-	if !settings.Enabled {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("capture is disabled"))
-	}
-
-	allowed := make(map[string]struct{}, len(settings.AllowedPackages))
-	for _, pkg := range settings.AllowedPackages {
-		allowed[pkg] = struct{}{}
-	}
-
-	famUUID := pgconv.MustUUID(familyID)
-	userUUID := pgconv.MustUUID(userID)
-
-	results := make([]*capturev1.SubmitItemResult, 0, len(req.Msg.Notifications))
-	for _, n := range req.Msg.Notifications {
-		if len(allowed) > 0 {
-			if _, ok := allowed[n.PackageName]; !ok {
-				results = append(results, &capturev1.SubmitItemResult{
-					NotificationKey: n.NotificationKey,
-					Result:          capturev1.SubmitResult_SUBMIT_RESULT_REJECTED,
-					RejectReason:    capturev1.SubmitRejectReason_SUBMIT_REJECT_REASON_NOT_ALLOWED,
-				})
-				continue
-			}
-		}
-
-		inserted, err := h.q.InsertCapturedNotification(ctx, db.InsertCapturedNotificationParams{
-			FamilyID:        famUUID,
-			UserID:          userUUID,
-			DeviceID:        n.DeviceId,
-			NotificationKey: n.NotificationKey,
-			PackageName:     n.PackageName,
-			TitleSealed:     h.sealText(ctx, n.Title, familyID, userID, n.NotificationKey, "title"),
-			TextSealed:      h.sealText(ctx, n.Text, familyID, userID, n.NotificationKey, "text"),
-			PostedAt:        pgconv.TimestampFrom(n.PostedAt.AsTime()),
-		})
-		if err != nil {
-			return nil, h.internal(ctx, err, "insert captured notification")
-		}
-
-		if !inserted.ID.Valid {
-			existing, err := h.q.GetCapturedNotification(ctx, db.GetCapturedNotificationParams{
-				FamilyID: famUUID, UserID: userUUID,
-			})
-			if err == nil {
-				results = append(results, &capturev1.SubmitItemResult{
-					NotificationKey: n.NotificationKey,
-					Result:          capturev1.SubmitResult_SUBMIT_RESULT_DUPLICATE,
-					NotificationId:  pgconv.UUIDString(existing.ID),
-				})
-				continue
-			}
-			results = append(results, &capturev1.SubmitItemResult{
-				NotificationKey: n.NotificationKey,
-				Result:          capturev1.SubmitResult_SUBMIT_RESULT_DUPLICATE,
-			})
-			continue
-		}
-
-		suggestion := h.parseAndCreateSuggestion(ctx, famUUID, userUUID, inserted, n)
-
-		results = append(results, &capturev1.SubmitItemResult{
-			NotificationKey: n.NotificationKey,
-			Result:          capturev1.SubmitResult_SUBMIT_RESULT_ACCEPTED,
-			NotificationId:  pgconv.UUIDString(inserted.ID),
-			SuggestionId:    suggestion,
-		})
-	}
-
-	return connect.NewResponse(&capturev1.SubmitNotificationsResponse{Results: results}), nil
-}
-
-func (h *Handler) parseAndCreateSuggestion(ctx context.Context, familyID, userID pgtype.UUID, notif db.CapturedNotification, captured *capturev1.CapturedNotification) string {
-	rawText := captured.Text + " " + captured.Title
-
-	parsed, err := parser.ParseNotification(rawText)
-	if err != nil || parsed == nil {
-		return ""
-	}
-
-	occurredAt := time.Now()
-	if captured.PostedAt != nil {
-		occurredAt = captured.PostedAt.AsTime()
-	}
-
-	var balanceMinor *int64
-	var balanceCurrencyCode *string
-	if parsed.Balance != nil {
-		balanceMinor = &parsed.Balance.AmountMinor
-		balanceCurrencyCode = &parsed.Balance.Currency
-	}
-
-	inserted, err := h.q.InsertSuggestion(ctx, db.InsertSuggestionParams{
-		FamilyID:            familyID,
-		UserID:              userID,
-		NotificationID:      notif.ID,
-		Status:              "pending",
-		AmountMinor:         parsed.Amount.Money.AmountMinor,
-		CurrencyCode:        parsed.Amount.Money.Currency,
-		Direction:           string(parsed.Amount.Direction),
-		Merchant:            parsed.Merchant,
-		CardHint:            parsed.CardHint,
-		BalanceMinor:        balanceMinor,
-		BalanceCurrencyCode: balanceCurrencyCode,
-		ParserID:            parsed.ParserID,
-		OccurredAt:          pgconv.TimestampFrom(occurredAt),
-	})
-	if err != nil {
-		h.log.Warn("create suggestion failed", slog.String("error", err.Error()))
-		return ""
-	}
-
-	return pgconv.UUIDString(inserted.ID)
 }
 
 func (h *Handler) ListSuggestions(
@@ -910,17 +771,23 @@ func (h *Handler) toProtoStoredNotification(n db.CapturedNotification, familyID,
 	if stored.TextPurged {
 		return stored, nil
 	}
-	owner := crypto.Owner("capture", familyID, userID, n.NotificationKey, "title")
+	owner := crypto.Owner("capture", familyID, userID, pgconv.UUIDString(n.ID), "title")
 	if len(n.TitleSealed) > 0 {
 		title, err := h.box.Open(n.TitleSealed, owner)
+		if err != nil {
+			title, err = h.box.Open(n.TitleSealed, crypto.Owner("capture", familyID, userID, n.NotificationKey, "title"))
+		}
 		if err != nil {
 			return nil, fmt.Errorf("open notification title: %w", err)
 		}
 		stored.Title = title
 	}
-	owner = crypto.Owner("capture", familyID, userID, n.NotificationKey, "text")
+	owner = crypto.Owner("capture", familyID, userID, pgconv.UUIDString(n.ID), "text")
 	if len(n.TextSealed) > 0 {
 		text, err := h.box.Open(n.TextSealed, owner)
+		if err != nil {
+			text, err = h.box.Open(n.TextSealed, crypto.Owner("capture", familyID, userID, n.NotificationKey, "text"))
+		}
 		if err != nil {
 			return nil, fmt.Errorf("open notification text: %w", err)
 		}

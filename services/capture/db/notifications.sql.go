@@ -96,13 +96,14 @@ func (q *Queries) GetCapturedNotification(ctx context.Context, arg GetCapturedNo
 }
 
 const insertCapturedNotification = `-- name: InsertCapturedNotification :one
-INSERT INTO captured_notifications (family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO captured_notifications (id, family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (family_id, user_id, device_id, notification_key) DO NOTHING
 RETURNING id, family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at, received_at
 `
 
 type InsertCapturedNotificationParams struct {
+	ID              pgtype.UUID
 	FamilyID        pgtype.UUID
 	UserID          pgtype.UUID
 	DeviceID        string
@@ -115,6 +116,7 @@ type InsertCapturedNotificationParams struct {
 
 func (q *Queries) InsertCapturedNotification(ctx context.Context, arg InsertCapturedNotificationParams) (CapturedNotification, error) {
 	row := q.db.QueryRow(ctx, insertCapturedNotification,
+		arg.ID,
 		arg.FamilyID,
 		arg.UserID,
 		arg.DeviceID,
