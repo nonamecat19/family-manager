@@ -29,7 +29,7 @@ WHERE family_id = $1 AND user_id = $2 AND status = 'pending';
 -- name: UpdateSuggestionStatus :one
 UPDATE suggestions
 SET status = $4, decided_at = $5, finance_transaction_id = $6, updated_at = NOW()
-WHERE id = $1 AND family_id = $2 AND user_id = $3
+WHERE id = $1 AND family_id = $2 AND user_id = $3 AND status = 'pending'
 RETURNING *;
 
 -- name: UpdateSuggestionAccountCategory :one

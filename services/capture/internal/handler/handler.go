@@ -2,11 +2,11 @@ package handler
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -232,9 +232,17 @@ func (h *Handler) ListSuggestions(
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
 
-	status := req.Msg.GetStatus().String()
-	if status == "SUGGESTION_STATUS_UNSPECIFIED" {
-		status = ""
+	var status string
+	switch req.Msg.GetStatus() {
+	case capturev1.SuggestionStatus_SUGGESTION_STATUS_UNSPECIFIED:
+	case capturev1.SuggestionStatus_SUGGESTION_STATUS_PENDING:
+		status = "pending"
+	case capturev1.SuggestionStatus_SUGGESTION_STATUS_CONFIRMED:
+		status = "confirmed"
+	case capturev1.SuggestionStatus_SUGGESTION_STATUS_DISMISSED:
+		status = "dismissed"
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid suggestion status"))
 	}
 
 	pageSize := int(req.Msg.GetPageSize())
@@ -318,25 +326,20 @@ func (h *Handler) ConfirmSuggestion(
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
 
+	if req.Msg.GetSuggestionId() == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("suggestion_id is required"))
+	}
 	suggestionID, err := pgconv.UUID(req.Msg.GetSuggestionId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid suggestion_id: %w", err))
 	}
 
-	suggestion, err := h.q.GetSuggestion(ctx, db.GetSuggestionParams{
-		ID:       suggestionID,
-		FamilyID: famUUID,
-		UserID:   userUUID,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
-		}
-		return nil, h.internal(ctx, err, "get suggestion")
+	if req.Msg.GetFinanceTransactionId() == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("finance_transaction_id is required"))
 	}
-
-	if suggestion.Status != "pending" {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
+	financeTransactionID, err := pgconv.UUID(req.Msg.GetFinanceTransactionId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid finance_transaction_id: %w", err))
 	}
 
 	var accountID, categoryID pgtype.UUID
@@ -353,40 +356,146 @@ func (h *Handler) ConfirmSuggestion(
 		}
 	}
 
-	var decidedAt pgtype.Timestamptz = pgconv.TimestampFrom(h.now())
-	var financeTransactionID pgtype.UUID
-	if req.Msg.GetFinanceTransactionId() != "" {
-		financeTransactionID = pgconv.MustUUID(req.Msg.GetFinanceTransactionId())
-	}
-
-	updated, err := h.q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
-		ID:                   suggestionID,
-		FamilyID:             famUUID,
-		UserID:               userUUID,
-		Status:               "confirmed",
-		DecidedAt:            decidedAt,
-		FinanceTransactionID: financeTransactionID,
-	})
-	if err != nil {
-		return nil, h.internal(ctx, err, "update suggestion status")
-	}
-
-	if accountID.Valid || categoryID.Valid {
-		updated, err = h.q.UpdateSuggestionAccountCategory(ctx, db.UpdateSuggestionAccountCategoryParams{
-			ID:                  suggestionID,
-			FamilyID:            famUUID,
-			UserID:              userUUID,
-			SuggestedAccountID:  accountID,
-			SuggestedCategoryID: categoryID,
+	var updated db.Suggestion
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{
+			ID:       suggestionID,
+			FamilyID: famUUID,
+			UserID:   userUUID,
 		})
 		if err != nil {
-			return nil, h.internal(ctx, err, "update suggestion account/category")
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+			}
+			return h.internal(ctx, err, "get suggestion")
 		}
+		if suggestion.Status == "confirmed" && suggestion.FinanceTransactionID.Valid && suggestion.FinanceTransactionID == financeTransactionID {
+			updated = suggestion
+			return nil
+		}
+		if suggestion.Status != "pending" {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
+		}
+		updated, err = q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
+			ID:                   suggestionID,
+			FamilyID:             famUUID,
+			UserID:               userUUID,
+			Status:               "confirmed",
+			DecidedAt:            pgconv.TimestampFrom(h.now()),
+			FinanceTransactionID: financeTransactionID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				current, readErr := h.getSuggestionAfterLostTransition(ctx, q, suggestionID, famUUID, userUUID)
+				if readErr != nil {
+					return readErr
+				}
+				if current.Status == "confirmed" && current.FinanceTransactionID.Valid && current.FinanceTransactionID == financeTransactionID {
+					updated = current
+					return nil
+				}
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion changed before confirmation"))
+			}
+			return h.internal(ctx, err, "update suggestion status")
+		}
+
+		learnedAccountID := suggestion.SuggestedAccountID
+		if accountID.Valid {
+			learnedAccountID = accountID
+		}
+		learnedCategoryID := suggestion.SuggestedCategoryID
+		if categoryID.Valid {
+			learnedCategoryID = categoryID
+		}
+		if accountID.Valid || categoryID.Valid {
+			updated, err = q.UpdateSuggestionAccountCategory(ctx, db.UpdateSuggestionAccountCategoryParams{
+				ID:                  suggestionID,
+				FamilyID:            famUUID,
+				UserID:              userUUID,
+				SuggestedAccountID:  learnedAccountID,
+				SuggestedCategoryID: learnedCategoryID,
+			})
+			if err != nil {
+				return h.internal(ctx, err, "update suggestion account/category")
+			}
+		}
+		if accountID.Valid || categoryID.Valid {
+			for _, rule := range []struct {
+				kind  string
+				value string
+			}{
+				{kind: "card_hint", value: suggestion.CardHint},
+				{kind: "merchant", value: suggestion.Merchant},
+			} {
+				if err := h.learnPrefillRule(ctx, q, famUUID, userUUID, rule.kind, rule.value, accountID, categoryID); err != nil {
+					return h.internal(ctx, err, "learn prefill rule")
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return connect.NewResponse(&capturev1.ConfirmSuggestionResponse{
 		Suggestion: h.toProtoSuggestion(updated),
 	}), nil
+}
+
+func (h *Handler) getSuggestionAfterLostTransition(ctx context.Context, q db.Querier, id, familyID, userID pgtype.UUID) (db.Suggestion, error) {
+	suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{ID: id, FamilyID: familyID, UserID: userID})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return db.Suggestion{}, connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+		}
+		return db.Suggestion{}, h.internal(ctx, err, "reload suggestion after transition conflict")
+	}
+	return suggestion, nil
+}
+
+func (h *Handler) learnPrefillRule(ctx context.Context, q db.Querier, familyID, userID pgtype.UUID, kind, value string, accountID, categoryID pgtype.UUID) error {
+	value = strings.TrimSpace(value)
+	if value == "" || (!accountID.Valid && !categoryID.Valid) {
+		return nil
+	}
+
+	params := db.GetPrefillRuleParams{FamilyID: familyID, UserID: userID, MatchKind: kind, MatchValue: value}
+	existing, err := q.GetPrefillRule(ctx, params)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("get existing rule: %w", err)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		_, err = q.InsertPrefillRule(ctx, db.InsertPrefillRuleParams{
+			FamilyID: familyID, UserID: userID, MatchKind: kind, MatchValue: value,
+			AccountID: accountID, CategoryID: categoryID,
+		})
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("insert rule: %w", err)
+		}
+		existing, err = q.GetPrefillRule(ctx, params)
+		if err != nil {
+			return fmt.Errorf("get rule after conflict: %w", err)
+		}
+	}
+
+	if accountID.Valid {
+		existing.AccountID = accountID
+	}
+	if categoryID.Valid {
+		existing.CategoryID = categoryID
+	}
+	_, err = q.UpdatePrefillRule(ctx, db.UpdatePrefillRuleParams{
+		FamilyID: familyID, UserID: userID, MatchKind: kind, MatchValue: value,
+		AccountID: existing.AccountID, CategoryID: existing.CategoryID,
+	})
+	if err != nil {
+		return fmt.Errorf("update rule: %w", err)
+	}
+	return nil
 }
 
 func (h *Handler) DismissSuggestion(
@@ -405,37 +514,60 @@ func (h *Handler) DismissSuggestion(
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
 
+	if req.Msg.GetSuggestionId() == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("suggestion_id is required"))
+	}
 	suggestionID, err := pgconv.UUID(req.Msg.GetSuggestionId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid suggestion_id: %w", err))
 	}
 
-	suggestion, err := h.q.GetSuggestion(ctx, db.GetSuggestionParams{
-		ID:       suggestionID,
-		FamilyID: famUUID,
-		UserID:   userUUID,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+	var updated db.Suggestion
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{
+			ID:       suggestionID,
+			FamilyID: famUUID,
+			UserID:   userUUID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+			}
+			return h.internal(ctx, err, "get suggestion")
 		}
-		return nil, h.internal(ctx, err, "get suggestion")
-	}
+		if suggestion.Status == "dismissed" {
+			updated = suggestion
+			return nil
+		}
+		if suggestion.Status != "pending" {
+			return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
+		}
 
-	if suggestion.Status != "pending" {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
-	}
-
-	decidedAt := pgconv.TimestampFrom(h.now())
-	updated, err := h.q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
-		ID:        suggestionID,
-		FamilyID:  famUUID,
-		UserID:    userUUID,
-		Status:    "dismissed",
-		DecidedAt: decidedAt,
+		updated, err = q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
+			ID:        suggestionID,
+			FamilyID:  famUUID,
+			UserID:    userUUID,
+			Status:    "dismissed",
+			DecidedAt: pgconv.TimestampFrom(h.now()),
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				current, readErr := h.getSuggestionAfterLostTransition(ctx, q, suggestionID, famUUID, userUUID)
+				if readErr != nil {
+					return readErr
+				}
+				if current.Status == "dismissed" {
+					updated = current
+					return nil
+				}
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion changed before dismissal"))
+			}
+			return h.internal(ctx, err, "update suggestion status")
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "update suggestion status")
+		return nil, err
 	}
 
 	return connect.NewResponse(&capturev1.DismissSuggestionResponse{
@@ -797,22 +929,30 @@ func directionToProto(d string) capturev1.Direction {
 }
 
 func encodeCursor(occurredAt time.Time, id pgtype.UUID) string {
-	return fmt.Sprintf("%d:%s", occurredAt.UnixMilli(), pgconv.UUIDString(id))
+	payload := occurredAt.UTC().Format(time.RFC3339Nano) + ":" + pgconv.UUIDString(id)
+	return base64.RawURLEncoding.EncodeToString([]byte(payload))
 }
 
 func decodeCursor(s string) (*time.Time, pgtype.UUID, error) {
-	parts := strings.Split(s, ":")
-	if len(parts) != 2 {
+	payload, err := base64.RawURLEncoding.DecodeString(s)
+	if err != nil {
+		return nil, pgtype.UUID{}, fmt.Errorf("decode cursor: %w", err)
+	}
+	decoded := string(payload)
+	separator := strings.LastIndexByte(decoded, ':')
+	if separator < 0 {
 		return nil, pgtype.UUID{}, errors.New("invalid cursor format")
 	}
-	ms, err := strconv.ParseInt(parts[0], 10, 64)
+	t, err := time.Parse(time.RFC3339Nano, decoded[:separator])
 	if err != nil {
 		return nil, pgtype.UUID{}, err
 	}
-	t := time.UnixMilli(ms)
-	id, err := pgconv.UUID(parts[1])
+	id, err := pgconv.UUID(decoded[separator+1:])
 	if err != nil {
 		return nil, pgtype.UUID{}, err
+	}
+	if !id.Valid {
+		return nil, pgtype.UUID{}, errors.New("invalid cursor id")
 	}
 	return &t, id, nil
 }

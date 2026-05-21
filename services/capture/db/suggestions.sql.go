@@ -334,7 +334,7 @@ func (q *Queries) UpdateSuggestionAccountCategory(ctx context.Context, arg Updat
 const updateSuggestionStatus = `-- name: UpdateSuggestionStatus :one
 UPDATE suggestions
 SET status = $4, decided_at = $5, finance_transaction_id = $6, updated_at = NOW()
-WHERE id = $1 AND family_id = $2 AND user_id = $3
+WHERE id = $1 AND family_id = $2 AND user_id = $3 AND status = 'pending'
 RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at
 `
 
