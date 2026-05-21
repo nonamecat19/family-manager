@@ -227,6 +227,55 @@ func (SubmitResult) EnumDescriptor() ([]byte, []int) {
 	return file_capture_v1_capture_proto_rawDescGZIP(), []int{3}
 }
 
+type PrefillMatchKind int32
+
+const (
+	PrefillMatchKind_PREFILL_MATCH_KIND_UNSPECIFIED PrefillMatchKind = 0
+	PrefillMatchKind_PREFILL_MATCH_KIND_CARD_HINT   PrefillMatchKind = 1
+	PrefillMatchKind_PREFILL_MATCH_KIND_MERCHANT    PrefillMatchKind = 2
+)
+
+// Enum value maps for PrefillMatchKind.
+var (
+	PrefillMatchKind_name = map[int32]string{
+		0: "PREFILL_MATCH_KIND_UNSPECIFIED",
+		1: "PREFILL_MATCH_KIND_CARD_HINT",
+		2: "PREFILL_MATCH_KIND_MERCHANT",
+	}
+	PrefillMatchKind_value = map[string]int32{
+		"PREFILL_MATCH_KIND_UNSPECIFIED": 0,
+		"PREFILL_MATCH_KIND_CARD_HINT":   1,
+		"PREFILL_MATCH_KIND_MERCHANT":    2,
+	}
+)
+
+func (x PrefillMatchKind) Enum() *PrefillMatchKind {
+	p := new(PrefillMatchKind)
+	*p = x
+	return p
+}
+
+func (x PrefillMatchKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PrefillMatchKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_capture_v1_capture_proto_enumTypes[4].Descriptor()
+}
+
+func (PrefillMatchKind) Type() protoreflect.EnumType {
+	return &file_capture_v1_capture_proto_enumTypes[4]
+}
+
+func (x PrefillMatchKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PrefillMatchKind.Descriptor instead.
+func (PrefillMatchKind) EnumDescriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{4}
+}
+
 type CapturedNotification struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	DeviceId        string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
@@ -1547,6 +1596,330 @@ func (x *SetCaptureSettingsResponse) GetSettings() *CaptureSettings {
 	return nil
 }
 
+type PrefillRule struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchKind     PrefillMatchKind       `protobuf:"varint,1,opt,name=match_kind,json=matchKind,proto3,enum=capture.v1.PrefillMatchKind" json:"match_kind,omitempty"`
+	MatchValue    string                 `protobuf:"bytes,2,opt,name=match_value,json=matchValue,proto3" json:"match_value,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrefillRule) Reset() {
+	*x = PrefillRule{}
+	mi := &file_capture_v1_capture_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrefillRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrefillRule) ProtoMessage() {}
+
+func (x *PrefillRule) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrefillRule.ProtoReflect.Descriptor instead.
+func (*PrefillRule) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *PrefillRule) GetMatchKind() PrefillMatchKind {
+	if x != nil {
+		return x.MatchKind
+	}
+	return PrefillMatchKind_PREFILL_MATCH_KIND_UNSPECIFIED
+}
+
+func (x *PrefillRule) GetMatchValue() string {
+	if x != nil {
+		return x.MatchValue
+	}
+	return ""
+}
+
+func (x *PrefillRule) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *PrefillRule) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *PrefillRule) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *PrefillRule) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type ListPrefillRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPrefillRulesRequest) Reset() {
+	*x = ListPrefillRulesRequest{}
+	mi := &file_capture_v1_capture_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrefillRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrefillRulesRequest) ProtoMessage() {}
+
+func (x *ListPrefillRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrefillRulesRequest.ProtoReflect.Descriptor instead.
+func (*ListPrefillRulesRequest) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{23}
+}
+
+type ListPrefillRulesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rules         []*PrefillRule         `protobuf:"bytes,1,rep,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPrefillRulesResponse) Reset() {
+	*x = ListPrefillRulesResponse{}
+	mi := &file_capture_v1_capture_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrefillRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrefillRulesResponse) ProtoMessage() {}
+
+func (x *ListPrefillRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrefillRulesResponse.ProtoReflect.Descriptor instead.
+func (*ListPrefillRulesResponse) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListPrefillRulesResponse) GetRules() []*PrefillRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type DeletePrefillRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchKind     PrefillMatchKind       `protobuf:"varint,1,opt,name=match_kind,json=matchKind,proto3,enum=capture.v1.PrefillMatchKind" json:"match_kind,omitempty"`
+	MatchValue    string                 `protobuf:"bytes,2,opt,name=match_value,json=matchValue,proto3" json:"match_value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeletePrefillRuleRequest) Reset() {
+	*x = DeletePrefillRuleRequest{}
+	mi := &file_capture_v1_capture_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeletePrefillRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeletePrefillRuleRequest) ProtoMessage() {}
+
+func (x *DeletePrefillRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeletePrefillRuleRequest.ProtoReflect.Descriptor instead.
+func (*DeletePrefillRuleRequest) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DeletePrefillRuleRequest) GetMatchKind() PrefillMatchKind {
+	if x != nil {
+		return x.MatchKind
+	}
+	return PrefillMatchKind_PREFILL_MATCH_KIND_UNSPECIFIED
+}
+
+func (x *DeletePrefillRuleRequest) GetMatchValue() string {
+	if x != nil {
+		return x.MatchValue
+	}
+	return ""
+}
+
+type DeletePrefillRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeletePrefillRuleResponse) Reset() {
+	*x = DeletePrefillRuleResponse{}
+	mi := &file_capture_v1_capture_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeletePrefillRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeletePrefillRuleResponse) ProtoMessage() {}
+
+func (x *DeletePrefillRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeletePrefillRuleResponse.ProtoReflect.Descriptor instead.
+func (*DeletePrefillRuleResponse) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{26}
+}
+
+type ClearPrefillRulesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearPrefillRulesRequest) Reset() {
+	*x = ClearPrefillRulesRequest{}
+	mi := &file_capture_v1_capture_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearPrefillRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearPrefillRulesRequest) ProtoMessage() {}
+
+func (x *ClearPrefillRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearPrefillRulesRequest.ProtoReflect.Descriptor instead.
+func (*ClearPrefillRulesRequest) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{27}
+}
+
+type ClearPrefillRulesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearPrefillRulesResponse) Reset() {
+	*x = ClearPrefillRulesResponse{}
+	mi := &file_capture_v1_capture_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearPrefillRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearPrefillRulesResponse) ProtoMessage() {}
+
+func (x *ClearPrefillRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_capture_v1_capture_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearPrefillRulesResponse.ProtoReflect.Descriptor instead.
+func (*ClearPrefillRulesResponse) Descriptor() ([]byte, []int) {
+	return file_capture_v1_capture_proto_rawDescGZIP(), []int{28}
+}
+
 var File_capture_v1_capture_proto protoreflect.FileDescriptor
 
 const file_capture_v1_capture_proto_rawDesc = "" +
@@ -1661,7 +2034,31 @@ const file_capture_v1_capture_proto_rawDesc = "" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12)\n" +
 	"\x10allowed_packages\x18\x02 \x03(\tR\x0fallowedPackages\"U\n" +
 	"\x1aSetCaptureSettingsResponse\x127\n" +
-	"\bsettings\x18\x01 \x01(\v2\x1b.capture.v1.CaptureSettingsR\bsettings*\x96\x01\n" +
+	"\bsettings\x18\x01 \x01(\v2\x1b.capture.v1.CaptureSettingsR\bsettings\"\xa1\x02\n" +
+	"\vPrefillRule\x12;\n" +
+	"\n" +
+	"match_kind\x18\x01 \x01(\x0e2\x1c.capture.v1.PrefillMatchKindR\tmatchKind\x12\x1f\n" +
+	"\vmatch_value\x18\x02 \x01(\tR\n" +
+	"matchValue\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12\x1f\n" +
+	"\vcategory_id\x18\x04 \x01(\tR\n" +
+	"categoryId\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x19\n" +
+	"\x17ListPrefillRulesRequest\"I\n" +
+	"\x18ListPrefillRulesResponse\x12-\n" +
+	"\x05rules\x18\x01 \x03(\v2\x17.capture.v1.PrefillRuleR\x05rules\"x\n" +
+	"\x18DeletePrefillRuleRequest\x12;\n" +
+	"\n" +
+	"match_kind\x18\x01 \x01(\x0e2\x1c.capture.v1.PrefillMatchKindR\tmatchKind\x12\x1f\n" +
+	"\vmatch_value\x18\x02 \x01(\tR\n" +
+	"matchValue\"\x1b\n" +
+	"\x19DeletePrefillRuleResponse\"\x1a\n" +
+	"\x18ClearPrefillRulesRequest\"\x1b\n" +
+	"\x19ClearPrefillRulesResponse*\x96\x01\n" +
 	"\x10SuggestionStatus\x12!\n" +
 	"\x1dSUGGESTION_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SUGGESTION_STATUS_PENDING\x10\x01\x12\x1f\n" +
@@ -1680,7 +2077,11 @@ const file_capture_v1_capture_proto_rawDesc = "" +
 	"\x19SUBMIT_RESULT_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SUBMIT_RESULT_ACCEPTED\x10\x01\x12\x1b\n" +
 	"\x17SUBMIT_RESULT_DUPLICATE\x10\x02\x12\x1a\n" +
-	"\x16SUBMIT_RESULT_REJECTED\x10\x032\xd9\x06\n" +
+	"\x16SUBMIT_RESULT_REJECTED\x10\x03*y\n" +
+	"\x10PrefillMatchKind\x12\"\n" +
+	"\x1ePREFILL_MATCH_KIND_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cPREFILL_MATCH_KIND_CARD_HINT\x10\x01\x12\x1f\n" +
+	"\x1bPREFILL_MATCH_KIND_MERCHANT\x10\x022\xfc\b\n" +
 	"\x0eCaptureService\x12f\n" +
 	"\x13SubmitNotifications\x12&.capture.v1.SubmitNotificationsRequest\x1a'.capture.v1.SubmitNotificationsResponse\x12Z\n" +
 	"\x0fListSuggestions\x12\".capture.v1.ListSuggestionsRequest\x1a#.capture.v1.ListSuggestionsResponse\x12`\n" +
@@ -1689,7 +2090,10 @@ const file_capture_v1_capture_proto_rawDesc = "" +
 	"\x19ListCapturedNotifications\x12,.capture.v1.ListCapturedNotificationsRequest\x1a-.capture.v1.ListCapturedNotificationsResponse\x12{\n" +
 	"\x1aDeleteCapturedNotification\x12-.capture.v1.DeleteCapturedNotificationRequest\x1a..capture.v1.DeleteCapturedNotificationResponse\x12c\n" +
 	"\x12GetCaptureSettings\x12%.capture.v1.GetCaptureSettingsRequest\x1a&.capture.v1.GetCaptureSettingsResponse\x12c\n" +
-	"\x12SetCaptureSettings\x12%.capture.v1.SetCaptureSettingsRequest\x1a&.capture.v1.SetCaptureSettingsResponseB\xa2\x01\n" +
+	"\x12SetCaptureSettings\x12%.capture.v1.SetCaptureSettingsRequest\x1a&.capture.v1.SetCaptureSettingsResponse\x12]\n" +
+	"\x10ListPrefillRules\x12#.capture.v1.ListPrefillRulesRequest\x1a$.capture.v1.ListPrefillRulesResponse\x12`\n" +
+	"\x11DeletePrefillRule\x12$.capture.v1.DeletePrefillRuleRequest\x1a%.capture.v1.DeletePrefillRuleResponse\x12`\n" +
+	"\x11ClearPrefillRules\x12$.capture.v1.ClearPrefillRulesRequest\x1a%.capture.v1.ClearPrefillRulesResponseB\xa2\x01\n" +
 	"\x0ecom.capture.v1B\fCaptureProtoP\x01Z9github.com/nnc/family-manager/sdk/go/capture/v1;capturev1\xa2\x02\x03CXX\xaa\x02\n" +
 	"Capture.V1\xca\x02\n" +
 	"Capture\\V1\xe2\x02\x16Capture\\V1\\GPBMetadata\xea\x02\vCapture::V1b\x06proto3"
@@ -1706,82 +2110,101 @@ func file_capture_v1_capture_proto_rawDescGZIP() []byte {
 	return file_capture_v1_capture_proto_rawDescData
 }
 
-var file_capture_v1_capture_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_capture_v1_capture_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_capture_v1_capture_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_capture_v1_capture_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_capture_v1_capture_proto_goTypes = []any{
 	(SuggestionStatus)(0),                      // 0: capture.v1.SuggestionStatus
 	(Direction)(0),                             // 1: capture.v1.Direction
 	(SubmitRejectReason)(0),                    // 2: capture.v1.SubmitRejectReason
 	(SubmitResult)(0),                          // 3: capture.v1.SubmitResult
-	(*CapturedNotification)(nil),               // 4: capture.v1.CapturedNotification
-	(*StoredNotification)(nil),                 // 5: capture.v1.StoredNotification
-	(*Money)(nil),                              // 6: capture.v1.Money
-	(*Suggestion)(nil),                         // 7: capture.v1.Suggestion
-	(*SubmitNotificationsRequest)(nil),         // 8: capture.v1.SubmitNotificationsRequest
-	(*SubmitItemResult)(nil),                   // 9: capture.v1.SubmitItemResult
-	(*SubmitNotificationsResponse)(nil),        // 10: capture.v1.SubmitNotificationsResponse
-	(*ListSuggestionsRequest)(nil),             // 11: capture.v1.ListSuggestionsRequest
-	(*ListSuggestionsResponse)(nil),            // 12: capture.v1.ListSuggestionsResponse
-	(*ConfirmSuggestionRequest)(nil),           // 13: capture.v1.ConfirmSuggestionRequest
-	(*ConfirmSuggestionResponse)(nil),          // 14: capture.v1.ConfirmSuggestionResponse
-	(*DismissSuggestionRequest)(nil),           // 15: capture.v1.DismissSuggestionRequest
-	(*DismissSuggestionResponse)(nil),          // 16: capture.v1.DismissSuggestionResponse
-	(*ListCapturedNotificationsRequest)(nil),   // 17: capture.v1.ListCapturedNotificationsRequest
-	(*ListCapturedNotificationsResponse)(nil),  // 18: capture.v1.ListCapturedNotificationsResponse
-	(*DeleteCapturedNotificationRequest)(nil),  // 19: capture.v1.DeleteCapturedNotificationRequest
-	(*DeleteCapturedNotificationResponse)(nil), // 20: capture.v1.DeleteCapturedNotificationResponse
-	(*CaptureSettings)(nil),                    // 21: capture.v1.CaptureSettings
-	(*GetCaptureSettingsRequest)(nil),          // 22: capture.v1.GetCaptureSettingsRequest
-	(*GetCaptureSettingsResponse)(nil),         // 23: capture.v1.GetCaptureSettingsResponse
-	(*SetCaptureSettingsRequest)(nil),          // 24: capture.v1.SetCaptureSettingsRequest
-	(*SetCaptureSettingsResponse)(nil),         // 25: capture.v1.SetCaptureSettingsResponse
-	(*timestamppb.Timestamp)(nil),              // 26: google.protobuf.Timestamp
+	(PrefillMatchKind)(0),                      // 4: capture.v1.PrefillMatchKind
+	(*CapturedNotification)(nil),               // 5: capture.v1.CapturedNotification
+	(*StoredNotification)(nil),                 // 6: capture.v1.StoredNotification
+	(*Money)(nil),                              // 7: capture.v1.Money
+	(*Suggestion)(nil),                         // 8: capture.v1.Suggestion
+	(*SubmitNotificationsRequest)(nil),         // 9: capture.v1.SubmitNotificationsRequest
+	(*SubmitItemResult)(nil),                   // 10: capture.v1.SubmitItemResult
+	(*SubmitNotificationsResponse)(nil),        // 11: capture.v1.SubmitNotificationsResponse
+	(*ListSuggestionsRequest)(nil),             // 12: capture.v1.ListSuggestionsRequest
+	(*ListSuggestionsResponse)(nil),            // 13: capture.v1.ListSuggestionsResponse
+	(*ConfirmSuggestionRequest)(nil),           // 14: capture.v1.ConfirmSuggestionRequest
+	(*ConfirmSuggestionResponse)(nil),          // 15: capture.v1.ConfirmSuggestionResponse
+	(*DismissSuggestionRequest)(nil),           // 16: capture.v1.DismissSuggestionRequest
+	(*DismissSuggestionResponse)(nil),          // 17: capture.v1.DismissSuggestionResponse
+	(*ListCapturedNotificationsRequest)(nil),   // 18: capture.v1.ListCapturedNotificationsRequest
+	(*ListCapturedNotificationsResponse)(nil),  // 19: capture.v1.ListCapturedNotificationsResponse
+	(*DeleteCapturedNotificationRequest)(nil),  // 20: capture.v1.DeleteCapturedNotificationRequest
+	(*DeleteCapturedNotificationResponse)(nil), // 21: capture.v1.DeleteCapturedNotificationResponse
+	(*CaptureSettings)(nil),                    // 22: capture.v1.CaptureSettings
+	(*GetCaptureSettingsRequest)(nil),          // 23: capture.v1.GetCaptureSettingsRequest
+	(*GetCaptureSettingsResponse)(nil),         // 24: capture.v1.GetCaptureSettingsResponse
+	(*SetCaptureSettingsRequest)(nil),          // 25: capture.v1.SetCaptureSettingsRequest
+	(*SetCaptureSettingsResponse)(nil),         // 26: capture.v1.SetCaptureSettingsResponse
+	(*PrefillRule)(nil),                        // 27: capture.v1.PrefillRule
+	(*ListPrefillRulesRequest)(nil),            // 28: capture.v1.ListPrefillRulesRequest
+	(*ListPrefillRulesResponse)(nil),           // 29: capture.v1.ListPrefillRulesResponse
+	(*DeletePrefillRuleRequest)(nil),           // 30: capture.v1.DeletePrefillRuleRequest
+	(*DeletePrefillRuleResponse)(nil),          // 31: capture.v1.DeletePrefillRuleResponse
+	(*ClearPrefillRulesRequest)(nil),           // 32: capture.v1.ClearPrefillRulesRequest
+	(*ClearPrefillRulesResponse)(nil),          // 33: capture.v1.ClearPrefillRulesResponse
+	(*timestamppb.Timestamp)(nil),              // 34: google.protobuf.Timestamp
 }
 var file_capture_v1_capture_proto_depIdxs = []int32{
-	26, // 0: capture.v1.CapturedNotification.posted_at:type_name -> google.protobuf.Timestamp
-	26, // 1: capture.v1.StoredNotification.posted_at:type_name -> google.protobuf.Timestamp
-	26, // 2: capture.v1.StoredNotification.received_at:type_name -> google.protobuf.Timestamp
-	7,  // 3: capture.v1.StoredNotification.suggestion:type_name -> capture.v1.Suggestion
+	34, // 0: capture.v1.CapturedNotification.posted_at:type_name -> google.protobuf.Timestamp
+	34, // 1: capture.v1.StoredNotification.posted_at:type_name -> google.protobuf.Timestamp
+	34, // 2: capture.v1.StoredNotification.received_at:type_name -> google.protobuf.Timestamp
+	8,  // 3: capture.v1.StoredNotification.suggestion:type_name -> capture.v1.Suggestion
 	0,  // 4: capture.v1.Suggestion.status:type_name -> capture.v1.SuggestionStatus
-	6,  // 5: capture.v1.Suggestion.amount:type_name -> capture.v1.Money
+	7,  // 5: capture.v1.Suggestion.amount:type_name -> capture.v1.Money
 	1,  // 6: capture.v1.Suggestion.direction:type_name -> capture.v1.Direction
-	6,  // 7: capture.v1.Suggestion.balance:type_name -> capture.v1.Money
-	26, // 8: capture.v1.Suggestion.occurred_at:type_name -> google.protobuf.Timestamp
-	26, // 9: capture.v1.Suggestion.created_at:type_name -> google.protobuf.Timestamp
-	26, // 10: capture.v1.Suggestion.decided_at:type_name -> google.protobuf.Timestamp
-	4,  // 11: capture.v1.SubmitNotificationsRequest.notifications:type_name -> capture.v1.CapturedNotification
+	7,  // 7: capture.v1.Suggestion.balance:type_name -> capture.v1.Money
+	34, // 8: capture.v1.Suggestion.occurred_at:type_name -> google.protobuf.Timestamp
+	34, // 9: capture.v1.Suggestion.created_at:type_name -> google.protobuf.Timestamp
+	34, // 10: capture.v1.Suggestion.decided_at:type_name -> google.protobuf.Timestamp
+	5,  // 11: capture.v1.SubmitNotificationsRequest.notifications:type_name -> capture.v1.CapturedNotification
 	3,  // 12: capture.v1.SubmitItemResult.result:type_name -> capture.v1.SubmitResult
 	2,  // 13: capture.v1.SubmitItemResult.reject_reason:type_name -> capture.v1.SubmitRejectReason
-	9,  // 14: capture.v1.SubmitNotificationsResponse.results:type_name -> capture.v1.SubmitItemResult
+	10, // 14: capture.v1.SubmitNotificationsResponse.results:type_name -> capture.v1.SubmitItemResult
 	0,  // 15: capture.v1.ListSuggestionsRequest.status:type_name -> capture.v1.SuggestionStatus
-	7,  // 16: capture.v1.ListSuggestionsResponse.suggestions:type_name -> capture.v1.Suggestion
-	7,  // 17: capture.v1.ConfirmSuggestionResponse.suggestion:type_name -> capture.v1.Suggestion
-	7,  // 18: capture.v1.DismissSuggestionResponse.suggestion:type_name -> capture.v1.Suggestion
-	5,  // 19: capture.v1.ListCapturedNotificationsResponse.notifications:type_name -> capture.v1.StoredNotification
-	26, // 20: capture.v1.CaptureSettings.updated_at:type_name -> google.protobuf.Timestamp
-	21, // 21: capture.v1.GetCaptureSettingsResponse.settings:type_name -> capture.v1.CaptureSettings
-	21, // 22: capture.v1.SetCaptureSettingsResponse.settings:type_name -> capture.v1.CaptureSettings
-	8,  // 23: capture.v1.CaptureService.SubmitNotifications:input_type -> capture.v1.SubmitNotificationsRequest
-	11, // 24: capture.v1.CaptureService.ListSuggestions:input_type -> capture.v1.ListSuggestionsRequest
-	13, // 25: capture.v1.CaptureService.ConfirmSuggestion:input_type -> capture.v1.ConfirmSuggestionRequest
-	15, // 26: capture.v1.CaptureService.DismissSuggestion:input_type -> capture.v1.DismissSuggestionRequest
-	17, // 27: capture.v1.CaptureService.ListCapturedNotifications:input_type -> capture.v1.ListCapturedNotificationsRequest
-	19, // 28: capture.v1.CaptureService.DeleteCapturedNotification:input_type -> capture.v1.DeleteCapturedNotificationRequest
-	22, // 29: capture.v1.CaptureService.GetCaptureSettings:input_type -> capture.v1.GetCaptureSettingsRequest
-	24, // 30: capture.v1.CaptureService.SetCaptureSettings:input_type -> capture.v1.SetCaptureSettingsRequest
-	10, // 31: capture.v1.CaptureService.SubmitNotifications:output_type -> capture.v1.SubmitNotificationsResponse
-	12, // 32: capture.v1.CaptureService.ListSuggestions:output_type -> capture.v1.ListSuggestionsResponse
-	14, // 33: capture.v1.CaptureService.ConfirmSuggestion:output_type -> capture.v1.ConfirmSuggestionResponse
-	16, // 34: capture.v1.CaptureService.DismissSuggestion:output_type -> capture.v1.DismissSuggestionResponse
-	18, // 35: capture.v1.CaptureService.ListCapturedNotifications:output_type -> capture.v1.ListCapturedNotificationsResponse
-	20, // 36: capture.v1.CaptureService.DeleteCapturedNotification:output_type -> capture.v1.DeleteCapturedNotificationResponse
-	23, // 37: capture.v1.CaptureService.GetCaptureSettings:output_type -> capture.v1.GetCaptureSettingsResponse
-	25, // 38: capture.v1.CaptureService.SetCaptureSettings:output_type -> capture.v1.SetCaptureSettingsResponse
-	31, // [31:39] is the sub-list for method output_type
-	23, // [23:31] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	8,  // 16: capture.v1.ListSuggestionsResponse.suggestions:type_name -> capture.v1.Suggestion
+	8,  // 17: capture.v1.ConfirmSuggestionResponse.suggestion:type_name -> capture.v1.Suggestion
+	8,  // 18: capture.v1.DismissSuggestionResponse.suggestion:type_name -> capture.v1.Suggestion
+	6,  // 19: capture.v1.ListCapturedNotificationsResponse.notifications:type_name -> capture.v1.StoredNotification
+	34, // 20: capture.v1.CaptureSettings.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 21: capture.v1.GetCaptureSettingsResponse.settings:type_name -> capture.v1.CaptureSettings
+	22, // 22: capture.v1.SetCaptureSettingsResponse.settings:type_name -> capture.v1.CaptureSettings
+	4,  // 23: capture.v1.PrefillRule.match_kind:type_name -> capture.v1.PrefillMatchKind
+	34, // 24: capture.v1.PrefillRule.created_at:type_name -> google.protobuf.Timestamp
+	34, // 25: capture.v1.PrefillRule.updated_at:type_name -> google.protobuf.Timestamp
+	27, // 26: capture.v1.ListPrefillRulesResponse.rules:type_name -> capture.v1.PrefillRule
+	4,  // 27: capture.v1.DeletePrefillRuleRequest.match_kind:type_name -> capture.v1.PrefillMatchKind
+	9,  // 28: capture.v1.CaptureService.SubmitNotifications:input_type -> capture.v1.SubmitNotificationsRequest
+	12, // 29: capture.v1.CaptureService.ListSuggestions:input_type -> capture.v1.ListSuggestionsRequest
+	14, // 30: capture.v1.CaptureService.ConfirmSuggestion:input_type -> capture.v1.ConfirmSuggestionRequest
+	16, // 31: capture.v1.CaptureService.DismissSuggestion:input_type -> capture.v1.DismissSuggestionRequest
+	18, // 32: capture.v1.CaptureService.ListCapturedNotifications:input_type -> capture.v1.ListCapturedNotificationsRequest
+	20, // 33: capture.v1.CaptureService.DeleteCapturedNotification:input_type -> capture.v1.DeleteCapturedNotificationRequest
+	23, // 34: capture.v1.CaptureService.GetCaptureSettings:input_type -> capture.v1.GetCaptureSettingsRequest
+	25, // 35: capture.v1.CaptureService.SetCaptureSettings:input_type -> capture.v1.SetCaptureSettingsRequest
+	28, // 36: capture.v1.CaptureService.ListPrefillRules:input_type -> capture.v1.ListPrefillRulesRequest
+	30, // 37: capture.v1.CaptureService.DeletePrefillRule:input_type -> capture.v1.DeletePrefillRuleRequest
+	32, // 38: capture.v1.CaptureService.ClearPrefillRules:input_type -> capture.v1.ClearPrefillRulesRequest
+	11, // 39: capture.v1.CaptureService.SubmitNotifications:output_type -> capture.v1.SubmitNotificationsResponse
+	13, // 40: capture.v1.CaptureService.ListSuggestions:output_type -> capture.v1.ListSuggestionsResponse
+	15, // 41: capture.v1.CaptureService.ConfirmSuggestion:output_type -> capture.v1.ConfirmSuggestionResponse
+	17, // 42: capture.v1.CaptureService.DismissSuggestion:output_type -> capture.v1.DismissSuggestionResponse
+	19, // 43: capture.v1.CaptureService.ListCapturedNotifications:output_type -> capture.v1.ListCapturedNotificationsResponse
+	21, // 44: capture.v1.CaptureService.DeleteCapturedNotification:output_type -> capture.v1.DeleteCapturedNotificationResponse
+	24, // 45: capture.v1.CaptureService.GetCaptureSettings:output_type -> capture.v1.GetCaptureSettingsResponse
+	26, // 46: capture.v1.CaptureService.SetCaptureSettings:output_type -> capture.v1.SetCaptureSettingsResponse
+	29, // 47: capture.v1.CaptureService.ListPrefillRules:output_type -> capture.v1.ListPrefillRulesResponse
+	31, // 48: capture.v1.CaptureService.DeletePrefillRule:output_type -> capture.v1.DeletePrefillRuleResponse
+	33, // 49: capture.v1.CaptureService.ClearPrefillRules:output_type -> capture.v1.ClearPrefillRulesResponse
+	39, // [39:50] is the sub-list for method output_type
+	28, // [28:39] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_capture_v1_capture_proto_init() }
@@ -1795,8 +2218,8 @@ func file_capture_v1_capture_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_capture_v1_capture_proto_rawDesc), len(file_capture_v1_capture_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   22,
+			NumEnums:      5,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
