@@ -481,6 +481,8 @@ graph LR
   service_tasks -->|DEPENDS_ON| golib_go
   service_tasks -->|DEPENDS_ON| golib_logger
   service_tasks -->|DEPENDS_ON| golib_rpc
+  service_tasks -->|DEPENDS_ON| golib_seal
+  service_tasks -->|DEPENDS_ON| golib_service
   service_tasks -->|IMPLEMENTS| proto_libs_proto_tasks_v1_tasks_proto
   service_tasks -->|PERSISTS_TO| table_birthdays
   service_tasks -->|PERSISTS_TO| table_calendar_links
