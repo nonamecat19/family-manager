@@ -1,5 +1,5 @@
-import { Priority, TaskStatus, type Task } from "@fm/api/tasks";
-import type { TaskChoice, TaskDetailStrings, TaskFormStrings, TaskItemStrings, TaskMemberView, TaskPriority, TaskView } from "@fm/ui/tasks";
+import { Difficulty, Priority, TaskStatus, type Task } from "@fm/api/tasks";
+import type { TaskChoice, TaskDetailStrings, TaskDifficulty, TaskFormStrings, TaskItemStrings, TaskMemberView, TaskPriority, TaskView } from "@fm/ui/tasks";
 
 import { useI18n } from "../i18n/index.tsx";
 import { dueWord, memberInitials } from "./wire.ts";
@@ -18,6 +18,28 @@ const PRIORITY_VALUE: Record<TaskChoice, Priority> = {
   high: Priority.HIGH,
   urgent: Priority.URGENT,
 };
+
+const DIFFICULTY_VIEW: Record<Difficulty, TaskDifficulty> = {
+  [Difficulty.UNSPECIFIED]: "none",
+  [Difficulty.EASY]: "easy",
+  [Difficulty.MEDIUM]: "medium",
+  [Difficulty.HARD]: "hard",
+};
+
+const DIFFICULTY_VALUE: Record<TaskDifficulty, Difficulty> = {
+  none: Difficulty.UNSPECIFIED,
+  easy: Difficulty.EASY,
+  medium: Difficulty.MEDIUM,
+  hard: Difficulty.HARD,
+};
+
+export function difficultyView(difficulty: Difficulty | undefined): TaskDifficulty {
+  return difficulty === undefined ? "none" : (DIFFICULTY_VIEW[difficulty] ?? "none");
+}
+
+export function difficultyValue(difficulty: TaskDifficulty): Difficulty {
+  return DIFFICULTY_VALUE[difficulty];
+}
 
 export function priorityView(priority: Priority): TaskPriority {
   return PRIORITY_VIEW[priority] ?? "none";
@@ -50,6 +72,12 @@ export function useTaskText() {
     high: t("tasks.priority.high"),
     urgent: t("tasks.priority.urgent"),
   };
+  const difficulty: Record<TaskDifficulty, string> = {
+    none: t("tasks.difficulty.none"),
+    easy: t("tasks.difficulty.easy"),
+    medium: t("tasks.difficulty.medium"),
+    hard: t("tasks.difficulty.hard"),
+  };
 
   const due = (dueOn: string, dueTime: string, overdue: boolean): string | undefined => {
     if (!dueOn) return undefined;
@@ -63,13 +91,14 @@ export function useTaskText() {
     title: task.title,
     notes: task.notes,
     priority: priorityView(task.priority),
+    difficulty: difficultyView(task.difficulty),
     done: task.status === TaskStatus.DONE,
     overdue: task.overdue,
     due: due(task.dueOn, task.dueTime, task.overdue),
     assignees: task.assigneeUserIds.map((id) => ({ id, initials: initials(id), tint: tint?.(id) })),
   });
 
-  const item: TaskItemStrings = { markDone: t("tasks.markDone"), reopen: t("tasks.reopenTask"), priority };
+  const item: TaskItemStrings = { markDone: t("tasks.markDone"), reopen: t("tasks.reopenTask"), priority, difficulty };
 
   const detail: TaskDetailStrings = {
     edit: t("common.edit"),
@@ -77,6 +106,7 @@ export function useTaskText() {
     markDone: t("tasks.markDone"),
     markOpen: t("tasks.markOpen"),
     priority,
+    difficulty,
   };
 
   const form: TaskFormStrings = {
@@ -84,6 +114,8 @@ export function useTaskText() {
     notes: t("tasks.notesLabel"),
     priority: t("tasks.priorityLabel"),
     priorities: { low: priority.low, medium: priority.medium, high: priority.high, urgent: priority.urgent },
+    difficulty: t("tasks.difficultyLabel"),
+    difficulties: difficulty,
     dueDate: t("tasks.dueDateLabel"),
     dueTime: t("tasks.dueTimeLabel"),
     assignees: t("tasks.assigneesLabel"),

@@ -6,10 +6,10 @@ import { Button, KeyboardArea, Loading, Screen, ScreenHeader, ScrollArea, Stack,
 import { TaskForm, type TaskFormValue } from "@fm/ui/tasks";
 
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
-import { memberViews, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { difficultyValue, memberViews, priorityValue, useTaskText } from "../../../components/task/view.ts";
 import { wireTime } from "../../../components/task/wire.ts";
 
-const EMPTY: TaskFormValue = { title: "", notes: "", priority: "medium", dueOn: "", dueTime: "", assigneeIds: [] };
+const EMPTY: TaskFormValue = { title: "", notes: "", priority: "medium", dueOn: "", dueTime: "", assigneeIds: [], difficulty: "none" };
 
 export default function NewTaskScreen() {
   const { t, locale, form } = useTaskText();
@@ -56,6 +56,7 @@ export default function NewTaskScreen() {
         title: value.title,
         notes: value.notes,
         priority: priorityValue(value.priority),
+        difficulty: difficultyValue(value.difficulty ?? "none"),
         dueOn: value.dueOn,
         dueTime: wireTime(value.dueTime, ""),
         assigneeUserIds: [...value.assigneeIds],
