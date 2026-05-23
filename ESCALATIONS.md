@@ -1314,3 +1314,19 @@ so this run works 0014 under its existing gates.
   k06 has wired difficulty into the same TaskForm.
 - **k10 and k19** get a fresh decision agent when they come up. **k16 and k20 stay the owner's.**
 - Budgets, perf baseline and gate-check rules are unchanged. Nothing is pushed.
+
+## E61 — 0016 s59 redone: delegated decision
+
+AGENT DECISION, not the owner's. Local master only; nothing here permits a push, a deploy or a
+relaxed gate rule. Cites E31, E55 and E56, and amends E56.
+
+- **Approved: s59 lands without the `currencyDigits` re-export from the `@fm/i18n` root
+  `index.ts`.** This replaces E56's "index.ts keeps re-exporting `currencyDigits`". `git grep` on
+  master finds no import of it from the root; the only uses are inside `packages/i18n`.
+  `@fm/i18n` is private, and callers use `@fm/i18n/currency`.
+- **Why:** keeping the re-export grows finance Android by +27 B (E56-exact: +96/+177 B). With it
+  removed, every app shrinks by 104–123 B and home is unchanged: equal or smaller for every app.
+- **Lockfile STOP: approved** under E55 and E56. The `pnpm-lock.yaml` diff may only be the
+  `@fm/api` -> `@fm/i18n` workspace link; any other lockfile change stops the unit.
+- **Unchanged from E56:** the 19-entry table and `currencyDigits` move unchanged into
+  `packages/i18n/src/currency.ts` with no imports, exported as `"./currency"`. No catalog edits.
