@@ -13,10 +13,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	svccaller "github.com/nnc/family-manager/libs/go/service/caller"
 	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
@@ -152,33 +152,22 @@ type caller struct {
 	userID     pgtype.UUID
 }
 
+var callerRefusals = svccaller.Refusals{
+	NoSubject:  &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token has no subject"},
+	NoFamily:   &svccaller.Refusal{Code: connect.CodeFailedPrecondition, Reason: rpc.ReasonNoFamily, Message: "caller belongs to no family"},
+	BadFamily:  &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token family_id is not a uuid"},
+	BadSubject: &svccaller.Refusal{Code: connect.CodeUnauthenticated, Message: "token subject is not a uuid"},
+}
+
 func (h *Handler) caller(ctx context.Context) (caller, error) {
-	claims, err := fmauth.Require(ctx)
+	c, err := svccaller.FromClaims(ctx, callerRefusals)
 	if err != nil {
 		return caller{}, err
 	}
-	if claims.UserID == "" {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token has no subject"))
-	}
-	if claims.FamilyID == "" {
-		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
-			errors.New("caller belongs to no family"), nil)
-	}
-	familyID, err := pgconv.UUID(claims.FamilyID)
-	if err != nil {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token family_id is not a uuid"))
-	}
-	userID, err := pgconv.UUID(claims.UserID)
-	if err != nil {
-		return caller{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token subject is not a uuid"))
-	}
 	return caller{
-		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
-		generation: claims.MembershipGeneration,
-		familyID:   familyID, userID: userID,
+		family: c.FamilyID, user: c.UserID, email: c.Claims.Email,
+		generation: c.Generation,
+		familyID:   c.Family, userID: c.User,
 	}, nil
 }
 
