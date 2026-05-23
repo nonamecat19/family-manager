@@ -9,7 +9,8 @@ import { TaskDetail, TaskForm, type TaskFormValue } from "@fm/ui/tasks";
 
 import { isMissingTask, isTaskId, queryableTaskId } from "../../../components/task/taskLink.ts";
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
-import { memberViews, priorityChoice, tintsOf, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { changedDifficulty } from "../../../components/task/difficulty.ts";
+import { difficultyValue, difficultyView, memberViews, priorityChoice, tintsOf, priorityValue, useTaskText } from "../../../components/task/view.ts";
 import { pickerTime, wireTime } from "../../../components/task/wire.ts";
 
 export default function TaskDetailScreen() {
@@ -135,6 +136,7 @@ export default function TaskDetailScreen() {
         dueOn: task.dueOn,
         dueTime: pickerTime(task.dueTime),
         assigneeIds: [...task.assigneeUserIds],
+        difficulty: difficultyView(task.difficulty),
       },
       dueTime: task.dueTime,
     });
@@ -142,12 +144,15 @@ export default function TaskDetailScreen() {
   };
 
   const handleSave = async (value: TaskFormValue) => {
+    const before = editData?.value.difficulty;
+    const difficulty = before === undefined ? undefined : changedDifficulty(before, value.difficulty);
     try {
       await updateTask.mutateAsync({
         id: task.id,
         title: value.title,
         notes: value.notes,
         priority: priorityValue(value.priority),
+        difficulty: difficulty === undefined ? undefined : difficultyValue(difficulty),
         dueOn: value.dueOn,
         dueTime: wireTime(value.dueTime, editData?.dueTime ?? ""),
         assigneeUserIds: [...value.assigneeIds],
