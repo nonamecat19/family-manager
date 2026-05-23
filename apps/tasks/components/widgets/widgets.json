@@ -2,6 +2,7 @@
   "scheme": "fmtasks",
   "widgets": [
     {"id": "TasksToday", "kind": "today", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "", "label": {"en": "Today and overdue", "uk": "Сьогодні та прострочені"}, "description": {"en": "Tasks due today and anything overdue, ready to mark done.", "uk": "Завдання на сьогодні й прострочені, які можна швидко позначити виконаними."}},
-    {"id": "TasksBirthdays", "kind": "birthdays", "sizes": ["4x2", "2x2"], "deepLink": "birthdays", "label": {"en": "Upcoming birthdays", "uk": "Найближчі дні народження"}, "description": {"en": "The next birthdays in the family.", "uk": "Найближчі дні народження в родині."}}
+    {"id": "TasksBirthdays", "kind": "birthdays", "sizes": ["4x2", "2x2"], "deepLink": "birthdays", "label": {"en": "Upcoming birthdays", "uk": "Найближчі дні народження"}, "description": {"en": "The next birthdays in the family.", "uk": "Найближчі дні народження в родині."}},
+    {"id": "TasksList", "kind": "list", "sizes": ["2x1", "2x2", "4x1", "4x2", "4x3", "4x4"], "deepLink": "", "label": {"en": "Open tasks", "uk": "Відкриті завдання"}, "description": {"en": "Open family tasks with deadline, priority, difficulty and assignees. Resize it to see more.", "uk": "Відкриті завдання родини з терміном, пріоритетом, складністю та виконавцями. Збільште віджет, щоб побачити більше."}}
   ]
 }

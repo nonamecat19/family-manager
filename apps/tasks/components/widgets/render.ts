@@ -1,10 +1,11 @@
-import type { BirthdaysWidgetSnapshot, TasksWidgetSnapshot } from "@fm/api/tasks";
+import type { BirthdaysWidgetSnapshot, TasksListWidgetSnapshot, TasksWidgetSnapshot } from "@fm/api/tasks";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileContent } from "@fm/widgets";
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { headlessI18n } from "../i18n/index.tsx";
 import { taskLink, tasksWidgets } from "./declarations.ts";
+import { listContent } from "./listContent.ts";
 
 type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
 
@@ -43,25 +44,41 @@ function birthdaysContent(data: BirthdaysWidgetSnapshot, t: WidgetTranslate): Ti
   };
 }
 
+const TITLES = {
+  TasksToday: ["widgets.todayTitle", "widgets.emptyTitle", "widgets.emptyBody"],
+  TasksBirthdays: ["widgets.birthdaysTitle", "widgets.birthdaysEmptyTitle", "widgets.birthdaysEmptyBody"],
+  TasksList: ["widgets.list.title", "widgets.emptyTitle", "widgets.list.emptyBody"],
+} as const;
+
 export async function renderTasksWidget(widgetId: string, info: WidgetInfo) {
-  const { t } = await headlessI18n();
-  const birthdays = widgetId === "TasksBirthdays";
+  const { t, format } = await headlessI18n();
+  const kind = widgetId === "TasksBirthdays" || widgetId === "TasksList" ? widgetId : "TasksToday";
+  const [title, emptyTitle, emptyBody] = TITLES[kind];
   const model = buildTile({
-    title: t(birthdays ? "widgets.birthdaysTitle" : "widgets.todayTitle"),
+    title: t(title),
     uri: widgetRoute(tasksWidgets, widgetId) ?? `${tasksWidgets.scheme}://`,
     snapshot: readSnapshot(widgetId),
+    adaptive: kind === "TasksList",
     labels: {
       signIn: t("widgets.signIn"),
       errorTitle: t("widgets.errorTitle"),
       retry: t("widgets.retry"),
-      emptyTitle: t(birthdays ? "widgets.birthdaysEmptyTitle" : "widgets.emptyTitle"),
-      emptyBody: t(birthdays ? "widgets.birthdaysEmptyBody" : "widgets.emptyBody"),
+      emptyTitle: t(emptyTitle),
+      emptyBody: t(emptyBody),
       updatedAt: (time) => t("widgets.updatedAt", { time }),
     },
-    content: (data: SnapshotJson) =>
-      birthdays
-        ? birthdaysContent(data as unknown as BirthdaysWidgetSnapshot, t)
-        : todayContent(data as unknown as TasksWidgetSnapshot, t),
+    content: (data: SnapshotJson) => {
+      if (kind === "TasksBirthdays") return birthdaysContent(data as unknown as BirthdaysWidgetSnapshot, t);
+      if (kind === "TasksList") {
+        return listContent(data as unknown as TasksListWidgetSnapshot, {
+          t,
+          format,
+          link: taskLink,
+          action: COMPLETE_TASK_ACTION,
+        });
+      }
+      return todayContent(data as unknown as TasksWidgetSnapshot, t);
+    },
   });
   return renderTile(model, info);
 }
