@@ -852,6 +852,9 @@ importers:
       '@fm/config':
         specifier: workspace:*
         version: link:../config
+      '@fm/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@fm/sdk':
         specifier: workspace:*
         version: link:../../sdk/typescript

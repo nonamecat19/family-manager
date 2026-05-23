@@ -29,6 +29,7 @@
     "@connectrpc/connect-web": "^2.3.0",
     "@fm/auth": "workspace:*",
     "@fm/config": "workspace:*",
+    "@fm/i18n": "workspace:*",
     "@fm/sdk": "workspace:*",
     "@tanstack/react-query": "^5.108.6"
   },

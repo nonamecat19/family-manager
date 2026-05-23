@@ -3,32 +3,9 @@ import { uk } from "./catalog/uk.ts";
 import { FORMAT_TAGS, type Locale } from "./languages.ts";
 import { interpolate, selectPlural } from "./plural.ts";
 import type { Leaf } from "./schema.ts";
+import { currencyDigits } from "./currency.ts";
 
 const catalogs: Record<Locale, Record<keyof typeof en, Leaf>> = { en, uk };
-
-const MINOR_UNITS: Record<string, number> = {
-  BHD: 3,
-  CLP: 0,
-  IQD: 3,
-  ISK: 0,
-  JOD: 3,
-  JPY: 0,
-  KRW: 0,
-  KWD: 3,
-  LYD: 3,
-  OMR: 3,
-  PYG: 0,
-  RWF: 0,
-  TND: 3,
-  UGX: 0,
-  VND: 0,
-  VUV: 0,
-  XAF: 0,
-  XOF: 0,
-  XPF: 0,
-};
-
-export const currencyDigits = (currencyCode: string): number => MINOR_UNITS[currencyCode.toUpperCase()] ?? 2;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

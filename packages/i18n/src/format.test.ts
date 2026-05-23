@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { minorUnits } from "../../api/src/money.ts";
-import { createFormatters, currencyDigits } from "./format.ts";
+import { createFormatters } from "./format.ts";
 
 const uk = createFormatters("uk", "Europe/Kyiv");
 const en = createFormatters("en", "Europe/Kyiv");
@@ -53,12 +52,6 @@ test("numbers, percents and money follow the locale, the currency follows the am
     "+15.00",
   );
   assert.equal(en.money({ amountMinor: -1500, currencyCode: "USD" }, { hideSymbol: true, signDisplay: "never" }), "15.00");
-});
-
-test("minor units match the ones @fm/api stores amounts in", () => {
-  for (const code of Intl.supportedValuesOf("currency")) {
-    assert.equal(currencyDigits(code), minorUnits(code), code);
-  }
 });
 
 test("relative time agrees with CLDR wording in both languages", () => {
