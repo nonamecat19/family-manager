@@ -192,9 +192,9 @@
         "k08"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "61c5ff95",
       "blocked_reason": null,
       "id": "k09",
       "title": "Add the TasksList Android widget",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:18:04.004Z"
+  "updated_at": "2026-12-10T23:32:46.731Z"
 }
