@@ -8,7 +8,6 @@ export {
 } from "./createI18n.tsx";
 export {
   createFormatters,
-  currencyDigits,
   type DateInput,
   type Formatters,
   type MoneyInput,
