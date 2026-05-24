@@ -1,8 +1,10 @@
 package com.example.notesjava.common.connect;
 
+import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.common.error.InvalidRequestException;
 import com.example.notesjava.common.error.MissingFamilyException;
 import com.example.notesjava.common.error.ResourceNotFoundException;
+import com.example.notesjava.common.error.StorageUnavailableException;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.util.JsonFormat;
@@ -93,6 +95,10 @@ public class ConnectController {
             return error(ConnectCode.NOT_FOUND, ex.getMessage(), ex.reason(), Map.of());
         } catch (InvalidRequestException ex) {
             return error(ConnectCode.INVALID_ARGUMENT, ex.getMessage());
+        } catch (StorageUnavailableException ex) {
+            log.warn("connect procedure {}/{}: {}", service, method, ex.getMessage());
+            return error(ConnectCode.UNAVAILABLE, "file storage is unavailable",
+                    ErrorReasons.IMAGE_STORAGE_UNAVAILABLE, Map.of());
         } catch (RuntimeException ex) {
             log.error("connect procedure {}/{} failed", service, method, ex);
             return error(ConnectCode.INTERNAL, "internal error");

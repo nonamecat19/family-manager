@@ -1,5 +1,6 @@
 package com.example.notesjava.attachment;
 
+import com.example.notesjava.common.error.StorageUnavailableException;
 import com.example.notesjava.image.StorageProperties;
 import io.minio.BucketExistsArgs;
 import io.minio.CopyObjectArgs;
@@ -196,8 +197,8 @@ public class AttachmentStore {
         }
     }
 
-    private static IllegalStateException failure(String action, Exception cause) {
-        return new IllegalStateException("storage: " + action + ": " + cause.getMessage(), cause);
+    private static StorageUnavailableException failure(String action, Exception cause) {
+        return new StorageUnavailableException("storage: " + action + ": " + cause.getMessage(), cause);
     }
 
     private static boolean isBlank(String value) {
