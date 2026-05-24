@@ -64,6 +64,7 @@ const (
 	ReasonRatingOutOfRange              = "rating_out_of_range"
 	ReasonImageRequired                 = "image_required"
 	ReasonImageTooLarge                 = "image_too_large"
+	ReasonImageStorageUnavailable       = "image_storage_unavailable"
 	ReasonSubcategoryMismatch           = "subcategory_mismatch"
 	ReasonUnsupportedImageType          = "unsupported_image_type"
 	ReasonTooManyBasketItems            = "too_many_basket_items"
