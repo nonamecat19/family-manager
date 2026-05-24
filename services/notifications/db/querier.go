@@ -21,6 +21,7 @@ type Querier interface {
 	DeletePushTickets(ctx context.Context, ids []string) error
 	DeleteUserPushToken(ctx context.Context, arg DeleteUserPushTokenParams) (int64, error)
 	EventStatus(ctx context.Context, eventID string) (string, error)
+	GetUserFamilyRevision(ctx context.Context, arg GetUserFamilyRevisionParams) (GetUserFamilyRevisionRow, error)
 	InsertMute(ctx context.Context, arg InsertMuteParams) error
 	InsertPushTicket(ctx context.Context, arg InsertPushTicketParams) error
 	ListDuePushTickets(ctx context.Context, arg ListDuePushTicketsParams) ([]PushTicket, error)

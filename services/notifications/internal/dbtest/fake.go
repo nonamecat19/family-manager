@@ -165,6 +165,19 @@ func (f *Fake) ClearUserFamily(_ context.Context, arg db.ClearUserFamilyParams) 
 	return nil
 }
 
+func (f *Fake) GetUserFamilyRevision(_ context.Context, arg db.GetUserFamilyRevisionParams) (db.GetUserFamilyRevisionRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.fail("GetUserFamilyRevision"); err != nil {
+		return db.GetUserFamilyRevisionRow{}, err
+	}
+	r, ok := f.Revisions[pgconv.UUIDString(arg.FamilyID)+":"+pgconv.UUIDString(arg.UserID)]
+	if !ok {
+		return db.GetUserFamilyRevisionRow{}, pgx.ErrNoRows
+	}
+	return db.GetUserFamilyRevisionRow{Revision: r.Revision, Removed: r.Removed}, nil
+}
+
 func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamilyRevisionParams) (*bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

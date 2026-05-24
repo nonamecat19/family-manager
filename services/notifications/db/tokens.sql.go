@@ -122,6 +122,28 @@ func (q *Queries) DeleteUserPushToken(ctx context.Context, arg DeleteUserPushTok
 	return result.RowsAffected(), nil
 }
 
+const getUserFamilyRevision = `-- name: GetUserFamilyRevision :one
+SELECT revision, removed FROM user_family_revisions
+WHERE family_id = $1 AND user_id = $2
+`
+
+type GetUserFamilyRevisionParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+type GetUserFamilyRevisionRow struct {
+	Revision int64
+	Removed  bool
+}
+
+func (q *Queries) GetUserFamilyRevision(ctx context.Context, arg GetUserFamilyRevisionParams) (GetUserFamilyRevisionRow, error) {
+	row := q.db.QueryRow(ctx, getUserFamilyRevision, arg.FamilyID, arg.UserID)
+	var i GetUserFamilyRevisionRow
+	err := row.Scan(&i.Revision, &i.Removed)
+	return i, err
+}
+
 const listFamilyPushTokens = `-- name: ListFamilyPushTokens :many
 SELECT token, user_id, family_id, platform, app, device_id, created_at, updated_at FROM push_tokens
 WHERE family_id = $1
