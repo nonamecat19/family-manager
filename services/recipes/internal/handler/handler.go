@@ -91,6 +91,22 @@ func (h *Handler) familyOf(ctx context.Context) (string, error) {
 		return "", rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
 			errors.New("caller belongs to no family"), nil)
 	}
+	familyID, err := pgconv.UUID(claims.FamilyID)
+	if err != nil {
+		return "", connect.NewError(connect.CodeUnauthenticated, errors.New("token family_id is not a uuid"))
+	}
+	userID, err := pgconv.UUID(claims.UserID)
+	if err != nil {
+		return "", connect.NewError(connect.CodeUnauthenticated, errors.New("token subject is not a uuid"))
+	}
+	revision, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: familyID, UserID: userID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", h.internal(ctx, err, "get member revision")
+	}
+	if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
+		return "", rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
+			errors.New("this membership has ended; sign in again"), nil)
+	}
 	return claims.FamilyID, nil
 }
 

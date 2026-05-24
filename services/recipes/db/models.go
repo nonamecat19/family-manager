@@ -85,6 +85,14 @@ type RecipeIngredient struct {
 	Unit     string
 }
 
+type RecipeMemberRevision struct {
+	FamilyID  pgtype.UUID
+	UserID    pgtype.UUID
+	Revision  int64
+	Removed   bool
+	AppliedAt pgtype.Timestamptz
+}
+
 type RecipeStep struct {
 	RecipeID        pgtype.UUID
 	Position        int32
