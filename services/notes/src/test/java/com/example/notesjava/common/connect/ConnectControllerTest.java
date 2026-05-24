@@ -210,6 +210,25 @@ class ConnectControllerTest {
     }
 
     @Test
+    void storageThatCannotBeReachedIsUnavailableNotInternal() throws Exception {
+        notes.answer(request -> {
+            throw new com.example.notesjava.common.error.StorageUnavailableException(
+                    "storage: stat object: connection refused", new java.io.IOException("connection refused"));
+        });
+
+        String body = mockMvc.perform(post(LIST_NOTEBOOKS).with(CALLER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("unavailable"))
+                .andExpect(jsonPath("$.message").value("file storage is unavailable"))
+                .andReturn().getResponse().getContentAsString();
+
+        String value = JsonPath.read(body, "$.details[0].value");
+        assertThat(ErrorReason.parseFrom(Base64.getDecoder().decode(value)).getReason())
+                .isEqualTo("image_storage_unavailable");
+    }
+
+    @Test
     void textWithANulCharacterIsAnInvalidArgumentBeforeItReachesAProcedure() throws Exception {
         notes.created.set(0);
 
