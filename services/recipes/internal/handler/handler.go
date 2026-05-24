@@ -621,7 +621,7 @@ func (h *Handler) UploadRecipeImage(
 	key := fmt.Sprintf("%s/%s%s", familyID, pgconv.UUIDString(recipeID), ext)
 	url, err := h.images.Put(ctx, h.imageBucket, key, bytes.NewReader(data), int64(len(data)), contentType)
 	if err != nil {
-		h.log.WarnContext(ctx, "upload image", slog.String("error", err.Error()))
+		h.log.ErrorContext(ctx, "upload image", slog.String("error", err.Error()))
 		return nil, rpc.NewError(connect.CodeUnavailable, rpc.ReasonImageStorageUnavailable,
 			errors.New("image storage is unavailable"), nil)
 	}
