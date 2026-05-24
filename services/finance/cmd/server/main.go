@@ -137,7 +137,7 @@ func run() error {
 		projectionDone := make(chan struct{})
 		go func() {
 			defer close(projectionDone)
-			projection.NewMembers(st.Queries(), log).Run(projectionCtx, bus)
+			projection.NewMembers(st, log).Run(projectionCtx, bus)
 		}()
 		defer func() {
 			stopProjection()

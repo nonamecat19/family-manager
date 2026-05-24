@@ -144,6 +144,10 @@ func (s *fakeStore) ApplyMemberRemoved(context.Context, db.ApplyMemberRemovedPar
 	return 0, nil
 }
 
+func (s *fakeStore) LockMember(context.Context, db.LockMemberParams) error {
+	return s.fail("LockMember")
+}
+
 func (s *fakeStore) GetMemberRevision(_ context.Context, arg db.GetMemberRevisionParams) (db.GetMemberRevisionRow, error) {
 	if err := s.fail("GetMemberRevision"); err != nil {
 		return db.GetMemberRevisionRow{}, err

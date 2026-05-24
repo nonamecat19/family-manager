@@ -24,6 +24,16 @@ type fakeQuerier struct {
 	db.Querier
 	rows      map[string]db.FinanceMember
 	revisions map[string]memberRevision
+	calls     []string
+}
+
+type direct struct{ q db.Querier }
+
+func (d direct) InTx(_ context.Context, fn func(db.Querier) error) error { return fn(d.q) }
+
+func (f *fakeQuerier) LockMember(_ context.Context, arg db.LockMemberParams) error {
+	f.calls = append(f.calls, "lock "+key(arg.FamilyID, arg.UserID))
+	return nil
 }
 
 type memberRevision struct {
@@ -69,6 +79,7 @@ func (f *fakeQuerier) ApplyMemberJoined(_ context.Context, arg db.ApplyMemberJoi
 
 func (f *fakeQuerier) ApplyMemberRemoved(_ context.Context, arg db.ApplyMemberRemovedParams) (int64, error) {
 	k := key(arg.FamilyID, arg.UserID)
+	f.calls = append(f.calls, "remove "+k)
 	if current, ok := f.revisions[k]; ok && current.revision >= arg.Revision {
 		return 0, nil
 	}
@@ -91,7 +102,7 @@ func joinedPayload(t *testing.T, role familyv1.Role, revision int64) []byte {
 
 func TestJoinedCreatesTheMember(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 
 	if err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
 		joinedPayload(t, familyv1.Role_ROLE_ADMIN, 1)); err != nil {
@@ -112,7 +123,7 @@ func TestJoinedCreatesTheMember(t *testing.T) {
 
 func TestJoinedTwiceKeepsTheName(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	ctx := context.Background()
 	payload := joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1)
 
@@ -135,7 +146,7 @@ func TestJoinedTwiceKeepsTheName(t *testing.T) {
 
 func TestRemovedDeletesTheMember(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	ctx := context.Background()
 
 	if err := m.Handle(ctx, events.SubjectFamilyMemberJoined,
@@ -155,11 +166,21 @@ func TestRemovedDeletesTheMember(t *testing.T) {
 	if len(q.rows) != 0 {
 		t.Errorf("rows = %v, want the member gone", q.rows)
 	}
+	member := testFamily + "/" + testUser
+	want := []string{"lock " + member, "lock " + member, "remove " + member}
+	if len(q.calls) != len(want) {
+		t.Fatalf("calls = %v, want %v", q.calls, want)
+	}
+	for i := range want {
+		if q.calls[i] != want[i] {
+			t.Fatalf("calls = %v, want %v", q.calls, want)
+		}
+	}
 }
 
 func TestStaleJoinAfterNewerJoinIsIgnored(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	ctx := context.Background()
 
 	for _, revision := range []int64{2, 1} {
@@ -179,7 +200,7 @@ func TestStaleJoinAfterNewerJoinIsIgnored(t *testing.T) {
 
 func TestRemovalTombstoneRejectsDuplicateAndStaleJoin(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	ctx := context.Background()
 
 	removedPayload, err := proto.Marshal(&familyv1.MemberRemovedEvent{
@@ -207,7 +228,7 @@ func TestRemovalTombstoneRejectsDuplicateAndStaleJoin(t *testing.T) {
 
 func TestJoinAfterRemovalWithNewerRevisionRestoresMember(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	ctx := context.Background()
 	removedPayload, err := proto.Marshal(&familyv1.MemberRemovedEvent{
 		FamilyId: testFamily, UserId: testUser, Revision: 3,
@@ -233,7 +254,7 @@ func TestJoinAfterRemovalWithNewerRevisionRestoresMember(t *testing.T) {
 
 func TestUnparseablePayloadIsAcked(t *testing.T) {
 	q := newFake()
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	if err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
 		[]byte{0xff, 0xff, 0xff}); err != nil {
 		t.Errorf("err = %v, want nil so the message is acked", err)
@@ -245,7 +266,7 @@ func TestUnparseablePayloadIsAcked(t *testing.T) {
 
 func TestWriteFailureNacks(t *testing.T) {
 	q := &failingQuerier{}
-	m := NewMembers(q, nil)
+	m := NewMembers(direct{q}, nil)
 	err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
 		joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1))
 	if err == nil {
@@ -263,6 +284,8 @@ type failingQuerier struct{ db.Querier }
 func (f *failingQuerier) GetMember(context.Context, db.GetMemberParams) (db.FinanceMember, error) {
 	return db.FinanceMember{}, pgx.ErrNoRows
 }
+
+func (f *failingQuerier) LockMember(context.Context, db.LockMemberParams) error { return nil }
 
 func (f *failingQuerier) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
 	return 0, errBoom

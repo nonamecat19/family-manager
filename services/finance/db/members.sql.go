@@ -232,6 +232,21 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Fin
 	return items, nil
 }
 
+const lockMember = `-- name: LockMember :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+    'finance_member:' || $1::uuid::text || ':' || $2::uuid::text, 0))
+`
+
+type LockMemberParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) LockMember(ctx context.Context, arg LockMemberParams) error {
+	_, err := q.db.Exec(ctx, lockMember, arg.FamilyID, arg.UserID)
+	return err
+}
+
 const upsertMember = `-- name: UpsertMember :one
 INSERT INTO finance_members (family_id, user_id, display_name, initial, avatar_color_step,
     role, status, email, joined_at)

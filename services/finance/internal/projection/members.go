@@ -20,18 +20,22 @@ type Bus interface {
 	Subscribe(ctx context.Context, subject events.Subject, durable string, h events.Handler) (func(), error)
 }
 
+type Tx interface {
+	InTx(ctx context.Context, fn func(q db.Querier) error) error
+}
+
 type Members struct {
-	q   db.Querier
+	tx  Tx
 	log *slog.Logger
 
 	retryWait time.Duration
 }
 
-func NewMembers(q db.Querier, log *slog.Logger) *Members {
+func NewMembers(tx Tx, log *slog.Logger) *Members {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Members{q: q, log: log, retryWait: time.Second}
+	return &Members{tx: tx, log: log, retryWait: time.Second}
 }
 
 func (m *Members) Subscribe(ctx context.Context, bus Bus) (func(), error) {
@@ -106,13 +110,22 @@ func (m *Members) joined(ctx context.Context, ev *familyv1.MemberJoinedEvent) er
 		m.log.ErrorContext(ctx, "member joined: revision is not positive", slog.Int64("revision", ev.GetRevision()))
 		return nil
 	}
-	if _, err := m.q.ApplyMemberJoined(ctx, db.ApplyMemberJoinedParams{
-		FamilyID: familyID,
-		UserID:   userID,
-		Revision: ev.GetRevision(),
-		Role:     roleFromProto(ev.GetRole()),
-	}); err != nil {
-		return fmt.Errorf("apply member join: %w", err)
+	err := m.tx.InTx(ctx, func(q db.Querier) error {
+		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+			return fmt.Errorf("lock member: %w", err)
+		}
+		if _, err := q.ApplyMemberJoined(ctx, db.ApplyMemberJoinedParams{
+			FamilyID: familyID,
+			UserID:   userID,
+			Revision: ev.GetRevision(),
+			Role:     roleFromProto(ev.GetRole()),
+		}); err != nil {
+			return fmt.Errorf("apply member join: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	m.log.InfoContext(ctx, "member projected", slog.String("user_id", ev.GetUserId()))
 	return nil
@@ -129,14 +142,19 @@ func (m *Members) removed(ctx context.Context, ev *familyv1.MemberRemovedEvent) 
 		m.log.ErrorContext(ctx, "member removed: revision is not positive", slog.Int64("revision", ev.GetRevision()))
 		return nil
 	}
-	if _, err := m.q.ApplyMemberRemoved(ctx, db.ApplyMemberRemovedParams{
-		FamilyID: familyID,
-		UserID:   userID,
-		Revision: ev.GetRevision(),
-	}); err != nil {
-		return fmt.Errorf("apply member removal: %w", err)
-	}
-	return nil
+	return m.tx.InTx(ctx, func(q db.Querier) error {
+		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
+			return fmt.Errorf("lock member: %w", err)
+		}
+		if _, err := q.ApplyMemberRemoved(ctx, db.ApplyMemberRemovedParams{
+			FamilyID: familyID,
+			UserID:   userID,
+			Revision: ev.GetRevision(),
+		}); err != nil {
+			return fmt.Errorf("apply member removal: %w", err)
+		}
+		return nil
+	})
 }
 
 func roleFromProto(role familyv1.Role) string {
