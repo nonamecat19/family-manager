@@ -494,6 +494,9 @@ func (h *Handler) transferBetweenAccounts(
 		if err != nil {
 			return nil, err
 		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
+			return nil, err
+		}
 	}
 	occurred, err := requireDay("occurred_on", msg.GetOccurredOn(), h.today(hh), hh.loc)
 	if err != nil {

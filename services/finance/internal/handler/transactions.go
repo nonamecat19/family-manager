@@ -75,6 +75,9 @@ func (h *Handler) createTransaction(
 		if memberID, err = requireUUID("member_id", msg.GetMemberId()); err != nil {
 			return nil, err
 		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
+			return nil, err
+		}
 	}
 	templateID, err := optionalUUID("template_id", msg.GetTemplateId())
 	if err != nil {
@@ -298,6 +301,9 @@ func (h *Handler) updateTransaction(
 	if msg.MemberId != nil {
 		memberID, err := requireUUID("member_id", msg.GetMemberId())
 		if err != nil {
+			return nil, err
+		}
+		if err := h.checkTransactionMember(ctx, c, memberID); err != nil {
 			return nil, err
 		}
 		params.MemberID = memberID
@@ -636,4 +642,11 @@ func (h *Handler) checkCategoryKind(
 			"category %q is an %s category", cat.Name, cat.Kind)
 	}
 	return nil
+}
+
+func (h *Handler) checkTransactionMember(ctx context.Context, c caller, memberID pgtype.UUID) error {
+	if memberID == c.memberID() {
+		return nil
+	}
+	return h.checkSubscriptionMember(ctx, c, memberID)
 }
