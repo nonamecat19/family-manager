@@ -94,12 +94,13 @@ func (h *Handler) RegisterPushToken(
 	}
 
 	rows, err := h.q.UpsertPushToken(ctx, db.UpsertPushTokenParams{
-		Token:    token,
-		UserID:   userID,
-		FamilyID: familyID,
-		Platform: platform,
-		App:      app,
-		DeviceID: deviceID,
+		Token:                token,
+		UserID:               userID,
+		FamilyID:             familyID,
+		MembershipGeneration: claims.MembershipGeneration,
+		Platform:             platform,
+		App:                  app,
+		DeviceID:             deviceID,
 	})
 	if err != nil {
 		return nil, rpc.Internal(ctx, h.log, err, "upsert push token")
