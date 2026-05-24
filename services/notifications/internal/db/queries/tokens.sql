@@ -1,6 +1,12 @@
 -- name: UpsertPushToken :execrows
 INSERT INTO push_tokens (token, user_id, family_id, platform, app, device_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+SELECT sqlc.arg(token)::text, sqlc.arg(user_id)::uuid,
+    CASE WHEN EXISTS (
+        SELECT 1 FROM user_family_revisions r
+        WHERE r.family_id = sqlc.narg(family_id)::uuid AND r.user_id = sqlc.arg(user_id)::uuid
+          AND r.removed AND r.revision > sqlc.arg(membership_generation)::bigint
+    ) THEN NULL ELSE sqlc.narg(family_id)::uuid END,
+    sqlc.arg(platform)::text, sqlc.arg(app)::text, sqlc.arg(device_id)::text
 ON CONFLICT (token) DO UPDATE
 SET user_id    = EXCLUDED.user_id,
     family_id  = EXCLUDED.family_id,

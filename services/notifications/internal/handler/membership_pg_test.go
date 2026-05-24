@@ -11,10 +11,12 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	notificationsv1 "github.com/nnc/family-manager/sdk/go/notifications/v1"
+	"github.com/nnc/family-manager/services/notifications/db"
 	dbfs "github.com/nnc/family-manager/services/notifications/internal/db"
 	"github.com/nnc/family-manager/services/notifications/internal/expo"
 	"github.com/nnc/family-manager/services/notifications/internal/handler"
@@ -112,6 +114,15 @@ func TestRemovedMemberCannotRegisterAgainstPostgres(t *testing.T) {
 	wantStale(registerAs(3))
 	if got := boundFamily(); got != "" {
 		t.Fatalf("the old token bound the device to %s again", got)
+	}
+	if _, err := st.Queries().UpsertPushToken(ctx, db.UpsertPushTokenParams{
+		Token: token, UserID: pgconv.MustUUID(user), FamilyID: pgconv.MustUUID(family),
+		MembershipGeneration: 3, Platform: "android", App: "recipes", DeviceID: "dev-" + suffix,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := boundFamily(); got != "" {
+		t.Fatalf("a write that passed the check before the removal bound the device to %s", got)
 	}
 
 	event(events.SubjectFamilyMemberJoined, 3)

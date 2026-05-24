@@ -10,6 +10,7 @@ import (
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	notificationsv1 "github.com/nnc/family-manager/sdk/go/notifications/v1"
+	"github.com/nnc/family-manager/services/notifications/db"
 	"github.com/nnc/family-manager/services/notifications/internal/dbtest"
 )
 
@@ -82,4 +83,24 @@ func TestRevisionLookupFailureIsInternal(t *testing.T) {
 	if codeOf(err) != connect.CodeInternal {
 		t.Fatalf("err = %v, want internal", err)
 	}
+}
+
+func TestRemovalAppliedAfterTheCheckLeavesTheDeviceUnbound(t *testing.T) {
+	store := dbtest.New()
+	h := New(Options{Queries: removalAfterCheck{store}})
+
+	if _, err := h.RegisterPushToken(bobWithGeneration(3), register(tokenA, notificationsv1.App_APP_NOTES)); err != nil {
+		t.Fatalf("RegisterPushToken: %v", err)
+	}
+	if got := store.Tokens[tokenA]; got.FamilyID.Valid {
+		t.Fatal("a removal applied between the check and the write left the device bound to the family")
+	}
+}
+
+type removalAfterCheck struct{ *dbtest.Fake }
+
+func (r removalAfterCheck) GetUserFamilyRevision(ctx context.Context, arg db.GetUserFamilyRevisionParams) (db.GetUserFamilyRevisionRow, error) {
+	row, err := r.Fake.GetUserFamilyRevision(ctx, arg)
+	recordBob(r.Fake, 4, true)
+	return row, err
 }

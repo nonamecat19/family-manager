@@ -66,6 +66,10 @@ func (f *Fake) UpsertPushToken(_ context.Context, arg db.UpsertPushTokenParams) 
 	if err := f.fail("UpsertPushToken"); err != nil {
 		return 0, err
 	}
+	if r, found := f.Revisions[pgconv.UUIDString(arg.FamilyID)+":"+pgconv.UUIDString(arg.UserID)]; found &&
+		arg.FamilyID.Valid && r.Removed && r.Revision > arg.MembershipGeneration {
+		arg.FamilyID = pgtype.UUID{}
+	}
 	t, ok := f.Tokens[arg.Token]
 	if ok && t.UserID != arg.UserID && (t.DeviceID == "" || t.DeviceID != arg.DeviceID) {
 		return 0, nil

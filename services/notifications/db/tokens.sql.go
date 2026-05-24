@@ -232,7 +232,13 @@ func (q *Queries) SetUserFamily(ctx context.Context, arg SetUserFamilyParams) er
 
 const upsertPushToken = `-- name: UpsertPushToken :execrows
 INSERT INTO push_tokens (token, user_id, family_id, platform, app, device_id)
-VALUES ($1, $2, $3, $4, $5, $6)
+SELECT $1::text, $2::uuid,
+    CASE WHEN EXISTS (
+        SELECT 1 FROM user_family_revisions r
+        WHERE r.family_id = $3::uuid AND r.user_id = $2::uuid
+          AND r.removed AND r.revision > $4::bigint
+    ) THEN NULL ELSE $3::uuid END,
+    $5::text, $6::text, $7::text
 ON CONFLICT (token) DO UPDATE
 SET user_id    = EXCLUDED.user_id,
     family_id  = EXCLUDED.family_id,
@@ -245,12 +251,13 @@ WHERE push_tokens.user_id = EXCLUDED.user_id
 `
 
 type UpsertPushTokenParams struct {
-	Token    string
-	UserID   pgtype.UUID
-	FamilyID pgtype.UUID
-	Platform string
-	App      string
-	DeviceID string
+	Token                string
+	UserID               pgtype.UUID
+	FamilyID             pgtype.UUID
+	MembershipGeneration int64
+	Platform             string
+	App                  string
+	DeviceID             string
 }
 
 func (q *Queries) UpsertPushToken(ctx context.Context, arg UpsertPushTokenParams) (int64, error) {
@@ -258,6 +265,7 @@ func (q *Queries) UpsertPushToken(ctx context.Context, arg UpsertPushTokenParams
 		arg.Token,
 		arg.UserID,
 		arg.FamilyID,
+		arg.MembershipGeneration,
 		arg.Platform,
 		arg.App,
 		arg.DeviceID,
