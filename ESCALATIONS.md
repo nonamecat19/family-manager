@@ -918,3 +918,26 @@ AGENT DECISION, not the owner's. Local master only. Findings are in
 - **S9: owner.** NATS authentication is infra and needs per-service credentials. Subject
   permissions per service are to be listed when it is done.
 - History findings from the review were reported to the owner privately, not in the repo.
+
+## E48 — NUL refusal on the auth listeners: delegated gate decision (landed locally, owner review required before push)
+
+AGENT DECISION, 2026-12-09, delegated decision agent, not the owner. Local master only. Authorizes
+only the services/auth STOP of commit e2db1210. **THE OWNER HAS NOT HAND-REVIEWED THE AUTH CHANGE AND
+MUST DO SO BEFORE ANY PUSH.** E16 and E39 still apply before any push.
+
+To review: `git show e2db1210 -- services/auth` plus `libs/go/rpc/text.go` (added in ffbca10d).
+The change appends `rpc.RejectNUL()` to both interceptor lists in `services/auth/cmd/server/main.go`.
+Order: Recover, Observe, fmauth.Interceptor, RejectNUL on the public mux; Recover, Observe,
+RejectNUL on the internal mux.
+
+Before: Login with a NUL in the email and Register with a NUL in the password or name answered
+500 `internal` and logged ERROR `invalid byte sequence for encoding "UTF8": 0x00`. After: 400
+`invalid_argument` with a fixed message and no ERROR line; a protected rpc with no token and a NUL
+field still answers 401 `unauthenticated`; normal Login, Refresh and Register answer 200.
+
+Security verifier (fresh context): VERDICT pass on order, no account oracle, throttle and lockout,
+logging, routes and live evidence. Its notes for the owner: a NUL only in the Login password used
+to call `throttle.Failed` and now stops before the handler, which gives no guessing power because
+the guess never reaches the hash; an account registered earlier with a NUL in its password could no
+longer sign in with that password (no evidence any exists); the wiring has no test in
+`services/auth/cmd/server`, which was left out because the ruling limited the auth diff to two lines.
