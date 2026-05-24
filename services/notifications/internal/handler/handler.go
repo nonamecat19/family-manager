@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
@@ -79,6 +80,16 @@ func (h *Handler) RegisterPushToken(
 	if claims.FamilyID != "" {
 		if id, err := pgconv.UUID(claims.FamilyID); err == nil {
 			familyID = id
+		}
+	}
+	if familyID.Valid {
+		revision, err := h.q.GetUserFamilyRevision(ctx, db.GetUserFamilyRevisionParams{FamilyID: familyID, UserID: userID})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, rpc.Internal(ctx, h.log, err, "get member revision")
+		}
+		if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
+			return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
+				errors.New("this membership has ended; sign in again"), nil)
 		}
 	}
 

@@ -77,3 +77,7 @@ WITH applied AS (
     RETURNING tokens.token
 )
 SELECT EXISTS (SELECT 1 FROM applied) AND (SELECT COUNT(*) >= 0 FROM changed) AS applied;
+
+-- name: GetUserFamilyRevision :one
+SELECT revision, removed FROM user_family_revisions
+WHERE family_id = $1 AND user_id = $2;
