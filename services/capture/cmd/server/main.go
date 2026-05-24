@@ -209,7 +209,7 @@ func publicMux(h capturev1connect.CaptureServiceHandler, verifier *fmauth.Verifi
 	path, svc := capturev1connect.NewCaptureServiceHandler(
 		h,
 		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier), rpc.RejectNUL()),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier)),
 	)
 	mux.Handle(path, svc)
 	database.RegisterProbes(mux, pool)
