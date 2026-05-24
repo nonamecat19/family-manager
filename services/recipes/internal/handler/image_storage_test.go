@@ -28,7 +28,7 @@ func TestImageUploadWithStorageDownIsUnavailable(t *testing.T) {
 		t.Fatalf("CreateRecipe: %v", err)
 	}
 	_, err = h.UploadRecipeImage(ctx, connect.NewRequest(&recipesv1.UploadRecipeImageRequest{
-		RecipeId: created.Msg.GetRecipe().GetId(), ImageData: []byte{0x89, 'P', 'N', 'G'}, ContentType: "image/png",
+		RecipeId: created.Msg.GetRecipe().GetId(), ImageData: photoWithLocation(), ContentType: "image/jpeg",
 	}))
 	reason, _, _ := rpc.ReasonOf(err)
 	if connect.CodeOf(err) != connect.CodeUnavailable || reason != rpc.ReasonImageStorageUnavailable {
