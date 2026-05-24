@@ -15,6 +15,7 @@ type Querier interface {
 	AddFavorite(ctx context.Context, arg AddFavoriteParams) error
 	AddIngredient(ctx context.Context, arg AddIngredientParams) error
 	AddStep(ctx context.Context, arg AddStepParams) error
+	ApplyMemberRevision(ctx context.Context, arg ApplyMemberRevisionParams) (int64, error)
 	ClaimRecipeEvent(ctx context.Context) (ClaimRecipeEventRow, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (RecipeCategory, error)
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
@@ -26,6 +27,7 @@ type Querier interface {
 	DeleteSteps(ctx context.Context, recipeID pgtype.UUID) error
 	EnqueueRecipeEvent(ctx context.Context, arg EnqueueRecipeEventParams) (pgtype.UUID, error)
 	GetCategory(ctx context.Context, id pgtype.UUID) (RecipeCategory, error)
+	GetMemberRevision(ctx context.Context, arg GetMemberRevisionParams) (GetMemberRevisionRow, error)
 	GetRecipe(ctx context.Context, id pgtype.UUID) (Recipe, error)
 	GetRecipeForUpdate(ctx context.Context, id pgtype.UUID) (Recipe, error)
 	GetSubcategory(ctx context.Context, id pgtype.UUID) (RecipeSubcategory, error)

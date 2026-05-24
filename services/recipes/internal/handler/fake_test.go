@@ -35,6 +35,7 @@ type fakeStore struct {
 	listRecipesCalls          int
 	listIngredientsBatchCalls int
 	listStepsBatchCalls       int
+	memberRevisions           map[string]db.GetMemberRevisionRow
 
 	failOn map[string]error
 }
@@ -50,6 +51,8 @@ func newFakeStore() *fakeStore {
 		comments:      map[string]db.RecipeComment{},
 		mealPlan:      map[string]db.MealPlanEntry{},
 		failOn:        map[string]error{},
+
+		memberRevisions: map[string]db.GetMemberRevisionRow{},
 	}
 }
 

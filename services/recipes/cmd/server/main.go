@@ -25,6 +25,7 @@ import (
 	"github.com/nnc/family-manager/services/recipes/internal/config"
 	dbfs "github.com/nnc/family-manager/services/recipes/internal/db"
 	"github.com/nnc/family-manager/services/recipes/internal/handler"
+	"github.com/nnc/family-manager/services/recipes/internal/members"
 	"github.com/nnc/family-manager/services/recipes/internal/outbox"
 	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
@@ -126,6 +127,11 @@ func run() error {
 	var relay *outbox.Relay
 	var relayDone chan struct{}
 	if bus != nil {
+		projection := members.New(st.Queries(), log)
+		stopMembers := events.SubscribeEventually(ctx, log, func(ctx context.Context) (func(), error) {
+			return projection.Subscribe(ctx, bus)
+		})
+		defer stopMembers()
 		relay = outbox.New(st, bus, log)
 		relayDone = make(chan struct{})
 		go func() {
