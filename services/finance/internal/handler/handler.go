@@ -138,28 +138,38 @@ func (h *Handler) ensureSelf(ctx context.Context, c caller) error {
 		return h.internal(ctx, err, "get member")
 	}
 
-	count, err := h.q.CountMembers(ctx, c.familyID)
-	if err != nil {
-		return h.internal(ctx, err, "count members")
-	}
-	role := "member"
-	if count == 0 {
-		role = "owner"
-	}
-	name := displayNameFrom(c.email)
-	_, err = h.q.UpsertMember(ctx, db.UpsertMemberParams{
-		FamilyID: c.familyID, UserID: c.userID, MembershipGeneration: c.generation,
-		DisplayName: name, Initial: initialOf(name),
-		AvatarColorStep: int32(count % avatarColorSteps),
-		Role:            role, Status: "active", Email: c.email,
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := q.LockMember(ctx, db.LockMemberParams{FamilyID: c.familyID, UserID: c.userID}); err != nil {
+			return h.internal(ctx, err, "lock member")
+		}
+		count, err := q.CountMembers(ctx, c.familyID)
+		if err != nil {
+			return h.internal(ctx, err, "count members")
+		}
+		role := "member"
+		if count == 0 {
+			role = "owner"
+		}
+		name := displayNameFrom(c.email)
+		_, err = q.UpsertMember(ctx, db.UpsertMemberParams{
+			FamilyID: c.familyID, UserID: c.userID, MembershipGeneration: c.generation,
+			DisplayName: name, Initial: initialOf(name),
+			AvatarColorStep: int32(count % avatarColorSteps),
+			Role:            role, Status: "active", Email: c.email,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return membershipEnded()
+		}
+		if err != nil {
+			return h.internal(ctx, err, "upsert member")
+		}
+		return nil
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return membershipEnded()
+	var rpcErr *connect.Error
+	if err != nil && !errors.As(err, &rpcErr) {
+		return h.internal(ctx, err, "ensure member")
 	}
-	if err != nil {
-		return h.internal(ctx, err, "upsert member")
-	}
-	return nil
+	return err
 }
 
 func membershipEnded() error {

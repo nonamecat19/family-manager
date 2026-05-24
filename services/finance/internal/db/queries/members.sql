@@ -81,3 +81,7 @@ WHERE family_id = sqlc.arg(family_id) AND user_id = sqlc.arg(user_id);
 -- name: GetMemberRevision :one
 SELECT revision, removed FROM finance_member_revisions
 WHERE family_id = $1 AND user_id = $2;
+
+-- name: LockMember :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+    'finance_member:' || sqlc.arg(family_id)::uuid::text || ':' || sqlc.arg(user_id)::uuid::text, 0));
