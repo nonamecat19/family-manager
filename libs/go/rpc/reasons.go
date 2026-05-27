@@ -9,17 +9,21 @@ import (
 )
 
 const (
-	ReasonNoFamily         = "no_family"
-	ReasonNameRequired     = "name_required"
-	ReasonTextTooLong      = "text_too_long"
-	ReasonAlreadyInFamily  = "already_in_family"
-	ReasonWrongFamily      = "wrong_family"
-	ReasonAdminRequired    = "admin_required"
-	ReasonCannotRemoveSelf = "cannot_remove_self"
-	ReasonLastAdmin        = "last_admin"
-	reasonNotFoundSuffix   = "_not_found"
-	ParamField             = "field"
-	ParamMax               = "max"
+	ReasonNoFamily                = "no_family"
+	ReasonNameRequired            = "name_required"
+	ReasonTextTooLong             = "text_too_long"
+	ReasonAlreadyInFamily         = "already_in_family"
+	ReasonWrongFamily             = "wrong_family"
+	ReasonAdminRequired           = "admin_required"
+	ReasonCannotRemoveSelf        = "cannot_remove_self"
+	ReasonLastAdmin               = "last_admin"
+	ReasonInvalidEmail            = "invalid_email"
+	ReasonInvitationTokenRequired = "invitation_token_required"
+	ReasonInvitationNotPending    = "invitation_not_pending"
+	ReasonInvitationExpired       = "invitation_expired"
+	reasonNotFoundSuffix          = "_not_found"
+	ParamField                    = "field"
+	ParamMax                      = "max"
 )
 
 func NotFound(entity string) *connect.Error {
