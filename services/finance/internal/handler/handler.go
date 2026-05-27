@@ -207,6 +207,10 @@ func invalid(format string, args ...any) error {
 	return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(format, args...))
 }
 
+func reject(reason string, params map[string]string, format string, args ...any) error {
+	return rpc.NewError(connect.CodeInvalidArgument, reason, fmt.Errorf(format, args...), params)
+}
+
 func notFound(what string) error {
 	return rpc.NotFound(what)
 }
@@ -239,7 +243,8 @@ func requireDay(field, s string, def time.Time, loc *time.Location) (time.Time, 
 	}
 	d, ok := parseDay(trimmed(s), loc)
 	if !ok {
-		return time.Time{}, invalid("%s must be a date as YYYY-MM-DD", field)
+		return time.Time{}, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: field},
+			"%s must be a date as YYYY-MM-DD", field)
 	}
 	return d, nil
 }
@@ -280,7 +285,7 @@ const (
 
 func checkText(field, value string, max int) error {
 	if len([]rune(value)) > max {
-		return invalid("%s must be at most %d characters", field, max)
+		return rpc.TooLong(field, max, fmt.Errorf("%s must be at most %d characters", field, max))
 	}
 	return nil
 }
@@ -295,17 +300,17 @@ func checkColorStep(step int32) error {
 func checkCurrency(code string) (string, error) {
 	c := trimmed(code)
 	if len([]rune(c)) != maxCurrencyRunes {
-		return "", invalid("currency_code must be a 3-letter ISO 4217 code")
+		return "", reject(rpc.ReasonInvalidCurrency, nil, "currency_code must be a 3-letter ISO 4217 code")
 	}
 	return strings.ToUpper(c), nil
 }
 
 func checkAmount(m *financev1.Money) (int64, error) {
 	if m == nil {
-		return 0, invalid("amount is required")
+		return 0, reject(rpc.ReasonAmountRequired, nil, "amount is required")
 	}
 	if m.GetAmountMinor() < 0 {
-		return 0, invalid("amount must not be negative")
+		return 0, reject(rpc.ReasonAmountNegative, nil, "amount must not be negative")
 	}
 	return m.GetAmountMinor(), nil
 }
@@ -320,7 +325,8 @@ func checkMoneyCurrency(m *financev1.Money, expected string) error {
 		return err
 	}
 	if !strings.EqualFold(c, expected) {
-		return invalid("amount is in %s but this account is in %s", c, expected)
+		return reject(rpc.ReasonCurrencyMismatch, map[string]string{"currency": c, "expected": expected},
+			"amount is in %s but this account is in %s", c, expected)
 	}
 	return nil
 }
@@ -402,7 +408,7 @@ func (h *Handler) bootstrapHousehold(
 		timezone = h.defaultTimezone
 	}
 	if _, lerr := time.LoadLocation(timezone); lerr != nil {
-		return nil, invalid("timezone %q is not an IANA timezone name", timezone)
+		return nil, reject(rpc.ReasonInvalidTimezone, nil, "timezone %q is not an IANA timezone name", timezone)
 	}
 	weekStart := weekdayFromProto(msg.GetWeekStartsOn())
 	if weekStart == "" {
@@ -529,7 +535,7 @@ func (h *Handler) updateFinanceSettings(
 	if msg.Timezone != nil {
 		tz := trimmed(msg.GetTimezone())
 		if _, lerr := time.LoadLocation(tz); lerr != nil {
-			return nil, invalid("timezone %q is not an IANA timezone name", tz)
+			return nil, reject(rpc.ReasonInvalidTimezone, nil, "timezone %q is not an IANA timezone name", tz)
 		}
 		params.Timezone = &tz
 	}
@@ -687,7 +693,7 @@ func strPtr(s string) *string { return &s }
 func (h *Handler) window(p *financev1.Period, hh household) (dayRange, error) {
 	r, err := resolvePeriod(p, h.now(), hh.loc, hh.settings.WeekStartsOn)
 	if err != nil {
-		return dayRange{}, invalid("%v", err)
+		return dayRange{}, reject(rpc.ReasonInvalidPeriod, nil, "%v", err)
 	}
 	return r, nil
 }

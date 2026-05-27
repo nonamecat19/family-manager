@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -103,7 +104,7 @@ func (h *Handler) createRecurringPayment(
 
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -113,7 +114,7 @@ func (h *Handler) createRecurringPayment(
 		return nil, err
 	}
 	if amount == 0 {
-		return nil, invalid("amount must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 	}
 	accountID, err := requireUUID("account_id", msg.GetAccountId())
 	if err != nil {
@@ -149,7 +150,7 @@ func (h *Handler) createRecurringPayment(
 		unit = "month"
 	}
 	if cadence.GetDayOfMonth() < 0 || cadence.GetDayOfMonth() > 31 {
-		return nil, invalid("cadence.day_of_month must be between 0 and 31")
+		return nil, reject(rpc.ReasonInvalidDayOfMonth, map[string]string{"min": "0", "max": "31"}, "cadence.day_of_month must be between 0 and 31")
 	}
 
 	params := db.CreateRecurringPaymentParams{
@@ -163,7 +164,7 @@ func (h *Handler) createRecurringPayment(
 	if end := trimmed(msg.GetEndOn()); end != "" {
 		day, ok := parseDay(end, hh.loc)
 		if !ok {
-			return nil, invalid("end_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "end_on"}, "end_on must be a date as YYYY-MM-DD")
 		}
 		params.EndOn = pgDate(day)
 	}
@@ -210,7 +211,7 @@ func (h *Handler) updateRecurringPayment(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name is required")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -230,7 +231,8 @@ func (h *Handler) updateRecurringPayment(
 		params.AccountID = accountID
 		if account.CurrencyCode != currency {
 			if msg.Amount == nil {
-				return nil, invalid(
+				return nil, reject(rpc.ReasonAccountCurrencyRequired,
+					map[string]string{"currency": account.CurrencyCode},
 					"this account is in %s: send the amount in %s as well",
 					account.CurrencyCode, account.CurrencyCode)
 			}
@@ -247,7 +249,7 @@ func (h *Handler) updateRecurringPayment(
 			return nil, err
 		}
 		if amount <= 0 {
-			return nil, invalid("amount must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 		}
 		params.AmountMinor = &amount
 	}
@@ -271,7 +273,7 @@ func (h *Handler) updateRecurringPayment(
 			params.IntervalUnit = &unit
 		}
 		if cadence.GetDayOfMonth() < 0 || cadence.GetDayOfMonth() > 31 {
-			return nil, invalid("cadence.day_of_month must be between 0 and 31")
+			return nil, reject(rpc.ReasonInvalidDayOfMonth, map[string]string{"min": "0", "max": "31"}, "cadence.day_of_month must be between 0 and 31")
 		}
 		day := cadence.GetDayOfMonth()
 		params.DayOfMonth = &day
@@ -281,14 +283,14 @@ func (h *Handler) updateRecurringPayment(
 	if msg.NextDueOn != nil {
 		day, ok := parseDay(trimmed(msg.GetNextDueOn()), hh.loc)
 		if !ok {
-			return nil, invalid("next_due_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "next_due_on"}, "next_due_on must be a date as YYYY-MM-DD")
 		}
 		params.NextDueOn = pgDate(day)
 	}
 	if msg.EndOn != nil {
 		day, ok := parseDay(trimmed(msg.GetEndOn()), hh.loc)
 		if !ok {
-			return nil, invalid("end_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "end_on"}, "end_on must be a date as YYYY-MM-DD")
 		}
 		params.EndOn = pgDate(day)
 	}

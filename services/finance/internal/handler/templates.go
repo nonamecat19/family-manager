@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -50,7 +51,7 @@ func (h *Handler) createTemplate(
 
 	label := trimmed(msg.GetLabel())
 	if label == "" {
-		return nil, invalid("label is required")
+		return nil, reject(rpc.ReasonLabelRequired, nil, "label is required")
 	}
 	if err := checkText("label", label, maxLabelRunes); err != nil {
 		return nil, err
@@ -122,7 +123,7 @@ func (h *Handler) updateTemplate(
 	if msg.Label != nil {
 		label := trimmed(msg.GetLabel())
 		if label == "" {
-			return nil, invalid("label is required")
+			return nil, reject(rpc.ReasonLabelRequired, nil, "label is required")
 		}
 		if err := checkText("label", label, maxLabelRunes); err != nil {
 			return nil, err
@@ -158,7 +159,8 @@ func (h *Handler) updateTemplate(
 		params.AccountID = accountID
 		if account.CurrencyCode != currency {
 			if msg.Amount == nil {
-				return nil, invalid(
+				return nil, reject(rpc.ReasonAccountCurrencyRequired,
+					map[string]string{"currency": account.CurrencyCode},
 					"this account is in %s: send the amount in %s as well",
 					account.CurrencyCode, account.CurrencyCode)
 			}
@@ -175,7 +177,7 @@ func (h *Handler) updateTemplate(
 			return nil, err
 		}
 		if amount <= 0 {
-			return nil, invalid("amount must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 		}
 		params.AmountMinor = &amount
 	}
@@ -295,7 +297,7 @@ func (h *Handler) logTemplate(
 		}
 	}
 	if amount <= 0 {
-		return nil, invalid("amount must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 	}
 	occurred, err := requireDay("occurred_on", msg.GetOccurredOn(), h.today(hh), hh.loc)
 	if err != nil {

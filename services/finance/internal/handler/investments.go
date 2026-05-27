@@ -137,7 +137,7 @@ func (h *Handler) createInvestment(
 
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -212,7 +212,7 @@ func (h *Handler) updateInvestment(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name must not be empty")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name must not be empty")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
