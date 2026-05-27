@@ -46,7 +46,7 @@ func (h *Handler) createTransaction(
 		return nil, err
 	}
 	if amount == 0 {
-		return nil, invalid("amount must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 	}
 	if err := checkText("note", msg.GetNote(), maxNoteRunes); err != nil {
 		return nil, err
@@ -234,7 +234,8 @@ func (h *Handler) updateTransaction(
 		}
 		params.AccountID = accountID
 		if account.CurrencyCode != currency && msg.Amount == nil {
-			return nil, invalid(
+			return nil, reject(rpc.ReasonAccountCurrencyRequired,
+				map[string]string{"currency": account.CurrencyCode},
 				"this account is in %s: send the amount in %s as well",
 				account.CurrencyCode, account.CurrencyCode)
 		}
@@ -266,7 +267,7 @@ func (h *Handler) updateTransaction(
 			return nil, err
 		}
 		if amount == 0 {
-			return nil, invalid("amount must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 		}
 		if err := checkMoneyCurrency(msg.GetAmount(), currency); err != nil {
 			return nil, err
@@ -290,7 +291,7 @@ func (h *Handler) updateTransaction(
 	if msg.OccurredOn != nil {
 		day, ok := parseDay(trimmed(msg.GetOccurredOn()), hh.loc)
 		if !ok {
-			return nil, invalid("occurred_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "occurred_on"}, "occurred_on must be a date as YYYY-MM-DD")
 		}
 		params.OccurredOn = pgDate(day)
 	}
@@ -631,7 +632,8 @@ func (h *Handler) checkCategoryKind(
 		return h.internal(ctx, err, "get category")
 	}
 	if cat.Kind != txType {
-		return invalid("category %q is an %s category", cat.Name, cat.Kind)
+		return reject(rpc.ReasonCategoryKindMismatch, map[string]string{"kind": cat.Kind},
+			"category %q is an %s category", cat.Name, cat.Kind)
 	}
 	return nil
 }

@@ -128,7 +128,7 @@ func (h *Handler) visibleSubscription(ctx context.Context, c caller, id pgtype.U
 func (h *Handler) checkSubscriptionMember(ctx context.Context, c caller, memberID pgtype.UUID) error {
 	member, err := h.q.GetMember(ctx, db.GetMemberParams{FamilyID: c.familyID, UserID: memberID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && member.Status != "active") {
-		return invalid("member_id must belong to this family")
+		return reject(rpc.ReasonMemberNotInFamily, nil, "member_id must belong to this family")
 	}
 	if err != nil {
 		return h.internal(ctx, err, "get subscription member")
@@ -178,7 +178,7 @@ func (h *Handler) createSubscription(
 
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (h *Handler) createSubscription(
 		return nil, err
 	}
 	if amount == 0 {
-		return nil, invalid("amount must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 	}
 	accountID, err := requireUUID("account_id", msg.GetAccountId())
 	if err != nil {
@@ -226,7 +226,7 @@ func (h *Handler) createSubscription(
 	}
 	dayOfMonth := cadence.GetDayOfMonth()
 	if dayOfMonth < 1 || dayOfMonth > 31 {
-		return nil, invalid("cadence.day_of_month must be between 1 and 31")
+		return nil, reject(rpc.ReasonInvalidDayOfMonth, map[string]string{"min": "1", "max": "31"}, "cadence.day_of_month must be between 1 and 31")
 	}
 	dayOfWeek := weekdayFromProto(cadence.GetDayOfWeek())
 
@@ -234,10 +234,10 @@ func (h *Handler) createSubscription(
 	if end := trimmed(msg.GetEndOn()); end != "" {
 		day, ok := parseDay(end, hh.loc)
 		if !ok {
-			return nil, invalid("end_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "end_on"}, "end_on must be a date as YYYY-MM-DD")
 		}
 		if day.Before(nextDue) {
-			return nil, invalid("end_on must not be before next_due_on")
+			return nil, reject(rpc.ReasonEndBeforeNextDue, nil, "end_on must not be before next_due_on")
 		}
 		endOn = pgDate(day)
 	}
@@ -300,7 +300,7 @@ func (h *Handler) updateSubscription(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name must not be empty")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name must not be empty")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -313,7 +313,7 @@ func (h *Handler) updateSubscription(
 			return nil, err
 		}
 		if amount == 0 {
-			return nil, invalid("amount must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 		}
 		if err := checkMoneyCurrency(msg.GetAmount(), sub.CurrencyCode); err != nil {
 			return nil, err
@@ -340,8 +340,9 @@ func (h *Handler) updateSubscription(
 			return nil, err
 		}
 		if account.CurrencyCode != sub.CurrencyCode {
-			return nil, invalid("account is in %s but this subscription is in %s",
-				account.CurrencyCode, sub.CurrencyCode)
+			return nil, reject(rpc.ReasonCurrencyMismatch,
+				map[string]string{"currency": account.CurrencyCode, "expected": sub.CurrencyCode},
+				"account is in %s but this subscription is in %s", account.CurrencyCode, sub.CurrencyCode)
 		}
 		params.AccountID = accountID
 	}
@@ -362,7 +363,7 @@ func (h *Handler) updateSubscription(
 			params.IntervalUnit = &unit
 		}
 		if cadence.GetDayOfMonth() < 1 || cadence.GetDayOfMonth() > 31 {
-			return nil, invalid("cadence.day_of_month must be between 1 and 31")
+			return nil, reject(rpc.ReasonInvalidDayOfMonth, map[string]string{"min": "1", "max": "31"}, "cadence.day_of_month must be between 1 and 31")
 		}
 		day := cadence.GetDayOfMonth()
 		params.DayOfMonth = &day
@@ -372,14 +373,14 @@ func (h *Handler) updateSubscription(
 	if msg.DayOfMonth != nil {
 		day := msg.GetDayOfMonth()
 		if day < 1 || day > 31 {
-			return nil, invalid("day_of_month must be between 1 and 31")
+			return nil, reject(rpc.ReasonInvalidDayOfMonth, map[string]string{"min": "1", "max": "31"}, "day_of_month must be between 1 and 31")
 		}
 		params.DayOfMonth = &day
 	}
 	if msg.NextDueOn != nil {
 		day, ok := parseDay(trimmed(msg.GetNextDueOn()), hh.loc)
 		if !ok {
-			return nil, invalid("next_due_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "next_due_on"}, "next_due_on must be a date as YYYY-MM-DD")
 		}
 		params.NextDueOn = pgDate(day)
 	}
@@ -389,7 +390,7 @@ func (h *Handler) updateSubscription(
 		} else {
 			day, ok := parseDay(trimmed(msg.GetEndOn()), hh.loc)
 			if !ok {
-				return nil, invalid("end_on must be a date as YYYY-MM-DD")
+				return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "end_on"}, "end_on must be a date as YYYY-MM-DD")
 			}
 			params.EndOn = pgDate(day)
 		}

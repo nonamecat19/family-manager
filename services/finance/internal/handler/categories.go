@@ -92,7 +92,7 @@ func (h *Handler) createCategoryGroup(
 	msg := req.Msg
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -133,7 +133,7 @@ func (h *Handler) updateCategoryGroup(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name is required")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -187,7 +187,7 @@ func (h *Handler) deleteCategoryGroup(
 		return nil, err
 	}
 	if target.Valid && pgconv.UUIDString(target) == pgconv.UUIDString(id) {
-		return nil, invalid("reassign_to_group_id must be a different group")
+		return nil, reject(rpc.ReasonReassignTargetSame, nil, "reassign_to_group_id must be a different group")
 	}
 
 	var moved int64
@@ -296,7 +296,7 @@ func (h *Handler) createCategory(
 	}
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -318,7 +318,7 @@ func (h *Handler) createCategory(
 	if msg.GetKind() != financev1.TransactionKind_TRANSACTION_KIND_UNSPECIFIED {
 		kind = taxonomyKindFromProto(msg.GetKind())
 		if kind != group.Kind {
-			return nil, invalid("a category's kind must match its group's")
+			return nil, reject(rpc.ReasonCategoryKindMismatch, nil, "a category's kind must match its group's")
 		}
 	}
 
@@ -353,7 +353,7 @@ func (h *Handler) updateCategory(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name is required")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -441,7 +441,7 @@ func (h *Handler) deleteCategory(
 		return nil, err
 	}
 	if target.Valid && pgconv.UUIDString(target) == pgconv.UUIDString(id) {
-		return nil, invalid("reassign_to_category_id must be a different category")
+		return nil, reject(rpc.ReasonReassignTargetSame, nil, "reassign_to_category_id must be a different category")
 	}
 
 	var moved int64

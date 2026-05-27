@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -130,7 +131,7 @@ func (h *Handler) createBudget(
 		return nil, err
 	}
 	if limit <= 0 {
-		return nil, invalid("limit must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "limit"}, "limit must be greater than zero")
 	}
 	currency := hh.currency()
 	if code := trimmed(msg.GetLimit().GetCurrencyCode()); code != "" {
@@ -139,7 +140,8 @@ func (h *Handler) createBudget(
 			return nil, err
 		}
 		if given != currency {
-			return nil, invalid("a budget is kept in the household currency, %s", currency)
+			return nil, reject(rpc.ReasonBudgetCurrency, map[string]string{"currency": currency},
+				"a budget is kept in the household currency, %s", currency)
 		}
 	}
 
@@ -180,7 +182,7 @@ func (h *Handler) createBudget(
 		params.TargetKind = targetCategory
 		params.CategoryID = categoryID
 	default:
-		return nil, invalid("a budget needs either group_id or category_id")
+		return nil, reject(rpc.ReasonBudgetTargetRequired, nil, "a budget needs either group_id or category_id")
 	}
 
 	startOn, err := requireDay("start_on", msg.GetStartOn(), h.today(hh), hh.loc)
@@ -252,7 +254,7 @@ func (h *Handler) updateBudget(
 			return nil, err
 		}
 		if limit <= 0 {
-			return nil, invalid("limit must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "limit"}, "limit must be greater than zero")
 		}
 		params.LimitMinor = &limit
 	}
@@ -263,7 +265,7 @@ func (h *Handler) updateBudget(
 	if msg.StartOn != nil {
 		day, ok := parseDay(trimmed(msg.GetStartOn()), hh.loc)
 		if !ok {
-			return nil, invalid("start_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "start_on"}, "start_on must be a date as YYYY-MM-DD")
 		}
 		params.StartOn = pgDate(day)
 	}

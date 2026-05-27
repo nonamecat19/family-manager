@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -139,7 +140,7 @@ func (h *Handler) createInstallment(
 
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -149,11 +150,12 @@ func (h *Handler) createInstallment(
 		return nil, err
 	}
 	if total == 0 {
-		return nil, invalid("total must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "total"}, "total must be greater than zero")
 	}
 	months := msg.GetMonths()
 	if months < 1 || months > maxInstallmentMonths {
-		return nil, invalid("months must be between 1 and %d", maxInstallmentMonths)
+		return nil, reject(rpc.ReasonMonthsOutOfRange, map[string]string{rpc.ParamMax: strconv.Itoa(maxInstallmentMonths)},
+			"months must be between 1 and %d", maxInstallmentMonths)
 	}
 	monthly := ceilDiv(total, int64(months))
 	if msg.GetMonthly() != nil && msg.GetMonthly().GetAmountMinor() != 0 {
@@ -250,7 +252,7 @@ func (h *Handler) updateInstallment(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name must not be empty")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name must not be empty")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -263,7 +265,7 @@ func (h *Handler) updateInstallment(
 			return nil, err
 		}
 		if monthly == 0 {
-			return nil, invalid("monthly must be greater than zero")
+			return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "monthly"}, "monthly must be greater than zero")
 		}
 		if err := checkMoneyCurrency(msg.GetMonthly(), inst.CurrencyCode); err != nil {
 			return nil, err
@@ -280,8 +282,9 @@ func (h *Handler) updateInstallment(
 			return nil, err
 		}
 		if account.CurrencyCode != inst.CurrencyCode {
-			return nil, invalid("account is in %s but this installment is in %s",
-				account.CurrencyCode, inst.CurrencyCode)
+			return nil, reject(rpc.ReasonCurrencyMismatch,
+				map[string]string{"currency": account.CurrencyCode, "expected": inst.CurrencyCode},
+				"account is in %s but this installment is in %s", account.CurrencyCode, inst.CurrencyCode)
 		}
 		params.AccountID = accountID
 	}
@@ -295,7 +298,7 @@ func (h *Handler) updateInstallment(
 	if msg.NextDueOn != nil {
 		next, ok := parseDay(trimmed(msg.GetNextDueOn()), hh.loc)
 		if !ok {
-			return nil, invalid("next_due_on must be a date as YYYY-MM-DD")
+			return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "next_due_on"}, "next_due_on must be a date as YYYY-MM-DD")
 		}
 		current := calendarDay(inst.NextDueOn.Time)
 		monthStart := time.Date(current.Year(), current.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -307,7 +310,7 @@ func (h *Handler) updateInstallment(
 				return nil, h.internal(ctx, err, "sum installment payments")
 			}
 			if sums.Payments > 0 {
-				return nil, invalid("next_due_on must not move back into a month that is already paid")
+				return nil, reject(rpc.ReasonMonthAlreadyPaid, nil, "next_due_on must not move back into a month that is already paid")
 			}
 		}
 		params.NextDueOn = pgDate(next)

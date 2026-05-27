@@ -128,7 +128,7 @@ func (h *Handler) createAccount(
 
 	name := trimmed(msg.GetName())
 	if name == "" {
-		return nil, invalid("name is required")
+		return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxNameRunes); err != nil {
 		return nil, err
@@ -218,7 +218,7 @@ func (h *Handler) updateAccount(
 	if msg.Name != nil {
 		name := trimmed(msg.GetName())
 		if name == "" {
-			return nil, invalid("name is required")
+			return nil, reject(rpc.ReasonNameRequired, nil, "name is required")
 		}
 		if err := checkText("name", name, maxNameRunes); err != nil {
 			return nil, err
@@ -451,14 +451,14 @@ func (h *Handler) transferBetweenAccounts(
 		return nil, err
 	}
 	if pgconv.UUIDString(fromID) == pgconv.UUIDString(toID) {
-		return nil, invalid("a transfer needs two different accounts")
+		return nil, reject(rpc.ReasonTransferSameAccount, nil, "a transfer needs two different accounts")
 	}
 	amount, err := checkAmount(msg.GetAmount())
 	if err != nil {
 		return nil, err
 	}
 	if amount == 0 {
-		return nil, invalid("amount must be greater than zero")
+		return nil, reject(rpc.ReasonAmountNotPositive, map[string]string{rpc.ParamField: "amount"}, "amount must be greater than zero")
 	}
 	if err := checkText("note", msg.GetNote(), maxNoteRunes); err != nil {
 		return nil, err
@@ -503,7 +503,7 @@ func (h *Handler) transferBetweenAccounts(
 	if source.CurrencyCode != target.CurrencyCode {
 		received := moneyMinor(msg.GetReceivedAmount())
 		if received <= 0 {
-			return nil, invalid("received_amount is required when the accounts hold different currencies")
+			return nil, reject(rpc.ReasonReceivedAmountRequired, nil, "received_amount is required when the accounts hold different currencies")
 		}
 		params.ReceivedAmountMinor = &received
 		params.ReceivedCurrencyCode = target.CurrencyCode
