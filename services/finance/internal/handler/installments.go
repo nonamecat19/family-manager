@@ -13,6 +13,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -170,8 +171,8 @@ func (h *Handler) createInstallment(
 		return nil, err
 	}
 	if account.Archived {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this account is archived; choose another account"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonAccountArchived,
+			errors.New("this account is archived; choose another account"), nil)
 	}
 	if err := checkMoneyCurrency(msg.GetTotal(), account.CurrencyCode); err != nil {
 		return nil, err
@@ -333,8 +334,8 @@ func (h *Handler) updateInstallment(
 		return nil
 	})
 	if pgErrorCode(err) == pgUniqueViolation {
-		return nil, connect.NewError(connect.CodeAlreadyExists,
-			errors.New("a category with this name already exists"))
+		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonNameTaken,
+			errors.New("a category with this name already exists"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "update installment")
@@ -359,8 +360,8 @@ func (h *Handler) cancelInstallment(
 		return nil, err
 	}
 	if inst.Status != installmentActive {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this installment is no longer active"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInstallmentNotActive,
+			errors.New("this installment is no longer active"), nil)
 	}
 	status := installmentCancelled
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
@@ -404,8 +405,8 @@ func (h *Handler) deleteInstallment(
 			return err
 		}
 		if count > 0 {
-			return connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("this installment already has payments; cancel it instead"))
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInstallmentHasPayments,
+				errors.New("this installment already has payments; cancel it instead"), nil)
 		}
 		if _, err := q.DeleteInstallment(ctx, db.DeleteInstallmentParams{ID: inst.ID, FamilyID: c.familyID}); err != nil {
 			return err

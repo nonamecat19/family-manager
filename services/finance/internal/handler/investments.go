@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -165,8 +166,8 @@ func (h *Handler) createInvestment(
 		return err
 	})
 	if pgErrorCode(err) == pgUniqueViolation {
-		return nil, connect.NewError(connect.CodeAlreadyExists,
-			errors.New("an investment with this name already exists"))
+		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonNameTaken,
+			errors.New("an investment with this name already exists"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "create investment")
@@ -244,8 +245,8 @@ func (h *Handler) updateInvestment(
 		return nil
 	})
 	if pgErrorCode(err) == pgUniqueViolation {
-		return nil, connect.NewError(connect.CodeAlreadyExists,
-			errors.New("an investment or category with this name already exists"))
+		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonNameTaken,
+			errors.New("an investment or category with this name already exists"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "update investment")
@@ -319,8 +320,8 @@ func (h *Handler) deleteInvestment(
 			return err
 		}
 		if count > 0 {
-			return connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("this investment has contributions; archive it instead"))
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInvestmentHasContributions,
+				errors.New("this investment has contributions; archive it instead"), nil)
 		}
 		if _, err := q.DeleteInvestment(ctx, db.DeleteInvestmentParams{ID: inv.ID, FamilyID: c.familyID}); err != nil {
 			return err
