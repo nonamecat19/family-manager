@@ -635,10 +635,10 @@ const maxNameRunes = 80
 func requiredName(raw string) (string, error) {
 	name := trimmed(raw)
 	if name == "" {
-		return "", connect.NewError(connect.CodeInvalidArgument, errors.New("name is required"))
+		return "", rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonNameRequired, errors.New("name is required"), nil)
 	}
 	if len([]rune(name)) > maxNameRunes {
-		return "", connect.NewError(connect.CodeInvalidArgument,
+		return "", rpc.TooLong("name", maxNameRunes,
 			fmt.Errorf("name must be at most %d characters", maxNameRunes))
 	}
 	return name, nil

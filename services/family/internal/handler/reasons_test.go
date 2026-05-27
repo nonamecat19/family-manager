@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -67,4 +68,23 @@ func TestInvitationRefusalsCarryReasons(t *testing.T) {
 	stale := f.invite(t, alice, fam.GetId(), "carol@example.test")
 	f.h.now = func() time.Time { return fixedNow.Add(72 * time.Hour) }
 	wantReason(t, accept(stale), connect.CodeFailedPrecondition, rpc.ReasonInvitationExpired)
+}
+
+func TestInputRefusalsCarryReasons(t *testing.T) {
+	f := newFixture(t)
+	create := func(name string) error {
+		_, err := f.h.CreateFamily(asUser(alice), connect.NewRequest(&familyv1.CreateFamilyRequest{Name: name}))
+		return err
+	}
+	update := func(req *familyv1.UpdateMySettingsRequest) error {
+		_, err := f.h.UpdateMySettings(asUser(alice), connect.NewRequest(req))
+		return err
+	}
+
+	wantReason(t, create(" "), connect.CodeInvalidArgument, rpc.ReasonNameRequired)
+	wantReason(t, create(strings.Repeat("я", maxNameRunes+1)), connect.CodeInvalidArgument, rpc.ReasonTextTooLong)
+	wantReason(t, update(&familyv1.UpdateMySettingsRequest{Locale: "de"}),
+		connect.CodeInvalidArgument, rpc.ReasonUnsupportedLocale)
+	wantReason(t, update(&familyv1.UpdateMySettingsRequest{Timezone: strings.Repeat("x", maxTimezoneSize+1)}),
+		connect.CodeInvalidArgument, rpc.ReasonTextTooLong)
 }
