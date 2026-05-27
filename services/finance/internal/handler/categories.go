@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -204,8 +205,8 @@ func (h *Handler) deleteCategoryGroup(
 		}
 		if count > 0 {
 			if !target.Valid {
-				return connect.NewError(connect.CodeFailedPrecondition,
-					errors.New("this group still holds categories; choose a group to move them to"))
+				return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGroupNotEmpty,
+					errors.New("this group still holds categories; choose a group to move them to"), nil)
 			}
 			if _, err := q.GetCategoryGroup(ctx, db.GetCategoryGroupParams{
 				ID: target, FamilyID: c.familyID,
@@ -456,8 +457,8 @@ func (h *Handler) deleteCategory(
 		}
 		if count > 0 {
 			if !target.Valid {
-				return connect.NewError(connect.CodeFailedPrecondition,
-					errors.New("this category still has transactions; choose a category to move them to"))
+				return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonCategoryHasTransactions,
+					errors.New("this category still has transactions; choose a category to move them to"), nil)
 			}
 			if _, err := q.GetCategory(ctx, db.GetCategoryParams{
 				ID: target, FamilyID: c.familyID,

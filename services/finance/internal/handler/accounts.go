@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -373,8 +374,8 @@ func (h *Handler) deleteAccount(
 		return nil, h.internal(ctx, err, "count account transactions")
 	}
 	if count > 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this account still has transactions; archive it instead"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonAccountHasTransactions,
+			errors.New("this account still has transactions; archive it instead"), nil)
 	}
 
 	rows, err := h.q.DeleteAccount(ctx, db.DeleteAccountParams{ID: id, FamilyID: c.familyID})

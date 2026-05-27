@@ -37,3 +37,22 @@ func TestReadBeforeSetupCarriesAReason(t *testing.T) {
 	_, err := h.ListAccounts(ctxOf(sergiy), connect.NewRequest(&financev1.ListAccountsRequest{}))
 	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonFinanceNotSetUp)
 }
+
+func TestStateRefusalsCarryReasons(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	group, category := seedGroupAndCategory(store, "Їжа", "Продукти")
+	account := seedAccount(store, "Mono", "card", visibilityShared, "", 0)
+	seedTransaction(store, account, category, sergiy, 100_00, "2026-08-15")
+
+	_, err := h.DeleteAccount(ctxOf(sergiy),
+		connect.NewRequest(&financev1.DeleteAccountRequest{AccountId: id(account.ID)}))
+	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonAccountHasTransactions)
+
+	_, err = h.DeleteCategory(ctxOf(sergiy),
+		connect.NewRequest(&financev1.DeleteCategoryRequest{CategoryId: id(category.ID)}))
+	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonCategoryHasTransactions)
+
+	_, err = h.DeleteCategoryGroup(ctxOf(sergiy),
+		connect.NewRequest(&financev1.DeleteCategoryGroupRequest{GroupId: id(group.ID)}))
+	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonGroupNotEmpty)
+}

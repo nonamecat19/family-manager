@@ -12,6 +12,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -198,8 +199,8 @@ func (h *Handler) createSubscription(
 		return nil, err
 	}
 	if account.Archived {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this account is archived; choose another account"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonAccountArchived,
+			errors.New("this account is archived; choose another account"), nil)
 	}
 	if err := checkMoneyCurrency(msg.GetAmount(), account.CurrencyCode); err != nil {
 		return nil, err
@@ -430,8 +431,8 @@ func (h *Handler) cancelSubscription(
 		return nil, err
 	}
 	if sub.Status != subscriptionActive {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this subscription is no longer active"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSubscriptionNotActive,
+			errors.New("this subscription is no longer active"), nil)
 	}
 	status := subscriptionCancelled
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
@@ -479,8 +480,8 @@ func (h *Handler) deleteSubscription(
 			return err
 		}
 		if count > 0 {
-			return connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("this subscription already has payments; cancel it instead"))
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSubscriptionHasPayments,
+				errors.New("this subscription already has payments; cancel it instead"), nil)
 		}
 		if _, err := q.DeleteSubscription(ctx, db.DeleteSubscriptionParams{ID: sub.ID, FamilyID: c.familyID}); err != nil {
 			return err
@@ -521,14 +522,14 @@ func (h *Handler) postSubscriptionOccurrence(
 		return nil, err
 	}
 	if sub.Status != subscriptionActive || !sub.Active {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this subscription is no longer active"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSubscriptionNotActive, errors.New("this subscription is no longer active"), nil)
 	}
 	dueOn, err := requireDay("due_on", msg.GetDueOn(), sub.NextDueOn.Time, hh.loc)
 	if err != nil {
 		return nil, err
 	}
 	if dueOn.Format(dateLayout) != pgconv.DateString(sub.NextDueOn) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this due date has changed"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonDueDateChanged, errors.New("this due date has changed"), nil)
 	}
 
 	amount := sub.AmountMinor
@@ -628,7 +629,7 @@ func (h *Handler) postSubscriptionOccurrence(
 		})
 	})
 	if errors.Is(err, errSubscriptionMoved) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this due date has changed"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonDueDateChanged, errors.New("this due date has changed"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "post subscription occurrence")
@@ -666,14 +667,14 @@ func (h *Handler) skipSubscriptionOccurrence(
 		return nil, err
 	}
 	if sub.Status != subscriptionActive || !sub.Active {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this subscription is no longer active"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSubscriptionNotActive, errors.New("this subscription is no longer active"), nil)
 	}
 	dueOn, err := requireDay("due_on", req.Msg.GetDueOn(), sub.NextDueOn.Time, hh.loc)
 	if err != nil {
 		return nil, err
 	}
 	if dueOn.Format(dateLayout) != pgconv.DateString(sub.NextDueOn) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this due date has changed"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonDueDateChanged, errors.New("this due date has changed"), nil)
 	}
 
 	next := advanceDue(dueOn, sub.IntervalCount, sub.IntervalUnit, sub.DayOfMonth)

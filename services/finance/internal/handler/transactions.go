@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
@@ -59,8 +60,8 @@ func (h *Handler) createTransaction(
 		return nil, err
 	}
 	if account.Archived {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this account is archived; unarchive it before adding transactions"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonAccountArchived,
+			errors.New("this account is archived; unarchive it before adding transactions"), nil)
 	}
 	if err := checkMoneyCurrency(msg.GetAmount(), account.CurrencyCode); err != nil {
 		return nil, err
@@ -209,8 +210,8 @@ func (h *Handler) updateTransaction(
 		return nil, h.internal(ctx, err, "get transaction")
 	}
 	if existing.Type == kindTransfer {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("a transfer cannot be edited; delete it and create a new one"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonTransferNotEditable,
+			errors.New("a transfer cannot be edited; delete it and create a new one"), nil)
 	}
 
 	params := db.UpdateTransactionParams{ID: id, FamilyID: c.familyID}

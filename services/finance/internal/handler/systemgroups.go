@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/finance/db"
 )
 
@@ -93,8 +94,8 @@ const (
 )
 
 func categoryInUse() error {
-	return connect.NewError(connect.CodeFailedPrecondition,
-		errors.New("this category belongs to an investment or an installment; archive or delete that first"))
+	return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSystemCategory,
+		errors.New("this category belongs to an investment or an installment; archive or delete that first"), nil)
 }
 
 const privateInstallmentCategory = "Особиста розстрочка"
@@ -105,8 +106,8 @@ func (h *Handler) rejectOwnedCategory(ctx context.Context, id pgtype.UUID) error
 		return h.internal(ctx, err, "check category owner")
 	}
 	if owned {
-		return connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("this category belongs to an investment or an installment; edit it there"))
+		return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSystemCategory,
+			errors.New("this category belongs to an investment or an installment; edit it there"), nil)
 	}
 	return nil
 }
