@@ -21,6 +21,7 @@ const (
 	ReasonInvitationTokenRequired = "invitation_token_required"
 	ReasonInvitationNotPending    = "invitation_not_pending"
 	ReasonInvitationExpired       = "invitation_expired"
+	ReasonUnsupportedLocale       = "unsupported_locale"
 	reasonNotFoundSuffix          = "_not_found"
 	ParamField                    = "field"
 	ParamMax                      = "max"

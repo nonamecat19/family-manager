@@ -11,6 +11,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/family/db"
 )
@@ -79,13 +80,13 @@ func (h *Handler) UpdateMySettings(
 	locale := strings.ToLower(strings.TrimSpace(req.Msg.GetLocale()))
 	if locale != "" {
 		if _, ok := supportedLocales[locale]; !ok {
-			return nil, invalid("unsupported locale")
+			return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonUnsupportedLocale, errors.New("unsupported locale"), nil)
 		}
 	}
 
 	timezone := strings.TrimSpace(req.Msg.GetTimezone())
 	if len(timezone) > maxTimezoneSize {
-		return nil, invalid("timezone is too long")
+		return nil, rpc.TooLong("timezone", maxTimezoneSize, errors.New("timezone is too long"))
 	}
 
 	row, err := h.q.UpsertUserSettings(ctx, db.UpsertUserSettingsParams{
