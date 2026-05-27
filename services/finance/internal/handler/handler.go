@@ -97,8 +97,8 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 			errors.New("token has no subject"))
 	}
 	if claims.FamilyID == "" {
-		return caller{}, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("caller belongs to no family"))
+		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
+			errors.New("caller belongs to no family"), nil)
 	}
 	familyID, err := pgconv.UUID(claims.FamilyID)
 	if err != nil {
@@ -186,8 +186,8 @@ func (hh household) currency() string { return hh.settings.BaseCurrencyCode }
 func (h *Handler) household(ctx context.Context, c caller) (household, error) {
 	row, err := h.q.GetFinanceSettings(ctx, c.familyID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return household{}, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("household finance is not set up yet"))
+		return household{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonFinanceNotSetUp,
+			errors.New("household finance is not set up yet"), nil)
 	}
 	if err != nil {
 		return household{}, h.internal(ctx, err, "load finance settings")
@@ -208,7 +208,7 @@ func invalid(format string, args ...any) error {
 }
 
 func notFound(what string) error {
-	return connect.NewError(connect.CodeNotFound, errors.New(what+" not found"))
+	return rpc.NotFound(what)
 }
 
 func requireUUID(field, s string) (pgtype.UUID, error) {
@@ -543,8 +543,8 @@ func (h *Handler) updateFinanceSettings(
 
 	row, err := h.q.UpdateFinanceSettings(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("household finance is not set up yet"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonFinanceNotSetUp,
+			errors.New("household finance is not set up yet"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "update finance settings")
@@ -566,8 +566,8 @@ func (h *Handler) setOverspendNotifications(
 		OverspendNotificationsEnabled: req.Msg.GetEnabled(),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("household finance is not set up yet"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonFinanceNotSetUp,
+			errors.New("household finance is not set up yet"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "set overspend notifications")
