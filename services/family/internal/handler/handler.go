@@ -345,8 +345,8 @@ func (h *Handler) InviteMember(
 
 	email := fmauth.NormalizeEmail(req.Msg.GetEmail())
 	if !fmauth.LooksLikeEmail(email) {
-		return nil, connect.NewError(connect.CodeInvalidArgument,
-			errors.New("a valid email is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidEmail,
+			errors.New("a valid email is required"), nil)
 	}
 
 	token, hash, err := newInvitationToken()
@@ -391,22 +391,22 @@ func (h *Handler) AcceptInvitation(
 	}
 	token := trimmed(req.Msg.GetToken())
 	if token == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("token is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvitationTokenRequired, errors.New("token is required"), nil)
 	}
 
 	inv, err := h.q.GetInvitationByTokenHash(ctx, hashToken(token))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("invitation not found"))
+			return nil, rpc.NotFound("invitation")
 		}
 		return nil, h.internal(ctx, err, "get invitation")
 	}
 	if inv.Status != invitationPending {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			fmt.Errorf("invitation is %s", inv.Status))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInvitationNotPending,
+			fmt.Errorf("invitation is %s", inv.Status), nil)
 	}
 	if inv.ExpiresAt.Valid && !inv.ExpiresAt.Time.After(h.now()) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("invitation expired"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInvitationExpired, errors.New("invitation expired"), nil)
 	}
 
 	if _, err := h.q.GetMembership(ctx, pgconv.MustUUID(claims.UserID)); err == nil {
@@ -476,7 +476,7 @@ func (h *Handler) RevokeInvitation(
 	inv, err := h.q.GetInvitation(ctx, invID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("invitation not found"))
+			return nil, rpc.NotFound("invitation")
 		}
 		return nil, h.internal(ctx, err, "get invitation")
 	}
@@ -490,7 +490,7 @@ func (h *Handler) RevokeInvitation(
 		return nil, h.internal(ctx, err, "revoke invitation")
 	}
 	if rows == 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("invitation is not pending"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInvitationNotPending, errors.New("invitation is not pending"), nil)
 	}
 	return connect.NewResponse(&familyv1.RevokeInvitationResponse{}), nil
 }

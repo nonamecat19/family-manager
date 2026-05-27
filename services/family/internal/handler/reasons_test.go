@@ -2,6 +2,7 @@ package handler
 
 import (
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -42,4 +43,28 @@ func TestMembershipRefusalsCarryReasons(t *testing.T) {
 
 	_, err = f.h.LeaveFamily(asUser(alice), connect.NewRequest(&familyv1.LeaveFamilyRequest{}))
 	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonLastAdmin)
+}
+
+func TestInvitationRefusalsCarryReasons(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	accept := func(token string) error {
+		_, err := f.h.AcceptInvitation(asUser(carol),
+			connect.NewRequest(&familyv1.AcceptInvitationRequest{Token: token}))
+		return err
+	}
+
+	_, err := f.h.InviteMember(asUser(alice), connect.NewRequest(&familyv1.InviteMemberRequest{Email: "nobody"}))
+	wantReason(t, err, connect.CodeInvalidArgument, rpc.ReasonInvalidEmail)
+
+	wantReason(t, accept(" "), connect.CodeInvalidArgument, rpc.ReasonInvitationTokenRequired)
+	wantReason(t, accept("nonsense"), connect.CodeNotFound, "invitation_not_found")
+
+	used := f.invite(t, alice, fam.GetId(), "bob@example.test")
+	f.accept(t, bob, used)
+	wantReason(t, accept(used), connect.CodeFailedPrecondition, rpc.ReasonInvitationNotPending)
+
+	stale := f.invite(t, alice, fam.GetId(), "carol@example.test")
+	f.h.now = func() time.Time { return fixedNow.Add(72 * time.Hour) }
+	wantReason(t, accept(stale), connect.CodeFailedPrecondition, rpc.ReasonInvitationExpired)
 }
