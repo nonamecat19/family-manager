@@ -22,6 +22,7 @@ const (
 	ReasonInvitationNotPending    = "invitation_not_pending"
 	ReasonInvitationExpired       = "invitation_expired"
 	ReasonUnsupportedLocale       = "unsupported_locale"
+	ReasonFinanceNotSetUp         = "finance_not_set_up"
 	reasonNotFoundSuffix          = "_not_found"
 	ParamField                    = "field"
 	ParamMax                      = "max"
