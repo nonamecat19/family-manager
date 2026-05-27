@@ -80,7 +80,7 @@ func (h *Handler) CreateFamily(
 	}
 
 	if _, err := h.q.GetMembership(ctx, pgconv.MustUUID(claims.UserID)); err == nil {
-		return nil, connect.NewError(connect.CodeAlreadyExists, errors.New("already in a family"))
+		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonAlreadyInFamily, errors.New("already in a family"), nil)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, h.internal(ctx, err, "check membership")
 	}
@@ -139,7 +139,7 @@ func (h *Handler) GetFamily(
 		return nil, err
 	}
 	if familyID != "" && familyID != pgconv.UUIDString(membership.FamilyID) {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("not your family"))
+		return nil, rpc.NewError(connect.CodePermissionDenied, rpc.ReasonWrongFamily, errors.New("not your family"), nil)
 	}
 
 	fam, err := h.q.GetFamily(ctx, membership.FamilyID)
@@ -212,8 +212,8 @@ func (h *Handler) RemoveMember(
 
 	target := req.Msg.GetUserId()
 	if target == claims.UserID {
-		return nil, connect.NewError(connect.CodeInvalidArgument,
-			errors.New("use LeaveFamily to remove yourself"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonCannotRemoveSelf,
+			errors.New("use LeaveFamily to remove yourself"), nil)
 	}
 
 	targetID, err := pgconv.UUID(target)
@@ -230,12 +230,12 @@ func (h *Handler) RemoveMember(
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return connect.NewError(connect.CodePermissionDenied, errors.New("admin role required"))
+				return rpc.NewError(connect.CodePermissionDenied, rpc.ReasonAdminRequired, errors.New("admin role required"), nil)
 			}
 			return h.internal(ctx, err, "recheck requester")
 		}
 		if requester.Role != roleAdmin {
-			return connect.NewError(connect.CodePermissionDenied, errors.New("admin role required"))
+			return rpc.NewError(connect.CodePermissionDenied, rpc.ReasonAdminRequired, errors.New("admin role required"), nil)
 		}
 		if err := h.requireAnotherAdmin(ctx, q, membership.FamilyID, targetID); err != nil {
 			return err
@@ -247,7 +247,7 @@ func (h *Handler) RemoveMember(
 			return h.internal(ctx, err, "remove member")
 		}
 		if rows == 0 {
-			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+			return rpc.NotFound("member")
 		}
 		if err := h.enqueueMemberEvent(ctx, q, targetID, events.SubjectFamilyMemberRemoved,
 			&familyv1.MemberRemovedEvent{
@@ -290,7 +290,7 @@ func (h *Handler) LeaveFamily(
 			return h.internal(ctx, err, "leave family")
 		}
 		if rows == 0 {
-			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+			return rpc.NotFound("member")
 		}
 		if err := h.enqueueMemberEvent(ctx, q, membership.UserID, events.SubjectFamilyMemberRemoved,
 			&familyv1.MemberRemovedEvent{
@@ -313,7 +313,7 @@ func (h *Handler) requireAnotherAdmin(
 	member, err := q.GetMember(ctx, db.GetMemberParams{FamilyID: familyID, UserID: userID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+			return rpc.NotFound("member")
 		}
 		return h.internal(ctx, err, "load member")
 	}
@@ -325,8 +325,8 @@ func (h *Handler) requireAnotherAdmin(
 		return h.internal(ctx, err, "count admins")
 	}
 	if admins <= 1 {
-		return connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("promote another admin before removing the last admin"))
+		return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonLastAdmin,
+			errors.New("promote another admin before removing the last admin"), nil)
 	}
 	return nil
 }
@@ -410,7 +410,7 @@ func (h *Handler) AcceptInvitation(
 	}
 
 	if _, err := h.q.GetMembership(ctx, pgconv.MustUUID(claims.UserID)); err == nil {
-		return nil, connect.NewError(connect.CodeAlreadyExists, errors.New("already in a family"))
+		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonAlreadyInFamily, errors.New("already in a family"), nil)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, h.internal(ctx, err, "check membership")
 	}
@@ -578,8 +578,8 @@ func (h *Handler) membershipOf(ctx context.Context, userID string) (db.FamilyMem
 	member, err := h.q.GetMembership(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return db.FamilyMember{}, connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("caller belongs to no family"))
+			return db.FamilyMember{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
+				errors.New("caller belongs to no family"), nil)
 		}
 		return db.FamilyMember{}, h.internal(ctx, err, "get membership")
 	}
@@ -596,8 +596,8 @@ func (h *Handler) requireMember(ctx context.Context, familyID string) (db.Family
 		return db.FamilyMember{}, err
 	}
 	if familyID != "" && familyID != pgconv.UUIDString(member.FamilyID) {
-		return db.FamilyMember{}, connect.NewError(connect.CodePermissionDenied,
-			errors.New("not your family"))
+		return db.FamilyMember{}, rpc.NewError(connect.CodePermissionDenied, rpc.ReasonWrongFamily,
+			errors.New("not your family"), nil)
 	}
 	return member, nil
 }
@@ -608,8 +608,8 @@ func (h *Handler) requireAdmin(ctx context.Context, familyID string) (db.FamilyM
 		return db.FamilyMember{}, err
 	}
 	if member.Role != roleAdmin {
-		return db.FamilyMember{}, connect.NewError(connect.CodePermissionDenied,
-			errors.New("admin role required"))
+		return db.FamilyMember{}, rpc.NewError(connect.CodePermissionDenied, rpc.ReasonAdminRequired,
+			errors.New("admin role required"), nil)
 	}
 	return member, nil
 }
