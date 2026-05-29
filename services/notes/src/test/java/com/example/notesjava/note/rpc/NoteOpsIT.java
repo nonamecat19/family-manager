@@ -119,6 +119,24 @@ class NoteOpsIT extends RpcIntegrationTest {
     }
 
     @Test
+    void laterStaleEditsOfABlockFollowTheFirstCopyAlsoWhenResent() {
+        Note note = list("dinner at 7");
+        Block dinner = note.getBlocks(0);
+        apply(note.getId(), edit(dinner, "dinner at 8"));
+
+        NoteOp first = edit(dinner, "dinner at 6");
+        NoteOp second = edit(dinner, "dinner at 6:30");
+        apply(note.getId(), first, second);
+        apply(note.getId(), first, second);
+        ApplyNoteOpsResponse merged = apply(note.getId(), first, second, edit(dinner, "dinner at 6:45"));
+
+        assertThat(texts(merged.getNote())).containsExactly("dinner at 8", "dinner at 6:45");
+        assertThat(merged.getConflictsList())
+                .extracting(NoteConflict::getNewBlockId)
+                .containsOnly(merged.getNote().getBlocks(1).getId());
+    }
+
+    @Test
     void aStaleTitleIsKeptAsACopyAtTheTop() {
         Note note = list("a");
         NoteOp rename = op().setSetTitle(SetTitleOp.newBuilder().setTitle("first")
