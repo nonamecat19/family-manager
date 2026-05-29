@@ -91,9 +91,9 @@
         "n02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f195dbd",
       "blocked_reason": null,
       "id": "n05",
       "title": "Make stars personal and add the Inbox filter",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T08:57:34.732Z"
+  "updated_at": "2026-12-08T08:57:35.000Z"
 }
