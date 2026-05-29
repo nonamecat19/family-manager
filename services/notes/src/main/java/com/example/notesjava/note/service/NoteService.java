@@ -105,18 +105,19 @@ public class NoteService {
         if (!Objects.equals(currentGroupId, request.groupId()) && !grant.canManage()) {
             throw new ResourceNotFoundException("Note", id);
         }
-        boolean rewritten = !Objects.equals(note.getContent(), request.content());
+        String content = request.content() == null ? note.getContent() : request.content();
+        boolean rewritten = !Objects.equals(note.getContent(), content);
         if (rewritten || !note.getTitle().equals(request.title())) {
             versions.beforeReplace(note, userId);
             note.editedBy(userId);
             NoteDocument document = documents.load(note);
             List<Block> blocks = rewritten
-                    ? BlockCodec.rewrite(document.blocks(), request.content())
+                    ? BlockCodec.rewrite(document.blocks(), content)
                     : document.blocks();
             NoteMerge.replace(document, request.title(), blocks, false, NoteDocuments.IDS);
             documents.save(note, document);
         }
-        note.edit(request.title(), request.content(), request.status(), request.priority());
+        note.edit(request.title(), content, request.status(), request.priority());
         Long currentParentId = note.getParent() == null ? null : note.getParent().getId();
         if (!Objects.equals(currentParentId, request.parentId())) {
             note.reparent(resolveParent(familyId, request.parentId(), id));

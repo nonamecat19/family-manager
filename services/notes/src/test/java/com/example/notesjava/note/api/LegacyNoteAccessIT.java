@@ -293,6 +293,23 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.versions[0].preview").value("updated"));
     }
 
+    @Test
+    void legacyUpdateWithoutContentKeepsTheText() throws Exception {
+        long noteId = createNote(OWNER, "keep my text", null);
+
+        for (String title : new String[]{"keep my text", "renamed"}) {
+            mockMvc.perform(put("/api/notes/{id}", noteId).with(caller(OWNER))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"title\":\"" + title + "\",\"status\":\"ACTIVE\",\"priority\":\"HIGH\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content").value("body"));
+        }
+
+        connect(OWNER, "GetNote", "{\"noteId\":\"" + noteId + "\"}")
+                .andExpect(jsonPath("$.note.title").value("renamed"))
+                .andExpect(jsonPath("$.note.blocks[0].text").value("body"));
+    }
+
     private long createNote(UUID user, String title, Long groupId) throws Exception {
         var body = objectMapper.createObjectNode()
                 .put("title", title)
