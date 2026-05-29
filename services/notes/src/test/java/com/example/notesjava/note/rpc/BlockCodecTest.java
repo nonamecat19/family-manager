@@ -76,6 +76,23 @@ class BlockCodecTest {
     }
 
     @Test
+    void aLegacyRewriteKeepsUnchangedMultiLineBlocksWhole() {
+        Block intro = block(BlockType.BLOCK_TYPE_PARAGRAPH, "intro", false).toBuilder().setId("intro").build();
+        Block code = block(BlockType.BLOCK_TYPE_CODE, "first\n\nsecond\n", false).toBuilder().setId("code").build();
+        Block todo = block(BlockType.BLOCK_TYPE_TODO, "buy\nmilk", true).toBuilder().setId("todo").build();
+        List<Block> existing = List.of(intro, code, todo);
+        String content = BlockCodec.toPlainText(existing);
+
+        assertThat(BlockCodec.rewrite(existing, content)).containsExactlyElementsOf(existing);
+
+        List<Block> edited = BlockCodec.rewrite(existing, content.replace("intro", "changed") + "\nadded");
+
+        assertThat(edited).extracting(Block::getText)
+                .containsExactly("changed", "first\n\nsecond\n", "buy\nmilk", "added");
+        assertThat(edited.subList(1, 3)).containsExactly(code, todo);
+    }
+
+    @Test
     void previewIsTruncated() {
         List<Block> blocks = List.of(block(BlockType.BLOCK_TYPE_PARAGRAPH, "x".repeat(400), false));
 

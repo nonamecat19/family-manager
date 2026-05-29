@@ -7,6 +7,7 @@ import com.nnc.familymanager.notes.v1.Block;
 import com.nnc.familymanager.notes.v1.BlockType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -79,22 +80,32 @@ public final class BlockCodec {
         Set<String> ids = new HashSet<>();
         existing.forEach(block -> ids.add(block.getId()));
         List<Block> result = new ArrayList<>();
+        List<String> lines = content == null ? List.of() : List.of(content.split("\n", -1));
         int next = 0;
-        for (Block line : fromPlainText(content)) {
-            Block match = unused.stream()
-                    .filter(block -> block.getText().equals(line.getText()))
-                    .findFirst()
-                    .orElse(null);
+        int following = 0;
+        int at = 0;
+        while (at < lines.size()) {
+            Block match = unchanged(existing.subList(following, existing.size()), unused, lines.subList(at, lines.size()));
             if (match != null) {
                 unused.remove(match);
                 result.add(match);
+                following = existing.indexOf(match) + 1;
+                at += linesOf(match).size();
+                continue;
+            }
+            String line = lines.get(at++);
+            if (line.isBlank()) {
                 continue;
             }
             String id;
             do {
                 id = "r" + (++next);
             } while (!ids.add(id));
-            result.add(line.toBuilder().setId(id).build());
+            result.add(Block.newBuilder()
+                    .setId(id)
+                    .setType(BlockType.BLOCK_TYPE_PARAGRAPH)
+                    .setText(line)
+                    .build());
         }
         Block previous = null;
         for (Block block : existing) {
@@ -106,6 +117,29 @@ public final class BlockCodec {
             }
         }
         return result;
+    }
+
+    private static Block unchanged(List<Block> after, List<Block> unused, List<String> lines) {
+        Block expected = after.stream()
+                .filter(block -> !block.getText().isBlank())
+                .findFirst()
+                .orElse(null);
+        if (expected != null && unused.contains(expected) && startsWith(lines, expected)) {
+            return expected;
+        }
+        return unused.stream()
+                .filter(block -> !block.getText().isBlank() && startsWith(lines, block))
+                .max(Comparator.comparingInt(block -> linesOf(block).size()))
+                .orElse(null);
+    }
+
+    private static boolean startsWith(List<String> lines, Block block) {
+        List<String> own = linesOf(block);
+        return own.size() <= lines.size() && lines.subList(0, own.size()).equals(own);
+    }
+
+    private static List<String> linesOf(Block block) {
+        return List.of(block.getText().split("\n", -1));
     }
 
     public static String toPlainText(List<Block> blocks) {
