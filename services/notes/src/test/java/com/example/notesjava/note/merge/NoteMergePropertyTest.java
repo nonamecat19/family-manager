@@ -102,6 +102,18 @@ class NoteMergePropertyTest {
             return new Batch(author, ops);
         }
 
+        private NoteOp rewrite(NoteDocument view, String blockId) {
+            NoteOp.Builder op = NoteOp.newBuilder().setOpId("op" + (++tokens));
+            if (blockId.isEmpty()) {
+                return op.setSetTitle(SetTitleOp.newBuilder()
+                        .setTitle(token())
+                        .setBaseRevision(view.titleRevision())).build();
+            }
+            return op.setUpdateBlock(UpdateBlockOp.newBuilder()
+                    .setBlock(block(blockId, token()))
+                    .setBaseRevision(view.block(view.indexOf(blockId)).getRevision())).build();
+        }
+
         private NoteMerge merge(int author) {
             return new NoteMerge(document, "author" + author, ids, new HashMap<>(remembered.get(author)));
         }
@@ -263,6 +275,59 @@ class NoteMergePropertyTest {
         return op.hasUpdateBlock() && batch.ops().subList(write + 1, batch.ops().size()).stream()
                 .anyMatch(later -> later.hasDeleteBlock()
                         && later.getDeleteBlock().getBlockId().equals(op.getUpdateBlock().getBlock().getId()));
+    }
+
+    @Test
+    void severalUpdatesOfOneBlockInABatchNeverMakeMoreThanOneCopy() {
+        for (long seed = 0; seed < SEEDS; seed++) {
+            World world = new World(seed);
+            NoteDocument base = world.snapshot();
+            List<Batch> batches = new ArrayList<>();
+            List<Map<String, NoteOp>> latest = new ArrayList<>();
+            for (int author = 0; author < AUTHORS; author++) {
+                List<NoteOp> ops = new ArrayList<>();
+                Map<String, NoteOp> finals = new HashMap<>();
+                int size = 2 + world.random.nextInt(5);
+                for (int i = 0; i < size; i++) {
+                    int target = world.random.nextInt(base.blocks().size() + 1);
+                    String key = target == base.blocks().size() ? "" : base.blocks().get(target).getId();
+                    NoteOp op = world.rewrite(base, key);
+                    ops.add(op);
+                    finals.put(key, op);
+                }
+                batches.add(new Batch(author, ops));
+                latest.add(finals);
+            }
+            int expected = base.blocks().size();
+            Set<String> keys = new HashSet<>();
+            latest.forEach(finals -> keys.addAll(finals.keySet()));
+            for (String key : keys) {
+                expected += (int) latest.stream().filter(finals -> finals.containsKey(key)).count() - 1;
+            }
+            List<Batch> arrivals = new ArrayList<>(batches);
+            Collections.shuffle(arrivals, world.random);
+
+            arrivals.forEach(world::apply);
+            arrivals.forEach(world::apply);
+
+            assertThat(world.document.blocks()).as("seed %d", seed).hasSize(expected);
+            for (Map<String, NoteOp> finals : latest) {
+                for (NoteOp op : finals.values()) {
+                    assertThat(texts(world.document)).as("seed %d %s", seed, op).contains(written(op));
+                }
+            }
+
+            Batch again = batches.get(world.random.nextInt(AUTHORS));
+            List<String> rewritten = new ArrayList<>(latest.get(again.author()).keySet());
+            NoteOp next = world.rewrite(base, rewritten.get(world.random.nextInt(rewritten.size())));
+            List<NoteOp> longer = new ArrayList<>(again.ops());
+            longer.add(next);
+            world.apply(new Batch(again.author(), longer));
+
+            assertThat(world.document.blocks()).as("seed %d", seed).hasSize(expected);
+            assertThat(texts(world.document)).as("seed %d", seed).contains(written(next));
+            assertUniqueIds(world.document);
+        }
     }
 
     @Test

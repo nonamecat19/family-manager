@@ -24,6 +24,7 @@ public final class NoteMerge {
     private final Map<String, Applied> fresh = new HashMap<>();
     private final Map<String, Chain> chains = new HashMap<>();
     private final Map<String, String> renames = new HashMap<>();
+    private final Map<String, Copy> copies = new HashMap<>();
 
     public NoteMerge(NoteDocument document, String author, Supplier<String> ids, Map<String, Applied> remembered) {
         this.document = document;
@@ -44,6 +45,9 @@ public final class NoteMerge {
     }
 
     private record Chain(Integer acceptedBase, int revision) {
+    }
+
+    private record Copy(int base, String blockId, int revision) {
     }
 
     public Map<String, Applied> fresh() {
@@ -77,6 +81,14 @@ public final class NoteMerge {
             return;
         }
         String key = op.getOpCase() == NoteOp.OpCase.SET_TITLE ? TITLE : current(applied.blockId());
+        if (applied.kind() == NoteConflictKind.NOTE_CONFLICT_KIND_BLOCK_COPIED
+                || applied.kind() == NoteConflictKind.NOTE_CONFLICT_KIND_TITLE_COPIED) {
+            int copy = document.indexOf(applied.newBlockId());
+            if (copy >= 0 && document.block(copy).getRevision() == applied.revisionAfter()) {
+                copies.put(key, new Copy(applied.baseBefore(), applied.newBlockId(), applied.revisionAfter()));
+            }
+            return;
+        }
         int index = key.equals(TITLE) ? -1 : document.indexOf(key);
         if (!key.equals(TITLE) && index < 0) {
             return;
@@ -118,23 +130,12 @@ public final class NoteMerge {
             return new Applied(TITLE, accepted, document.titleRevision(),
                     NoteConflictKind.NOTE_CONFLICT_KIND_UNSPECIFIED, "");
         }
-        String copy = document.live().stream()
-                .filter(block -> block.getConflictOfTitle() && block.getText().equals(title))
-                .map(Block::getId)
-                .findFirst()
-                .orElseGet(() -> {
-                    String id = newId();
-                    document.insert(0, Block.newBuilder()
-                            .setId(id)
-                            .setType(BlockType.BLOCK_TYPE_PARAGRAPH)
-                            .setText(title)
-                            .setConflictOfTitle(true)
-                            .setConflictAuthorUserId(author)
-                            .setRevision(document.nextRevision())
-                            .build());
-                    return id;
-                });
-        return new Applied(TITLE, null, null, NoteConflictKind.NOTE_CONFLICT_KIND_TITLE_COPIED, copy);
+        return keepBoth(TITLE, base, Block.newBuilder()
+                .setType(BlockType.BLOCK_TYPE_PARAGRAPH)
+                .setText(title)
+                .setConflictOfTitle(true)
+                .setConflictAuthorUserId(author)
+                .build(), 0, NoteConflictKind.NOTE_CONFLICT_KIND_TITLE_COPIED);
     }
 
     private Applied insert(Block incoming, String after) {
@@ -190,21 +191,46 @@ public final class NoteMerge {
             Integer accepted = chain(id, base, stored.getRevision(), revision);
             return new Applied(id, accepted, revision, NoteConflictKind.NOTE_CONFLICT_KIND_UNSPECIFIED, "");
         }
-        String copy = document.live().stream()
-                .filter(block -> block.getConflictOfBlockId().equals(id) && sameText(block, incoming))
-                .map(Block::getId)
-                .findFirst()
-                .orElseGet(() -> {
-                    String next = newId();
-                    document.insert(index + 1, content(incoming)
-                            .setId(next)
-                            .setConflictOfBlockId(id)
-                            .setConflictAuthorUserId(author)
-                            .setRevision(document.nextRevision())
-                            .build());
-                    return next;
-                });
-        return new Applied(id, null, null, NoteConflictKind.NOTE_CONFLICT_KIND_BLOCK_COPIED, copy);
+        return keepBoth(id, base, content(incoming)
+                .setConflictOfBlockId(id)
+                .setConflictAuthorUserId(author)
+                .build(), index + 1, NoteConflictKind.NOTE_CONFLICT_KIND_BLOCK_COPIED);
+    }
+
+    private Applied keepBoth(String key, int base, Block incoming, int position, NoteConflictKind kind) {
+        Copy earlier = copies.get(key);
+        int index = earlier != null && earlier.base() == base ? document.indexOf(earlier.blockId()) : -1;
+        String id;
+        int revision;
+        if (index >= 0 && document.block(index).getRevision() == earlier.revision()) {
+            Block copy = document.block(index);
+            id = copy.getId();
+            revision = copy.getRevision();
+            if (!sameContent(copy, incoming)) {
+                revision = document.nextRevision();
+                document.set(index, incoming.toBuilder()
+                        .setId(id)
+                        .setChecked(copy.getChecked())
+                        .setRevision(revision)
+                        .build());
+            }
+        } else {
+            Block same = document.live().stream()
+                    .filter(block -> block.getConflictOfBlockId().equals(incoming.getConflictOfBlockId())
+                            && block.getConflictOfTitle() == incoming.getConflictOfTitle()
+                            && block.getConflictAuthorUserId().equals(author)
+                            && sameText(block, incoming))
+                    .findFirst()
+                    .orElse(null);
+            if (same != null) {
+                return new Applied(key, null, null, kind, same.getId());
+            }
+            id = newId();
+            revision = document.nextRevision();
+            document.insert(position, incoming.toBuilder().setId(id).setRevision(revision).build());
+        }
+        copies.put(key, new Copy(base, id, revision));
+        return new Applied(key, base, revision, kind, id);
     }
 
     private Applied setChecked(String blockId, boolean checked) {
