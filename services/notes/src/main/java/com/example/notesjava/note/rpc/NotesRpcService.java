@@ -30,6 +30,11 @@ import com.example.notesjava.share.service.ShareService;
 import com.nnc.familymanager.notes.v1.ActivityKind;
 import com.nnc.familymanager.notes.v1.AddCommentRequest;
 import com.nnc.familymanager.notes.v1.AddCommentResponse;
+import com.nnc.familymanager.notes.v1.ApplyNoteOpsRequest;
+import com.nnc.familymanager.notes.v1.ApplyNoteOpsResponse;
+import com.nnc.familymanager.notes.v1.NoteConflict;
+import com.nnc.familymanager.notes.v1.NoteConflictKind;
+import com.nnc.familymanager.notes.v1.NoteOp;
 import com.nnc.familymanager.notes.v1.ArchiveNoteRequest;
 import com.nnc.familymanager.notes.v1.ArchiveNoteResponse;
 import com.nnc.familymanager.notes.v1.Block;
@@ -101,6 +106,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -114,6 +120,9 @@ public class NotesRpcService extends ConnectService {
 
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_CLIENT_ID_LENGTH = 200;
+    private static final int MAX_OPERATIONS = 500;
+    private static final int MAX_OPERATION_ID_LENGTH = 100;
+    private static final int MAX_TITLE_CODE_POINTS = 255;
     private static final int MAX_PAGE_SIZE = 200;
     private static final int DEFAULT_SEARCH_LIMIT = 20;
     private static final int DEFAULT_ACTIVITY_LIMIT = 50;
@@ -171,6 +180,8 @@ public class NotesRpcService extends ConnectService {
         register("GetNote", GetNoteRequest.getDefaultInstance(), inTransaction(read, this::getNote));
         register("CreateNote", CreateNoteRequest.getDefaultInstance(), inTransaction(write, this::createNote));
         register("UpdateNote", UpdateNoteRequest.getDefaultInstance(), inTransaction(write, this::updateNote));
+        register("ApplyNoteOps", ApplyNoteOpsRequest.getDefaultInstance(),
+                inTransaction(write, this::applyNoteOps));
         register("MoveNote", MoveNoteRequest.getDefaultInstance(), inTransaction(write, this::moveNote));
         register("ToggleStar", ToggleStarRequest.getDefaultInstance(), inTransaction(write, this::toggleStar));
         register("ArchiveNote", ArchiveNoteRequest.getDefaultInstance(), inTransaction(write, this::archiveNote));
@@ -400,6 +411,94 @@ public class NotesRpcService extends ConnectService {
         notes.flush();
 
         return UpdateNoteResponse.newBuilder().setNote(present(viewer(caller), note, seen.access())).build();
+    }
+
+    ApplyNoteOpsResponse applyNoteOps(ApplyNoteOpsRequest request) {
+        Caller caller = callers.require();
+        UUID userId = requireUserId(caller);
+        Viewer viewer = viewer(caller);
+        List<NoteOp> ops = validated(request.getOpsList());
+
+        lock(request.getNoteId(), viewer);
+        Seen seen = editableNote(request.getNoteId(), viewer);
+        Note note = seen.note();
+
+        NoteDocument document = documents.load(note);
+        List<Block> before = document.blocks();
+        NoteMerge merge = new NoteMerge(document, userId.toString(), NoteDocuments.IDS,
+                documents.remembered(note.getId(), userId, ops.stream().map(NoteOp::getOpId).toList()));
+
+        ApplyNoteOpsResponse.Builder response = ApplyNoteOpsResponse.newBuilder();
+        for (NoteOp op : ops) {
+            NoteMerge.Applied applied = merge.apply(op);
+            if (applied.conflicted()) {
+                response.addConflicts(NoteConflict.newBuilder()
+                        .setOpId(op.getOpId())
+                        .setKind(applied.kind())
+                        .setBlockId(applied.blockId())
+                        .setNewBlockId(applied.newBlockId()));
+            }
+        }
+
+        if (documents.changed(note, document)) {
+            boolean copied = merge.fresh().values().stream().anyMatch(applied ->
+                    applied.kind() == NoteConflictKind.NOTE_CONFLICT_KIND_BLOCK_COPIED
+                            || applied.kind() == NoteConflictKind.NOTE_CONFLICT_KIND_TITLE_COPIED);
+            if (copied) {
+                versions.beforeReplace(note, userId);
+            } else {
+                versions.beforeEdit(note, userId);
+            }
+            EditKind edit = EditKind.classify(note.getTitle(), before, document.title(), document.blocks());
+            note.editedBy(userId);
+            record(caller, note.getId(), edit.kind(), edit.detail());
+        }
+        documents.save(note, document);
+        documents.remember(note.getId(), userId, merge.fresh());
+        notes.flush();
+
+        return response.setNote(present(viewer, note, seen.access())).build();
+    }
+
+    private static List<NoteOp> validated(List<NoteOp> ops) {
+        if (ops.size() > MAX_OPERATIONS) {
+            throw ConnectException.invalidArgument("a batch holds at most " + MAX_OPERATIONS + " operations");
+        }
+        Set<String> ids = new HashSet<>();
+        List<NoteOp> accepted = new ArrayList<>(ops.size());
+        for (NoteOp op : ops) {
+            if (op.getOpId().isBlank() || op.getOpId().length() > MAX_OPERATION_ID_LENGTH) {
+                throw ConnectException.invalidArgument("op_id is required and at most "
+                        + MAX_OPERATION_ID_LENGTH + " characters");
+            }
+            if (!ids.add(op.getOpId())) {
+                throw ConnectException.invalidArgument("op_id repeats within the batch");
+            }
+            accepted.add(switch (op.getOpCase()) {
+                case SET_TITLE -> {
+                    String title = op.getSetTitle().getTitle().trim();
+                    if (title.isEmpty() || title.codePointCount(0, title.length()) > MAX_TITLE_CODE_POINTS) {
+                        throw ConnectException.invalidArgument("a title holds 1 to " + MAX_TITLE_CODE_POINTS
+                                + " characters");
+                    }
+                    yield op.toBuilder().setSetTitle(op.getSetTitle().toBuilder().setTitle(title)).build();
+                }
+                case INSERT_BLOCK -> required(op, op.getInsertBlock().hasBlock(), "block");
+                case UPDATE_BLOCK -> required(op, !op.getUpdateBlock().getBlock().getId().isEmpty(), "block.id");
+                case SET_CHECKED -> required(op, !op.getSetChecked().getBlockId().isEmpty(), "block_id");
+                case MOVE_BLOCK -> required(op, !op.getMoveBlock().getBlockId().isEmpty(), "block_id");
+                case DELETE_BLOCK -> required(op, !op.getDeleteBlock().getBlockId().isEmpty(), "block_id");
+                case OP_NOT_SET -> throw ConnectException.invalidArgument("an operation is required");
+            });
+        }
+        return accepted;
+    }
+
+    private static NoteOp required(NoteOp op, boolean present, String field) {
+        if (!present) {
+            throw ConnectException.invalidArgument(field + " is required");
+        }
+        return op;
     }
 
     private void lock(String noteId, Viewer viewer) {
