@@ -66,6 +66,7 @@ graph LR
     table_digest_sends["table:digest_sends"]
     table_families["table:families"]
     table_family_event_outbox["table:family_event_outbox"]
+    table_family_homes["table:family_homes"]
     table_family_invitations["table:family_invitations"]
     table_family_member_event_revisions["table:family_member_event_revisions"]
     table_family_members["table:family_members"]
@@ -88,6 +89,10 @@ graph LR
     table_membership_states["table:membership_states"]
     table_note_activity["table:note_activity"]
     table_note_comments["table:note_comments"]
+    table_note_ops["table:note_ops"]
+    table_note_stars["table:note_stars"]
+    table_note_tombstones["table:note_tombstones"]
+    table_note_versions["table:note_versions"]
     table_notes["table:notes"]
     table_notification_mutes["table:notification_mutes"]
     table_prefill_rules["table:prefill_rules"]
@@ -350,9 +355,14 @@ graph LR
   service_finance -->|RUNS_ON| infra_nats
   service_finance -->|RUNS_ON| infra_postgres
   service_notes -->|IMPLEMENTS| proto_libs_proto_notes_v1_notes_proto
+  service_notes -->|PERSISTS_TO| table_family_homes
   service_notes -->|PERSISTS_TO| table_groups
   service_notes -->|PERSISTS_TO| table_note_activity
   service_notes -->|PERSISTS_TO| table_note_comments
+  service_notes -->|PERSISTS_TO| table_note_ops
+  service_notes -->|PERSISTS_TO| table_note_stars
+  service_notes -->|PERSISTS_TO| table_note_tombstones
+  service_notes -->|PERSISTS_TO| table_note_versions
   service_notes -->|PERSISTS_TO| table_notes
   service_notes -->|PERSISTS_TO| table_shares
   service_notes -->|RUNS_ON| infra_postgres
@@ -472,6 +482,7 @@ graph LR
   table_digest_sends -->|OWNED_BY| service_tasks
   table_families -->|OWNED_BY| service_family
   table_family_event_outbox -->|OWNED_BY| service_family
+  table_family_homes -->|OWNED_BY| service_notes
   table_family_invitations -->|OWNED_BY| service_family
   table_family_member_event_revisions -->|OWNED_BY| service_family
   table_family_members -->|OWNED_BY| service_family
@@ -494,6 +505,10 @@ graph LR
   table_membership_states -->|OWNED_BY| service_tasks
   table_note_activity -->|OWNED_BY| service_notes
   table_note_comments -->|OWNED_BY| service_notes
+  table_note_ops -->|OWNED_BY| service_notes
+  table_note_stars -->|OWNED_BY| service_notes
+  table_note_tombstones -->|OWNED_BY| service_notes
+  table_note_versions -->|OWNED_BY| service_notes
   table_notes -->|OWNED_BY| service_notes
   table_notification_mutes -->|OWNED_BY| service_notifications
   table_prefill_rules -->|OWNED_BY| service_capture
