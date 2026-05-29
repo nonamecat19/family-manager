@@ -71,9 +71,9 @@
         "n02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e8e607e",
       "blocked_reason": null,
       "id": "n04",
       "title": "Store note versions",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T08:57:34.514Z"
+  "updated_at": "2026-12-08T08:57:34.732Z"
 }
