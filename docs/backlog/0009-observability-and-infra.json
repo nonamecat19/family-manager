@@ -361,9 +361,9 @@
         "o03"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "04eab910",
       "blocked_reason": null,
       "id": "o18",
       "title": "Deploy as a restricted user with config synced from git",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-07T18:22:04.542Z"
+  "updated_at": "2026-12-08T10:16:01.713Z"
 }
