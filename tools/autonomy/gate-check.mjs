@@ -93,7 +93,10 @@ for (const line of patch.split("\n")) {
   }
 }
 
-const revision = !RANGE ? "" : RANGE.includes("..") ? RANGE.split(/\.{2,3}/).pop() || "HEAD" : null;
+const isCommit = (name) => {
+  try { git("rev-parse", "--verify", "--quiet", `${name}^{commit}`); return true; } catch { return false; }
+};
+const revision = !RANGE ? "" : RANGE.includes("..") ? RANGE.split(/\.{2,3}/).pop() || "HEAD" : isCommit(RANGE) ? null : RANGE;
 for (const { status, file } of changed) {
   if (status === "D") continue;
   let content;
