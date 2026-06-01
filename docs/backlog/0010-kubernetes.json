@@ -94,9 +94,9 @@
         "k04"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "5a859eaa",
       "blocked_reason": null,
       "id": "k05",
       "title": "Create the shared base for all nine services",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-07T17:48:19.586Z"
+  "updated_at": "2026-12-08T10:16:01.824Z"
 }
