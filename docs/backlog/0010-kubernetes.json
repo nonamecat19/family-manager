@@ -133,9 +133,9 @@
         "k01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "cc6edbd3",
       "blocked_reason": null,
       "id": "k07",
       "title": "Add the NATS StatefulSet",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-08T10:16:01.874Z"
+  "updated_at": "2026-12-08T10:16:01.928Z"
 }
