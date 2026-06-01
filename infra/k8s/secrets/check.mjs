@@ -9,8 +9,10 @@ const SECRET_KIND = /^\s*(?:-\s+)?["']?kind["']?\s*:\s*(?:!\S+\s+|&\S+\s+)?["']?
 const INLINE_SECRET_KIND = /[{,][ \t]*["']?kind["']?[ \t]*:[ \t]*["']?Secret["']?[ \t]*(?=[,}#\r]|$)/m;
 const MANIFEST = /\.(?:ya?ml|json|tpl|tmpl)(?![A-Za-z0-9])|(?:^|\/)Kustomization$/i;
 const AGE_IDENTITY = /AGE-SECRET-KEY-1[0-9A-Z]{50,}/;
-const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*(?:\\n)?\s*[A-Za-z0-9+/]{40,}/;
+const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*(?:\\n)?\s*(?:[A-Za-z][A-Za-z-]*: [^\n]*\n\s*)*[A-Za-z0-9+/]{40,}/;
 const PLACEHOLDER = /^(?:""|''|["']?CHANGE_ME[A-Za-z0-9_]*["']?)$/;
+const COMMENTED_VALUE = /^\s*#\s*["']?[A-Za-z0-9_.-]+["']?\s*:\s*(?!["']?CHANGE_ME)\S+\s*$/m;
+const SELF_TEST = "infra/k8s/secrets/check.test.mjs";
 const CIPHERTEXT = /^["']?ENC\[AES256_GCM,[^\]]*\]["']?$/;
 
 function secretValues(document) {
@@ -43,6 +45,9 @@ export function findings(file, content) {
         problems.push("holds a Secret with a plaintext value");
       }
     }
+    if (file !== SELF_TEST && INLINE_SECRET_KIND.test(content) && /["']?(?:data|stringData)["']?\s*:\s*\{/.test(content)) {
+      problems.push("holds a Secret in a one-line form that cannot be checked");
+    }
     return [...new Set(problems)];
   }
   if (/^\s*secretGenerator\s*:/m.test(content)) problems.push("generates a Secret from values in the repository");
@@ -58,6 +63,7 @@ export function findings(file, content) {
         problems.push("has a Secret value that is not encrypted");
       }
     } else if (/\.template\.ya?ml$/.test(file)) {
+      if (COMMENTED_VALUE.test(document)) problems.push("is a template with a value in a comment");
       if (!values.every((value) => PLACEHOLDER.test(value))) {
         problems.push("is a template but has a value that is not empty or CHANGE_ME");
       }

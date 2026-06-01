@@ -56,6 +56,14 @@ test("other file names are checked too", () => {
   assert.equal(findings("k.asc", `-----BEGIN PGP ${"PRIVATE"} KEY BLOCK-----\n\n${"A".repeat(60)}`).length, 1);
 });
 
+test("one-line forms, armor headers and commented values are caught", () => {
+  const inline = '{"apiVersion":"v1","kind":"Secret","stringData":{"P":"hunter2"}}';
+  for (const file of ["x.md", "d.sh", "dump.ndjson"]) assert.equal(findings(file, `${inline}\n`).length, 1, file);
+  const armored = `-----BEGIN PGP ${"PRIVATE"} KEY BLOCK-----\nComment: x\nVersion: y\n\n${"A".repeat(60)}`;
+  assert.equal(findings("k.asc", armored).length, 1);
+  assert.equal(findings("s.template.yaml", secret("CHANGE_ME", "  # P: hunter2\n")).length, 1);
+});
+
 test("ordinary manifests pass", () => {
   assert.deepEqual(findings("d.yaml", "kind: Deployment\nspec:\n  secretName: x\n  secretRef:\n    name: y\n"), []);
 });
