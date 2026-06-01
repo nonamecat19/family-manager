@@ -96,12 +96,22 @@ naming an IP that is not this box means DNS, not Caddy.
 
 ### 2. Provision R2
 
-One bucket, `recipes`, and deliberately none for notes: `libs/go/storage` puts an
-anonymous-read policy on every bucket it creates, so an image in a private note would be
-fetchable by anyone holding its URL and un-sharing the note could not take it back — which is
-why notes ships no image blocks in v1, is passed no `NOTES_STORAGE_*` by either compose file,
-and must not be given a bucket here. Do not add one back before object storage can hold a
-private object (docs/architecture.md).
+The wizard below sets up the `recipes` bucket, whose images are public by design.
+
+Notes attachments are private and are off until the notes service is given a
+`NOTES_STORAGE_ENDPOINT`; neither the production compose file nor the cluster manifests set one.
+They are read and written only through short-lived signed links, from their own bucket,
+`NOTES_ATTACHMENTS_BUCKET` (default `notes-attachments`). Enabling them is an operator decision:
+
+- Create that bucket yourself and keep public access off: no `r2.dev` URL and no custom domain.
+  The service cannot check this, and a public bucket exposes every attachment.
+- Give the service credentials that reach that bucket, never the public `recipes` one.
+- Leave `NOTES_STORAGE_PUBLIC_URL` unset with `r2`; a value there stops the service from starting.
+- Images uploaded by an earlier version stay in `NOTES_STORAGE_BUCKET` with their public links
+  until you remove that bucket's policy or delete the objects.
+- In the cluster, also allow the notes pods outbound 443 in `infra/k8s/policies/workloads.yaml`.
+
+The variables are listed in [services/notes/README.md](../services/notes/README.md).
 
 ```sh
 ./infra/wizards/r2-setup.sh

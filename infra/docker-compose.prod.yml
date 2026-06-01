@@ -263,9 +263,8 @@ services:
       NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD}
       NOTES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       NOTES_NATS_URL: nats://nats:4222
-      # No NOTES_STORAGE_* on purpose: a public bucket would make an image in a private note
-      # fetchable by anyone with the URL, and un-sharing could not take it back. Reads must be
-      # presigned first (docs/architecture.md); until then the store bean is not created.
+      # No NOTES_STORAGE_* yet, so attachments are off. They are private and use their own bucket;
+      # see "Provision R2" in infra/README.md before enabling them.
       # The JVM sizes its heap against the cgroup, but MaxRAMPercentage counts only the heap:
       # metaspace, code cache, thread stacks and direct buffers live outside it. 55% of 448m
       # leaves ~200m of native headroom, which is what keeps this from being OOM-killed as the
