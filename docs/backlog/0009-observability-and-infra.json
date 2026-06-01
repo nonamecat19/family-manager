@@ -383,9 +383,9 @@
         "o18"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "bbbedb5c",
       "blocked_reason": null,
       "id": "o19",
       "title": "Back up before migrations and gate risky deploys",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-08T10:16:01.713Z"
+  "updated_at": "2026-12-08T10:16:01.771Z"
 }
