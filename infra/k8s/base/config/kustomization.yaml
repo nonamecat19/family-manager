@@ -63,6 +63,7 @@ configMapGenerator:
       - NOTES_DB_URL=jdbc:postgresql://postgres:5432/notes
       - NOTES_DB_USER=notes
       - NOTES_JWKS_URL=http://auth:8080/.well-known/jwks.json
+      - NOTES_NATS_URL=nats://nats:4222
       - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k
   - name: notifications-config
     literals:

@@ -318,6 +318,13 @@ spec:
               app.kubernetes.io/component: database
       ports:
         - port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nats
+              app.kubernetes.io/component: broker
+      ports:
+        - port: 4222
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -673,6 +680,10 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: finance
+              app.kubernetes.io/component: service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notes
               app.kubernetes.io/component: service
         - podSelector:
             matchLabels:
