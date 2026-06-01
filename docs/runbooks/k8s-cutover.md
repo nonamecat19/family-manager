@@ -59,11 +59,11 @@ Record the clock time at steps 1 and 9: the difference is the measured downtime.
    not be restarted by a timer or a reboot (`docker compose ... rm -f telegram`).
 3. **Drain the outboxes.** Events not yet delivered are not in any database dump. Start only the
    publishers and consumers again with Caddy still stopped, so no new writes arrive:
-   `docker compose -f docker-compose.prod.yml start family finance recipes notifications tasks capture`.
-   Repeat until all three counts are 0:
+   `docker compose -f docker-compose.prod.yml start family finance recipes notes notifications tasks capture`.
+   Repeat until all four counts are 0:
 
    ```sh
-   for db in family:family_event_outbox finance:finance_event_outbox recipes:recipe_event_outbox; do
+   for db in family:family_event_outbox finance:finance_event_outbox recipes:recipe_event_outbox notes:note_event_outbox; do
      docker compose -f docker-compose.prod.yml exec -T postgres \
        sh -c "psql -U \"\$POSTGRES_USER\" -d ${db%%:*} -tAc 'SELECT count(*) FROM ${db##*:} WHERE published_at IS NULL'"
    done
