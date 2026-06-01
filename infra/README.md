@@ -100,15 +100,16 @@ The wizard below sets up the `recipes` bucket, whose images are public by design
 
 Notes attachments are private and are off until the notes service is given a
 `NOTES_STORAGE_ENDPOINT`; neither the production compose file nor the cluster manifests set one.
-They are read and written only through short-lived signed links, from their own bucket,
+Clients read and write them only through short-lived signed links. They live in their own bucket,
 `NOTES_ATTACHMENTS_BUCKET` (default `notes-attachments`). Enabling them is an operator decision:
 
 - Create that bucket yourself and keep public access off: no `r2.dev` URL and no custom domain.
   The service cannot check this, and a public bucket exposes every attachment.
 - Give the service credentials that reach that bucket, never the public `recipes` one.
+- Set `NOTES_STORAGE_USE_SSL=true` or give an `https://` endpoint; the default is plain HTTP.
 - Leave `NOTES_STORAGE_PUBLIC_URL` unset with `r2`; a value there stops the service from starting.
-- Images uploaded by an earlier version stay in `NOTES_STORAGE_BUCKET` with their public links
-  until you remove that bucket's policy or delete the objects.
+- Where an earlier version had storage configured, its images stay in `NOTES_STORAGE_BUCKET` with
+  their public links until you remove that bucket's policy or delete the objects.
 - In the cluster, also allow the notes pods outbound 443 in `infra/k8s/policies/workloads.yaml`.
 
 The variables are listed in [services/notes/README.md](../services/notes/README.md).
