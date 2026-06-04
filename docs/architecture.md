@@ -57,7 +57,7 @@ managed mode derives it (`libs/proto/buf.gen.yaml`).
 | `services/auth/` | — | **done** — moved, module renamed to `github.com/nnc/family-manager/services/auth`, contract moved to `libs/proto/auth/v1` |
 | `postgres/init/` | `infra/postgres/init/` | **done** — compose mounts `./infra/postgres/init` |
 | `docker-compose.yml` (infra) + `docker-compose.services.yml` (services) | root, plus `infra/` overrides | keep both at root |
-| `notes-android/` | `apps/notes/` + `services/notes/` | **done** — Commonplace on `notes.v1`; the Flutter dir is deleted. `services/notes` is a Spring service and serves the whole `notes.v1` contract over Connect ([ADR 0012](adr/0012-notes-connect-java.md)) |
+| `notes-android/` | `apps/notes/` + `services/notes/` | **done** — Commonplace on `notes.v1`; the Flutter dir is deleted. `services/notes` is a Go service serving the whole `notes.v1` contract over Connect ([ADR 0026](adr/0026-notes-in-go.md)); the Spring tree stays beside it until 0015/g48 deletes it |
 | `notifications-android/` | `services/notifications/` + push registration in `apps/*` | **done** — Expo push tokens per device; domain events from JetStream fan out as push notifications |
 
 Nothing in the table is moved automatically. Each move is its own change, and it must end with
@@ -79,29 +79,66 @@ just check-go
 The diff is the proof. Same edges under new ids = the move dropped nothing. A missing edge means
 a dependency was silently severed — fix before committing.
 
-## Object storage is public by default, which is why notes has no image blocks in v1
+## Notes photos and files live in a private bucket
 
-`libs/go/storage`'s `EnsureBucket` creates the bucket **and sets an anonymous-read policy on
-it** (`ADR 0007`). That is right for `services/recipes`, whose photos are illustrations of a
-shared recipe, and wrong for `services/notes`, whose whole promise is that a note is private
-until its owner shares it: an object under a public-read bucket is fetchable by anyone holding
-the URL, whether or not the note was ever shared, and unsharing the note would not take the
-image back.
+`libs/go/storage`'s `EnsureBucket` creates a bucket **with an anonymous-read policy** (ADR 0007).
+That suits recipe photos, which illustrate a shared recipe. It does not suit notes, where a note
+is private until its owner shares it. Notes therefore uses a second, private bucket
+(`NOTES_ATTACHMENTS_BUCKET`, backlog 0013/n13), created without that policy:
 
-So `services/notes` ships with **no `NOTES_STORAGE_*` environment at all** — not in
-`docker-compose.services.yml`, not in `infra/docker-compose.prod.yml`, not in its `.env.example`. With
-`STORAGE_ENDPOINT` unset, `imagesOrNil` logs `image storage disabled` and returns nil, exactly
-as `services/recipes` does; the service boots, every procedure but one works, `UploadNoteImage`
-errors — and, the point of the whole arrangement, `EnsureBucket` is never called, so no notes
-bucket and no public policy exist to leak through.
+- **Upload:** `CreateAttachmentUpload` checks that the caller may edit the note, then returns a
+  presigned PUT valid for 10 minutes, with the declared size signed into it (E47 S11). Retries reuse
+  one row through `client_upload_id` (E51). `ConfirmAttachmentUpload` checks the object, and an
+  image block points at it as `attachment:<id>`.
+- **Download:** `GetAttachmentUrl` checks access on every call and returns a presigned GET valid for
+  five minutes. Losing access to a note (unsharing, a removed member, trash) stops new links at
+  once, and a link already handed out stops working when it expires, within five minutes.
+- **Clean-up:** unconfirmed uploads are removed after 24 hours. A purged note takes its
+  attachments with it.
 
-The contract keeps `UploadNoteImage` and `BlockType.BLOCK_TYPE_IMAGE`: deleting either is a
-breaking change (`just proto-check`) that buys nothing, and the numbers have to survive for the
-day the feature returns. The proto says so in the comments. What the feature actually needs
-first is **presigned reads in `libs/go/storage`** — a per-object, expiring URL minted for a
-caller the service has already authorised — at which point the notes bucket can be private and
-`UploadNoteImage` can be wired to a real editor button. Configuring `NOTES_STORAGE_*` before
-that exists re-opens the hole; it is not a feature flag.
+The clients strip JPEG and PNG metadata before upload and cap files at 10 MB; the server caps them
+at 25 MB. The production bucket (R2) and its credentials are the owner's (0013/n14). Until it
+exists, uploads wait on the device as queued or refused.
+
+## Notes sync, offline work and retention
+
+Notes merges edits block by block ([ADR 0023](adr/0023-notes-sync.md)):
+
+- **Writes are operations.** `ApplyNoteOps` takes a batch: set title, insert, update, check, move
+  or delete a block. Each operation has a client id, so a replayed batch changes nothing. Ticks and
+  moves are last write wins. Two edits of one block keep both: the later one becomes a conflict
+  copy right after the stored block, naming its author. An edit beats a delete.
+- **Live view.** An open note polls every two seconds with the version it holds, which meets the
+  brief's "a tick shows within about three seconds". There is no server streaming and no shared
+  cursor.
+- **Offline.** Each client keeps a local copy behind `NoteStore` (expo-sqlite on Android, IndexedDB
+  on web and in the Tauri shell; E36) and an outbox of unsent operations, captures and uploads. It
+  catches up through the `ListNoteChanges` cursor. A cursor older than the removal records is
+  refused, and the client then syncs from the start. The local copy is erased on sign-out and when
+  the user or family changes. Unsent typed text is held, not silently dropped.
+- **Retention.**
+  - Deleted notes stay in the owner's trash for 30 days.
+  - Versions are kept for 90 days, and the newest 20 of a note are kept whatever their age.
+  - Removal records for the change feed are kept for 90 days.
+  - Unconfirmed uploads are removed after 24 hours.
+  - Only the owner and members with edit permission can read history.
+
+### Release order: server first, then the apps
+
+Every `notes.v1` change in brief 0013 is additive, so old clients keep working against a new
+server: `UpdateNote` still replaces a note, `DeleteNote` moves it to the trash, and conflict copies
+are ordinary blocks to them. The reverse does not hold. A new app calls procedures and fields an
+old server does not know, such as `ApplyNoteOps`, `ListNoteChanges`, trash, versions and
+attachments. Release in this order:
+
+1. Deploy the notes service and let its migrations finish (the Go image's baseline is a no-op on
+   the existing database; ADR 0026 and `docs/runbooks/notes-go-cutover.md`).
+2. Check that `ApplyNoteOps` and `ListNoteChanges` answer on production.
+3. Then publish the web export and the desktop shell, and only then the Android build. An
+   installed app cannot be recalled, so it ships last.
+
+Rolling back the server while new apps are installed breaks their sync. Roll the apps back
+first, or fix forward.
 
 ## Codegen
 
