@@ -131,6 +131,16 @@ version_count() {
   as_partner ListNoteVersions "{\"noteId\":\"$list_id\"}" | jq '.versions | length'
 }
 
+list_titled() {
+  as_partner GetNote "{\"noteId\":\"$list_id\"}" | jq -e --arg title "$1" '.note.title == $title' >/dev/null
+}
+
+kept_apart() {
+  note | jq -e --arg mine "$1" --arg theirs "$2" '
+    ([.note.blocks[] | select((.conflictOfBlockId // "") != "")] | length) == 1
+      and ([.note.blocks[] | select((.text | contains($mine)) and (.text | contains($theirs)))] | length) == 0' >/dev/null
+}
+
 more_versions() {
   [ "$(version_count)" -gt "$1" ]
 }
@@ -151,7 +161,8 @@ maestro "${maestro_args[@]}" "$here/flows/notes/auth-register.yaml"
 
 owner=$(token_for "$email")
 family_id=$(claim "$owner" family_id)
-[ -n "$family_id" ] && [ "$family_id" != null ]
+[ -n "$family_id" ]
+[ "$family_id" != null ]
 invite=$(call "$family/family.v1.FamilyService/InviteMember" \
   "{\"familyId\":\"$family_id\",\"email\":\"$partner\",\"role\":\"ROLE_MEMBER\"}" "$owner" | jq -r .token)
 call "$auth/auth.v1.AuthService/Register" "{\"email\":\"$partner\",\"password\":\"$password\",\"name\":\"Partner\"}" >/dev/null
@@ -168,12 +179,10 @@ list_id=$(as_partner CreateNote \
   "{\"title\":\"$list_title\",\"blocks\":[{\"id\":\"milk\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"milk\"},{\"id\":\"bread\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"bread\"}]}" | jq -r .note.id)
 share_with_device "$list_id" >/dev/null
 flow open TITLE="$list_title" LINE=milk
-ticked_at=$(date +%s%3N)
-as_partner ApplyNoteOps "{\"noteId\":\"$list_id\",\"ops\":[{\"opId\":\"tick-$stamp\",\"setChecked\":{\"blockId\":\"milk\",\"checked\":true}}]}" >/dev/null
-flow ticked ITEM=milk
-echo "the partner's tick was on the device within $(( $(date +%s%3N) - ticked_at )) ms, Maestro start-up included"
+flow ticked ITEM=milk NOTES_URL="$notes" PARTNER_TOKEN="$(token_for "$partner")" NOTE_ID="$list_id" BLOCK_ID=milk OP_ID="tick-$stamp"
 flow tick ITEM=bread
 wait_for 10 item_checked bread
+item_checked milk
 as_partner GetNote "{\"noteId\":\"$list_id\"}" | jq -e '(.note.blocks | length) == 2 and ([.note.blocks[] | select((.conflictOfBlockId // "") != "")] | length) == 0' >/dev/null
 
 echo "== an earlier version is restored from the device ($lang)"
@@ -183,6 +192,7 @@ before=$(version_count)
 [ "$before" -ge 1 ]
 flow history MORE="$more" RESTORE="$restore_version"
 wait_for 15 more_versions "$before"
+wait_for 15 list_titled "$list_title"
 
 note_id=$(as_partner CreateNote \
   "{\"title\":\"$title\",\"blocks\":[{\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"device line\"},{\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"partner line\"}]}" | jq -r .note.id)
@@ -204,6 +214,7 @@ online
 flow both MINE="mine $stamp" THEIRS="theirs $stamp"
 wait_for 20 note_has "mine $stamp"
 note_has "theirs $stamp"
+kept_apart "mine $stamp" "theirs $stamp"
 
 echo "== a photo shared on the note shows and its link expires ($lang)"
 image="$(mktemp -d)/photo.png"
@@ -222,6 +233,7 @@ photo_url=$(jq -r .url <<<"$link")
 expires=$(date -d "$(jq -r .expiresAt <<<"$link")" +%s)
 lifetime=$(( expires - $(date +%s) ))
 echo "the device's photo link lives $lifetime s"
+[ "$lifetime" -gt 0 ]
 [ "$lifetime" -le 330 ]
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$photo_url")" = 200 ]
 
@@ -244,12 +256,17 @@ flow capture TEXT="$trash_title" UNDO="$undo"
 wait_for 15 device_note_live
 flow trash MORE="$more" TRASH="$trash" RESTORE="$restore" TITLE="$trash_title"
 wait_for 15 device_note_live
-! device_note_trashed
+if device_note_trashed; then
+  echo "the restored note is still in the trash" >&2
+  exit 1
+fi
+note_lacks "offline $stamp"
 
 if [ "${PHOTO_EXPIRY_WAIT:-1}" = 1 ]; then
   echo "== the old photo link stops working once it expires ($lang)"
-  sleep $(( expires - $(date +%s) + 5 ))
-  [ "$(curl -s -o /dev/null -w '%{http_code}' "$photo_url")" != 200 ]
+  left=$(( expires - $(date +%s) + 5 ))
+  [ "$left" -le 0 ] || sleep "$left"
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$photo_url")" = 403 ]
 fi
 
 if "$adb" logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $app"; then
