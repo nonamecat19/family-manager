@@ -177,7 +177,7 @@ func (h *Handler) ListActivity(ctx context.Context, req *connect.Request[notesv1
 		if req.Msg.GetLimit() > 0 {
 			limit = min(req.Msg.GetLimit(), maxActivityLimit)
 		}
-		visible, err := canSee(ctx, tx, caller, noteID)
+		seen, visible, err := noteGrant(ctx, tx, caller, noteID)
 		if err != nil || !visible {
 			return err
 		}
@@ -187,6 +187,9 @@ func (h *Handler) ListActivity(ctx context.Context, req *connect.Request[notesv1
 		}
 		for _, entry := range entries {
 			resp.Activity = append(resp.Activity, convert.Activity(entry))
+		}
+		if !seen.access.CanEdit {
+			hideRemovedTaskText(resp.Activity, storedBlocks(seen.note))
 		}
 		return nil
 	})
