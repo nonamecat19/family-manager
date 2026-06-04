@@ -174,7 +174,7 @@ flow ticked ITEM=milk
 echo "the partner's tick was on the device within $(( $(date +%s%3N) - ticked_at )) ms, Maestro start-up included"
 flow tick ITEM=bread
 wait_for 10 item_checked bread
-as_partner GetNote "{\"noteId\":\"$list_id\"}" | jq -e '(.note.blocks | length) == 2 and ([.note.blocks[] | select(.conflictOfBlockId)] | length) == 0' >/dev/null
+as_partner GetNote "{\"noteId\":\"$list_id\"}" | jq -e '(.note.blocks | length) == 2 and ([.note.blocks[] | select((.conflictOfBlockId // "") != "")] | length) == 0' >/dev/null
 
 echo "== an earlier version is restored from the device ($lang)"
 revision=$(as_partner GetNote "{\"noteId\":\"$list_id\"}" | jq -r '.note.titleRevision // 0')
