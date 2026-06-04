@@ -1,0 +1,20 @@
+appId: dev.familymanager.notes
+name: "Pair: a shared photo shows on the device"
+tags:
+  - pair
+---
+- tapOn:
+    id: "note-back"
+- tapOn: ${TITLE}
+- extendedWaitUntil:
+    visible:
+      id: "note-back"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ${PHOTO}
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: ${LOADING}
+    timeout: 30000
+- assertNotVisible: ${UNAVAILABLE}

@@ -1,0 +1,33 @@
+appId: dev.familymanager.notes
+name: "Pair: save a note from the home capture field"
+tags:
+  - pair
+---
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "capture-field"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "capture-field"
+- inputText: ${TEXT}
+- tapOn:
+    id: "capture-field-save"
+- extendedWaitUntil:
+    visible: ${UNDO}
+    timeout: 10000
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${TEXT}
+    timeout: 30000
+- tapOn: ${TEXT}
+- extendedWaitUntil:
+    visible:
+      id: "note-back"
+    timeout: 20000

@@ -1,0 +1,10 @@
+appId: dev.familymanager.notes
+name: "Pair: the other member's tick arrives"
+tags:
+  - pair
+---
+- extendedWaitUntil:
+    visible:
+      text: ${ITEM}
+      checked: true
+    timeout: 10000

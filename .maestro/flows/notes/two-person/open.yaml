@@ -19,5 +19,5 @@ tags:
       id: "note-back"
     timeout: 20000
 - extendedWaitUntil:
-    visible: "device line"
+    visible: "${LINE || 'device line'}"
     timeout: 15000

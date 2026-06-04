@@ -54,17 +54,35 @@ end, a family change, and real senders such as Google Photos or a camera's HEIC 
 
 ## Two people and offline
 
-`just test-android-pair [en|uk]` checks a note shared between two members of one family. The
-device registers an account and creates the family; a partner joins over the API, writes a note and
-shares it with the device for editing. Both edit it, each sees the other's text, then the device
-goes offline, edits again, and the partner unshares the note. Back online, the offline edit is
-refused, the note leaves the device's shared list and the app does not crash. Pass `AUTH_URL`,
-`FAMILY_URL`, `NOTES_URL` and `HOST_PORT_OFFSET` as for the share flows.
+`just test-android-pair [en|uk]` covers backlog 0013/n31 on a device. The device registers an
+account and creates the family, and a partner joins over the API. In order:
+
+1. **Live checklist.** The partner shares a checklist. The partner's tick shows on the device, and
+   the script prints how long it took, Maestro start-up included. A tick on the device reaches the
+   server, and neither tick produces a conflict copy.
+2. **History.** The partner renames the checklist. The device opens History, picks the newest
+   version and restores it, and the server records a new version.
+3. **Both edit one note.** Each member sees the other's text.
+4. **One block, both sides, device offline.** The device edits a block offline while the partner
+   edits the same block. Back online, both texts are on the device and on the server, one as a
+   conflict copy.
+5. **A photo and its link.** The partner uploads a photo. It shows on the device. The device's
+   download link lives at most five and a half minutes, and it works.
+6. **Unshare while offline.** The device edits offline and the partner unshares the note. Back
+   online, the offline edit is refused, the note leaves the device and the device can no longer
+   get a photo link.
+7. **Trash.** A note saved from the home capture field is deleted on the device, then restored from
+   Settings, Trash.
+8. **Photo expiry.** The script waits until the photo link from step 5 has expired and checks that
+   it no longer works. Set `PHOTO_EXPIRY_WAIT=0` to skip this five-minute wait.
+
+Pass `AUTH_URL`, `FAMILY_URL`, `NOTES_URL`, `HOST_PORT_OFFSET` and `OBJECT_STORE_PORT` as for the
+share flows. The script needs ImageMagick (`magick`) for the photo.
 
 Airplane mode does not cut `adb reverse`, and an open connection survives removing the forward, so
-the script also drops the forwards and reconnects adb while the device is offline. It is the
-closest of these flows to backlog 0013/n31; the live checklist, trash, history and photo expiry
-parts of n31 are not covered.
+the script also drops the forwards and reconnects adb while the device is offline. The server side
+of the same rules, run concurrently, is `TestPairConcurrentEdits` in `services/notes/parity`. Using
+notes daily for a week before release is the owner's part of n31.
 
 ## Expired access token
 

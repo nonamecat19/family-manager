@@ -1,0 +1,22 @@
+appId: dev.familymanager.notes
+name: "Pair: restore an earlier version"
+tags:
+  - pair
+---
+- tapOn: ${MORE}
+- tapOn:
+    id: "action-history"
+- extendedWaitUntil:
+    visible: ".* · .*"
+    timeout: 20000
+- tapOn:
+    text: ".* · .*"
+    index: 0
+- extendedWaitUntil:
+    visible: ${RESTORE}
+    timeout: 20000
+- tapOn: ${RESTORE}
+- extendedWaitUntil:
+    visible:
+      id: "note-back"
+    timeout: 20000
