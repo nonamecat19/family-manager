@@ -57,24 +57,27 @@ end, a family change, and real senders such as Google Photos or a camera's HEIC 
 `just test-android-pair [en|uk]` covers backlog 0013/n31 on a device. The device registers an
 account and creates the family, and a partner joins over the API. In order:
 
-1. **Live checklist.** The partner shares a checklist. The partner's tick shows on the device, and
-   the script prints how long it took, Maestro start-up included. A tick on the device reaches the
-   server, and neither tick produces a conflict copy.
+1. **Live checklist.** The partner shares a checklist and ticks an item from inside the flow. The
+   tick must show on the device within five seconds; the open note polls every two. A tick on the
+   device reaches the server, both items stay ticked, and neither tick makes a conflict copy.
 2. **History.** The partner renames the checklist. The device opens History, picks the newest
-   version and restores it, and the server records a new version.
+   version and restores it. The server records a new version and the title is the one from before
+   the rename.
 3. **Both edit one note.** Each member sees the other's text.
 4. **One block, both sides, device offline.** The device edits a block offline while the partner
-   edits the same block. Back online, both texts are on the device and on the server, one as a
-   conflict copy.
-5. **A photo and its link.** The partner uploads a photo. It shows on the device. The device's
-   download link lives at most five and a half minutes, and it works.
+   edits the same block. Back online, both texts are on the device and on the server in two
+   blocks, one of them the only conflict copy.
+5. **A photo and its link.** The partner uploads a photo, and it shows on the device. A download
+   link the script asks for with the device's token lives at most five and a half minutes, and it
+   works.
 6. **Unshare while offline.** The device edits offline and the partner unshares the note. Back
    online, the offline edit is refused, the note leaves the device and the device can no longer
    get a photo link.
 7. **Trash.** A note saved from the home capture field is deleted on the device, then restored from
    Settings, Trash.
+   By then the device's outbox has drained, and the refused offline edit is still not on the server.
 8. **Photo expiry.** The script waits until the photo link from step 5 has expired and checks that
-   it no longer works. Set `PHOTO_EXPIRY_WAIT=0` to skip this five-minute wait.
+   the object store answers 403. Set `PHOTO_EXPIRY_WAIT=0` to skip this five-minute wait.
 
 Pass `AUTH_URL`, `FAMILY_URL`, `NOTES_URL`, `HOST_PORT_OFFSET` and `OBJECT_STORE_PORT` as for the
 share flows. The script needs ImageMagick (`magick`) for the photo.

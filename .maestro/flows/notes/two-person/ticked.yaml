@@ -1,10 +1,15 @@
 appId: dev.familymanager.notes
-name: "Pair: the other member's tick arrives"
+name: "Pair: the other member's tick arrives within seconds"
 tags:
   - pair
 ---
+- assertVisible:
+    text: ${ITEM}
+    checked: false
+- runScript:
+    file: partner-tick.js
 - extendedWaitUntil:
     visible:
       text: ${ITEM}
       checked: true
-    timeout: 10000
+    timeout: 5000
