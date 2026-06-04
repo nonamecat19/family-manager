@@ -37,6 +37,7 @@ func TestPairConcurrentEdits(t *testing.T) {
 	shareNote(t, owner, list.GetId(), partner, edit)
 
 	var wg sync.WaitGroup
+	start := make(chan struct{})
 	results := make(chan sent, 40)
 	for round := 0; round < 2; round++ {
 		for i := range items {
@@ -47,15 +48,18 @@ func TestPairConcurrentEdits(t *testing.T) {
 			wg.Add(1)
 			go func(u *User, i, round int) {
 				defer wg.Done()
+				<-start
 				results <- applyAsync(u, list.GetId(), opCheck(fmt.Sprintf("tick-%d-%d-%s", round, i, u.ID), fmt.Sprintf("item%d", i), true))
 			}(who, i, round)
 		}
 		wg.Add(1)
 		go func(round int) {
 			defer wg.Done()
+			<-start
 			results <- applyAsync(partner, list.GetId(), opCheck(fmt.Sprintf("both-%d", round), "item0", true))
 		}(round)
 	}
+	close(start)
 	wg.Wait()
 	close(results)
 	for r := range results {
