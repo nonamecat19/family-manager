@@ -74,7 +74,13 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: cfg.DBMaxConns})
+	checks, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: membershipConns})
+	if err != nil {
+		return err
+	}
+	defer checks.Close()
+
+	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: writeConns(cfg.DBMaxConns)})
 	if err != nil {
 		return err
 	}
@@ -90,7 +96,7 @@ func run() error {
 	if *migrateOnly {
 		return nil
 	}
-	health := database.NewHealth(pool)
+	health := database.NewHealth(pingers{pool, checks})
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
 		JWKSURL:  cfg.JWKSURL,
@@ -100,12 +106,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-
-	checks, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: membershipConns})
-	if err != nil {
-		return err
-	}
-	defer checks.Close()
 
 	opts := handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(checks)}, Pool: pool}
 	var objects maintenance.Objects
@@ -189,6 +189,24 @@ func startMaintenance(ctx context.Context, pool *pgxpool.Pool, objects maintenan
 }
 
 const membershipConns = 2
+
+func writeConns(budget int32) int32 {
+	if budget > membershipConns+1 {
+		return budget - membershipConns
+	}
+	return budget
+}
+
+type pingers []database.Pinger
+
+func (ps pingers) Ping(ctx context.Context) error {
+	for _, p := range ps {
+		if err := p.Ping(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 type membership struct {
 	q *db.Queries
