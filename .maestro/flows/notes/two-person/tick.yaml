@@ -1,0 +1,18 @@
+appId: dev.familymanager.notes
+name: "Pair: tick a checklist item"
+tags:
+  - pair
+---
+- extendedWaitUntil:
+    visible:
+      text: ${ITEM}
+      checked: false
+    timeout: 20000
+- tapOn:
+    text: ${ITEM}
+    checked: false
+- extendedWaitUntil:
+    visible:
+      text: ${ITEM}
+      checked: true
+    timeout: 10000

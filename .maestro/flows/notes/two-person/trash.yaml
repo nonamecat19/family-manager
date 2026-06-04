@@ -1,0 +1,39 @@
+appId: dev.familymanager.notes
+name: "Pair: delete a note and restore it from the trash"
+tags:
+  - pair
+---
+- tapOn: ${MORE}
+- tapOn:
+    id: "action-delete"
+- extendedWaitUntil:
+    notVisible:
+      id: "note-back"
+    timeout: 20000
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "tab-settings"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+- tapOn:
+    id: "tab-settings"
+- scrollUntilVisible:
+    element: ${TRASH}
+    direction: DOWN
+    timeout: 20000
+- tapOn: ${TRASH}
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 20000
+- tapOn: ${RESTORE}
+- extendedWaitUntil:
+    notVisible: ${TITLE}
+    timeout: 20000
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

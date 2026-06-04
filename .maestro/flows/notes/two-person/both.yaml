@@ -1,0 +1,15 @@
+appId: dev.familymanager.notes
+name: "Pair: both versions of one block are kept"
+tags:
+  - pair
+---
+- extendedWaitUntil:
+    notVisible:
+      id: "sync-note.savedOnDevice"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*${MINE}.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*${THEIRS}.*"
+    timeout: 30000
