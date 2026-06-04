@@ -101,7 +101,13 @@ func run() error {
 		return err
 	}
 
-	opts := handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool}
+	checks, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL, MaxConns: membershipConns})
+	if err != nil {
+		return err
+	}
+	defer checks.Close()
+
+	opts := handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(checks)}, Pool: pool}
 	var objects maintenance.Objects
 	if cfg.Storage.Enabled() {
 		private, err := storage.NewPrivate(storage.Config{
@@ -181,6 +187,8 @@ func startMaintenance(ctx context.Context, pool *pgxpool.Pool, objects maintenan
 		<-done
 	}
 }
+
+const membershipConns = 2
 
 type membership struct {
 	q *db.Queries
