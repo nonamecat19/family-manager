@@ -18,6 +18,10 @@ export const organicTheme: Theme = {
   accent: { ...accent, DEFAULT: colors.primary },
   accent2,
 
+  income: colors.income,
+  expense: colors.expense,
+  transfer: colors.transfer,
+
   danger: colors.danger,
   accentFg: colors.primaryFg,
   dangerFg: colors.dangerFg,

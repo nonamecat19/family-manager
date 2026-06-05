@@ -40,6 +40,5 @@ export {
   type SchemeName,
 } from "./theme.ts";
 export { organicTheme, themes, type ThemeName } from "./themes.ts";
-export { AA_TEXT_CONTRAST, contrastRatio, textPairs, type TextPair } from "./contrast.ts";
 export { organicDarkTheme } from "./dark.ts";
 export { inScheme, resolveScheme, type ThemePreference } from "./preference.ts";

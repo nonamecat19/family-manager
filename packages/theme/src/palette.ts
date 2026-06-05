@@ -45,6 +45,7 @@ export const brick = "#a5341f";
 export const ochre = "#9a6b1f";
 export const slate = "#3f5d6e";
 export const coral = "#f08a73";
+export const mist = "#a9c3d1";
 
 export const charcoal = "#1a1a1a";
 export const paper = "#f2f2f2";
