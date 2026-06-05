@@ -24,8 +24,12 @@ export function ConflictChoice({
 }: ConflictChoiceProps) {
   const t = useTheme();
   return (
-    <View accessibilityRole="alert" className="gap-xs rounded-xl border border-accent px-3 py-sm">
-      <Text className="text-12 text-accent-700" style={{ fontFamily: t.fonts?.semibold }}>
+    <View
+      accessibilityRole="alert"
+      className="gap-xs rounded-xl border px-3 py-sm"
+      style={{ borderColor: t.accent.DEFAULT }}
+    >
+      <Text className="text-12" style={{ color: t.accent[700], fontFamily: t.fonts?.semibold }}>
         {message}
       </Text>
       <View className="flex-row flex-wrap items-center gap-3.5">
