@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, within } from "storybook/test";
 
-import { Title } from "../primitives.tsx";
+import { Title } from "../text/deprecated.tsx";
 import { Box } from "./Box.tsx";
 import { Grid } from "./Grid.tsx";
 

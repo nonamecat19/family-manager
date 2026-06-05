@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { expect, userEvent, within } from "storybook/test";
 
-import { Button, Field, Title } from "../primitives.tsx";
+import { Button, Field } from "../primitives.tsx";
+import { Title } from "../text/deprecated.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Screen } from "./Screen.tsx";
 import { KeyboardArea, ScrollArea } from "./ScrollArea.tsx";
@@ -64,6 +65,32 @@ export const Horizontal: Story = {
       </ScrollArea>
     </Screen>
   ),
+};
+
+export const StripAboveList: Story = {
+  render: (args) => (
+    <Screen {...args}>
+      <ScrollArea testID="strip" horizontal gap="sm">
+        {DAYS.map((day) => (
+          <Box key={day} testID={day} padding="md" background="accentSoft" radius="full">
+            <Title>{day}</Title>
+          </Box>
+        ))}
+      </ScrollArea>
+      <ScrollArea gap="sm">
+        {DAYS.map((day) => (
+          <Box key={day} padding="lg" background="surface" radius="sm">
+            <Title>{day}</Title>
+          </Box>
+        ))}
+      </ScrollArea>
+    </Screen>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const strip = canvas.getByTestId("strip").getBoundingClientRect();
+    await expect(strip.height).toBeGreaterThanOrEqual(canvas.getByTestId(DAYS[0]!).getBoundingClientRect().height);
+  },
 };
 
 export const FormAboveKeyboard: Story = {

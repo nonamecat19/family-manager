@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { pick, space, useBreakpoint, type Responsive, type Space } from "./responsive.ts";
@@ -14,21 +14,24 @@ export function Grid({ children, columns, gap = "md", testID }: GridProps) {
   const at = useBreakpoint();
   const perRow = Math.max(1, Math.floor(pick(columns, at)));
   const between = space(gap, at);
-  const items = Children.toArray(children);
-  const rows = Array.from({ length: Math.ceil(items.length / perRow) }, (_, row) =>
-    Array.from({ length: perRow }, (_, column) => items[row * perRow + column]),
-  );
+  const width = `${Math.floor(1_000_000 / perRow) / 10_000}%` as const;
   return (
-    <View testID={testID} style={{ gap: between }}>
-      {rows.map((row, index) => (
-        <View key={index} style={{ flexDirection: "row", gap: between }}>
-          {row.map((item, column) => (
-            <View key={column} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
-              {item}
-            </View>
-          ))}
-        </View>
-      ))}
+    <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", rowGap: between }}>
+      {Children.toArray(children).map((item, index) => {
+        const column = index % perRow;
+        return (
+          <View
+            key={isValidElement(item) ? item.key : index}
+            style={{
+              width,
+              paddingLeft: (between * column) / perRow,
+              paddingRight: (between * (perRow - 1 - column)) / perRow,
+            }}
+          >
+            {item}
+          </View>
+        );
+      })}
     </View>
   );
 }
