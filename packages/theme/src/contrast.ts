@@ -22,7 +22,7 @@ export interface TextPair {
 }
 
 export function textPairs(theme: Theme): TextPair[] {
-  const onSurfaces = { text: theme.text, muted: theme.muted, danger: theme.danger, accent: theme.accent.DEFAULT };
+  const onSurfaces = { text: theme.text, muted: theme.muted, danger: theme.danger, accent: theme.accent.DEFAULT, income: theme.income, expense: theme.expense, transfer: theme.transfer };
   const surfaces = { bg: theme.bg, surface: theme.surface };
   return [
     ...Object.entries(onSurfaces).flatMap(([foreground, fg]) =>
@@ -31,6 +31,7 @@ export function textPairs(theme: Theme): TextPair[] {
     { name: "text on accentSoft", fg: theme.text, bg: theme.accentSoft },
     { name: "neutral 700 on accentSoft", fg: theme.neutral[700], bg: theme.accentSoft },
     { name: "accent 800 on accentSoft", fg: theme.accent[800], bg: theme.accentSoft },
+    { name: "text on accent 200", fg: theme.text, bg: theme.accent[200] },
     { name: "text on neutral 200", fg: theme.text, bg: theme.neutral[200] },
     { name: "neutral 700 on bg", fg: theme.neutral[700], bg: theme.bg },
     { name: "neutral 700 on surface", fg: theme.neutral[700], bg: theme.surface },

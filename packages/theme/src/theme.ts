@@ -32,6 +32,10 @@ export interface Theme {
   accent: AccentRamp;
   accent2: AccentRamp;
 
+  income: string;
+  expense: string;
+  transfer: string;
+
   danger: string;
   accentFg: string;
   dangerFg: string;

@@ -8,7 +8,7 @@ import type { Theme } from "./theme.ts";
 const require = createRequire(import.meta.url);
 
 const RAMP_STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
-const COLOR_ROLES = ["bg", "surface", "text", "muted", "divider", "scrim", "accentSoft", "danger", "accentFg", "dangerFg"] as const;
+const COLOR_ROLES = ["bg", "surface", "text", "muted", "divider", "scrim", "accentSoft", "income", "expense", "transfer", "danger", "accentFg", "dangerFg"] as const;
 
 for (const [name, theme] of Object.entries(themes) as [string, Theme][]) {
   test(`${name}: every colour role is a non-empty value`, () => {

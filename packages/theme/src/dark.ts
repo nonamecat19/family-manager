@@ -1,4 +1,4 @@
-import { accent, accent2, alpha, coral, ink } from "./palette.ts";
+import { accent, accent2, alpha, coral, ink, mist } from "./palette.ts";
 import { colors } from "./roles.ts";
 import type { AccentRamp, Ramp, Theme } from "./theme.ts";
 import { organicTheme } from "./themes.ts";
@@ -36,6 +36,10 @@ export const organicDarkTheme: Theme = {
   neutral: inverted(organicTheme.neutral),
   accent: invertedAccent(accent),
   accent2: invertedAccent(accent2),
+
+  income: accent2[300],
+  expense: coral,
+  transfer: mist,
 
   danger: coral,
   accentFg: ink,
