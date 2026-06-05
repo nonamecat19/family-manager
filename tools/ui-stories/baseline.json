@@ -41,9 +41,6 @@
   "Display": {
     "no-story": 1
   },
-  "Divider": {
-    "no-story": 1
-  },
   "EmptyState": {
     "no-story": 1
   },
@@ -132,9 +129,6 @@
     "no-story": 1
   },
   "Row": {
-    "no-story": 1
-  },
-  "Screen": {
     "no-story": 1
   },
   "ScreenHeader": {

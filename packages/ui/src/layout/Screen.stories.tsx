@@ -1,0 +1,86 @@
+import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
+import { View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { expect, userEvent, within } from "storybook/test";
+
+import { Button, Field, Title } from "../primitives.tsx";
+import { Box, Inline, Stack } from "./Box.tsx";
+import { Screen } from "./Screen.tsx";
+import { KeyboardArea, ScrollArea } from "./ScrollArea.tsx";
+
+const DAYS = Array.from({ length: 14 }, (_, day) => `${day + 1} грудня`);
+
+const meta = {
+  title: "Layout/Screen",
+  component: Screen,
+  subcomponents: { ScrollArea, KeyboardArea },
+  args: { edges: ["top"], children: null },
+  decorators: [
+    (Story) => (
+      <SafeAreaInsetsContext.Provider value={{ top: 24, right: 0, bottom: 0, left: 0 }}>
+        <View style={{ height: 420 }}>
+          <Story />
+        </View>
+      </SafeAreaInsetsContext.Provider>
+    ),
+  ],
+} satisfies Meta<typeof Screen>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Scrolling: Story = {
+  render: (args) => (
+    <Screen {...args}>
+      <ScrollArea testID="scroll" padding={{ base: "lg", desktop: "2xl" }} gap="sm">
+        {DAYS.map((day) => (
+          <Box key={day} padding="md" background="surface" radius="sm">
+            <Title>{day}</Title>
+          </Box>
+        ))}
+      </ScrollArea>
+    </Screen>
+  ),
+  play: async ({ canvasElement }) => {
+    const area = within(canvasElement).getByTestId("scroll");
+    await expect(getComputedStyle(area.parentElement!).paddingTop).toBe("24px");
+    await expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
+    area.focus();
+    await expect(area).toHaveFocus();
+  },
+};
+
+export const Horizontal: Story = {
+  args: { transparent: true },
+  render: (args) => (
+    <Screen {...args}>
+      <ScrollArea horizontal gap="sm">
+        {DAYS.map((day) => (
+          <Box key={day} padding="md" background="accentSoft" radius="full">
+            <Title>{day}</Title>
+          </Box>
+        ))}
+      </ScrollArea>
+    </Screen>
+  ),
+};
+
+export const FormAboveKeyboard: Story = {
+  render: (args) => (
+    <Screen {...args}>
+      <KeyboardArea>
+        <Stack grow padding="lg" gap="md" justify="end">
+          <Field label="Name" />
+          <Inline gap="sm" justify="end">
+            <Button title="Save" onPress={() => undefined} />
+          </Inline>
+        </Stack>
+      </KeyboardArea>
+    </Screen>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.type(within(canvasElement).getByRole("textbox", { name: "Name" }), "Milk");
+    await expect(within(canvasElement).getByRole("button", { name: "Save" })).toBeVisible();
+  },
+};

@@ -1,26 +1,17 @@
 import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import type { ReactNode } from "react";
-import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import type { Theme } from "@fm/theme";
 
 import type { Tint } from "./tokens.ts";
 import { useTheme } from "./theme.tsx";
 
-export function Kicker({
-  children,
-  tone = "neutral",
-  className = "",
-}: {
-  children: ReactNode;
-  tone?: "neutral" | "accent2";
-  className?: string;
-}) {
+export function Kicker({ children, className = "" }: { children: ReactNode; className?: string }) {
   const t = useTheme();
   return (
     <Text
       className={`text-12 uppercase tracking-[1.2px] ${className}`}
-      style={{ color: tone === "accent2" ? t.accent2[700] : t.neutral[600], fontFamily: t.fonts?.bold }}
+      style={{ color: t.neutral[600], fontFamily: t.fonts?.bold }}
     >
       {children}
     </Text>
@@ -30,12 +21,10 @@ export function Kicker({
 export function Display({
   children,
   size = 28,
-  tone = "neutral",
   className = "",
 }: {
   children: ReactNode;
   size?: number;
-  tone?: "neutral" | "accent2";
   className?: string;
 }) {
   const t = useTheme();
@@ -43,7 +32,7 @@ export function Display({
     <Text
       className={className}
       style={{
-        color: tone === "accent2" ? t.accent2[900] : t.text,
+        color: t.text,
         fontFamily: t.fonts?.display,
         fontSize: size,
         lineHeight: size * 1.12,
@@ -93,11 +82,6 @@ export function CardHeader({ title, action }: { title: string; action?: ReactNod
       {action}
     </View>
   );
-}
-
-export function Divider() {
-  const t = useTheme();
-  return <View style={{ height: 1, backgroundColor: t.divider }} />;
 }
 
 export function Row({ children }: { children: ReactNode }) {
@@ -350,29 +334,6 @@ export function Muted({ children }: { children: ReactNode }) {
 export function Title({ children }: { children: ReactNode }) {
   const t = useTheme();
   return <Text style={{ color: t.text, fontSize: 15, fontWeight: "600", fontFamily: t.fonts?.semibold }}>{children}</Text>;
-}
-
-export function Screen({
-  children,
-  edges,
-  transparent = false,
-  className = "",
-}: {
-  children: ReactNode;
-  edges?: readonly Edge[];
-  transparent?: boolean;
-  className?: string;
-}) {
-  const t = useTheme();
-  return (
-    <SafeAreaView
-      className={`flex-1 ${className}`}
-      style={transparent ? undefined : { backgroundColor: t.bg }}
-      edges={edges}
-    >
-      {children}
-    </SafeAreaView>
-  );
 }
 
 export function Heading({ children }: { children: ReactNode }) {
