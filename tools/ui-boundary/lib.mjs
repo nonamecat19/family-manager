@@ -66,11 +66,11 @@ const STOCK_COLOURS =
 const COLOUR_NAMES = [...new Set([...presetColours, ...STOCK_COLOURS.split(" ")])].sort((a, b) => b.length - a.length);
 const COLOUR_UTILITY =
   "(?:bg|text|border(?:-[trblxyse])?|divide|ring(?:-offset)?|outline|decoration|accent|caret|fill|stroke|placeholder|shadow|from|via|to)";
-const ARBITRARY_COLOUR = "\\[(?!-?[\\d.]|(?:calc|min|max|clamp|url)\\(|length:)[^\\]]*\\]";
+const ARBITRARY_COLOUR = "\\[(?!-?[\\d.]|(?:calc|min|max|clamp|url)\\(|length:|(?:center|top|right|bottom|left|auto|cover|contain)(?![a-z]))[^\\]]*\\]";
 const COLOUR_NAME = `(?:${COLOUR_NAMES.join("|")})(?:-(?:\\d{2,3}|fg|muted))?`;
 const COLOUR_CLASS = new RegExp(`^!?-?${COLOUR_UTILITY}-(?:${COLOUR_NAME}|${ARBITRARY_COLOUR})(?:/\\S+)?$`);
-const COLOUR_SHADOW = /^!?shadow-\[.*(?:#|rgb|hsl|var\()/;
-const COLOUR_PROPERTY = /^!?\[(?:[a-z-]*color|background|border[a-z-]*|outline|box-shadow|fill|stroke):/;
+const COLOUR_SHADOW = /^!?shadow-\[.*(?:#|\(|_(?!inset)[a-z]+\])/;
+const COLOUR_PROPERTY = /^!?\[(?:[a-z-]*color|background|border(?:-(?:top|right|bottom|left))?|outline(?!:none)|box-shadow|fill|stroke):/;
 const OPEN_COLOUR_CLASS = new RegExp(`^!?${COLOUR_UTILITY}-(?:${COLOUR_NAME}(?:-|/\\S*)?|(?:${COLOUR_NAMES.join("|")})-|\\[[^\\]]*)?$`);
 
 const RENDERLESS_TAGS = /(^|\.)(Provider|Redirect|Slot)$|Provider$/;

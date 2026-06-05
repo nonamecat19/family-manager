@@ -163,11 +163,11 @@ test("the library takes colour from the theme, not from classes", () => {
     "text-neutral-",
     "border-",
   ]);
-  const arbitrary = "bg-[white] text-[red] bg-[color-mix(in_srgb,red,blue)] shadow-[0_1px_2px_#000] [border:1px_solid_red]";
+  const arbitrary = "bg-[white] text-[red] bg-[color-mix(in_srgb,red,blue)] shadow-[0_1px_2px_#000] shadow-[0_1px_2px_red] [border:1px_solid_red]";
   assert.deepEqual(found(`const a = "${arbitrary}";`), arbitrary.split(" "));
   assert.deepEqual(found("const a = `bg-accent/${o}`; const b = `bg-[${hex}]`;"), ["bg-accent/", "bg-["]);
   assert.deepEqual(
-    found('const a = "text-14 text-center border-2 border-b border-dashed border-[1.5px] shadow-lg rounded-2xl leading-[21px] text-[13px] opacity-50";'),
+    found('const a = "text-14 text-center border-2 border-b border-dashed border-[1.5px] shadow-lg rounded-2xl leading-[21px] text-[13px] opacity-50 [border-radius:4px] [outline:none] bg-[center_top_1rem]";'),
     [],
   );
   assert.deepEqual(found('const a = `${x} text-14`; const b = t("ui.increase");'), []);
