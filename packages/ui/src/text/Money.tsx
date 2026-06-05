@@ -1,4 +1,4 @@
-import { Text as NativeText } from "react-native";
+import { Platform, Text as NativeText } from "react-native";
 
 import { typography } from "@fm/theme";
 
@@ -27,7 +27,7 @@ export function Money({ amount, kind = "neutral", size = "md", accessibilityLabe
     <NativeText
       testID={testID}
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole={accessibilityLabel ? "text" : undefined}
+      accessibilityRole={accessibilityLabel && Platform.OS === "web" ? "image" : undefined}
       style={{
         ...SIZES[size],
         ...TABULAR,

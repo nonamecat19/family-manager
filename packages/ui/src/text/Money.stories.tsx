@@ -47,4 +47,7 @@ export const DoubleSize: Story = { globals: { textSize: "2" }, args: { size: "lg
 
 export const Spoken: Story = {
   args: { amount: "−50,00 ₴", kind: "expense", accessibilityLabel: "Витрата 50 гривень" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("img", { name: "Витрата 50 гривень" })).toBeVisible();
+  },
 };
