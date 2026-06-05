@@ -54,7 +54,7 @@ export function SharePanel({
   const body = { fontFamily: t.fonts?.body };
   return (
     <ScrollView className="max-h-[420px]" contentContainerClassName="gap-3">
-      <Text className="text-12.5 text-neutral-700" style={body}>
+      <Text className="text-12.5" style={{ ...body, color: t.neutral[700] }}>
         {intro}
       </Text>
       <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-sm">
@@ -90,12 +90,12 @@ export function SharePanel({
         ? people.map((person) => (
             <View key={person.id} className="flex-row items-center gap-sm">
               <Avatar name={person.name} size={24} />
-              <Text numberOfLines={1} className="shrink text-13.5 text-fg" style={body}>
+              <Text numberOfLines={1} className="shrink text-13.5" style={{ ...body, color: t.text }}>
                 {person.name}
               </Text>
               <View className="ml-auto flex-row items-center gap-1.5">
                 {person.note ? (
-                  <Text className="text-11.5 text-neutral-700" style={body}>
+                  <Text className="text-11.5" style={{ ...body, color: t.neutral[700] }}>
                     {person.note}
                   </Text>
                 ) : (
@@ -129,11 +129,11 @@ export function SharePanel({
       {inherited.length > 0 ? (
         <View className="gap-xs">
           <Divider />
-          <Text className="text-12 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+          <Text className="text-12" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
             {inheritedTitle}
           </Text>
           {inherited.map((entry) => (
-            <Text key={entry.id} className="text-12 text-neutral-700" style={body}>
+            <Text key={entry.id} className="text-12" style={{ ...body, color: t.neutral[700] }}>
               {entry.text}
             </Text>
           ))}

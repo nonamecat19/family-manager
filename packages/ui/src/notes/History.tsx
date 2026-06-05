@@ -1,5 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
+import type { Theme } from "@fm/theme";
+
 import { EmptyState, InlineAction } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
 
@@ -31,11 +33,11 @@ export function TrashList({
   return (
     <View>
       {entries.map((entry) => (
-        <View key={entry.id} className="gap-xs border-b border-neutral-300 py-3">
-          <Text numberOfLines={1} className="text-14.5 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+        <View key={entry.id} className="gap-xs border-b py-3" style={{ borderColor: t.neutral[300] }}>
+          <Text numberOfLines={1} className="text-14.5" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
             {entry.title}
           </Text>
-          <Text className="text-12 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+          <Text className="text-12" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
             {entry.detail}
           </Text>
           <View className="flex-row gap-3.5">
@@ -74,12 +76,13 @@ export function VersionList({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onSelect(entry.id)}
-            className={`gap-0.5 rounded-xl px-3 py-sm ${selected ? "bg-accent-100" : "bg-surface"}`}
+            className="gap-0.5 rounded-xl px-3 py-sm"
+            style={{ backgroundColor: selected ? t.accentSoft : t.surface }}
           >
-            <Text className="text-13 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+            <Text className="text-13" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
               {entry.title}
             </Text>
-            <Text className="text-11.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+            <Text className="text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
               {entry.detail}
             </Text>
           </Pressable>
@@ -96,27 +99,37 @@ export interface ComparedLine {
   label?: string;
 }
 
-const LINE_TONE: Record<ComparedLine["change"], string> = {
-  same: "",
-  added: "border-l-2 border-accent bg-accent-100",
-  removed: "border-l-2 border-neutral-600 bg-neutral-200",
-  changed: "border-l-2 border-accent bg-surface",
-};
+function lineTone(t: Theme, change: ComparedLine["change"]) {
+  switch (change) {
+    case "added":
+      return { borderColor: t.accent.DEFAULT, backgroundColor: t.accentSoft };
+    case "removed":
+      return { borderColor: t.neutral[600], backgroundColor: t.neutral[200] };
+    case "changed":
+      return { borderColor: t.accent.DEFAULT, backgroundColor: t.surface };
+    default:
+      return undefined;
+  }
+}
 
 export function VersionCompare({ lines }: { lines: readonly ComparedLine[] }) {
   const t = useTheme();
   return (
     <View className="gap-xs">
       {lines.map((line) => (
-        <View key={line.key} className={`gap-0.5 rounded-md px-sm py-xs ${LINE_TONE[line.change]}`}>
+        <View
+          key={line.key}
+          className={`gap-0.5 rounded-md px-sm py-xs ${line.change === "same" ? "" : "border-l-2"}`}
+          style={lineTone(t, line.change)}
+        >
           {line.label ? (
-            <Text className="text-10.5 text-neutral-700" style={{ fontFamily: t.fonts?.semibold }}>
+            <Text className="text-10.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.semibold }}>
               {line.label}
             </Text>
           ) : null}
           <Text
-            className={`text-14 text-fg ${line.change === "removed" ? "line-through" : ""}`}
-            style={{ fontFamily: t.fonts?.body }}
+            className={`text-14 ${line.change === "removed" ? "line-through" : ""}`}
+            style={{ color: t.text, fontFamily: t.fonts?.body }}
           >
             {line.text}
           </Text>
@@ -139,9 +152,10 @@ export function UndoBar({
   return (
     <View
       accessibilityRole="alert"
-      className="flex-row items-center gap-3 rounded-2xl border border-neutral-300 bg-surface px-3.5 py-3"
+      className="flex-row items-center gap-3 rounded-2xl border px-3.5 py-3"
+      style={{ borderColor: t.neutral[300], backgroundColor: t.surface }}
     >
-      <Text className="flex-1 text-13 text-fg" style={{ fontFamily: t.fonts?.body }}>
+      <Text className="flex-1 text-13" style={{ color: t.text, fontFamily: t.fonts?.body }}>
         {message}
       </Text>
       <InlineAction label={actionLabel} onPress={onAction} />

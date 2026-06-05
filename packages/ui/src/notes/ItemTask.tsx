@@ -19,7 +19,7 @@ export function ItemTask({ label, onPress, disabled = false }: ItemTaskProps) {
       ) : (
         <>
           <Icon name="check-square" size={12} color={t.neutral[700]} />
-          <Text className="text-11.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+          <Text className="text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
             {label}
           </Text>
         </>

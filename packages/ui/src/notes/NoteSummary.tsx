@@ -24,10 +24,10 @@ export function ChecklistProgress({ done, total, label }: ChecklistProgressProps
       aria-valuetext={Platform.OS === "web" ? label : undefined}
       className="flex-row items-center gap-sm"
     >
-      <View className="h-1.25 w-[56px] overflow-hidden rounded-full bg-neutral-300">
-        <View className="h-1.25 bg-accent" style={{ width: `${share * 100}%` }} />
+      <View className="h-1.25 w-[56px] overflow-hidden rounded-full" style={{ backgroundColor: t.neutral[300] }}>
+        <View className="h-1.25" style={{ backgroundColor: t.accent.DEFAULT, width: `${share * 100}%` }} />
       </View>
-      <Text className="text-11 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+      <Text className="text-11" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
         {label}
       </Text>
     </View>
@@ -50,10 +50,11 @@ export function NoteRow({ title, preview, meta, access, accessLabel, progress, o
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="gap-xs border-b border-neutral-300 py-3"
+      className="gap-xs border-b py-3"
+      style={{ borderColor: t.neutral[300] }}
     >
       <View className="flex-row items-center gap-sm">
-        <Text numberOfLines={1} className="flex-1 text-14.5 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+        <Text numberOfLines={1} className="flex-1 text-14.5" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
           {title}
         </Text>
         <View accessibilityRole="image" accessibilityLabel={accessLabel}>
@@ -61,13 +62,13 @@ export function NoteRow({ title, preview, meta, access, accessLabel, progress, o
         </View>
       </View>
       {preview ? (
-        <Text numberOfLines={2} className="text-12.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+        <Text numberOfLines={2} className="text-12.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {preview}
         </Text>
       ) : null}
       {progress ? <ChecklistProgress {...progress} /> : null}
       {meta ? (
-        <Text className="text-11 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+        <Text className="text-11" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {meta}
         </Text>
       ) : null}
@@ -91,13 +92,14 @@ export function PinnedCard({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="min-w-[150px] gap-xs rounded-2xl bg-surface p-3"
+      className="min-w-[150px] gap-xs rounded-2xl p-3"
+      style={{ backgroundColor: t.surface }}
     >
-      <Text numberOfLines={2} className="text-14 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+      <Text numberOfLines={2} className="text-14" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
         {title}
       </Text>
       {preview ? (
-        <Text numberOfLines={3} className="text-12 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+        <Text numberOfLines={3} className="text-12" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {preview}
         </Text>
       ) : null}
@@ -122,7 +124,10 @@ export function CaptureBar({
   const t = useTheme();
   const empty = value.trim() === "";
   return (
-    <View className="flex-row items-center gap-sm rounded-2xl border border-neutral-300 bg-surface px-3 py-xs">
+    <View
+      className="flex-row items-center gap-sm rounded-2xl border px-3 py-xs"
+      style={{ borderColor: t.neutral[300], backgroundColor: t.surface }}
+    >
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -131,8 +136,8 @@ export function CaptureBar({
         placeholderTextColor={t.neutral[600]}
         accessibilityLabel={placeholder}
         returnKeyType="done"
-        className="flex-1 py-sm text-14 text-fg"
-        style={{ fontFamily: t.fonts?.body }}
+        className="flex-1 py-sm text-14"
+        style={{ color: t.text, fontFamily: t.fonts?.body }}
       />
       <IconButton icon="plus" label={submitLabel} size={18} color={t.accent.DEFAULT} disabled={empty} onPress={onSubmit} />
     </View>
