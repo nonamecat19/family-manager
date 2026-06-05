@@ -137,3 +137,35 @@ test("a path argument requires zero violations", (t) => {
   fs.mkdirSync(path.join(f.root, "apps/finance/empty"));
   assert.equal(f.go("finance", "empty"), 2);
 });
+
+test("the library takes colour from the theme, not from classes", () => {
+  const found = (code) => checkLibrary("/repo/packages/ui/src/x.tsx", code).map((v) => v.detail);
+  assert.deepEqual(found('const a = <X className="flex-1 bg-accent px-3 text-white border-b border-divider" />;'), [
+    "bg-accent",
+    "text-white",
+    "border-divider",
+  ]);
+  assert.deepEqual(found("const a = `${size} dark:hover:bg-neutral-100/70 ${on ? 'text-accent2-800' : ''}`;"), [
+    "dark:hover:bg-neutral-100/70",
+    "text-accent2-800",
+  ]);
+  assert.deepEqual(found('const a = "bg-[#123456] text-[rgb(1,2,3)] bg-red-500 border-t-transparent bg-fg-dark !text-primary-fg [color:red]";'), [
+    "bg-[#123456]",
+    "text-[rgb(1,2,3)]",
+    "bg-red-500",
+    "border-t-transparent",
+    "bg-fg-dark",
+    "!text-primary-fg",
+    "[color:red]",
+  ]);
+  assert.deepEqual(found("const a = `p-2 bg-${tone}`; const b = `text-neutral-${step}`; const c = 'border-' + tone;"), [
+    "bg-",
+    "text-neutral-",
+    "border-",
+  ]);
+  assert.deepEqual(
+    found('const a = "text-14 text-center border-2 border-b border-dashed border-[1.5px] shadow-lg rounded-2xl leading-[21px] text-[13px] opacity-50";'),
+    [],
+  );
+  assert.deepEqual(found('const a = `${x} text-14`; const b = t("ui.increase");'), []);
+});

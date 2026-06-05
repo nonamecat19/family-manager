@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 
@@ -55,6 +56,22 @@ const SOURCE = /\.[cm]?[jt]sx?$/;
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const EMBEDDED_COLOUR = /\[#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\]|\b(?:rgba?|hsla?)\(\s*[\d.]/i;
+
+const require = createRequire(import.meta.url);
+const presetColours = ["tailwind.preset.cjs", "organic.preset.cjs"].flatMap((name) =>
+  Object.keys(require(`../../packages/config/${name}`).theme.extend.colors),
+);
+const STOCK_COLOURS =
+  "white black transparent current inherit slate gray zinc stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose";
+const COLOUR_NAMES = [...new Set([...presetColours, ...STOCK_COLOURS.split(" ")])].sort((a, b) => b.length - a.length);
+const COLOUR_UTILITY =
+  "(?:bg|text|border(?:-[trblxyse])?|divide|ring(?:-offset)?|outline|decoration|accent|caret|fill|stroke|placeholder|shadow|from|via|to)";
+const ARBITRARY_COLOUR = "\\[(?:color:|#|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|var|platformColor)a?\\(|--)[^\\]]*\\]";
+const COLOUR_CLASS = new RegExp(
+  `^!?-?${COLOUR_UTILITY}-(?:(?:${COLOUR_NAMES.join("|")})(?:-(?:\\d{2,3}|fg|muted))?|${ARBITRARY_COLOUR})(?:/\\S+)?$`,
+);
+const COLOUR_PROPERTY = /^!?\[(?:[a-z-]*color|background|fill|stroke):/;
+const OPEN_COLOUR_CLASS = new RegExp(`^!?${COLOUR_UTILITY}-(?:(?:${COLOUR_NAMES.join("|")})-?)?$`);
 
 const RENDERLESS_TAGS = /(^|\.)(Provider|Redirect|Slot)$|Provider$/;
 
@@ -337,10 +354,38 @@ export function checkApp(file, text, relative) {
   return violations;
 }
 
+function withoutVariants(token) {
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < token.length; i += 1) {
+    if (token[i] === "[") depth += 1;
+    else if (token[i] === "]") depth -= 1;
+    else if (token[i] === ":" && depth === 0) start = i + 1;
+  }
+  return token.slice(start);
+}
+
+export function colourClasses(text, continues = false) {
+  const tokens = text.split(/\s+/);
+  return tokens.filter((token, i) => {
+    const utility = withoutVariants(token);
+    if (COLOUR_CLASS.test(utility) || COLOUR_PROPERTY.test(utility)) return true;
+    return continues && i === tokens.length - 1 && OPEN_COLOUR_CLASS.test(utility);
+  });
+}
+
 export function checkLibrary(file, text) {
   const source = parse(file, text);
   const violations = [];
   const visit = (node) => {
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
+      const joined = ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.PlusToken;
+      const continues = ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || joined;
+      for (const name of colourClasses(node.text, continues)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+        violations.push({ rule: "colour-class", line: line + 1, detail: name });
+      }
+    }
     const ref =
       moduleReferences(node) ??
       (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)
