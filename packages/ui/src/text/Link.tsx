@@ -15,10 +15,16 @@ export interface LinkProps {
 interface KeyPress {
   key: string;
   repeat: boolean;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  preventDefault: () => void;
 }
 
 function followOnEnter(event: KeyPress, onPress: () => void) {
-  if (event.key === "Enter" && !event.repeat) onPress();
+  if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  if (!event.repeat) onPress();
 }
 
 export function Link({ label, onPress, variant = "body", testID }: LinkProps) {

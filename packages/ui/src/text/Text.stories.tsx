@@ -11,6 +11,12 @@ import { Text } from "./Text.tsx";
 const LONG = "Щомісячний бюджет на продукти, господарські товари та непередбачувані витрати всієї родини";
 const open = fn();
 
+const words = {
+  label: "Назва бюджету",
+  heading: "Їжа та ґрунт",
+  link: "Відкрити налаштування родини",
+};
+
 const meta = {
   title: "Text/Text",
   component: Text,
@@ -29,7 +35,7 @@ export const Variants: Story = {
         <Text key={variant} variant={variant}>{`${variant}: ${LONG}`}</Text>
       ))}
       <Label testID="label" lines={1}>
-        Назва бюджету
+        {words.label}
       </Label>
     </Stack>
   ),
@@ -61,7 +67,7 @@ export const Headings: Story = {
   render: () => (
     <Stack gap="md">
       <Heading testID="heading">{LONG}</Heading>
-      <Heading level={2}>Їжа та ґрунт</Heading>
+      <Heading level={2}>{words.heading}</Heading>
       <Heading level={3} lines={1}>
         {LONG}
       </Heading>
@@ -77,7 +83,7 @@ export const Links: Story = {
   render: () => (
     <Stack gap="sm">
       <Text>{LONG}</Text>
-      <Link testID="link" label="Відкрити налаштування родини" variant="body" onPress={open} />
+      <Link testID="link" label={words.link} variant="body" onPress={open} />
     </Stack>
   ),
   play: async ({ canvasElement }) => {
