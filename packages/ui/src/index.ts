@@ -27,26 +27,21 @@ export {
 } from "./icons.tsx";
 
 export * from "./layout/index.ts";
+export * from "./text/index.ts";
 
 export {
   Avatar,
   Badge,
-  Body,
   Button,
-  Caption,
   Card,
   CardHeader,
   Display,
   EmptyState,
   Field,
-  Heading,
   InlineAction,
-  Kicker,
   Loading,
-  Muted,
   Row,
   TextLink,
-  Title,
   type AvatarProps,
   type BadgeTone,
   type ButtonProps,
@@ -55,8 +50,9 @@ export {
   type FieldProps,
 } from "./primitives.tsx";
 
+export { Chip } from "./actions/Chip.tsx";
+
 export {
-  Chip,
   DashedButton,
   Fab,
   IconButton,
@@ -103,21 +99,20 @@ export {
 
 export type { FamilyMemberView, FamilyInvitationView, FamilyRole } from "./family/types.ts";
 
+export { APP_FONT_FACES, appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
+
 export {
-  APP_FONT_FACES,
-  appTheme,
-  BootSplash,
   DangerLink,
-  ErrorText,
   GateMessage,
   hiddenTabOptions,
   PillButton,
   ScreenHeader,
-  ScrollBody,
   StatTile,
   tabIcon,
   useTabScreenOptions,
 } from "./chrome.tsx";
+
+export { LanguageChips, type LanguageChipsProps, type LanguageValue } from "./languages.tsx";
 
 export {
   ApproveDeviceForm,
@@ -127,7 +122,6 @@ export {
   NotificationsSection,
   TelegramSection,
   type ApproveDeviceStrings,
-  type LanguageValue,
   type NotificationTopic,
   type TelegramLinkState,
   type TelegramSectionStrings,

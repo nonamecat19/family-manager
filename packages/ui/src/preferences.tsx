@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ErrorText } from "./chrome.tsx";
+import { ErrorText } from "./base.tsx";
 import { useUiTranslate } from "./labels.tsx";
-import { Chip, OutlineButton, PrimaryButton } from "./controls.tsx";
+import { LanguageChips, LANGUAGES, type LanguageValue } from "./languages.tsx";
+import { OutlineButton, PrimaryButton } from "./controls.tsx";
 import { Field } from "./primitives.tsx";
 import {
   SettingsChoiceRow,
@@ -13,13 +14,6 @@ import {
   SettingsToggleRow,
 } from "./settings.tsx";
 import { useTheme } from "./theme.tsx";
-
-const LANGUAGES = [
-  { value: "uk", labelKey: "settings.ukrainian" },
-  { value: "en", labelKey: "settings.english" },
-] as const;
-
-export type LanguageValue = (typeof LANGUAGES)[number]["value"];
 
 export function LanguageSection({
   value,
@@ -33,20 +27,7 @@ export function LanguageSection({
   compact?: boolean;
 }) {
   const tLabel = useUiTranslate();
-  if (compact) {
-    return (
-      <View className="flex-row justify-center gap-sm pt-sm">
-        {LANGUAGES.map((option) => (
-          <Chip
-            key={option.value}
-            label={tLabel(option.labelKey)}
-            active={option.value === value}
-            onPress={() => onChange(option.value)}
-          />
-        ))}
-      </View>
-    );
-  }
+  if (compact) return <LanguageChips value={value} onChange={onChange} />;
   return (
     <SettingsSection title={tLabel("settings.language")} hint={hint}>
       <SettingsGroup className="py-xs">

@@ -10,10 +10,9 @@ import {
   CardHeader,
   Field,
   InlineAction,
-  Muted,
   Row,
-  Title,
 } from "../primitives.tsx";
+import { Muted, Title } from "../text/deprecated.tsx";
 import type { FamilyInvitationView, FamilyMemberView } from "./types.ts";
 import { useTheme } from "../theme.tsx";
 

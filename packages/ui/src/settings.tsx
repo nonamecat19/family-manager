@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 
 import { Icon, type IconName } from "./icons.tsx";
-import { Kicker } from "./primitives.tsx";
+import { Kicker } from "./text/deprecated.tsx";
 import { useTheme } from "./theme.tsx";
 
 export function SettingsSection({

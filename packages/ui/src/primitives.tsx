@@ -4,19 +4,8 @@ import type { ReactNode } from "react";
 import type { Theme } from "@fm/theme";
 
 import type { Tint } from "./tokens.ts";
+import { Body, Title } from "./text/deprecated.tsx";
 import { useTheme } from "./theme.tsx";
-
-export function Kicker({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const t = useTheme();
-  return (
-    <Text
-      className={`text-12 uppercase tracking-[1.2px] ${className}`}
-      style={{ color: t.neutral[600], fontFamily: t.fonts?.bold }}
-    >
-      {children}
-    </Text>
-  );
-}
 
 export function Display({
   children,
@@ -324,33 +313,6 @@ function inputTreatment(t: Theme, invalid: boolean) {
         paddingVertical: 11,
       } as const;
   }
-}
-
-export function Muted({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Text style={{ color: t.muted, fontSize: 13, fontFamily: t.fonts?.body }}>{children}</Text>;
-}
-
-export function Title({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Text style={{ color: t.text, fontSize: 15, fontWeight: "600", fontFamily: t.fonts?.semibold }}>{children}</Text>;
-}
-
-export function Heading({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return (
-    <Text style={{ color: t.text, fontSize: 27, fontWeight: "500", lineHeight: 31, fontFamily: t.fonts?.display ?? t.fonts?.medium }}>{children}</Text>
-  );
-}
-
-export function Body({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Text style={{ color: t.muted, fontSize: 13.5, lineHeight: 21, fontFamily: t.fonts?.body }}>{children}</Text>;
-}
-
-export function Caption({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Text style={{ color: t.neutral[600], fontSize: 12, fontFamily: t.fonts?.body }}>{children}</Text>;
 }
 
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {

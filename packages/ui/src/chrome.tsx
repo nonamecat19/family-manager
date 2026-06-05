@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, type ColorValue } from "react-native";
-
-import { fontFaces, organicTheme, type Theme } from "@fm/theme";
+import { Pressable, Text, View, type ColorValue } from "react-native";
 
 import { Icon, type IconName } from "./icons.tsx";
 import { Display } from "./primitives.tsx";
 import { PrimaryButton, RoundButton } from "./controls.tsx";
 import { useUiTranslate } from "./labels.tsx";
 import { useTheme } from "./theme.tsx";
-
-export const APP_FONT_FACES = fontFaces;
-
-export const appTheme: Theme = { ...organicTheme, fonts: { ...APP_FONT_FACES } };
 
 export function useTabScreenOptions() {
   const t = useTheme();
@@ -80,18 +74,6 @@ export function ScreenHeader({
   );
 }
 
-export function ScrollBody({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      contentContainerClassName={`gap-5 px-5.5 pb-7 pt-sm ${className}`}
-    >
-      {children}
-    </ScrollView>
-  );
-}
-
 export function GateMessage({
   title,
   body,
@@ -118,20 +100,6 @@ export function GateMessage({
         </Text>
       ) : null}
       {actionTitle && onAction ? <PrimaryButton title={actionTitle} onPress={onAction} /> : null}
-    </View>
-  );
-}
-
-export function BootSplash({ title, label }: { title: string; label?: string }) {
-  const t = useTheme();
-  return (
-    <View className="flex-1 items-center justify-center gap-2.5" style={{ backgroundColor: t.bg }}>
-      <Display size={30}>{title}</Display>
-      {label ? (
-        <Text className="text-13.5" style={{ color: t.neutral[600], fontFamily: t.fonts?.bold }}>
-          {label}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -175,14 +143,5 @@ export function DangerLink({ title, onPress }: { title: string; onPress: () => v
         {title}
       </Text>
     </Pressable>
-  );
-}
-
-export function ErrorText({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return (
-    <Text className="text-12" style={{ color: t.danger, fontFamily: t.fonts?.semibold }}>
-      {children}
-    </Text>
   );
 }
