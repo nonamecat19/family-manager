@@ -12,23 +12,22 @@ const requested = (process.env.UI_TEST_BROWSERS ?? "chromium,webkit").split(",")
 const unknown = requested.filter((name) => !known.includes(name as Browser));
 if (unknown.length > 0) throw new Error(`UI_TEST_BROWSERS: unknown browser ${unknown.join(", ")}`);
 const browsers = requested as Browser[];
+const schemes = ["light", "dark"] as const;
 
 export default defineConfig({
   test: {
-    projects: [
-      {
-        optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
-        plugins: [storybookTest({ configDir: path.join(dirname, ".storybook") })],
-        test: {
-          name: "storybook",
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: browsers.map((browser) => ({ browser })),
-          },
+    projects: schemes.map((scheme) => ({
+      optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
+      plugins: [storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme } })],
+      test: {
+        name: scheme,
+        browser: {
+          enabled: true,
+          headless: true,
+          provider: playwright(),
+          instances: browsers.map((browser) => ({ browser })),
         },
       },
-    ],
+    })),
   },
 });
