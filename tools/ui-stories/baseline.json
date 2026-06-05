@@ -8,9 +8,6 @@
   "Badge": {
     "no-story": 1
   },
-  "Body": {
-    "no-story": 1
-  },
   "BootSplash": {
     "no-story": 1
   },
@@ -68,9 +65,6 @@
   "GateMessage": {
     "no-story": 1
   },
-  "Heading": {
-    "no-story": 1
-  },
   "HeartIcon": {
     "no-story": 1
   },
@@ -96,9 +90,6 @@
     "no-story": 1
   },
   "Loading": {
-    "no-story": 1
-  },
-  "Muted": {
     "no-story": 1
   },
   "NotificationsSection": {
@@ -180,9 +171,6 @@
     "no-story": 1
   },
   "TextLink": {
-    "no-story": 1
-  },
-  "Title": {
     "no-story": 1
   }
 }

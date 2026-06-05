@@ -17,7 +17,7 @@ import {
   type LedConnection,
   type Slot,
 } from "../lib/index.ts";
-import { Body, Display, LanguageSection, Loading, Screen, ScrollBody } from "@fm/ui/core";
+import { Body, Display, LanguageChips, Loading, Screen, ScrollBody } from "@fm/ui/core";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 
@@ -142,7 +142,7 @@ export default function HomeScreen() {
           <View className="gap-2">
             <Display>{t("app.title")}</Display>
             <Body>{t("screen.intro")}</Body>
-            <LanguageSection compact value={locale} onChange={setLocale} />
+            <LanguageChips value={locale} onChange={setLocale} />
           </View>
           {SLOTS.map((slot) => (
             <ControllerCard

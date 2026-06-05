@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from "react-native";
 
-import { Chip, IconButton } from "../controls.tsx";
+import { Chip } from "../actions/Chip.tsx";
+import { IconButton } from "../controls.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import { Avatar } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
