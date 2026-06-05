@@ -29,6 +29,5 @@ export interface SpacerProps {
 export function Spacer({ size }: SpacerProps) {
   const at = useBreakpoint();
   if (size === undefined) return <View style={{ flexGrow: 1 }} />;
-  const length = space(size, at);
-  return <View style={{ width: length, height: length, flexShrink: 0 }} />;
+  return <View style={{ flexBasis: space(size, at), flexGrow: 0, flexShrink: 0 }} />;
 }

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, within } from "storybook/test";
 
-import { Title } from "../primitives.tsx";
+import { Title } from "../text/deprecated.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Spacer } from "./Divider.tsx";
 
@@ -62,10 +62,15 @@ export const RowOnDesktop: Story = {
   },
 };
 
+export const DesktopRow: Story = {
+  ...RowOnDesktop,
+  globals: { viewport: { value: "desktop", isRotated: false } },
+};
+
 export const InlineWithSpacer: Story = {
   render: () => (
     <Stack gap="lg">
-      <Inline testID="inline" gap="sm" padding="md" background="sunken" radius="full" align="center" justify="between">
+      <Inline testID="inline" gap="sm" padding="md" background="sunken" radius="full" align="center" justify="start">
         <Title>Total</Title>
         <Spacer />
         <Title>240</Title>

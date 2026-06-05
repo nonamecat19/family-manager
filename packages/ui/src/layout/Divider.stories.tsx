@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 
-import { Title } from "../primitives.tsx";
+import { Title } from "../text/deprecated.tsx";
 import { Inline, Stack } from "./Box.tsx";
 import { Divider } from "./Divider.tsx";
 

@@ -17,10 +17,10 @@ export function ScrollArea({ children, horizontal = false, padding = "none", gap
     <ScrollView
       testID={testID}
       horizontal={horizontal}
-      style={horizontal ? { flexGrow: 0 } : undefined}
+      style={horizontal ? { flexGrow: 0, flexShrink: 0 } : undefined}
       tabIndex={Platform.OS === "web" ? 0 : undefined}
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={Platform.OS === "web"}
+      showsVerticalScrollIndicator={Platform.OS === "web"}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: space(padding, at), gap: space(gap, at) }}
     >
