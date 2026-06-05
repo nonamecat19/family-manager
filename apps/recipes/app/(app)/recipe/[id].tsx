@@ -239,13 +239,13 @@ export default function RecipeDetailScreen() {
               <View className="gap-3">
                 {r.notes !== "" && (
                   <View className="rounded-2xl bg-accent2-100 px-4.5 py-lg">
-                    <Kicker tone="accent2">{t("recipeDetail.theCook")}</Kicker>
+                    <Kicker>{t("recipeDetail.theCook")}</Kicker>
                     <Text className="mt-1.75 font-fig text-15 leading-[22px] text-fg">{r.notes}</Text>
                   </View>
                 )}
                 {(comments.data ?? []).map((c) => (
                   <View key={c.id} className="rounded-2xl bg-accent2-100 px-4.5 py-lg">
-                    <Kicker tone="accent2">
+                    <Kicker>
                       {c.createdAt
                         ? format.date(Number(c.createdAt.seconds) * 1000)
                         : t("recipeDetail.family")}

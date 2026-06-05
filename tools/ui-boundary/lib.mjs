@@ -66,12 +66,12 @@ const STOCK_COLOURS =
 const COLOUR_NAMES = [...new Set([...presetColours, ...STOCK_COLOURS.split(" ")])].sort((a, b) => b.length - a.length);
 const COLOUR_UTILITY =
   "(?:bg|text|border(?:-[trblxyse])?|divide|ring(?:-offset)?|outline|decoration|accent|caret|fill|stroke|placeholder|shadow|from|via|to)";
-const ARBITRARY_COLOUR = "\\[(?:color:|#|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|var|platformColor)a?\\(|--)[^\\]]*\\]";
-const COLOUR_CLASS = new RegExp(
-  `^!?-?${COLOUR_UTILITY}-(?:(?:${COLOUR_NAMES.join("|")})(?:-(?:\\d{2,3}|fg|muted))?|${ARBITRARY_COLOUR})(?:/\\S+)?$`,
-);
-const COLOUR_PROPERTY = /^!?\[(?:[a-z-]*color|background|fill|stroke):/;
-const OPEN_COLOUR_CLASS = new RegExp(`^!?${COLOUR_UTILITY}-(?:(?:${COLOUR_NAMES.join("|")})-?)?$`);
+const ARBITRARY_COLOUR = "\\[(?!-?[\\d.]|(?:calc|min|max|clamp|url)\\(|length:)[^\\]]*\\]";
+const COLOUR_NAME = `(?:${COLOUR_NAMES.join("|")})(?:-(?:\\d{2,3}|fg|muted))?`;
+const COLOUR_CLASS = new RegExp(`^!?-?${COLOUR_UTILITY}-(?:${COLOUR_NAME}|${ARBITRARY_COLOUR})(?:/\\S+)?$`);
+const COLOUR_SHADOW = /^!?shadow-\[.*(?:#|rgb|hsl|var\()/;
+const COLOUR_PROPERTY = /^!?\[(?:[a-z-]*color|background|border[a-z-]*|outline|box-shadow|fill|stroke):/;
+const OPEN_COLOUR_CLASS = new RegExp(`^!?${COLOUR_UTILITY}-(?:${COLOUR_NAME}(?:-|/\\S*)?|(?:${COLOUR_NAMES.join("|")})-|\\[[^\\]]*)?$`);
 
 const RENDERLESS_TAGS = /(^|\.)(Provider|Redirect|Slot)$|Provider$/;
 
@@ -369,7 +369,7 @@ export function colourClasses(text, continues = false) {
   const tokens = text.split(/\s+/);
   return tokens.filter((token, i) => {
     const utility = withoutVariants(token);
-    if (COLOUR_CLASS.test(utility) || COLOUR_PROPERTY.test(utility)) return true;
+    if ([COLOUR_CLASS, COLOUR_SHADOW, COLOUR_PROPERTY].some((pattern) => pattern.test(utility))) return true;
     return continues && i === tokens.length - 1 && OPEN_COLOUR_CLASS.test(utility);
   });
 }
