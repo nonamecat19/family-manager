@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { Divider } from "../layout/Divider.tsx";
 import {
   Avatar,
   Badge,
   Button,
   Card,
   CardHeader,
-  Divider,
   Field,
   InlineAction,
   Muted,
