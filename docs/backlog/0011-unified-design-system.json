@@ -772,9 +772,9 @@
         "d34"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b63e4161",
       "blocked_reason": null,
       "id": "d38",
       "title": "Check performance after migration",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-11T00:08:26.024Z"
+  "updated_at": "2026-12-11T14:08:21.163Z"
 }
