@@ -35,6 +35,9 @@ tags:
     notVisible:
       id: "android:id/button1"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "task-save"
 - tapOn:
     id: "task-save"
 - extendedWaitUntil:

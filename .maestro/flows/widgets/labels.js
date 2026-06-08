@@ -14,7 +14,20 @@ var labels = {
       newBody: "Start a note straight from your home screen."
     },
     recipes: { app: "Family Recipes", picker: "Today.s meals", tile: "Today.s meals" },
-    tasks: { app: "Family Tasks", picker: "Today and overdue", done: "Mark done" }
+    tasks: { app: "Family Tasks", picker: "Today and overdue", done: "Mark done" },
+    tasksList: {
+      picker: "Open tasks",
+      title: "Open tasks",
+      open: "Open",
+      overdue: "Overdue",
+      rowOverdue: "Overdue",
+      today: "Today",
+      none: "No deadline",
+      hard: "Hard",
+      urgent: "Urgent",
+      markDone: "Mark done",
+      reopen: "Reopen"
+    }
   },
   uk: {
     widgets: "Віджети",
@@ -31,7 +44,20 @@ var labels = {
       newBody: "Почніть нотатку просто з головного екрана."
     },
     recipes: { app: "Родинні рецепти", picker: "Страви на сьогодні", tile: "Сьогоднішнє меню" },
-    tasks: { app: "Родинні завдання", picker: "Сьогодні та прострочені", done: "Виконано" }
+    tasks: { app: "Родинні завдання", picker: "Сьогодні та прострочені", done: "Виконано" },
+    tasksList: {
+      picker: "Відкриті завдання",
+      title: "Відкриті завдання",
+      open: "Відкриті",
+      overdue: "Прострочені",
+      rowOverdue: "Прострочено",
+      today: "Сьогодні",
+      none: "Без терміну",
+      hard: "Складно",
+      urgent: "Терміновий",
+      markDone: "Позначити виконаним",
+      reopen: "Відкрити знову"
+    }
   }
 };
 
