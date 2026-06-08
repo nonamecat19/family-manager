@@ -1369,3 +1369,27 @@ relaxed gate rule. Cites E31, E55, E56 and E61.
   ad114794 baseline (limit +5%). No zero-growth variant exists without copying sign-in code.
 - **Follow-up:** a sign-in subpath returns only as its own unit, and only if every app stays equal
   or smaller. **Owner follow-up:** tasks web has about 1% of its limit left.
+
+## E64 — 0011 d39 and d40: delegated gate decisions
+
+AGENT DECISION, not the owner's (the owner told this run to decide on its own). Local master
+only; nothing is pushed. Cites E31, E58 and E62.
+
+- **d39 closes as "emulator only"** on the 2026-12-10 rec35 regression
+  (docs/regression/2026-12-10-android.md): tasks 6/6, finance 4/4, notes 4/4, recipes 9/9,
+  widgets 5/5 in en and uk, 200% font and dark mode by hand. Since the APKs were built, only the
+  k10 Maestro flows changed under apps/, packages/ui, packages/widgets and .maestro, and those ran
+  green in the same final matrix. A6 and A7 are open as 0014/k22.
+- **Owner follow-ups for d39 (the brief's box stays open):** TalkBack on one main flow per app, a
+  physical-device pass, and the report's "Needs a physical device" list.
+- **d40 approved, sequenced** after d39 and d45; nothing else runs on apps/ or packages/ui with it.
+  It removes `packages/ui/src/text/deprecated.tsx` (Body, Muted, Title, Caption, Kicker), its exports
+  and the Aliases story, moving every caller to the canonical Text API, and deletes
+  `tools/ui-boundary/baseline/` and `tools/ui-stories/baseline.json` only once every count is 0 by
+  fixing the code: tasks `app/_layout.tsx` and `app/(app)/_layout.tsx`, home `app/_layout.tsx`,
+  recipes `app.config.js` colour from `@fm/theme`; real stories for the icons, Display, SegTabs and
+  TextLink; Field's `className` documented or removed. No new ignore path, disable comment,
+  exclusion or narrower rule; if one would be needed, stop and escalate to the owner. Tailwind
+  `content` keeps `packages/ui`. Acceptance adds `just verify`, every bundle equal or smaller, and
+  a fresh reviewer of the final rule set.
+- **Stays the owner's:** any push, unblocking 0008/v19, and any later relaxing or re-baselining.
