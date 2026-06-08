@@ -885,7 +885,53 @@
       "kind": "package",
       "acceptance": "just check-ts && just ui-test && just ui-visual && just ui-stories-check",
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
+    },
+    {
+      "nodes": [
+        "app:recipes",
+        "pkg:@fm/ui"
+      ],
+      "files": [
+        "apps/recipes/",
+        "packages/ui/src/recipes/"
+      ],
+      "depends_on": [
+        "d38"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d44",
+      "title": "Bring recipes list scrolling up to the list_fps budget",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-recipes && just perf-check app-recipes",
+      "notes": "d38 emulator: recipes median frame 19-25 ms, p95 29 ms (about 34 fps) against min 55. Find the row cost (images, layout, re-renders) and fix it without growing any bundle; re-measure on the emulator with the same method."
+    },
+    {
+      "nodes": [
+        "app:recipes",
+        "app:notes"
+      ],
+      "files": [
+        "apps/recipes/",
+        "apps/notes/"
+      ],
+      "depends_on": [
+        "d38"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d45",
+      "title": "Stop list headers counting only the loaded rows (regression A8)",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-recipes --filter=@fm/app-notes && just i18n-check",
+      "notes": "Header says 30 recipes / 50 notes with 150 of each. No contract change: show the count only when every page is loaded, otherwise wording that does not claim a total (en+uk)."
     }
   ],
-  "updated_at": "2026-12-11T14:08:21.163Z"
+  "updated_at": "2026-12-11T14:08:38.265Z"
 }
