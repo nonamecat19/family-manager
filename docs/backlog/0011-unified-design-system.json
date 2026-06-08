@@ -795,10 +795,10 @@
         "d34"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "commit": "71134e51",
+      "blocked_reason": null,
       "id": "d39",
       "title": "Run the full mobile regression on Android",
       "kind": "test",
@@ -933,5 +933,5 @@
       "notes": "Header says 30 recipes / 50 notes with 150 of each. No contract change: show the count only when every page is loaded, otherwise wording that does not claim a total (en+uk)."
     }
   ],
-  "updated_at": "2026-12-11T14:08:38.265Z"
+  "updated_at": "2026-12-11T14:09:53.140Z"
 }
