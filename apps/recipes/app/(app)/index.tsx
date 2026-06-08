@@ -58,7 +58,7 @@ export default function HomeScreen() {
 
         {topRated.length > 0 && (
           <Stack gap="sm">
-            <Inline justify="between" align="center">
+            <Inline justify="between" align="center" wrap gap="xs">
               <Display size={21}>{t("home.topRated")}</Display>
               <Button tone="link" title={t("home.seeAll")} onPress={() => router.push("/(app)/recipes")} />
             </Inline>
