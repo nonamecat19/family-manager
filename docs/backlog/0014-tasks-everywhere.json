@@ -454,7 +454,30 @@
       "kind": "docs",
       "acceptance": "just verify && just check-desktop",
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/widgets",
+        "app:tasks"
+      ],
+      "files": [
+        "packages/widgets/"
+      ],
+      "depends_on": [
+        "k07",
+        "k09"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k22",
+      "title": "Let size-dependent widgets resize to four columns and count rows right (regression A6, A7)",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/widgets && just test-android widgets",
+      "notes": "A6: maxResizeWidth for widgets declaring 4-column sizes must allow 4 cells. A7: a two-row widget must get the 4x2 layout, not grouped. Existing widgets keep their output. Emulator flows cover all six TasksList shapes and the widget Mark done button."
     }
   ],
-  "updated_at": "2026-12-11T14:08:21.123Z"
+  "updated_at": "2026-12-11T14:08:30.985Z"
 }
