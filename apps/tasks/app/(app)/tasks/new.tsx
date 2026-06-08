@@ -1,6 +1,7 @@
 import { toDisplayError, toErrorText } from "@fm/api";
 import { useCreateTask } from "@fm/api/tasks";
-import { useIsFocused, useRouter } from "expo-router";
+import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 
 import { Button, KeyboardArea, Loading, Screen, ScreenHeader, ScrollArea, Stack, Text } from "@fm/ui";
 import { TaskForm, type TaskFormValue } from "@fm/ui/tasks";
@@ -23,6 +24,17 @@ export default function NewTaskScreen() {
   };
   const focused = useIsFocused();
   useTaskShortcuts({ save: pressSave, close }, focused);
+  const [visit, setVisit] = useState(0);
+  const { reset } = createTask;
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        reset();
+        setVisit((count) => count + 1);
+      },
+      [reset],
+    ),
+  );
 
   if (state === "loading") {
     return (
@@ -80,6 +92,7 @@ export default function NewTaskScreen() {
         <ScrollArea padding="xl" gap="lg">
           <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
           <TaskForm
+            key={visit}
             initial={EMPTY}
             members={memberViews(members.data?.members ?? [])}
             strings={form}
