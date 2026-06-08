@@ -93,6 +93,12 @@ export const en = {
     many: "Show {count} recipes",
     other: "Show {count} recipes",
   },
+  "recipesList.showRecipesAtLeast": {
+    one: "Show {count}+ recipes",
+    few: "Show {count}+ recipes",
+    many: "Show {count}+ recipes",
+    other: "Show {count}+ recipes",
+  },
 
   "search.placeholder": "Search recipes",
   "search.recent": "Recent",
@@ -261,6 +267,12 @@ export const en = {
     few: "{count} recipes",
     many: "{count} recipes",
     other: "{count} recipes",
+  },
+  "plurals.recipesCountAtLeast": {
+    one: "{count}+ recipes",
+    few: "{count}+ recipes",
+    many: "{count}+ recipes",
+    other: "{count}+ recipes",
   },
   "plurals.servingsCount": {
     one: "{count} serving",

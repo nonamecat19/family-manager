@@ -18,6 +18,14 @@ export function formatTotalTime(seconds: number, t: TFunc): string {
   return t("duration.hoursTotal", { count: Math.round(hrs) });
 }
 
+export function recipeCountLabel(t: TFunc, loaded: number, hasNextPage: boolean): string {
+  return t(hasNextPage ? "plurals.recipesCountAtLeast" : "plurals.recipesCount", { count: loaded });
+}
+
+export function showRecipesLabel(t: TFunc, loaded: number, hasNextPage: boolean): string {
+  return t(hasNextPage ? "recipesList.showRecipesAtLeast" : "recipesList.showRecipes", { count: loaded });
+}
+
 export function metaLine(parts: (string | undefined)[]): string {
   return parts.filter((p) => p !== undefined && p !== "").join(" · ");
 }

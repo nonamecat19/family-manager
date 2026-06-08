@@ -23,7 +23,7 @@ import {
 import { FilterButton, RecipeRow, SortBar } from "@fm/ui/recipes";
 
 import { useI18n, type TranslationKey } from "../../components/i18n/index.tsx";
-import { formatDuration } from "../../components/organic/format.ts";
+import { formatDuration, recipeCountLabel, showRecipesLabel } from "../../components/organic/format.ts";
 
 const SORTS: { labelKey: TranslationKey; value: RecipeSort }[] = [
   { labelKey: "recipesList.sortRating", value: RecipeSort.RATING },
@@ -119,7 +119,7 @@ export default function RecipeListScreen() {
               <Stack grow gap="xs">
                 <Display size={28}>{category?.name ?? t("recipesList.allRecipes")}</Display>
                 <Text variant="note" tone="muted">
-                  {list.isPending ? t("common.loadingEllipsis") : t("plurals.recipesCount", { count: recipes.length })}
+                  {list.isPending ? t("common.loadingEllipsis") : recipeCountLabel(t, recipes.length, list.hasNextPage)}
                 </Text>
               </Stack>
               <FilterButton
@@ -262,7 +262,7 @@ export default function RecipeListScreen() {
           <Inline gap="sm">
             <OutlineButton title={t("recipesList.reset")} onPress={resetFilters} />
             <Box grow>
-              <PrimaryButton title={t("recipesList.showRecipes", { count: recipes.length })} onPress={() => setFilterOpen(false)} />
+              <PrimaryButton title={showRecipesLabel(t, recipes.length, list.hasNextPage)} onPress={() => setFilterOpen(false)} />
             </Box>
           </Inline>
         </Stack>

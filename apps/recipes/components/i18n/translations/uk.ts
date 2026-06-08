@@ -97,6 +97,12 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
     many: "Показати {count} рецептів",
     other: "Показати {count} рецептів",
   },
+  "recipesList.showRecipesAtLeast": {
+    one: "Показати {count}+ рецепт",
+    few: "Показати {count}+ рецепти",
+    many: "Показати {count}+ рецептів",
+    other: "Показати {count}+ рецептів",
+  },
 
   "search.placeholder": "Пошук рецептів",
   "search.recent": "Нещодавні",
@@ -265,6 +271,12 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
     few: "{count} рецепти",
     many: "{count} рецептів",
     other: "{count} рецептів",
+  },
+  "plurals.recipesCountAtLeast": {
+    one: "{count}+ рецепт",
+    few: "{count}+ рецепти",
+    many: "{count}+ рецептів",
+    other: "{count}+ рецептів",
   },
   "plurals.servingsCount": {
     one: "{count} порція",
