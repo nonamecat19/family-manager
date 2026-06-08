@@ -7,3 +7,4 @@ executionOrder:
     - "Widgets: notes New note action creates a note"
     - "Widgets: recipes today widget is added"
     - "Widgets: tasks Mark done completes a task"
+    - "Widgets: tasks open list grows from counts to rows and drops a task marked done"

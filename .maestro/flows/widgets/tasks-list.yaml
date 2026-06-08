@@ -1,0 +1,136 @@
+appId: dev.familymanager.tasks
+name: "Widgets: tasks open list grows from counts to rows and drops a task marked done"
+tags:
+  - widgets
+---
+- runScript: labels.js
+- clearState: com.google.android.apps.nexuslauncher
+- runFlow:
+    file: ../tasks/auth-register.yaml
+    env:
+      TEST_EMAIL: widgets-list-${TEST_EMAIL}
+- runScript:
+    file: create-list-tasks.js
+    env:
+      testEmail: widgets-list-${TEST_EMAIL}
+      testPassword: testpass123
+      authBaseUrl: ${AUTH_URL || 'http://localhost:8081'}
+      tasksBaseUrl: ${TASKS_URL || 'http://localhost:8088'}
+- tapOn:
+    id: "tasks-add"
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
+- inputText: "List today chore"
+- hideKeyboard
+- tapOn:
+    id: "task-due-date"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 20000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    notVisible:
+      id: "android:id/button1"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "task-priority-high"
+- tapOn:
+    id: "task-priority-high"
+- scrollUntilVisible:
+    element:
+      id: "task-difficulty-hard"
+- tapOn:
+    id: "task-difficulty-hard"
+- scrollUntilVisible:
+    element:
+      id: "task-assignees"
+- tapOn:
+    id: "task-assignees"
+- extendedWaitUntil:
+    visible: "widgets-list-${TEST_EMAIL}"
+    timeout: 15000
+- tapOn: "widgets-list-${TEST_EMAIL}"
+- tapOn:
+    id: "assignees-done"
+- extendedWaitUntil:
+    notVisible:
+      id: "assignees-done"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "task-save"
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- tapOn:
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible: "List overdue chore"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "List someday chore"
+    timeout: 20000
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.tasks
+      APP_LABEL: ${output.labels.tasks.app}
+      WIDGET_LABEL: ${output.labels.tasksList.picker}
+- extendedWaitUntil:
+    visible: "${output.labels.tasksList.title}, .*${output.labels.updated}.*"
+    timeout: 60000
+- assertNotVisible: "${output.labels.tasksList.title}, (${output.labels.broken}).*"
+- assertNotVisible: "List overdue chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-2x1'}
+- longPressOn: "${output.labels.tasksList.title}, .*${output.labels.updated}.*"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_resize_bottom_handle"
+    timeout: 10000
+- swipe:
+    start: "27%,30%"
+    end: "27%,44%"
+    duration: 2000
+- pressKey: home
+- extendedWaitUntil:
+    visible: "List overdue chore, .*${output.labels.tasksList.rowOverdue}.*${output.labels.tasksList.urgent}.*"
+    timeout: 60000
+- assertVisible: "List today chore, ${output.labels.tasksList.today}.*${output.labels.tasksList.hard}.*"
+- assertVisible: "List someday chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-2x2'}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- tapOn:
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible: "List today chore"
+    timeout: 20000
+- tapOn: "List today chore"
+- extendedWaitUntil:
+    visible: ${output.labels.tasksList.markDone}
+    timeout: 20000
+- tapOn: ${output.labels.tasksList.markDone}
+- extendedWaitUntil:
+    visible: ${output.labels.tasksList.reopen}
+    timeout: 20000
+- pressKey: home
+- extendedWaitUntil:
+    notVisible: "List today chore, .*"
+    timeout: 60000
+- assertVisible: "List overdue chore, .*"
+- assertVisible: "List someday chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-2x2-done'}

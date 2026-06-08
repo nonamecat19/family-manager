@@ -38,6 +38,9 @@ tags:
     notVisible:
       id: "assignees-done"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "task-save"
 - tapOn:
     id: "task-save"
 - extendedWaitUntil:
@@ -84,3 +87,137 @@ tags:
 - extendedWaitUntil:
     visible: "Shared family task"
     timeout: 15000
+- evalScript: "${output.difficulty = APP_LANG === 'uk' ? { hard: 'Складно', any: 'Легко|Помірно|Складно', edit: 'Редагувати|Змінити' } : { hard: 'Hard', any: 'Easy|Moderate|Hard', edit: 'Edit' }}"
+- tapOn:
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+      selected: true
+    timeout: 20000
+- tapOn:
+    id: "tasks-add"
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
+- inputText: "Hard family chore"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task-difficulty-hard"
+- tapOn:
+    id: "task-difficulty-hard"
+- scrollUntilVisible:
+    element:
+      id: "task-save"
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Hard family chore"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ${output.difficulty.hard}
+    timeout: 15000
+- tapOn: "Hard family chore"
+- extendedWaitUntil:
+    visible: ${output.difficulty.edit}
+    timeout: 20000
+- assertVisible: ${output.difficulty.hard}
+- tapOn: ${output.difficulty.edit}
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
+- eraseText: 40
+- inputText: "Renamed hard chore"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task-save"
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "task-save"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Renamed hard chore"
+    timeout: 15000
+- assertVisible: ${output.difficulty.hard}
+- tapOn: ${output.difficulty.edit}
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task-difficulty-none"
+- tapOn:
+    id: "task-difficulty-none"
+- scrollUntilVisible:
+    element:
+      id: "task-save"
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "task-save"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Renamed hard chore"
+    timeout: 15000
+- assertNotVisible: ${output.difficulty.any}
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Renamed hard chore"
+    timeout: 15000
+- assertNotVisible: ${output.difficulty.any}
+- tapOn:
+    id: "tasks-add"
+- extendedWaitUntil:
+    visible:
+      id: "task-title"
+    timeout: 20000
+- tapOn:
+    id: "task-title"
+- inputText: "Plain family chore"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "task-save"
+- tapOn:
+    id: "task-save"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Plain family chore"
+    timeout: 20000
+- assertNotVisible: ${output.difficulty.any}
+- tapOn: "Plain family chore"
+- extendedWaitUntil:
+    visible: ${output.difficulty.edit}
+    timeout: 20000
+- assertNotVisible: ${output.difficulty.any}
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "tasks-add"
+    timeout: 20000
