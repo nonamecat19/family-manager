@@ -72,10 +72,30 @@ settings, account, preferences, surfaces and chrome.
 
 | measurement | 0007 budget | result |
 |---|---|---|
-| Android cold start, p95 | `android_cold_start_p95_ms` max 3,500 ms, +10% | missing: needs emulator/device |
-| Long-list mounted rows, p95 | `list_mounted_rows` max 80, +10% | missing: needs emulator/device |
-| Long-list frame rate, p05 | `list_fps` min 55, −5% | missing: needs emulator/device |
+| Android cold start, p95 | `android_cold_start_p95_ms` max 3,500 ms, +10% | emulator, n=10: tasks 283, finance 320, notes 461, recipes 462, home 405 ms (medians 229, 231.5, 261, 226, 251); within the max |
+| Long-list mounted rows, p95 | `list_mounted_rows` max 80, +10% | still missing: a release build exposes only on-screen rows to `uiautomator` (tasks 11, notes 8, recipes 7); needs a profiling build |
+| Long-list frame rate, p05 | `list_fps` min 55, −5% | emulator, approximated as 1000 / p95 frame time over three runs: tasks 43-62, notes 62, finance 42-62, recipes 34 fps; janky frames 0.1-0.9% |
 
 `perf-check app-<name>` printed `android_cold_start: skipped: no Android device or emulator` for
-all five apps. No device numbers were assumed. Running those three measurements on a release
-build of each app at 62bc1844 or later remains open.
+all five apps. No device numbers were assumed.
+
+Emulator numbers were added afterwards by the Android regression lane
+([2026-12-10-android.md](../regression/2026-12-10-android.md)), on release APKs of the local
+variant built from `a875c0e6`, which contains 18f0e594. Device: AVD `rec35`, Android 15 x86_64,
+software GPU (swiftshader), headless, host load about 1-2 during the measurements. Cold start is
+`perf-check`'s own `cold_start` (ten `am start -W` launches after `force-stop`, `TotalTime`), run
+with `ANDROID_ADB_SERVER_PORT=5038`; with ten samples the p95 is the slowest launch. Scrolling is
+`dumpsys gfxinfo <package>` after a reset and 16 swipes (8 down, 8 up) over 150 seeded rows:
+the tasks list ("Mine"), the notes list, the recipes list and finance transactions (year view).
+
+| list | janky frames | frame time p50 / p95 / p99 | approx. fps at p05 |
+|---|---|---|---|
+| tasks | 0.24-0.25% | 8-16 / 16-23 / 16-25 ms | 43-62 |
+| notes | 0.12% | 7 / 16 / 16 ms | 62 |
+| finance transactions | 0.12-0.92% | 9-16 / 16-24 / 16-26 ms | 42-62 |
+| recipes | 0.35-0.47% | 19-25 / 29 / 31 ms | 34 |
+
+Recipes is the only list whose median frame time is above 16 ms in every run, and it would miss
+`list_fps` if the emulator numbers held on a device. With a software GPU these numbers only rank
+the lists against each other; the budget check itself still needs a physical device.
+`list_mounted_rows` stays open.
