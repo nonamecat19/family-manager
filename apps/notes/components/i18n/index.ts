@@ -2,7 +2,9 @@ import { setErrorTranslator, useUpdateUserSettings, useUserSettings } from "@fm/
 import { useAuth } from "@fm/auth";
 import { createAppI18n, type WithShared } from "@fm/i18n";
 import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui";
+import { useMemo } from "react";
 
+import { dateLabels } from "./format.ts";
 import { en } from "./translations/en.ts";
 import { uk } from "./translations/uk.ts";
 
@@ -21,4 +23,9 @@ export type Translate = ReturnType<typeof useI18n>["t"];
 
 export { type Locale } from "@fm/i18n";
 export { strings } from "./strings.ts";
-export { relative, stamp, shortDate, longDate, bucket, toDate } from "./format.ts";
+export function useDates() {
+  const { t, format } = useI18n();
+  return useMemo(() => dateLabels(t, format), [t, format]);
+}
+
+export { bucket, toDate } from "./format.ts";

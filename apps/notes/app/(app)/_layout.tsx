@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import { bucket, I18nProvider, relative, stamp, strings } from "../../components/i18n/index.ts";
+import { bucket, I18nProvider, strings, useDates } from "../../components/i18n/index.ts";
 import {
   Avatar,
   BootSplash,
@@ -1044,6 +1044,7 @@ function CardRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const { relative } = useDates();
   return (
     <Pressable
       accessibilityRole="button"
@@ -1102,6 +1103,7 @@ function CardRow({
 }
 
 function DenseRow({ note, selected, onPress }: { note: Note; selected: boolean; onPress: () => void }) {
+  const { stamp } = useDates();
   return (
     <Pressable
       accessibilityRole="button"

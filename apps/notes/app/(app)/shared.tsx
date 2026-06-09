@@ -2,11 +2,12 @@ import { useSharedWithMe } from "@fm/api";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { relative, strings } from "../../components/i18n/index.ts";
+import { strings, useDates } from "../../components/i18n/index.ts";
 import { EmptyState, Icon, Screen, organic } from "@fm/ui";
 import { NoteListBody, useIsDesktop, useShell } from "./_layout.tsx";
 
 export default function SharedScreen() {
+  const { relative } = useDates();
   const router = useRouter();
   const shell = useShell();
   const desktop = useIsDesktop();
