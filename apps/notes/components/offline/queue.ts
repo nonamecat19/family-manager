@@ -5,7 +5,6 @@ import NetInfo from "@react-native-community/netinfo";
 import { File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { offlineCopy } from "./copy.ts";
 import { ownerFileKey, userIdFromToken } from "./identity.ts";
 import {
   QueueOwnerError,
@@ -213,8 +212,8 @@ export function useCaptureQueue(): CaptureQueue {
   return { queued, pending, rejected, online, syncing, ownerId, capture, flush, refile };
 }
 
-export function refusalText(reason: string): string {
-  return translateFailure(Code[reason as keyof typeof Code], reason) ?? offlineCopy.refusedReason;
+export function refusalText(reason: string, fallback: string): string {
+  return translateFailure(Code[reason as keyof typeof Code], reason) ?? fallback;
 }
 
 function terminalRefusal(error: unknown): string | null {
