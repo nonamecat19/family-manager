@@ -1,4 +1,4 @@
-import { toDisplayError, useFamily, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
+import { toErrorText, useFamily, useNotificationPreferences, useSetNotificationPreferences, useTelegramLink } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import {
   Avatar,
@@ -37,7 +37,7 @@ export default function SettingsScreen() {
   const setNotifications = useSetNotificationPreferences();
   const members = family.data?.members ?? [];
   const telegramError = telegram.error
-    ? toDisplayError(telegram.error, strings.settings.telegramFailed).message
+    ? toErrorText(telegram.error, strings.settings.telegramFailed)
     : null;
 
   const endSession = async () => {

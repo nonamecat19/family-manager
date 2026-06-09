@@ -1,4 +1,4 @@
-import { TELEGRAM_PROVIDER, toDisplayError, useIdentities, useUnlinkIdentity } from "@fm/api";
+import { TELEGRAM_PROVIDER, toErrorText, useIdentities, useUnlinkIdentity } from "@fm/api";
 import type { Identity } from "@fm/sdk/auth/v1/auth_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -21,7 +21,7 @@ export default function ConnectedAccountsScreen() {
 
   const rows = identities.data ?? [];
   const unlinkError = unlink.isError
-    ? toDisplayError(unlink.error, strings.connectedAccounts.unlinkFailed).message
+    ? toErrorText(unlink.error, strings.connectedAccounts.unlinkFailed)
     : null;
 
   return (
@@ -45,7 +45,7 @@ export default function ConnectedAccountsScreen() {
           </View>
         ) : identities.isError ? (
           <Text className="font-fig text-14 leading-[21px] text-neutral-600">
-            {toDisplayError(identities.error, strings.connectedAccounts.loadFailed).message}
+            {toErrorText(identities.error, strings.connectedAccounts.loadFailed)}
           </Text>
         ) : rows.length === 0 ? (
           <EmptyState
