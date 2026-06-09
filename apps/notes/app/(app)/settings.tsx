@@ -3,6 +3,7 @@ import { useAuth } from "@fm/auth";
 import {
   Avatar,
   DangerLink,
+  LanguageSection,
   NotificationsSection,
   PrimaryButton,
   Screen,
@@ -19,14 +20,15 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { strings } from "../../components/i18n/index.ts";
-import { offlineCopy, refusalText, useCaptureQueue } from "../../components/offline/index.ts";
+import { useI18n, type Locale } from "../../components/i18n/index.ts";
+import { refusalText, useCaptureQueue } from "../../components/offline/index.ts";
 
 const SIGN_OUT_FLUSH_MS = 4_000;
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
 export default function SettingsScreen() {
+  const { t, locale, setLocale } = useI18n();
   const family = useFamily();
   const router = useRouter();
   const { signOut } = useAuth();
@@ -37,7 +39,7 @@ export default function SettingsScreen() {
   const setNotifications = useSetNotificationPreferences();
   const members = family.data?.members ?? [];
   const telegramError = telegram.error
-    ? toErrorText(telegram.error, strings.settings.telegramFailed)
+    ? toErrorText(telegram.error, t("settings.telegramFailed"))
     : null;
 
   const endSession = async () => {
@@ -60,19 +62,23 @@ export default function SettingsScreen() {
   };
 
   const unsynced = queue.queued.length;
+  const languages: { value: Locale; label: string }[] = [
+    { value: "en", label: t("settings.english") },
+    { value: "uk", label: t("settings.ukrainian") },
+  ];
 
   return (
     <Screen>
       <ScrollBody>
-        <ScreenHeader title={strings.settings.title} />
+        <ScreenHeader title={t("settings.title")} />
 
-        <SettingsSection title={strings.settings.family}>
+        <SettingsSection title={t("settings.family")}>
           <SettingsGroup className="py-3.5">
             <Text className="font-fig-bold text-15.5 text-fg">{family.data?.family?.name ?? ""}</Text>
           </SettingsGroup>
         </SettingsSection>
 
-        <SettingsSection title={strings.settings.members}>
+        <SettingsSection title={t("settings.members")}>
           <SettingsGroup className="py-xs">
             {members.map((member, i) => (
               <View
@@ -93,16 +99,16 @@ export default function SettingsScreen() {
           </SettingsGroup>
         </SettingsSection>
 
-        <SettingsSection title={strings.settings.offlineQueue}>
+        <SettingsSection title={t("settings.offlineQueue")}>
           <SettingsGroup className="gap-2.5 py-3.5">
             <Text className="font-fig text-13.5 text-neutral-700">
               {queue.pending.length === 0
-                ? strings.settings.queueEmpty
-                : strings.capture.queued(queue.pending.length)}
+                ? t("settings.queueEmpty")
+                : t("capture.queued", { count: queue.pending.length })}
             </Text>
             {queue.pending.length > 0 ? (
               <PrimaryButton
-                title={strings.settings.flushNow}
+                title={t("settings.flushNow")}
                 disabled={queue.syncing || !queue.online}
                 onPress={() => void queue.flush()}
               />
@@ -111,21 +117,21 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         {queue.rejected.length > 0 ? (
-          <SettingsSection title={offlineCopy.refusedTitle}>
+          <SettingsSection title={t("offline.refusedTitle")}>
             <SettingsGroup className="gap-3 py-3.5">
               <Text className="font-fig text-13.5 text-neutral-700">
-                {offlineCopy.refusedBody(queue.rejected.length)}
+                {t("offline.refusedBody", { count: queue.rejected.length })}
               </Text>
               {queue.rejected.map((item) => (
                 <View key={item.clientId} className="gap-1.5">
                   <Text className="font-fig-bold text-14 text-fg">
-                    {item.title || strings.common.untitled}
+                    {item.title || t("common.untitled")}
                   </Text>
                   <Text className="font-fig text-11.5 text-neutral-600">
-                    {item.rejection ? refusalText(item.rejection.reason) : ""}
+                    {item.rejection ? refusalText(item.rejection.reason, t("offline.refusedReason")) : ""}
                   </Text>
                   <PrimaryButton
-                    title={offlineCopy.refile}
+                    title={t("offline.refile")}
                     disabled={queue.syncing || !queue.online}
                     onPress={() => void queue.refile(item.clientId)}
                   />
@@ -135,56 +141,64 @@ export default function SettingsScreen() {
           </SettingsSection>
         ) : null}
 
+        <LanguageSection
+          title={t("settings.language")}
+          hint={t("settings.languageHint")}
+          options={languages}
+          value={locale}
+          onChange={setLocale}
+        />
+
         <TelegramSection
           strings={{
-            title: strings.settings.telegram,
-            hint: strings.settings.telegramHint,
-            waiting: strings.settings.telegramWaiting,
-            connected: strings.settings.telegramConnected,
-            notConnected: strings.settings.telegramNotConnected,
-            connect: strings.settings.telegramConnect,
-            disconnect: strings.settings.telegramDisconnect,
+            title: t("settings.telegram"),
+            hint: t("settings.telegramHint"),
+            waiting: t("settings.telegramWaiting"),
+            connected: t("settings.telegramConnected"),
+            notConnected: t("settings.telegramNotConnected"),
+            connect: t("settings.telegramConnect"),
+            disconnect: t("settings.telegramDisconnect"),
           }}
           telegram={telegram}
           error={telegramError}
         />
 
-        <SettingsSection title={strings.settings.account}>
+        <SettingsSection title={t("settings.account")}>
           <View className="gap-2.5">
             <SettingsLinkRow
-              label={strings.settings.connectedAccounts}
+              label={t("settings.connectedAccounts")}
               onPress={() => router.push("/(app)/connected-accounts")}
             />
             <SettingsLinkRow
-              label={strings.settings.approveDevice}
+              label={t("settings.approveDevice")}
               onPress={() => router.push("/(app)/approve-device")}
             />
           </View>
         </SettingsSection>
 
         <NotificationsSection
-          title={strings.settings.notifications}
-          failedText={strings.settings.notificationsLoadFailed}
+          title={t("settings.notifications")}
+          failedText={t("settings.notificationsFailed")}
           isError={notifications.isError}
           topics={notifications.data?.topics ?? []}
           muted={notifications.data?.muted ?? []}
           onChange={(next) => setNotifications.mutate(next)}
         />
 
-        <SettingsSection title={strings.settings.about}>
+        <SettingsSection title={t("settings.about")}>
           <Text className="font-fig text-13 leading-[20px] text-neutral-700">
-            {strings.settings.aboutBody}
+            {t("settings.aboutBody")}
           </Text>
         </SettingsSection>
 
         <View className="gap-sm">
           {unsynced > 0 ? (
             <Text className="text-center font-fig text-12 text-neutral-700">
-              {offlineCopy.unsyncedOnSignOut(unsynced)}
+              {t("offline.unsyncedOnSignOut", { count: unsynced })}
             </Text>
           ) : null}
           <DangerLink
-            title={signingOut ? offlineCopy.signingOut : strings.settings.signOut}
+            title={signingOut ? t("offline.signingOut") : t("settings.signOut")}
             onPress={() => {
               if (signingOut) return;
               void endSession();
