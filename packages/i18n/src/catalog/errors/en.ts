@@ -3,7 +3,7 @@ export const en = {
   "errors.code.deadline_exceeded": "The server took too long to answer. Try again.",
   "errors.code.not_found": "This could not be found. It may have been removed.",
   "errors.code.permission_denied": "You do not have access to this.",
-  "errors.code.resource_exhausted": "Too many requests. Wait a little and try again.",
+  "errors.code.resource_exhausted": "The server refused this: it is too large, or there were too many requests.",
   "errors.code.unauthenticated": "You are signed out. Sign in again.",
   "errors.code.unavailable": "The server cannot be reached. Check your connection and try again.",
 
@@ -120,7 +120,7 @@ export const en = {
   "errors.reason.invalid_link_token": "This link is wrong or has expired. Start again.",
   "errors.reason.password_session_required": "Sign in with your email and password to do this.",
   "errors.reason.identity_not_linked": "This account is not linked.",
-  "errors.reason.identity_taken": "It is already linked to another account.",
+  "errors.reason.identity_taken": "This sign-in is already linked to another account.",
 
   "errors.reason.view_only": "This is shared with you to view only.",
   "errors.reason.owner_required": "Only the owner can do this.",
@@ -137,6 +137,7 @@ export const en = {
   "errors.reason.category_not_found": "This category was not found. It may have been removed.",
   "errors.reason.comment_not_found": "This comment was not found. It may have been removed.",
   "errors.reason.entry_not_found": "This planned meal was not found. It may have been removed.",
+  "errors.reason.google_calendar_not_found": "This Google calendar was not found. Choose another.",
   "errors.reason.installment_not_found": "This installment was not found. It may have been removed.",
   "errors.reason.investment_not_found": "This investment was not found. It may have been removed.",
   "errors.reason.invitation_not_found": "This invitation was not found. It may have been withdrawn.",

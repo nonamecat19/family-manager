@@ -27,8 +27,8 @@ const notes = [
 ].map((match) => match[1] as string);
 
 const missing = goSources("services/")
-  .flatMap((text) => [...text.matchAll(/\b[nN]otFound\("([a-z ]+)"\)/g)])
-  .map((match) => `${(match[1] as string).replaceAll(" ", "_")}_not_found`);
+  .flatMap((text) => [...text.matchAll(/\b[nN]otFound\("([A-Za-z ]+)"\)/g)])
+  .map((match) => `${(match[1] as string).toLowerCase().replaceAll(" ", "_")}_not_found`);
 
 const reasons = [...new Set([...shared, ...notes, ...missing])];
 

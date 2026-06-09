@@ -17,6 +17,7 @@ One concept, one word in each language.
 | note | note | нотатка | |
 | shopping basket | basket | кошик | cart · корзина |
 | shopping list | shopping list | список покупок | |
+| deleted items (notes) | trash | смітник | кошик |
 | budget | budget | бюджет | |
 | capture (the feature) | capture | захоплення сповіщень | захват |
 | a captured notification | captured notification | захоплене сповіщення | захвачене |
