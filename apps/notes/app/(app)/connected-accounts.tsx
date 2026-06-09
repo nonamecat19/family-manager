@@ -4,16 +4,17 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
-import { longDate, strings } from "../../components/i18n/index.ts";
+import { longDate, useI18n, type Translate } from "../../components/i18n/index.ts";
 import { EmptyState, Icon, RoundButton, Screen, ScreenHeader, ScrollBody, organic } from "@fm/ui";
 import { ActionSheet } from "./_layout.tsx";
 
-function providerLabel(provider: string): string {
-  if (provider === TELEGRAM_PROVIDER) return strings.connectedAccounts.providerTelegram;
+function providerLabel(provider: string, t: Translate): string {
+  if (provider === TELEGRAM_PROVIDER) return t("connectedAccounts.providerTelegram");
   return provider;
 }
 
 export default function ConnectedAccountsScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const identities = useIdentities();
   const unlink = useUnlinkIdentity();
@@ -21,16 +22,16 @@ export default function ConnectedAccountsScreen() {
 
   const rows = identities.data ?? [];
   const unlinkError = unlink.isError
-    ? toErrorText(unlink.error, strings.connectedAccounts.unlinkFailed)
+    ? toErrorText(unlink.error, t("connectedAccounts.unlinkFailed"))
     : null;
 
   return (
     <Screen>
       <ScrollBody>
         <ScreenHeader
-          title={strings.connectedAccounts.title}
+          title={t("connectedAccounts.title")}
           onBack={() => router.back()}
-          backLabel={strings.connectedAccounts.back}
+          backLabel={t("common.back")}
         />
 
         {unlinkError ? (
@@ -45,12 +46,12 @@ export default function ConnectedAccountsScreen() {
           </View>
         ) : identities.isError ? (
           <Text className="font-fig text-14 leading-[21px] text-neutral-600">
-            {toErrorText(identities.error, strings.connectedAccounts.loadFailed)}
+            {toErrorText(identities.error, t("connectedAccounts.loadFailed"))}
           </Text>
         ) : rows.length === 0 ? (
           <EmptyState
-            title={strings.connectedAccounts.emptyTitle}
-            body={strings.connectedAccounts.emptyBody}
+            title={t("connectedAccounts.emptyTitle")}
+            body={t("connectedAccounts.emptyBody")}
           />
         ) : (
           <View className="gap-2.5">
@@ -63,17 +64,17 @@ export default function ConnectedAccountsScreen() {
                   <Icon name="link-simple" size={16} color={organic.accent[600]} />
                 </View>
                 <View className="flex-1 gap-0.75">
-                  <Text className="font-fig-bold text-15.5 text-fg">{providerLabel(identity.provider)}</Text>
+                  <Text className="font-fig-bold text-15.5 text-fg">{providerLabel(identity.provider, t)}</Text>
                   <Text className="font-fig text-12.5 text-neutral-600">{identity.externalId}</Text>
                   {identity.linkedAt ? (
                     <Text className="font-fig text-12 text-neutral-600">
-                      {strings.connectedAccounts.linked(longDate(identity.linkedAt))}
+                      {t("connectedAccounts.linked", { date: longDate(identity.linkedAt) })}
                     </Text>
                   ) : null}
                 </View>
                 <RoundButton
                   icon="trash"
-                  label={strings.connectedAccounts.unlink}
+                  label={t("connectedAccounts.unlink")}
                   disabled={unlink.isPending}
                   onPress={() => setUnlinking(identity)}
                 />
@@ -85,12 +86,12 @@ export default function ConnectedAccountsScreen() {
 
       <ActionSheet
         visible={unlinking !== null}
-        title={strings.connectedAccounts.unlinkConfirm}
+        title={t("connectedAccounts.unlinkConfirm")}
         onClose={() => setUnlinking(null)}
         actions={[
           {
             key: "confirm",
-            label: strings.connectedAccounts.unlink,
+            label: t("connectedAccounts.unlink"),
             icon: "trash",
             tone: "danger",
             onPress: () => {
