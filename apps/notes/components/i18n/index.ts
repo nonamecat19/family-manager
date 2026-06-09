@@ -1,12 +1,12 @@
 import { setErrorTranslator, useUpdateUserSettings, useUserSettings } from "@fm/api";
 import { useAuth } from "@fm/auth";
-import { createAppI18n, type SharedKey, type WithShared } from "@fm/i18n";
+import { createAppI18n, type WithShared } from "@fm/i18n";
 import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui";
 
 import { en } from "./translations/en.ts";
 import { uk } from "./translations/uk.ts";
 
-export type TranslationKey = keyof WithShared<typeof en> | SharedKey;
+export type TranslationKey = keyof WithShared<typeof en>;
 
 export const { I18nProvider, useI18n, bootT, deviceLocale, savedLocale } = createAppI18n<typeof en>({
   app: "notes",
