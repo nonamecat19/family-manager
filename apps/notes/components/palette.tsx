@@ -3,7 +3,7 @@ import { SearchFacet, type SearchHit } from "@fm/sdk/notes/v1/notes_pb";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { strings } from "./i18n/index.ts";
+import { useI18n, type Translate, type TranslationKey } from "./i18n/index.ts";
 import { Icon, organic, type IconName } from "@fm/ui";
 import { Kbd } from "./kit/index.ts";
 
@@ -42,14 +42,15 @@ export function FacetPill({
   );
 }
 
-export const FACETS: readonly { facet: SearchFacet; label: string }[] = [
-  { facet: SearchFacet.ALL, label: strings.palette.facetAll },
-  { facet: SearchFacet.NOTES, label: strings.palette.facetNotes },
-  { facet: SearchFacet.TASKS, label: strings.palette.facetTasks },
-  { facet: SearchFacet.NOTEBOOKS, label: strings.palette.facetNotebooks },
+export const FACETS: readonly { facet: SearchFacet; labelKey: TranslationKey }[] = [
+  { facet: SearchFacet.ALL, labelKey: "palette.facetAll" },
+  { facet: SearchFacet.NOTES, labelKey: "palette.facetNotes" },
+  { facet: SearchFacet.TASKS, labelKey: "palette.facetTasks" },
+  { facet: SearchFacet.NOTEBOOKS, labelKey: "palette.facetNotebooks" },
 ];
 
 export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreateNote }: PaletteProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [facet, setFacet] = useState<SearchFacet>(SearchFacet.ALL);
   const [cursor, setCursor] = useState(0);
@@ -123,14 +124,14 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [visible, hits, cursor, onClose, open, create]);
 
-  const grouped = useMemo(() => groupHits(hits), [hits]);
+  const grouped = useMemo(() => groupHits(hits, t), [hits, t]);
   let flatIndex = -1;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.common.close}
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
         className="flex-1 items-center"
       >
@@ -148,19 +149,19 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
               value={query}
               onChangeText={setQuery}
               autoFocus
-              placeholder={strings.palette.placeholder}
+              placeholder={t("palette.placeholder")}
               placeholderTextColor={organic.neutral[600]}
-              accessibilityLabel={strings.palette.placeholder}
+              accessibilityLabel={t("palette.placeholder")}
               className="flex-1 font-fig text-17 text-fg"
             />
-            <Kbd>{strings.palette.esc}</Kbd>
+            <Kbd>⎋</Kbd>
           </View>
 
           <View className="flex-row gap-1.5 px-4.5 pb-xs pt-2.5">
             {FACETS.map((f) => (
               <FacetPill
                 key={f.facet}
-                label={f.label}
+                label={t(f.labelKey)}
                 active={facet === f.facet}
                 onPress={() => setFacet(f.facet)}
               />
@@ -170,7 +171,7 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
           <ScrollView className="max-h-[420px] px-sm pb-1.5 pt-sm">
             {query.trim() === "" ? (
               <Text className="px-2.5 py-3.5 font-fig text-12.5 text-neutral-700">
-                {strings.palette.hint}
+                {t("palette.hint")}
               </Text>
             ) : null}
 
@@ -197,20 +198,20 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
 
             {query.trim() !== "" && hits.length === 0 && !search.isPending ? (
               <Text className="px-2.5 py-3.5 font-fig text-12.5 text-neutral-700">
-                {strings.palette.empty}
+                {t("palette.empty")}
               </Text>
             ) : null}
 
             {query.trim() !== "" ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={strings.palette.createNote(query.trim())}
+                accessibilityLabel={t("palette.createNote", { query: query.trim() })}
                 onPress={create}
                 className="mt-1.5 flex-row items-center gap-2.75 rounded-xl px-2.5 py-2.25"
               >
                 <Icon name="plus-circle" size={16} color={organic.accent.DEFAULT} />
                 <Text className="font-fig text-13.5 text-fg">
-                  {strings.palette.createNote(query.trim())}
+                  {t("palette.createNote", { query: query.trim() })}
                 </Text>
                 <View className="ml-auto">
                   <Kbd>⌘⏎</Kbd>
@@ -220,12 +221,12 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
           </ScrollView>
 
           <View className="flex-row items-center gap-lg border-t border-neutral-300 px-4.5 py-2.25">
-            <FooterHint keys="↑↓" label={strings.palette.navigate} />
-            <FooterHint keys="⇥" label={strings.palette.filter} />
-            <FooterHint keys="⌘⏎" label={strings.palette.newNote} />
+            <FooterHint keys="↑↓" label={t("palette.navigate")} />
+            <FooterHint keys="⇥" label={t("palette.filter")} />
+            <FooterHint keys="⌘⏎" label={t("palette.newNote")} />
             <Text className="ml-auto font-fig text-11 text-neutral-700">
               {search.data
-                ? strings.palette.footer(search.data.searchedNotes, search.data.elapsedMs)
+                ? t("palette.footer", { count: search.data.searchedNotes, ms: search.data.elapsedMs })
                 : ""}
             </Text>
           </View>
@@ -317,11 +318,11 @@ interface HitGroup {
   hits: SearchHit[];
 }
 
-function groupHits(hits: readonly SearchHit[]): HitGroup[] {
+function groupHits(hits: readonly SearchHit[], t: Translate): HitGroup[] {
   const order: { kind: SearchFacet; label: string }[] = [
-    { kind: SearchFacet.NOTES, label: strings.palette.groupNotes },
-    { kind: SearchFacet.TASKS, label: strings.palette.groupTasks },
-    { kind: SearchFacet.NOTEBOOKS, label: strings.palette.groupNotebooks },
+    { kind: SearchFacet.NOTES, label: t("palette.groupNotes") },
+    { kind: SearchFacet.TASKS, label: t("palette.groupTasks") },
+    { kind: SearchFacet.NOTEBOOKS, label: t("palette.groupNotebooks") },
   ];
   const groups: HitGroup[] = [];
   for (const { kind, label } of order) {
@@ -331,7 +332,7 @@ function groupHits(hits: readonly SearchHit[]): HitGroup[] {
   const rest = hits.filter(
     (hit) => hit.kind !== SearchFacet.NOTES && hit.kind !== SearchFacet.TASKS && hit.kind !== SearchFacet.NOTEBOOKS,
   );
-  if (rest.length > 0) groups.push({ label: strings.palette.groupNotes, hits: rest });
+  if (rest.length > 0) groups.push({ label: t("palette.groupNotes"), hits: rest });
   return groups;
 }
 

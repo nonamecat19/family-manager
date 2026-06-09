@@ -4,12 +4,13 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { strings } from "../../components/i18n/index.ts";
+import { useI18n } from "../../components/i18n/index.ts";
 import { Icon, Screen, organic, type IconName } from "@fm/ui";
 import { FACETS, FacetPill } from "../../components/palette.tsx";
 import { useShell } from "./_layout.tsx";
 
 export default function SearchScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const shell = useShell();
   const [query, setQuery] = useState("");
@@ -30,16 +31,16 @@ export default function SearchScreen() {
     <Screen>
       <View className="gap-3 px-5 pb-2.5 pt-1.5">
         <Text className="font-cap text-26 text-fg" style={{ letterSpacing: -0.5 }}>
-          {strings.search.title}
+          {t("search.title")}
         </Text>
         <View className="h-[38px] flex-row items-center gap-2.25 rounded-xl border border-neutral-300 bg-surface px-2.75">
           <Icon name="magnifying-glass" size={16} color={organic.accent.DEFAULT} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={strings.search.placeholder}
+            placeholder={t("search.placeholder")}
             placeholderTextColor={organic.neutral[600]}
-            accessibilityLabel={strings.search.placeholder}
+            accessibilityLabel={t("search.placeholder")}
             className="flex-1 font-fig text-14 text-fg"
           />
         </View>
@@ -47,7 +48,7 @@ export default function SearchScreen() {
           {FACETS.map((f) => (
             <FacetPill
               key={f.facet}
-              label={f.label}
+              label={t(f.labelKey)}
               active={facet === f.facet}
               onPress={() => setFacet(f.facet)}
             />
@@ -58,12 +59,12 @@ export default function SearchScreen() {
       <ScrollView className="px-3">
         {query.trim() === "" ? (
           <Text className="px-sm py-3.5 font-fig text-13 text-neutral-700">
-            {strings.search.hint}
+            {t("search.hint")}
           </Text>
         ) : null}
         {query.trim() !== "" && hits.length === 0 && !search.isPending ? (
           <Text className="px-sm py-3.5 font-fig text-13 text-neutral-700">
-            {strings.search.empty}
+            {t("search.empty")}
           </Text>
         ) : null}
         {hits.map((hit, index) => (
@@ -89,7 +90,7 @@ export default function SearchScreen() {
         ))}
         {search.data ? (
           <Text className="px-sm py-3.5 font-fig text-11 text-neutral-600">
-            {strings.palette.footer(search.data.searchedNotes, search.data.elapsedMs)}
+            {t("palette.footer", { count: search.data.searchedNotes, ms: search.data.elapsedMs })}
           </Text>
         ) : null}
       </ScrollView>
