@@ -19,7 +19,7 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { strings } from "../components/i18n/index.ts";
+import { bootT } from "../components/i18n/index.ts";
 import { resetCaptureQueue } from "../components/offline/index.ts";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
@@ -60,14 +60,15 @@ export default function RootLayout() {
   if (!fontsLoaded) {
     return (
       <ThemeProvider theme={appTheme}>
-        <Loading label={strings.app.booting} />
+        <Loading label={bootT("app.booting")} />
       </ThemeProvider>
     );
   }
 
   return (
     <ErrorBoundary
-      message={strings.app.crashed}
+      message={bootT("app.crashed")}
+      retryLabel={bootT("common.tryAgain")}
       onError={(error) => console.error("[notes] unhandled render error", error)}
     >
       <ThemeProvider theme={appTheme}>
@@ -127,7 +128,7 @@ function ApiGate() {
     }
   }, [status, segments, router]);
 
-  if (status === "loading") return <Loading label={strings.app.restoring} />;
+  if (status === "loading") return <Loading label={bootT("app.restoring")} />;
 
   return (
     <ApiProvider

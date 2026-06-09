@@ -7,11 +7,12 @@ import { KeyboardAvoidingView, Text, View } from "react-native";
 
 import { Body, Button, Caption, Display, Field, Screen, TextLink } from "@fm/ui";
 
-import { strings } from "../../components/i18n/index.ts";
+import { useI18n } from "../../components/i18n/index.ts";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
 export default function LoginScreen() {
+  const { t } = useI18n();
   const { auth } = useClients();
   const { signIn } = useAuth();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });
@@ -35,7 +36,7 @@ export default function LoginScreen() {
     } catch (e) {
       const shown = toDisplayError(
         e,
-        mode === "register" ? strings.login.registerError : strings.login.loginError,
+        mode === "register" ? t("login.registerError") : t("login.loginError"),
       );
       setError(shown.message);
       setErrorRef(shown.reference ?? null);
@@ -53,18 +54,18 @@ export default function LoginScreen() {
         className="flex-1 justify-center gap-4.5 px-xl"
       >
         <View>
-          <Display size={36}>{strings.app.name}</Display>
+          <Display size={36}>Commonplace</Display>
           <View className="mt-2.5">
-            <Body>{mode === "login" ? strings.login.signInBody : strings.login.registerBody}</Body>
+            <Body>{mode === "login" ? t("login.signInBody") : t("login.registerBody")}</Body>
           </View>
         </View>
 
         {mode === "register" ? (
-          <Field label={strings.login.name} value={name} onChangeText={setName} autoComplete="name" />
+          <Field label={t("auth.name")} value={name} onChangeText={setName} autoComplete="name" />
         ) : null}
 
         <Field
-          label={strings.login.email}
+          label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -72,7 +73,7 @@ export default function LoginScreen() {
           autoComplete="email"
         />
         <Field
-          label={strings.login.password}
+          label={t("auth.password")}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -80,17 +81,17 @@ export default function LoginScreen() {
           error={error ?? undefined}
         />
 
-        {errorRef ? <Caption>{strings.common.errorReference(errorRef)}</Caption> : null}
+        {errorRef ? <Caption>{t("common.errorReference", { ref: errorRef })}</Caption> : null}
 
         <Button
-          title={mode === "login" ? strings.login.signIn : strings.login.createAccount}
+          title={mode === "login" ? t("auth.signIn") : t("auth.createAccount")}
           disabled={!canSubmit}
           busy={busy}
           onPress={() => void submit()}
         />
 
         <TextLink
-          label={mode === "login" ? strings.login.switchToRegister : strings.login.switchToLogin}
+          label={mode === "login" ? t("login.switchToRegister") : t("auth.switchToLogin")}
           onPress={() => {
             setMode(mode === "login" ? "register" : "login");
             setError(null);
@@ -104,32 +105,33 @@ export default function LoginScreen() {
 }
 
 function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLogin> }) {
+  const { t } = useI18n();
   if (telegram.phase === "pending" && telegram.userCode) {
     return (
       <View className="items-center gap-2.5">
         <Text className="font-cap text-22 text-fg" style={{ letterSpacing: 3 }}>
           {telegram.userCode}
         </Text>
-        <Caption>{strings.login.telegramPendingHint}</Caption>
-        <TextLink label={strings.login.telegramCancel} onPress={telegram.cancel} />
+        <Caption>{t("auth.telegramPendingHint")}</Caption>
+        <TextLink label={t("common.cancel")} onPress={telegram.cancel} />
       </View>
     );
   }
 
   const failure =
     telegram.phase === "denied"
-      ? strings.login.telegramDenied
+      ? t("auth.telegramDenied")
       : telegram.phase === "expired"
-        ? strings.login.telegramExpired
+        ? t("auth.telegramExpired")
         : telegram.phase === "error"
-          ? toErrorText(telegram.error, strings.login.telegramError)
+          ? toErrorText(telegram.error, t("auth.telegramError"))
           : null;
 
   if (failure) {
     return (
       <View className="items-center gap-2.5">
         <Caption>{failure}</Caption>
-        <Button title={strings.login.telegramRetry} onPress={() => void telegram.start()} />
+        <Button title={t("common.tryAgain")} onPress={() => void telegram.start()} />
       </View>
     );
   }
@@ -137,7 +139,7 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
   const busy = telegram.phase === "starting" || telegram.phase === "approved";
   return (
     <Button
-      title={busy ? strings.login.telegramSigningIn : strings.login.telegramButton}
+      title={busy ? t("auth.telegramSigningIn") : t("auth.telegramButton")}
       disabled={busy}
       busy={busy}
       onPress={() => void telegram.start()}
