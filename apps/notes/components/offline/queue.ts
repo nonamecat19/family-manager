@@ -1,10 +1,11 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { useCreateNote } from "@fm/api";
+import { errorReason, translateFailure, useCreateNote } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import NetInfo from "@react-native-community/netinfo";
 import { File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { offlineCopy } from "./copy.ts";
 import { ownerFileKey, userIdFromToken } from "./identity.ts";
 import {
   QueueOwnerError,
@@ -212,15 +213,19 @@ export function useCaptureQueue(): CaptureQueue {
   return { queued, pending, rejected, online, syncing, ownerId, capture, flush, refile };
 }
 
+export function refusalText(reason: string): string {
+  return translateFailure(Code[reason as keyof typeof Code], reason) ?? offlineCopy.refusedReason;
+}
+
 function terminalRefusal(error: unknown): string | null {
   if (!(error instanceof ConnectError)) return null;
-  if (error.code === Code.FailedPrecondition && /belongs to no family/i.test(error.rawMessage)) return null;
+  if (errorReason(error) === "no_family") return null;
   switch (error.code) {
     case Code.PermissionDenied:
     case Code.NotFound:
     case Code.InvalidArgument:
     case Code.FailedPrecondition:
-      return error.rawMessage.trim() || Code[error.code];
+      return errorReason(error) ?? Code[error.code];
     default:
       return null;
   }

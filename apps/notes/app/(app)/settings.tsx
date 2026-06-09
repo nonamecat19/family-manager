@@ -20,7 +20,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { strings } from "../../components/i18n/index.ts";
-import { offlineCopy, useCaptureQueue } from "../../components/offline/index.ts";
+import { offlineCopy, refusalText, useCaptureQueue } from "../../components/offline/index.ts";
 
 const SIGN_OUT_FLUSH_MS = 4_000;
 
@@ -122,7 +122,7 @@ export default function SettingsScreen() {
                     {item.title || strings.common.untitled}
                   </Text>
                   <Text className="font-fig text-11.5 text-neutral-600">
-                    {item.rejection?.reason ?? ""}
+                    {item.rejection ? refusalText(item.rejection.reason) : ""}
                   </Text>
                   <PrimaryButton
                     title={offlineCopy.refile}

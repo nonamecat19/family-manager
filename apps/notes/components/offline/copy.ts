@@ -6,6 +6,7 @@ export const offlineCopy = {
       ? "1 note could not be saved where it was captured. Your writing is safe on this device."
       : `${n} notes could not be saved where they were captured. Your writing is safe on this device.`,
   refile: "Save to my notes",
+  refusedReason: "The server did not accept this note.",
   unsyncedOnSignOut: (n: number) =>
     n === 1
       ? "1 note has not synced. It stays on this device and comes back when you sign in again."
