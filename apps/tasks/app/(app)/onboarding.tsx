@@ -166,10 +166,10 @@ export default function OnboardingScreen() {
           <View className="flex-1" />
 
           {error ? (
-            <View className="mb-2.1 text-12.5 leading-[19px] text-error">{error}</View>
+            <Text className="mb-2.1 text-12.5 leading-[19px] text-error">{error}</Text>
           ) : null}
           {errorRef ? (
-            <View className="mb-2.1 text-12 text-neutral-600">{t("common.errorReference", { ref: errorRef })}</View>
+            <Text className="mb-2.1 text-12 text-neutral-600">{t("common.errorReference", { ref: errorRef })}</Text>
           ) : null}
 
           <Button title={busy ? t("common.loadingEllipsis") : t("onboarding.next")} tone="quiet" disabled={busy} onPress={() => void submit()} />

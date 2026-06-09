@@ -50,7 +50,7 @@ export default function TaskDetailScreen() {
         <Screen>
           <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
           <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
-            <View className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</View>
+            <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
             <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
               <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
             </Pressable>
@@ -63,8 +63,8 @@ export default function TaskDetailScreen() {
       <Screen>
         <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
         <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
-          <View className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</View>
-          {shown.reference ? <View className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</View> : null}
+          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
+          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
           <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
             <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
           </Pressable>
