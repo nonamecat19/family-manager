@@ -34,9 +34,6 @@
     "typed-text apps/home/components/ControllerCard.tsx Set brightness",
     "typed-text apps/home/components/ControllerCard.tsx Set color"
   ],
-  "notes": [
-    "missing-catalog apps/notes notes"
-  ],
   "widgets": [
     "widget-text apps/finance/components/widgets/widgets.json FinanceAccounts.description",
     "widget-text apps/finance/components/widgets/widgets.json FinanceAccounts.label",

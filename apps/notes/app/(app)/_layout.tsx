@@ -26,7 +26,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import { bucket, relative, stamp, strings } from "../../components/i18n/index.ts";
+import { bucket, I18nProvider, relative, stamp, strings } from "../../components/i18n/index.ts";
 import {
   Avatar,
   BootSplash,
@@ -147,7 +147,11 @@ export const SORT_OPTIONS: readonly { sort: NoteSort; label: string }[] = [
 ];
 
 export default function AppLayout() {
-  return <Gate />;
+  return (
+    <I18nProvider>
+      <Gate />
+    </I18nProvider>
+  );
 }
 
 function Gate() {
