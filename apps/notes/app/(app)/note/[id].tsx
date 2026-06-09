@@ -43,13 +43,14 @@ import {
   setType,
   useNoteDraft,
 } from "../../../components/editor/index.ts";
-import { longDate, relative, strings } from "../../../components/i18n/index.ts";
+import { strings, useDates } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, PrimaryButton, Screen, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
 
 export default function NoteScreen() {
+  const { relative } = useDates();
   const { id } = useLocalSearchParams<{ id: string }>();
   const noteId = id ?? "";
   const panes = usePaneFit();
@@ -446,6 +447,7 @@ export default function NoteScreen() {
 
 
 function NoteMeta({ note }: { note: Note }) {
+  const { longDate } = useDates();
   return (
     <View className="flex-row items-center gap-2.25 pb-2.5">
       <Text className="font-fig text-11.5 text-neutral-600">
@@ -628,6 +630,7 @@ function CommentThread({
 }
 
 function CommentCard({ comment, nameOf }: { comment: Comment; nameOf: (id: string) => string }) {
+  const { relative } = useDates();
   const resolve = useResolveComment();
   const author = nameOf(comment.authorUserId);
   return (
@@ -725,6 +728,7 @@ function EditorRail({
   nameOf: (id: string) => string;
   onInvite: () => void;
 }) {
+  const { relative } = useDates();
   const activity = useActivity(note.id, 12);
   const headings = outline(blocks);
 

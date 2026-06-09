@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
-import { longDate, useI18n, type Translate } from "../../components/i18n/index.ts";
+import { useI18n, type Translate, useDates } from "../../components/i18n/index.ts";
 import { EmptyState, Icon, RoundButton, Screen, ScreenHeader, ScrollBody, organic } from "@fm/ui";
 import { ActionSheet } from "./_layout.tsx";
 
@@ -14,6 +14,7 @@ function providerLabel(provider: string, t: Translate): string {
 }
 
 export default function ConnectedAccountsScreen() {
+  const { longDate } = useDates();
   const { t } = useI18n();
   const router = useRouter();
   const identities = useIdentities();

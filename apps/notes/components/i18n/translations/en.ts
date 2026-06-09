@@ -86,4 +86,8 @@ export const en = {
   "offline.refusedReason": "The server did not accept this note.",
   "offline.unsyncedOnSignOut": { one: "{count} note has not synced. It stays on this device and comes back when you sign in again.", other: "{count} notes have not synced. They stay on this device and come back when you sign in again." },
   "offline.signingOut": "Signing out…",
+  "time.justNow": "just now",
+  "time.minutesAgo": "{count}m ago",
+  "time.hoursAgo": "{count}h ago",
+  "time.minutes": "{count}m",
 };
