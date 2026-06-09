@@ -15,6 +15,5 @@ export {
 } from "./queue.ts";
 
 export { userIdFromToken, ownerFileKey } from "./identity.ts";
-export { offlineCopy } from "./copy.ts";
 
 export { CaptureSheet, type CaptureSheetProps } from "./CaptureSheet.tsx";
