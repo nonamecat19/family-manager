@@ -5,10 +5,11 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { strings } from "../../components/i18n/index.ts";
+import { useI18n } from "../../components/i18n/index.ts";
 import { Display, Field, PrimaryButton, Screen } from "@fm/ui";
 
 export default function OnboardingScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const { refreshNow } = useAuth();
   const createFamily = useCreateFamily();
@@ -30,19 +31,19 @@ export default function OnboardingScreen() {
     <Screen>
       <View className="flex-1 justify-center gap-5 px-xl">
         <View>
-          <Display size={33}>{strings.onboarding.title}</Display>
+          <Display size={33}>{t("onboarding.title")}</Display>
           <Text className="mt-2.5 font-fig text-15.5 leading-[23px] text-neutral-700">
-            {strings.onboarding.body}
+            {t("onboarding.body")}
           </Text>
         </View>
         <Field
-          label={strings.onboarding.familyName}
+          label={t("onboarding.familyName")}
           value={name}
           onChangeText={setName}
-          placeholder={strings.onboarding.familyNamePlaceholder}
+          placeholder={t("onboarding.familyNamePlaceholder")}
         />
         <PrimaryButton
-          title={createFamily.isPending ? strings.onboarding.creating : strings.onboarding.create}
+          title={createFamily.isPending ? t("onboarding.creating") : t("onboarding.create")}
           disabled={name.trim() === "" || createFamily.isPending}
           onPress={() => void create()}
         />
