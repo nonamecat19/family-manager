@@ -7,6 +7,7 @@ export {
   queueOwner,
   subscribeToQueue,
   resetCaptureQueue,
+  refusalText,
   newClientId,
   type QueuedNote,
   type QueueRejection,
