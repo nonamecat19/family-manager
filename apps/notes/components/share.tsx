@@ -4,7 +4,7 @@ import { SharePermission, ShareSubject, type Share } from "@fm/sdk/notes/v1/note
 import { useCallback, useMemo } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
-import { strings } from "./i18n/index.ts";
+import { useI18n } from "./i18n/index.ts";
 import { Avatar, Divider, Icon, IconButton, organic } from "@fm/ui";
 
 
@@ -32,6 +32,7 @@ export interface ShareSheetProps {
 }
 
 export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }: ShareSheetProps) {
+  const { t } = useI18n();
   const target = notebookId ? { notebookId } : { noteId: noteId ?? "" };
   const shares = useShares(target);
   const { members } = useMemberDirectory();
@@ -60,7 +61,7 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.common.close}
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
         className="flex-1"
         style={SCRIM}
@@ -73,21 +74,21 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }
 
         <View className="flex-row items-center">
           <Text className="font-fig-med text-16 text-fg">
-            {notebookId ? strings.share.titleNotebook : strings.share.title}
+            {notebookId ? t("share.titleNotebook") : t("share.title")}
           </Text>
           <View className="ml-auto">
-            <IconButton icon="x" label={strings.common.close} onPress={onClose} size={17} color={organic.neutral[700]} />
+            <IconButton icon="x" label={t("common.close")} onPress={onClose} size={17} color={organic.neutral[700]} />
           </View>
         </View>
 
         <Text className="font-fig text-12.5 leading-[19px] text-neutral-700">
-          {strings.share.body}
+          {t("share.body")}
         </Text>
 
         <ScrollView className="grow-0">
           <View className="gap-xs">
             <ShareRow
-              label={strings.share.wholeFamily}
+              label={t("share.wholeFamily")}
               icon="users-three"
               permission={familyShare?.permission}
               disabled={busy}
@@ -101,7 +102,7 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }
 
             {members.length === 0 ? (
               <Text className="py-sm font-fig text-12.5 text-neutral-700">
-                {strings.share.noMembers}
+                {t("share.noMembers")}
               </Text>
             ) : null}
 
@@ -114,7 +115,7 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }
                       {member.displayName || member.email}
                     </Text>
                     <Text className="ml-auto font-fig text-11.5 text-neutral-700">
-                      {strings.note.owner}
+                      {t("note.owner")}
                     </Text>
                   </View>
                 );
@@ -137,9 +138,9 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }
           </View>
         </ScrollView>
 
-        <Text className="font-fig text-11.5 text-neutral-600">{strings.share.inviteHint}</Text>
+        <Text className="font-fig text-11.5 text-neutral-600">{t("share.inviteHint")}</Text>
         {shares.data && shares.data.length > 0 ? null : (
-          <Text className="font-fig text-11.5 text-neutral-600">{strings.share.notShared}</Text>
+          <Text className="font-fig text-11.5 text-neutral-600">{t("share.notShared")}</Text>
         )}
       </View>
     </Modal>
@@ -163,6 +164,7 @@ function ShareRow({
   onSet: (permission: SharePermission) => void;
   onRemove?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <View className="flex-row items-center gap-2.25 py-1.75">
       {avatarName ? (
@@ -178,13 +180,13 @@ function ShareRow({
 
       <View className="ml-auto flex-row items-center gap-1.5">
         <PermissionToggle
-          label={strings.share.view}
+          label={t("share.view")}
           selected={permission === SharePermission.VIEW}
           disabled={disabled}
           onPress={() => onSet(SharePermission.VIEW)}
         />
         <PermissionToggle
-          label={strings.share.edit}
+          label={t("share.edit")}
           selected={permission === SharePermission.EDIT}
           disabled={disabled}
           onPress={() => onSet(SharePermission.EDIT)}
@@ -192,7 +194,7 @@ function ShareRow({
         {onRemove ? (
           <IconButton
             icon="x"
-            label={strings.share.removeShare}
+            label={t("share.removeShare")}
             onPress={onRemove}
             size={14}
             color={organic.neutral[700]}

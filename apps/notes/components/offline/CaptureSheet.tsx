@@ -3,8 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { makeBlock } from "../editor/index.ts";
-import { strings } from "../i18n/index.ts";
-import { offlineCopy } from "./copy.ts";
+import { useI18n } from "../i18n/index.ts";
 import { Chip, Icon, IconButton, PrimaryButton, organic } from "@fm/ui";
 import { useCaptureQueue } from "./queue.ts";
 
@@ -17,6 +16,7 @@ export interface CaptureSheetProps {
 }
 
 export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = "" }: CaptureSheetProps) {
+  const { t } = useI18n();
   const queue = useCaptureQueue();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -38,7 +38,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
     try {
       await queue.capture({
         notebookId,
-        title: trimmedTitle === "" ? firstLine(trimmedBody) : trimmedTitle,
+        title: trimmedTitle === "" ? firstLine(trimmedBody, t("common.untitled")) : trimmedTitle,
         blocks: [
           makeBlock({
             type: asTask ? BlockType.TODO : BlockType.PARAGRAPH,
@@ -61,7 +61,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={strings.common.close}
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
         className="flex-1"
         style={SCRIM}
@@ -74,7 +74,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
           <View className="h-[4px] w-[36px] self-center rounded-md bg-neutral-400" />
 
           <View className="flex-row items-center gap-sm">
-            <Text className="font-fig-med text-15 text-fg">{strings.capture.title}</Text>
+            <Text className="font-fig-med text-15 text-fg">{t("capture.title")}</Text>
             <View
               className="flex-row items-center gap-1.25 rounded-2xl px-sm py-0.75"
               style={{ backgroundColor: queue.online ? organic.accent[100] : organic.accent[200] }}
@@ -85,11 +85,11 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
                 color={organic.accent[800]}
               />
               <Text className="font-fig text-11 text-accent-800">
-                {queue.online ? strings.capture.online : strings.capture.offline}
+                {queue.online ? t("capture.online") : t("capture.offline")}
               </Text>
             </View>
             <View className="ml-auto">
-              <IconButton icon="x" label={strings.common.close} onPress={onClose} size={17} color={organic.neutral[700]} />
+              <IconButton icon="x" label={t("common.close")} onPress={onClose} size={17} color={organic.neutral[700]} />
             </View>
           </View>
 
@@ -97,17 +97,17 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder={strings.capture.titlePlaceholder}
+              placeholder={t("capture.titlePlaceholder")}
               placeholderTextColor={organic.neutral[600]}
-              accessibilityLabel={strings.capture.titlePlaceholder}
+              accessibilityLabel={t("capture.titlePlaceholder")}
               className="font-fig-med text-19 text-fg"
             />
             <TextInput
               value={body}
               onChangeText={setBody}
-              placeholder={strings.capture.bodyPlaceholder}
+              placeholder={t("capture.bodyPlaceholder")}
               placeholderTextColor={organic.neutral[600]}
-              accessibilityLabel={strings.capture.bodyPlaceholder}
+              accessibilityLabel={t("capture.bodyPlaceholder")}
               multiline
               className="min-h-[64px] font-fig text-15.5 leading-[25px] text-fg"
             />
@@ -115,12 +115,12 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
 
           <View className="flex-row gap-1.75">
             <Chip
-              label={strings.capture.kindNote}
+              label={t("capture.kindNote")}
               active={!asTask}
               onPress={() => setAsTask(false)}
             />
             <Chip
-              label={strings.capture.kindTask}
+              label={t("capture.kindTask")}
               active={asTask}
               onPress={() => setAsTask(true)}
             />
@@ -130,7 +130,7 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="max-h-[40px]">
               <View className="flex-row gap-1.75">
                 <Chip
-                  label={strings.capture.noNotebook}
+                  label={t("capture.noNotebook")}
                   active={notebookId === ""}
                   onPress={() => setNotebookId("")}
                 />
@@ -149,22 +149,22 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
 
           {failed ? (
             <Text className="font-fig text-12 text-accent2-800">
-              {offlineCopy.captureNotSaved}
+              {t("offline.captureNotSaved")}
             </Text>
           ) : null}
 
           <View className="flex-row items-center gap-2.5">
             <Text className="flex-shrink font-fig text-12 text-neutral-700">
               {queue.queued.length > 0
-                ? strings.capture.queued(queue.queued.length)
+                ? t("capture.queued", { count: queue.queued.length })
                 : notebook
                   ? notebook.name
-                  : strings.capture.noNotebook}
+                  : t("capture.noNotebook")}
             </Text>
             <View className="ml-auto">
               <PrimaryButton
                 className="px-xl"
-                title={strings.capture.save}
+                title={t("common.save")}
                 onPress={() => void save()}
                 disabled={title.trim() === "" && body.trim() === ""}
               />
@@ -176,9 +176,9 @@ export function CaptureSheet({ visible, onClose, notebooks, defaultNotebookId = 
   );
 }
 
-function firstLine(text: string): string {
+function firstLine(text: string, untitled: string): string {
   const line = text.split("\n")[0] ?? "";
-  return line.length > 60 ? `${line.slice(0, 57)}…` : line || strings.common.untitled;
+  return line.length > 60 ? `${line.slice(0, 57)}…` : line || untitled;
 }
 
 const SCRIM = { backgroundColor: organic.bg, opacity: 0.62 } as const;
