@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Divider, Icon, organic, type IconName } from "@fm/ui";
-import { strings } from "../i18n/index.ts";
+import { useI18n } from "../i18n/index.ts";
 import {
   NO_BLOCK,
   applyMarkdownPrefix,
@@ -47,6 +47,7 @@ export function BlockEditor({
   onFocusedChange,
   size = "roomy",
 }: BlockEditorProps) {
+  const { t } = useI18n();
   const [pending, setPending] = useState<PendingFocus | null>(null);
   const nonce = useRef(0);
 
@@ -107,10 +108,10 @@ export function BlockEditor({
         value={title}
         onChangeText={onChangeTitle}
         editable={editable}
-        placeholder={strings.note.titlePlaceholder}
+        placeholder={t("note.titlePlaceholder")}
         placeholderTextColor={organic.neutral[600]}
         multiline
-        accessibilityLabel={strings.note.titlePlaceholder}
+        accessibilityLabel={t("note.titlePlaceholder")}
         className={`font-cap text-fg ${size === "roomy" ? "text-33 leading-[40px]" : "text-26 leading-[32px]"}`}
         style={{ letterSpacing: -0.6 }}
         onFocus={() => onFocusedChange(NO_BLOCK)}
@@ -181,6 +182,7 @@ function BlockRow({
   onMoveUp,
   onMoveDown,
 }: BlockRowProps) {
+  const { t } = useI18n();
   const input = useRef<TextInput>(null);
   const caret = useRef({ start: 0, end: 0 });
   const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
@@ -215,11 +217,11 @@ function BlockRow({
       <View className="py-1.5">
         <View
           accessible
-          accessibilityLabel={strings.note.imageBlock}
+          accessibilityLabel={t("note.imageBlock")}
           className="h-[92px] flex-row items-center justify-center gap-sm rounded-xl border border-dashed border-neutral-300"
         >
           <Icon name="image" size={16} color={organic.neutral[600]} />
-          <Text className="font-fig text-12 text-neutral-700">{strings.note.imageBlock}</Text>
+          <Text className="font-fig text-12 text-neutral-700">{t("note.imageBlock")}</Text>
         </View>
       </View>,
     );
@@ -242,9 +244,9 @@ function BlockRow({
         if (e.nativeEvent.key !== "Backspace") return;
         if (caret.current.start === 0 && caret.current.end === 0) onBackspaceAtStart();
       }}
-      placeholder={block.text === "" ? strings.note.placeholder : undefined}
+      placeholder={block.text === "" ? t("note.placeholder") : undefined}
       placeholderTextColor={organic.neutral[600]}
-      accessibilityLabel={strings.note.placeholder}
+      accessibilityLabel={t("note.placeholder")}
       className={`flex-1 ${textClassFor(block.type)} ${
         block.type === BlockType.TODO && block.checked ? "line-through opacity-50" : ""
       }`}
@@ -258,7 +260,7 @@ function BlockRow({
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: block.checked }}
-          accessibilityLabel={block.text || strings.blockBar.todo}
+          accessibilityLabel={block.text || t("blockBar.todo")}
           disabled={!editable}
           onPress={onToggle}
           hitSlop={8}
@@ -323,11 +325,12 @@ function BlockGutter({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <View className="absolute left-[-52px] top-[4px] flex-row items-center gap-0.25">
-      <GutterButton icon="plus" label={strings.gutter.insert} onPress={onInsert} />
-      <GutterButton icon="caret-up" label={strings.gutter.moveUp} onPress={onMoveUp} />
-      <GutterButton icon="caret-down" label={strings.gutter.moveDown} onPress={onMoveDown} />
+      <GutterButton icon="plus" label={t("gutter.insert")} onPress={onInsert} />
+      <GutterButton icon="caret-up" label={t("gutter.moveUp")} onPress={onMoveUp} />
+      <GutterButton icon="caret-down" label={t("gutter.moveDown")} onPress={onMoveDown} />
     </View>
   );
 }
