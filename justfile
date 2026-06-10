@@ -330,3 +330,6 @@ perf-check name:
 
 perf-record name:
     python3 tools/perf/perf.py record {{name}}
+
+ui-boundary *args:
+    node tools/ui-boundary/ui-boundary.mjs {{args}}

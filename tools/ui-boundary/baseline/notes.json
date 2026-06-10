@@ -1,0 +1,97 @@
+{
+  "app/(app)/_layout.tsx": {
+    "class-name": 78,
+    "component": 17,
+    "style": 10,
+    "visual-import": 8
+  },
+  "app/(app)/archive.tsx": {
+    "class-name": 2,
+    "visual-import": 1
+  },
+  "app/(app)/connected-accounts.tsx": {
+    "class-name": 10,
+    "style": 1,
+    "visual-import": 3
+  },
+  "app/(app)/index.tsx": {
+    "class-name": 2,
+    "visual-import": 2
+  },
+  "app/(app)/note/[id].tsx": {
+    "class-name": 79,
+    "component": 9,
+    "style": 8,
+    "visual-import": 7
+  },
+  "app/(app)/notebook/[id].tsx": {
+    "class-name": 1,
+    "visual-import": 1
+  },
+  "app/(app)/onboarding.tsx": {
+    "class-name": 2,
+    "visual-import": 2
+  },
+  "app/(app)/search.tsx": {
+    "class-name": 13,
+    "style": 1,
+    "visual-import": 5
+  },
+  "app/(app)/settings.tsx": {
+    "class-name": 18,
+    "visual-import": 2
+  },
+  "app/(app)/shared.tsx": {
+    "class-name": 15,
+    "style": 1,
+    "visual-import": 4
+  },
+  "app/(auth)/login.tsx": {
+    "class-name": 5,
+    "component": 1,
+    "style": 1,
+    "visual-import": 3
+  },
+  "app/_layout.tsx": {
+    "component": 1,
+    "style": 1
+  },
+  "components/editor/BlockBar.tsx": {
+    "class-name": 5,
+    "component": 3,
+    "visual-import": 3
+  },
+  "components/editor/BlockEditor.tsx": {
+    "class-name": 19,
+    "component": 4,
+    "style": 4,
+    "visual-import": 4
+  },
+  "components/kit/ui.tsx": {
+    "class-name": 8,
+    "component": 4,
+    "style": 3,
+    "visual-import": 2
+  },
+  "components/offline/CaptureSheet.tsx": {
+    "class-name": 19,
+    "component": 1,
+    "style": 3,
+    "visual-import": 7
+  },
+  "components/palette.tsx": {
+    "class-name": 25,
+    "component": 5,
+    "style": 3,
+    "visual-import": 6
+  },
+  "components/share.tsx": {
+    "class-name": 22,
+    "component": 3,
+    "style": 2,
+    "visual-import": 5
+  },
+  "components/widgets/android.tsx": {
+    "component": 1
+  }
+}
