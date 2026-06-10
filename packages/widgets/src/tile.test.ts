@@ -5,7 +5,9 @@ import { errorSnapshot, okSnapshot, signedOutSnapshot } from "./snapshot.ts";
 import {
   buildTile,
   REFRESH_CLICK_ACTION,
+  rowLabel,
   rowsForHeight,
+  tileLabel,
   type TileLabels,
   type TileOptions,
 } from "./tile.ts";
@@ -67,4 +69,11 @@ test("rows scale with the widget height within bounds", () => {
   assert.equal(rowsForHeight(110), 1);
   assert.equal(rowsForHeight(180), 3);
   assert.equal(rowsForHeight(1000), 5);
+});
+
+test("labels carry the text the widget draws", () => {
+  const empty = buildTile(options(okSnapshot("w", { n: 1 }), 0));
+  assert.equal(tileLabel(empty), "T, empty, nothing, at 12:00");
+  assert.equal(rowLabel({ key: "1", title: "row", detail: "due" }), "row, due");
+  assert.equal(rowLabel({ key: "1", title: "row" }), "row");
 });

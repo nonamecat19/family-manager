@@ -103,6 +103,18 @@ export function buildTile(options: TileOptions): TileModel {
   };
 }
 
+function spoken(parts: (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(", ");
+}
+
+export function tileLabel(model: TileModel): string {
+  return spoken([model.title, model.status?.heading, model.status?.body, model.heading, model.footer]);
+}
+
+export function rowLabel(row: TileRow): string {
+  return spoken([row.title, row.detail]);
+}
+
 export function rowsForHeight(heightDp: number): number {
   if (!Number.isFinite(heightDp) || heightDp <= 0) return 1;
   return Math.max(1, Math.min(5, Math.floor((heightDp - 64) / 32)));
