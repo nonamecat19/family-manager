@@ -31,9 +31,9 @@
         "l01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "450ee50",
       "blocked_reason": null,
       "id": "l02",
       "title": "Give @fm/i18n one app factory and one set of formatters",
@@ -187,9 +187,9 @@
         "l03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "897da3b",
       "blocked_reason": null,
       "id": "l10",
       "title": "Translate the fm terminal client",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-07T15:27:17.417Z"
+  "updated_at": "2026-12-07T15:48:42.050Z"
 }
