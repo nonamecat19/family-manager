@@ -333,3 +333,6 @@ perf-record name:
 
 ui-boundary *args:
     node tools/ui-boundary/ui-boundary.mjs {{args}}
+
+i18n-check *args:
+    node tools/i18n-check/i18n-check.mjs {{args}}
