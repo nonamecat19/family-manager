@@ -81,9 +81,6 @@
   "components/basket.tsx": {
     "component": 1
   },
-  "components/i18n/index.tsx": {
-    "component": 2
-  },
   "components/widgets/android.tsx": {
     "component": 1
   }

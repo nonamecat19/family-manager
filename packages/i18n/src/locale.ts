@@ -1,8 +1,12 @@
 import * as Localization from "expo-localization";
 
-import { localeFromTag } from "./resolve.ts";
+import { DEFAULT_LOCALE, DEFAULT_TIME_ZONE, matchLocale, type Locale } from "./languages.ts";
 
-export function deviceLocale<L extends string>(locales: readonly L[], fallback: L): L {
+export function deviceLocale(): Locale {
   const [primary] = Localization.getLocales();
-  return localeFromTag(primary?.languageTag ?? primary?.languageCode ?? null, locales, fallback);
+  return matchLocale(primary?.languageTag ?? primary?.languageCode) ?? DEFAULT_LOCALE;
+}
+
+export function deviceTimeZone(): string {
+  return Localization.getCalendars()[0]?.timeZone ?? DEFAULT_TIME_ZONE;
 }

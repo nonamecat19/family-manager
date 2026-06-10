@@ -180,7 +180,6 @@
     "unused-key apps/tasks/components/i18n/translations/en.ts widgets.todayDescription"
   ],
   "ui": [
-    "missing-catalog packages/ui/src ui",
     "typed-text packages/ui/src/ErrorBoundary.tsx The app hit an unexpected problem.",
     "typed-text packages/ui/src/ErrorBoundary.tsx Try again",
     "typed-text packages/ui/src/ErrorBoundary.tsx Try again"

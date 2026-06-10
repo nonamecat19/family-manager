@@ -4,76 +4,86 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import * as SecureStore from "expo-secure-store";
 import { View } from "react-native";
 
-import { deviceLocale } from "./locale.ts";
+import { createFormatters, type Formatters } from "./format.ts";
+import { matchLocale, type Locale } from "./languages.ts";
+import { deviceLocale, deviceTimeZone } from "./locale.ts";
 import { interpolate, selectPlural } from "./plural.ts";
+import { savedLocale, saveLocale } from "./savedLocale.ts";
 import type { Leaf, StaticKey, Translations } from "./schema.ts";
 
-export interface I18nConfig<L extends string, D extends Translations> {
-  locales: readonly L[];
-  defaultLocale: L;
-  storageKey: string;
-  dictionaries: Record<L, Record<keyof D, Leaf>>;
+export type TranslateParams = Record<string, string | number>;
+
+export interface AppI18nConfig<D extends Translations> {
+  app: string;
+  dictionaries: { en: D; uk: Record<keyof D, Leaf> };
   bootBackground: string;
+  account: {
+    useAuth: () => { status: string };
+    useUserSettings: (options: { enabled: boolean }) => {
+      data?: { settings?: { locale?: string } };
+    };
+    useUpdateUserSettings: () => { mutate: (changes: { locale: string }) => void };
+  };
+  labels: {
+    Provider: (props: {
+      translate: (key: string, params?: TranslateParams) => string;
+      children: ReactNode;
+    }) => ReactNode;
+    fallback: (key: string, params?: TranslateParams) => string;
+  };
 }
 
-export interface I18nProviderProps {
-  children: ReactNode;
-  remoteLocale?: string | null;
-  onLocaleChange?: (locale: string) => void;
-}
-
-export interface I18n<L extends string, D extends Translations> {
-  I18nProvider: (props: I18nProviderProps) => ReactNode;
-  useI18n: () => I18nContextValue<L, D>;
+export interface AppI18n<D extends Translations> {
+  I18nProvider: (props: { children: ReactNode }) => ReactNode;
+  useI18n: () => I18nContextValue<D>;
   bootT: (key: StaticKey<D>) => string;
-  deviceLocale: () => L;
+  deviceLocale: () => Locale;
+  savedLocale: () => Promise<Locale | null>;
 }
 
-export interface I18nContextValue<L extends string, D extends Translations> {
-  locale: L;
-  setLocale: (locale: L) => void;
-  t: (key: keyof D, params?: Record<string, string | number>) => string;
+export interface I18nContextValue<D extends Translations> {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  t: (key: keyof D, params?: TranslateParams) => string;
+  format: Formatters;
 }
 
-export function createI18n<L extends string, D extends Translations>(
-  config: I18nConfig<L, D>,
-): I18n<L, D> {
-  const { locales, defaultLocale, storageKey, dictionaries, bootBackground } = config;
+export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>): AppI18n<D> {
+  const { app, dictionaries, bootBackground, account, labels } = config;
 
-  const resolveDeviceLocale = (): L => deviceLocale(locales, defaultLocale);
+  const I18nContext = createContext<I18nContextValue<D> | null>(null);
 
-  const I18nContext = createContext<I18nContextValue<L, D> | null>(null);
+  function I18nProvider({ children }: { children: ReactNode }) {
+    const authenticated = account.useAuth().status === "authenticated";
+    const settings = account.useUserSettings({ enabled: authenticated });
+    const update = account.useUpdateUserSettings();
+    const remoteLocale = matchLocale(settings.data?.settings?.locale);
 
-  function I18nProvider({ children, remoteLocale, onLocaleChange }: I18nProviderProps) {
-    const [locale, setLocaleState] = useState<L>(resolveDeviceLocale);
+    const [locale, setLocaleState] = useState<Locale>(deviceLocale);
     const [ready, setReady] = useState(false);
+    const remote = useRef(remoteLocale);
+    remote.current = remoteLocale;
 
     useEffect(() => {
       if (!remoteLocale) return;
-      if (!(locales as readonly string[]).includes(remoteLocale)) return;
-      setLocaleState(remoteLocale as L);
-      SecureStore.setItemAsync(storageKey, remoteLocale).catch(() => {
-      });
+      setLocaleState(remoteLocale);
+      saveLocale(remoteLocale);
     }, [remoteLocale]);
 
     useEffect(() => {
       let cancelled = false;
-      SecureStore.getItemAsync(storageKey)
+      savedLocale(app)
         .then((stored) => {
-          if (cancelled) return;
-          if (remoteLocale) return;
-          if (stored && (locales as readonly string[]).includes(stored)) {
-            setLocaleState(stored as L);
-          }
+          if (cancelled || remote.current || !stored) return;
+          setLocaleState(stored);
         })
-        .catch(() => {
-        })
+        .catch(() => {})
         .finally(() => {
           if (!cancelled) setReady(true);
         });
@@ -83,17 +93,16 @@ export function createI18n<L extends string, D extends Translations>(
     }, []);
 
     const setLocale = useCallback(
-      (next: L) => {
+      (next: Locale) => {
         setLocaleState(next);
-        SecureStore.setItemAsync(storageKey, next).catch(() => {
-        });
-        onLocaleChange?.(next);
+        saveLocale(next);
+        if (authenticated) update.mutate({ locale: next });
       },
-      [onLocaleChange],
+      [authenticated, update],
     );
 
     const t = useCallback(
-      (key: keyof D, params?: Record<string, string | number>): string => {
+      (key: keyof D, params?: TranslateParams): string => {
         const leaf = dictionaries[locale][key];
         if (typeof leaf === "string") return interpolate(leaf, params);
         if (leaf === undefined) return String(key);
@@ -108,26 +117,39 @@ export function createI18n<L extends string, D extends Translations>(
       [locale],
     );
 
-    const value = useMemo<I18nContextValue<L, D>>(
-      () => ({ locale, setLocale, t }),
-      [locale, setLocale, t],
+    const translateLabel = useCallback(
+      (key: string, params?: TranslateParams): string =>
+        Object.hasOwn(dictionaries.en, key) ? t(key as keyof D, params) : labels.fallback(key, params),
+      [t],
+    );
+
+    const timeZone = deviceTimeZone();
+    const format = useMemo(() => createFormatters(locale, timeZone), [locale, timeZone]);
+
+    const value = useMemo<I18nContextValue<D>>(
+      () => ({ locale, setLocale, t, format }),
+      [locale, setLocale, t, format],
     );
 
     if (!ready) return <View style={{ flex: 1, backgroundColor: bootBackground }} />;
 
-    return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+    return (
+      <I18nContext.Provider value={value}>
+        <labels.Provider translate={translateLabel}>{children}</labels.Provider>
+      </I18nContext.Provider>
+    );
   }
 
-  function useI18n(): I18nContextValue<L, D> {
+  function useI18n(): I18nContextValue<D> {
     const ctx = useContext(I18nContext);
     if (!ctx) throw new Error("useI18n must be used inside an I18nProvider");
     return ctx;
   }
 
   function bootT(key: StaticKey<D>): string {
-    const leaf = dictionaries[resolveDeviceLocale()][key];
+    const leaf = dictionaries[deviceLocale()][key];
     return typeof leaf === "string" ? leaf : String(key);
   }
 
-  return { I18nProvider, useI18n, bootT, deviceLocale: resolveDeviceLocale };
+  return { I18nProvider, useI18n, bootT, deviceLocale, savedLocale: () => savedLocale(app) };
 }
