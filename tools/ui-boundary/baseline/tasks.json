@@ -1,0 +1,86 @@
+{
+  "app/(app)/_layout.tsx": {
+    "component": 1
+  },
+  "app/(app)/birthdays.tsx": {
+    "class-name": 19,
+    "component": 1,
+    "style": 1,
+    "visual-import": 5
+  },
+  "app/(app)/birthdays/new.tsx": {
+    "class-name": 18,
+    "style": 1,
+    "visual-import": 6
+  },
+  "app/(app)/index.tsx": {
+    "class-name": 15,
+    "component": 1,
+    "style": 1,
+    "visual-import": 5
+  },
+  "app/(app)/onboarding.tsx": {
+    "class-name": 24,
+    "style": 3,
+    "visual-import": 5
+  },
+  "app/(app)/settings.tsx": {
+    "class-name": 8,
+    "visual-import": 2
+  },
+  "app/(app)/tasks/[id].tsx": {
+    "class-name": 43,
+    "component": 2,
+    "style": 7,
+    "visual-import": 6
+  },
+  "app/(app)/tasks/new.tsx": {
+    "class-name": 9,
+    "style": 1,
+    "visual-import": 5
+  },
+  "app/(auth)/login.tsx": {
+    "class-name": 3,
+    "visual-import": 2
+  },
+  "app/_layout.tsx": {
+    "component": 1,
+    "style": 1
+  },
+  "components/birthday/BirthdayItem.tsx": {
+    "class-name": 15,
+    "component": 1,
+    "style": 3,
+    "visual-import": 3
+  },
+  "components/i18n/index.tsx": {
+    "component": 2
+  },
+  "components/settings/GoogleCalendarSection.tsx": {
+    "class-name": 22,
+    "component": 1,
+    "style": 2,
+    "visual-import": 5
+  },
+  "components/task/TaskFilters.tsx": {
+    "class-name": 3,
+    "component": 1,
+    "style": 1,
+    "visual-import": 3
+  },
+  "components/task/TaskForm.tsx": {
+    "class-name": 39,
+    "component": 5,
+    "style": 7,
+    "visual-import": 6
+  },
+  "components/task/TaskItem.tsx": {
+    "class-name": 17,
+    "component": 1,
+    "style": 6,
+    "visual-import": 3
+  },
+  "components/widgets/android.tsx": {
+    "component": 1
+  }
+}
