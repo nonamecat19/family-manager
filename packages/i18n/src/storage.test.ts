@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { matchLocale } from "./languages.ts";
+import { legacyLocaleKey, LOCALE_KEY, readStoredLocale, type LocaleStore } from "./storage.ts";
+
+function store(initial: Record<string, string>, failWrites = false) {
+  const data = new Map(Object.entries(initial));
+  const api: LocaleStore = {
+    getItemAsync: async (key) => data.get(key) ?? null,
+    setItemAsync: async (key, value) => {
+      if (failWrites) throw new Error("locked");
+      data.set(key, value);
+    },
+    deleteItemAsync: async (key) => {
+      data.delete(key);
+    },
+  };
+  return { api, data };
+}
+
+test("a choice saved under an app's old key moves to the shared key", async () => {
+  for (const app of ["finance", "recipes", "tasks"]) {
+    const { api, data } = store({ [legacyLocaleKey(app)]: "en" });
+    assert.equal(await readStoredLocale(api, app), "en");
+    assert.deepEqual([...data], [[LOCALE_KEY, "en"]]);
+    assert.equal(await readStoredLocale(api, app), "en");
+  }
+});
+
+test("the shared key wins over a leftover old one", async () => {
+  const { api } = store({ [LOCALE_KEY]: "uk", "fm.tasks.locale": "en" });
+  assert.equal(await readStoredLocale(api, "tasks"), "uk");
+});
+
+test("a choice saved while the old key is being read is not overwritten", async () => {
+  const { api, data } = store({ "fm.tasks.locale": "en" });
+  const read = api.getItemAsync;
+  api.getItemAsync = async (key) => {
+    const value = await read(key);
+    if (key === "fm.tasks.locale") data.set(LOCALE_KEY, "uk");
+    return value;
+  };
+  assert.equal(await readStoredLocale(api, "tasks"), "uk");
+  assert.equal(data.get(LOCALE_KEY), "uk");
+});
+
+test("a failed write keeps the old key and still returns the choice", async () => {
+  const { api, data } = store({ "fm.finance.locale": "en" }, true);
+  assert.equal(await readStoredLocale(api, "finance"), "en");
+  assert.equal(data.get("fm.finance.locale"), "en");
+});
+
+test("nothing saved or an unknown value reads as no choice", async () => {
+  assert.equal(await readStoredLocale(store({}).api, "tasks"), null);
+  assert.equal(await readStoredLocale(store({ "fm.tasks.locale": "de" }).api, "tasks"), null);
+});
+
+test("a tag matches on its language subtag only", () => {
+  assert.equal(matchLocale("en-US"), "en");
+  assert.equal(matchLocale("UK_ua"), "uk");
+  assert.equal(matchLocale("ukx"), null);
+  assert.equal(matchLocale("de-DE"), null);
+  assert.equal(matchLocale(undefined), null);
+});

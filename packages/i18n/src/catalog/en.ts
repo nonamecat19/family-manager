@@ -1,0 +1,16 @@
+export const en = {
+  "time.now": "just now",
+  "time.yesterday": "yesterday",
+  "time.tomorrow": "tomorrow",
+  "time.ago.minute": { one: "{count} minute ago", other: "{count} minutes ago" },
+  "time.ago.hour": { one: "{count} hour ago", other: "{count} hours ago" },
+  "time.ago.day": { one: "{count} day ago", other: "{count} days ago" },
+  "time.ago.month": { one: "{count} month ago", other: "{count} months ago" },
+  "time.ago.year": { one: "{count} year ago", other: "{count} years ago" },
+  "time.in.minute": { one: "in {count} minute", other: "in {count} minutes" },
+  "time.in.hour": { one: "in {count} hour", other: "in {count} hours" },
+  "time.in.day": { one: "in {count} day", other: "in {count} days" },
+  "time.in.month": { one: "in {count} month", other: "in {count} months" },
+  "time.in.year": { one: "in {count} year", other: "in {count} years" },
+  "list.and": "{head} and {tail}",
+};

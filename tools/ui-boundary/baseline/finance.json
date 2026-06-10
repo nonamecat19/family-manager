@@ -141,9 +141,6 @@
     "component": 1,
     "visual-import": 2
   },
-  "components/i18n/index.tsx": {
-    "component": 2
-  },
   "components/kit/LoadError.tsx": {
     "component": 1
   },
