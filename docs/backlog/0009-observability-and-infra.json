@@ -32,9 +32,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4152622",
       "blocked_reason": null,
       "id": "o02",
       "title": "Bound the device-login limiter",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-07T15:00:25.033Z"
+  "updated_at": "2026-12-07T15:48:41.956Z"
 }
