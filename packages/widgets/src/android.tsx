@@ -12,7 +12,9 @@ import type { WidgetController } from "./controller.ts";
 import { setAndroidRefresh } from "./store.ts";
 import {
   REFRESH_CLICK_ACTION,
+  rowLabel,
   rowsForHeight,
+  tileLabel,
   type TileButton,
   type TileModel,
 } from "./tile.ts";
@@ -85,6 +87,7 @@ export function Tile({
     <FlexWidget
       clickAction="OPEN_URI"
       clickActionData={{ uri: model.uri }}
+      accessibilityLabel={tileLabel(model)}
       style={{
         width: "match_parent",
         height: "match_parent",
@@ -126,6 +129,7 @@ export function Tile({
         <FlexWidget
           key={row.key}
           {...clickProps({ uri: row.uri ?? model.uri })}
+          accessibilityLabel={rowLabel(row)}
           style={{
             width: "match_parent",
             flexDirection: "row",
