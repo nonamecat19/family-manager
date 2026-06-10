@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -21,6 +22,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	authv1 "github.com/nnc/family-manager/sdk/go/auth/v1"
 	"github.com/nnc/family-manager/services/auth/db"
+	"github.com/nnc/family-manager/services/auth/internal/ratelimit"
 )
 
 const (
@@ -34,7 +36,43 @@ const (
 	telegramLoginPrefix = "login_"
 	pendingWarnEvery    = 60
 	crowdedNetwork      = 10
+	maxTrackedKeys      = 100_000
+	pressureCacheFor    = time.Second
 )
+
+var (
+	trackedClients  = &keyCap{limit: maxTrackedKeys}
+	trackedNetworks = &keyCap{limit: maxTrackedKeys}
+	exhaustedLoad   = &pressureCache{}
+)
+
+type keyCap struct {
+	mu    sync.Mutex
+	limit int
+	live  []string
+}
+
+func (c *keyCap) take(l *ratelimit.Limiter, key string) (time.Duration, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if l != nil && l.Count(key) == 0 {
+		for len(c.live) > 0 && l.Count(c.live[0]) == 0 {
+			c.live[0] = ""
+			c.live = c.live[1:]
+		}
+		if len(c.live) >= c.limit {
+			return 0, false
+		}
+		c.live = append(c.live, key)
+	}
+	return l.Take(key), true
+}
+
+type pressureCache struct {
+	mu    sync.Mutex
+	until time.Time
+	under bool
+}
 
 var deviceLoginKinds = map[authv1.DeviceLoginKind]string{
 	authv1.DeviceLoginKind_DEVICE_LOGIN_KIND_DEVICE:   "device",
@@ -54,10 +92,9 @@ func (h *Handler) StartDeviceLogin(
 	}
 
 	client := clientIP(req.Header(), req.Peer().Addr, h.trustsPeer)
-	network := networkKey(client)
-	wait := h.starts.Take(startLimitKey(client))
-	if wait == 0 {
-		wait = h.networks.Take(network)
+	network, wait, err := h.takeStart(ctx, client)
+	if err != nil {
+		return nil, err
 	}
 	if wait > 0 {
 		return nil, connect.NewError(connect.CodeResourceExhausted,
@@ -359,16 +396,75 @@ func (h *Handler) callerChain(ctx context.Context, header http.Header) (pgtype.U
 	return chainID, nil
 }
 
-func (h *Handler) checkPendingPressure(ctx context.Context, network string) error {
+func (h *Handler) takeStart(ctx context.Context, client netip.Addr) (string, time.Duration, error) {
+	network := networkKey(client)
+	clientKey := startLimitKey(client)
+	known := h.starts.Count(clientKey) > 0
+	if known {
+		if wait := h.starts.Take(clientKey); wait > 0 {
+			return network, wait, nil
+		}
+	}
+
+	networkWait, tracked := trackedNetworks.take(h.networks, network)
+	if !tracked {
+		network = overflowKey(client)
+		networkWait = h.networks.Take(network)
+	}
+	if networkWait > 0 {
+		refuse := !client.Is4() || h.maxPending <= 0
+		if !refuse {
+			var err error
+			if refuse, err = h.exhaustedUnderPressure(ctx); err != nil {
+				return network, 0, err
+			}
+		}
+		if refuse {
+			return network, networkWait, nil
+		}
+	}
+	if known {
+		return network, 0, nil
+	}
+
+	wait, tracked := trackedClients.take(h.starts, clientKey)
+	if !tracked {
+		return network, networkWait, nil
+	}
+	return network, wait, nil
+}
+
+func (h *Handler) exhaustedUnderPressure(ctx context.Context) (bool, error) {
+	c := exhaustedLoad
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := h.now()
+	if now.Before(c.until) {
+		return c.under, nil
+	}
+	_, under, err := h.pendingPressure(ctx)
+	if err != nil {
+		return false, err
+	}
+	c.under, c.until = under, now.Add(pressureCacheFor)
+	return under, nil
+}
+
+func (h *Handler) pendingPressure(ctx context.Context) (int64, bool, error) {
 	if h.maxPending <= 0 {
-		return nil
+		return 0, false, nil
 	}
 	pending, err := h.q.CountPendingLoginGrants(ctx)
 	if err != nil {
-		return h.internal(ctx, err, "count pending login grants")
+		return 0, false, h.internal(ctx, err, "count pending login grants")
 	}
-	if pending*5 < h.maxPending*4 {
-		return nil
+	return pending, pending*5 >= h.maxPending*4, nil
+}
+
+func (h *Handler) checkPendingPressure(ctx context.Context, network string) error {
+	pending, under, err := h.pendingPressure(ctx)
+	if err != nil || !under {
+		return err
 	}
 	now := h.now()
 	last := h.pendingWarnedAt.Load()
@@ -443,6 +539,10 @@ func prefixKey(a netip.Addr, v4Bits, v6Bits int) string {
 		bits = v4Bits
 	}
 	return netip.PrefixFrom(a, bits).Masked().String()
+}
+
+func overflowKey(a netip.Addr) string {
+	return prefixKey(a, 16, 32)
 }
 
 func errInvalidUserCode() error {
