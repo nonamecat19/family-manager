@@ -553,6 +553,189 @@ func TestPendingCeilingWarnsAtEightyPercent(t *testing.T) {
 	}
 }
 
+type countingQuerier struct {
+	db.Querier
+	pendingCounts int
+}
+
+func (q *countingQuerier) CountPendingLoginGrants(ctx context.Context) (int64, error) {
+	q.pendingCounts++
+	return q.Querier.CountPendingLoginGrants(ctx)
+}
+
+func limitedFixture(t *testing.T, keys, perClient, perNetwork int) (*fixture, *clock) {
+	t.Helper()
+	clients, networks, load := trackedClients, trackedNetworks, exhaustedLoad
+	trackedClients, trackedNetworks = &keyCap{limit: keys}, &keyCap{limit: keys}
+	exhaustedLoad = &pressureCache{}
+	t.Cleanup(func() { trackedClients, trackedNetworks, exhaustedLoad = clients, networks, load })
+
+	f := newFixture(t)
+	c := f.withClock()
+	f.h.maxPending = 1000
+	f.h.starts = ratelimit.New(perClient, time.Minute, c.now)
+	f.h.networks = ratelimit.New(perNetwork, time.Minute, c.now)
+	return f, c
+}
+
+func v6Client(site, subnet int) netip.Addr {
+	return netip.AddrFrom16([16]byte{0x20, 0x01, byte(site >> 16), 0xb8, byte(site >> 8), byte(site), byte(subnet >> 8), byte(subnet), 15: 1})
+}
+
+func v4Client(subnet, host int) netip.Addr {
+	return netip.AddrFrom4([4]byte{10, byte(subnet >> 8), byte(subnet), byte(host)})
+}
+
+func (f *fixture) admits(t *testing.T, client netip.Addr) bool {
+	t.Helper()
+	_, wait, err := f.h.takeStart(context.Background(), client)
+	if err != nil {
+		t.Fatalf("takeStart: %v", err)
+	}
+	return wait == 0
+}
+
+func (f *fixture) tracksClient(client netip.Addr) bool {
+	return f.h.starts.Count(startLimitKey(client)) > 0
+}
+
+func (f *fixture) fillPending(t *testing.T, n int) {
+	t.Helper()
+	starts, networks := f.h.starts, f.h.networks
+	f.h.starts, f.h.networks = nil, ratelimit.New(0, time.Minute, nil)
+	for range n {
+		f.startLogin(t, authv1.DeviceLoginKind_DEVICE_LOGIN_KIND_DEVICE)
+	}
+	f.h.starts, f.h.networks = starts, networks
+}
+
+func TestManyDistinctSubnetsOfOneNetworkCreateNoMoreEntriesThanItsBudget(t *testing.T) {
+	f, _ := limitedFixture(t, maxTrackedKeys, 10, 60)
+
+	admitted, tracked := 0, 0
+	for subnet := range 5000 {
+		c := v6Client(1, subnet)
+		if f.admits(t, c) {
+			admitted++
+		}
+		if f.tracksClient(c) {
+			tracked++
+		}
+	}
+	if admitted != 60 || tracked != 60 {
+		t.Fatalf("admitted = %d, client entries = %d, want 60 and 60", admitted, tracked)
+	}
+}
+
+func TestAFullKeyCapBoundsEntriesWithoutRefusingNewClients(t *testing.T) {
+	f, c := limitedFixture(t, 100, 10, 60)
+
+	admitted, tracked := 0, 0
+	for site := range 500 {
+		client := v6Client(1<<16|site, 0)
+		if f.admits(t, client) {
+			admitted++
+		}
+		if f.tracksClient(client) {
+			tracked++
+		}
+	}
+	if admitted != 160 {
+		t.Fatalf("admitted = %d, want 100 tracked networks plus one shared overflow budget of 60", admitted)
+	}
+	if tracked != 100 || len(trackedClients.live) != 100 || len(trackedNetworks.live) != 100 {
+		t.Fatalf("tracked = %d, live = %d/%d, want 100", tracked, len(trackedClients.live), len(trackedNetworks.live))
+	}
+	for _, unrelated := range []netip.Addr{v6Client(2<<16, 1), v4Client(7, 7)} {
+		if !f.admits(t, unrelated) {
+			t.Fatalf("%v was refused by another network's flood", unrelated)
+		}
+		if f.tracksClient(unrelated) {
+			t.Fatalf("%v got an entry past the cap", unrelated)
+		}
+	}
+
+	c.advance(time.Minute)
+	late := v4Client(8, 8)
+	if !f.admits(t, late) || !f.tracksClient(late) {
+		t.Fatal("expired entries did not free room under the cap")
+	}
+}
+
+func TestAFullClientCapFallsBackToTheNetworkBudget(t *testing.T) {
+	f, _ := limitedFixture(t, 1, 10, 3)
+	f.admits(t, v4Client(9, 1))
+
+	admitted := 0
+	for host := range 10 {
+		if f.admits(t, v4Client(1, host)) {
+			admitted++
+		}
+	}
+	if admitted != 3 {
+		t.Fatalf("admitted = %d untracked clients, want the network budget of 3", admitted)
+	}
+}
+
+func TestADisabledLimiterIsNotCapped(t *testing.T) {
+	f, _ := limitedFixture(t, 1, 10, 60)
+	f.h.starts = ratelimit.New(10, 0, nil)
+	f.h.networks = ratelimit.New(60, 0, nil)
+
+	for host := range 20 {
+		if !f.admits(t, v4Client(1, host)) {
+			t.Fatalf("host %d refused with the limiters switched off", host)
+		}
+	}
+}
+
+func TestIPv4NetworkBudgetAppliesOnlyUnderPressure(t *testing.T) {
+	f, c := limitedFixture(t, maxTrackedKeys, 10, 2)
+	f.h.maxPending = 10
+	counting := &countingQuerier{Querier: f.h.q}
+	f.h.q = counting
+
+	for host := range 5 {
+		if !f.admits(t, v4Client(1, host)) {
+			t.Fatalf("host %d refused over budget without pressure", host)
+		}
+	}
+	if counting.pendingCounts != 1 {
+		t.Fatalf("pending counts = %d, want 1 shared by exhausted requests", counting.pendingCounts)
+	}
+
+	f.fillPending(t, 8)
+	c.advance(pressureCacheFor)
+	counting.pendingCounts = 0
+	for host := 100; host < 120; host++ {
+		client := v4Client(1, host)
+		if f.admits(t, client) {
+			t.Fatalf("host %d admitted over budget under pressure", host)
+		}
+		if f.tracksClient(client) {
+			t.Fatalf("host %d got an entry from an exhausted network", host)
+		}
+	}
+	if counting.pendingCounts != 1 {
+		t.Fatalf("pending counts = %d, want 1 for 20 refused requests", counting.pendingCounts)
+	}
+	if !f.admits(t, v4Client(2, 1)) {
+		t.Fatal("a quiet network was refused under pressure")
+	}
+}
+
+func TestAClientOverItsOwnLimitDoesNotSpendTheNetworkBudget(t *testing.T) {
+	f, _ := limitedFixture(t, maxTrackedKeys, 1, 60)
+	client := v6Client(1, 1)
+
+	for range 20 {
+		f.admits(t, client)
+	}
+	if n := f.h.networks.Count(networkKey(client)); n != 1 {
+		t.Fatalf("network count = %d, want 1", n)
+	}
+}
+
 func TestClientIPTakesOnlyTheRightmostHopFromATrustedPeer(t *testing.T) {
 	proxies := TrustPeers(false, []netip.Prefix{netip.MustParsePrefix("172.18.0.0/16")})
 	everyone := TrustPeers(true, nil)
