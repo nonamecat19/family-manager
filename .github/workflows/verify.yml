@@ -67,7 +67,41 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint typecheck test
+      - run: pnpm turbo run lint typecheck test --summarize
+      - uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: turbo-summary
+          path: .turbo/runs/*.json
+          include-hidden-files: true
+
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: pnpm install --frozen-lockfile
+      - run: just perf-check all
+        env:
+          PERF_REPORT_DIR: ${{ runner.temp }}/perf-report
+      - uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: performance-budgets
+          path: ${{ runner.temp }}/perf-report
+          if-no-files-found: warn
 
   contracts:
     runs-on: ubuntu-latest
@@ -172,3 +206,26 @@ jobs:
           workspaces: apps/notes/desktop/src-tauri
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: just check-desktop
+
+  job-durations:
+    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Collect job durations
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.completed_at != null) | {name, conclusion, seconds: ((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))}]' \
+            > job-durations.json
+          cat job-durations.json
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: job-durations
+          path: job-durations.json

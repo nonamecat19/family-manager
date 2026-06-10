@@ -99,6 +99,28 @@ Turborepo inputs, before and after:
 
 The median hit rate across the nine scenarios rose from 0.57 to 0.89. `EXPO_PUBLIC_*` variables still invalidate every task of the Expo apps through Turborepo framework inference.
 
+## Budgets in CI
+
+```sh
+just perf-check all
+```
+
+`all` runs every check even after a failure and exits non-zero only when a blocking one fails. `PERF_REPORT_DIR` writes `budgets.json` and `budgets.md`. A blocking check is stopped after 900 s and a reported one after 300 s, so a hung reported check cannot fail the run.
+
+| check | blocks | why |
+|---|---|---|
+| `smoke` | yes | checked-in fixtures and manifest |
+| `telemetry-go` | yes | tests with no timing threshold |
+| `verify` | yes | module inventory and Turborepo hashes |
+| `docker-context` | yes | size of the context Docker receives from a checkout, against `docker_context_mb.max` only, not its regression percentage; needs BuildKit |
+| `app-<name>` | yes | production export size |
+| `workers` | no | wall-clock timings on a shared runner |
+| Android cold start | no | needs a device; skipped in CI |
+
+The `perf` job in `.github/workflows/verify.yml` runs `all` and uploads the report. The `ts` job uploads the Turborepo run summary and `job-durations` uploads per-job timings. None of the three uploads can fail the workflow. `deploy` runs only after a successful `verify`, so a blocking budget failure on `master` also stops the deploy.
+
+Warm and cold image rebuild behaviour is not measured. Java checks stay in the `java` job.
+
 ## Result format
 
 Results use `result_version: 1`, a `profile` object, and `samples`, where each metric maps to an array of numeric observations. The profile must include `comparison_key`; create a machine profile with the `profile` command and copy it into the result. Collect at least 10 observations for meaningful median and p95 comparisons. Metric names, units, statistic selection, absolute limits, and allowed regressions live in [budgets-v1.json](budgets-v1.json).

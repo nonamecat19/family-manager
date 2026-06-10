@@ -12,6 +12,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 import apps
+import context
+import report
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -224,8 +226,8 @@ def command_record(args):
 
 
 def check_verify():
-    for script in ("check_go_inventory.py", "turbo_cache.py"):
-        code = subprocess.run([sys.executable, "-B", str(PERF / "verify" / script)], cwd=ROOT).returncode
+    for script in ("test_report.py", "verify/check_go_inventory.py", "verify/turbo_cache.py"):
+        code = subprocess.run([sys.executable, "-B", str(PERF / script)], cwd=ROOT).returncode
         if code != 0:
             return code
     print("verify: PASS")
@@ -233,6 +235,11 @@ def check_verify():
 
 
 def command_check(args):
+    if args.name == "all":
+        sys.stdout.reconfigure(line_buffering=True)
+        return report.run()
+    if args.name == "docker-context":
+        return context.check()
     if args.name == "verify":
         sys.stdout.reconfigure(line_buffering=True)
         return check_verify()
