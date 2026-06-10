@@ -13,26 +13,17 @@ import (
 	"syscall"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"connectrpc.com/connect"
 	"github.com/nnc/family-manager/sdk/go/auth/v1/authv1connect"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 
 	"github.com/nnc/family-manager/apps/tui/internal/config"
 	"github.com/nnc/family-manager/apps/tui/internal/credentials"
+	"github.com/nnc/family-manager/apps/tui/internal/i18n"
 	"github.com/nnc/family-manager/apps/tui/internal/session"
 	"github.com/nnc/family-manager/apps/tui/internal/ui"
 )
-
-const usage = `usage: fm [flags] [command]
-
-commands:
-  (none)   open the terminal UI
-  login    sign in by approving a code in another family-manager app
-  logout   revoke this device's session and delete stored credentials
-  whoami   print the signed-in user and family
-
-flags:
-`
 
 type App struct {
 	Session *session.Session
@@ -40,17 +31,59 @@ type App struct {
 	Store   *credentials.Store
 	Config  config.Config
 	Out     io.Writer
+	Lang    string
+}
+
+func locale(flagLang string, store *credentials.Store) i18n.Locale {
+	account := ""
+	if store != nil {
+		if c, err := store.Load(); err == nil {
+			if claims, err := session.ParseClaims(c.AccessToken); err == nil {
+				account = claims.Locale
+			}
+		}
+	}
+	return i18n.Resolve(flagLang, account, os.Getenv("LANG"))
+}
+
+func storeAt(path string) (*credentials.Store, error) {
+	if path != "" {
+		return &credentials.Store{Path: path}, nil
+	}
+	return credentials.Default()
+}
+
+func (a *App) printer() i18n.Printer {
+	return i18n.For(locale(a.Lang, a.Store))
 }
 
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("fm", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	env := fs.String("env", "", "endpoint preset: production or local (env FM_ENV)")
-	authURL := fs.String("auth-url", "", "auth service base URL (env FM_AUTH_URL)")
-	notesURL := fs.String("notes-url", "", "notes service base URL (env FM_NOTES_URL)")
-	credsPath := fs.String("credentials", "", "credentials file (default <user config dir>/family-manager/credentials.json)")
+	env := fs.String("env", "", "")
+	authURL := fs.String("auth-url", "", "")
+	notesURL := fs.String("notes-url", "", "")
+	credsPath := fs.String("credentials", "", "")
+	lang := fs.String("lang", "", "")
+	printer := func() i18n.Printer {
+		store, err := storeAt(*credsPath)
+		if err != nil {
+			store = nil
+		}
+		return i18n.For(locale(*lang, store))
+	}
 	fs.Usage = func() {
-		_, _ = fmt.Fprint(stderr, usage)
+		p := printer()
+		for name, key := range map[string]i18n.Key{
+			"env":         i18n.FlagEnv,
+			"auth-url":    i18n.FlagAuthURL,
+			"notes-url":   i18n.FlagNotesURL,
+			"credentials": i18n.FlagCredentials,
+			"lang":        i18n.FlagLang,
+		} {
+			fs.Lookup(name).Usage = p.T(key)
+		}
+		_, _ = fmt.Fprint(fs.Output(), p.T(i18n.Usage))
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -62,7 +95,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 	cfg, err := config.FromEnv(*env)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "fm: %v\n", err)
+		name := *env
+		if name == "" {
+			name = os.Getenv("FM_ENV")
+		}
+		_, _ = fmt.Fprintf(stderr, "fm: %s\n", printer().T(i18n.BadEnvironment, name))
 		return 2
 	}
 	if v := strings.TrimRight(*authURL, "/"); v != "" {
@@ -72,15 +109,14 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cfg.Endpoints.Notes = v
 	}
 
-	store := &credentials.Store{Path: *credsPath}
-	if store.Path == "" {
-		if store, err = credentials.Default(); err != nil {
-			_, _ = fmt.Fprintf(stderr, "fm: %v\n", err)
-			return 1
-		}
+	store, err := storeAt(*credsPath)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "fm: %v\n", err)
+		return 1
 	}
 
 	app := New(cfg, store, stdout)
+	app.Lang = *lang
 
 	cmd := fs.Arg(0)
 	if fs.NArg() > 1 {
@@ -89,7 +125,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	switch cmd {
 	case "":
-		err = ui.Run(ctx, app.Session, app.Notes)
+		err = ui.Run(ctx, app.Session, app.Notes, app.printer)
 	case "login":
 		err = app.Login(ctx)
 	case "logout":
@@ -101,12 +137,12 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fs.Usage()
 		return 0
 	default:
-		_, _ = fmt.Fprintf(stderr, "fm: unknown command %q\n", cmd)
+		_, _ = fmt.Fprintf(stderr, "fm: %s\n", app.printer().T(i18n.UnknownCommand, cmd))
 		fs.Usage()
 		return 2
 	}
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "fm: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "fm: %s\n", app.printer().Describe(err))
 		return 1
 	}
 	return 0
@@ -123,60 +159,77 @@ func New(cfg config.Config, store *credentials.Store, out io.Writer) *App {
 	return &App{Session: sess, Notes: notes, Store: store, Config: cfg, Out: out}
 }
 
+func (a *App) say(p i18n.Printer, key i18n.Key, args ...any) {
+	_, _ = fmt.Fprintln(a.Out, p.T(key, args...))
+}
+
 func (a *App) Login(ctx context.Context) error {
+	p := a.printer()
 	g, err := a.Session.StartDeviceLogin(ctx)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(a.Out, "Your code: %s\n", g.UserCode)
-	_, _ = fmt.Fprintf(a.Out, "%s.\n", session.ApproveHint)
+	a.say(p, i18n.YourCode, g.UserCode)
+	a.say(p, i18n.ApproveHint)
 	if !g.ExpiresAt.IsZero() {
-		_, _ = fmt.Fprintf(a.Out, "The code expires at %s.\n", g.ExpiresAt.Local().Format(time.Kitchen))
+		a.say(p, i18n.CodeExpiresAt, g.ExpiresAt.Local().Format("15:04"))
 	}
-	_, _ = fmt.Fprintln(a.Out, "Waiting for approval…")
+	a.say(p, i18n.WaitingForApproval)
 	if err := a.Session.WaitForApproval(ctx, &g, session.Sleep); err != nil {
 		return err
 	}
+	p = a.printer()
 	c, err := a.Session.Claims(ctx)
 	if err != nil {
-		_, _ = fmt.Fprintln(a.Out, "Signed in.")
+		a.say(p, i18n.SignedIn)
 		return nil
 	}
-	_, _ = fmt.Fprintf(a.Out, "Signed in as %s.\n", displayName(c))
+	a.say(p, i18n.SignedInAs, displayName(c))
 	return nil
 }
 
 func (a *App) Logout(ctx context.Context) error {
+	p := a.printer()
 	err := a.Session.Logout(ctx)
 	if errors.Is(err, session.ErrLoggedOut) {
-		_, _ = fmt.Fprintln(a.Out, "Not signed in.")
+		a.say(p, i18n.NotSignedIn)
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("signed out locally, but the server did not confirm: %w", err)
+		return p.Error(i18n.NotConfirmed, p.Describe(err))
 	}
-	_, _ = fmt.Fprintln(a.Out, "Signed out.")
+	a.say(p, i18n.SignedOut)
 	return nil
 }
 
 func (a *App) WhoAmI(ctx context.Context) error {
 	c, err := a.Session.Claims(ctx)
+	p := a.printer()
 	if errors.Is(err, session.ErrLoggedOut) {
-		return errors.New("not signed in; run `fm login`")
+		return p.Error(i18n.RunLogin)
 	}
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(a.Out, "user:   %s\n", c.UserID)
-	if c.Email != "" {
-		_, _ = fmt.Fprintf(a.Out, "email:  %s\n", c.Email)
-	}
 	family := c.FamilyID
 	if family == "" {
-		family = "(none)"
+		family = p.T(i18n.NoFamily)
 	}
-	_, _ = fmt.Fprintf(a.Out, "family: %s\n", family)
-	_, _ = fmt.Fprintf(a.Out, "server: %s\n", a.Config.Endpoints.Auth)
+	rows := [][2]string{{p.T(i18n.LabelUser), c.UserID}}
+	if c.Email != "" {
+		rows = append(rows, [2]string{p.T(i18n.LabelEmail), c.Email})
+	}
+	rows = append(rows,
+		[2]string{p.T(i18n.LabelFamily), family},
+		[2]string{p.T(i18n.LabelServer), a.Config.Endpoints.Auth},
+	)
+	width := 0
+	for _, key := range []i18n.Key{i18n.LabelUser, i18n.LabelEmail, i18n.LabelFamily, i18n.LabelServer} {
+		width = max(width, lipgloss.Width(p.T(key)))
+	}
+	for _, row := range rows {
+		_, _ = fmt.Fprintf(a.Out, "%s%s %s\n", row[0], strings.Repeat(" ", width-lipgloss.Width(row[0])), row[1])
+	}
 	return nil
 }
 

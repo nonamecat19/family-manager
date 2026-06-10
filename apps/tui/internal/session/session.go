@@ -13,8 +13,6 @@ import (
 	"github.com/nnc/family-manager/apps/tui/internal/credentials"
 )
 
-const ApproveHint = "Approve it in any family-manager app under Settings → Approve a device"
-
 const (
 	defaultInterval = 5 * time.Second
 	slowDownStep    = 5 * time.Second
