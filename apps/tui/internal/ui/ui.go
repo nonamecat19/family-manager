@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"connectrpc.com/connect"
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 
+	"github.com/nnc/family-manager/apps/tui/internal/i18n"
 	"github.com/nnc/family-manager/apps/tui/internal/session"
 )
 
@@ -73,6 +73,8 @@ type Model struct {
 	ctx    context.Context
 	auth   Auth
 	notes  NotesClient
+	locale func() i18n.Printer
+	p      i18n.Printer
 	screen screen
 	width  int
 	height int
@@ -89,12 +91,12 @@ type Model struct {
 	scroll int
 }
 
-func New(ctx context.Context, auth Auth, notes NotesClient) Model {
-	return Model{ctx: ctx, auth: auth, notes: notes, screen: screenStarting, width: 80, height: 24}
+func New(ctx context.Context, auth Auth, notes NotesClient, locale func() i18n.Printer) Model {
+	return Model{ctx: ctx, auth: auth, notes: notes, locale: locale, p: locale(), screen: screenStarting, width: 80, height: 24}
 }
 
-func Run(ctx context.Context, auth Auth, notes NotesClient) error {
-	_, err := tea.NewProgram(New(ctx, auth, notes), tea.WithContext(ctx)).Run()
+func Run(ctx context.Context, auth Auth, notes NotesClient, locale func() i18n.Printer) error {
+	_, err := tea.NewProgram(New(ctx, auth, notes, locale), tea.WithContext(ctx)).Run()
 	if errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
 		return nil
 	}
@@ -151,7 +153,7 @@ func (m Model) toLogin() (Model, tea.Cmd) {
 	m.grant = session.Grant{}
 	m.waiting = false
 	m.err = nil
-	m.status = "Requesting a code…"
+	m.status = m.p.T(i18n.RequestingCode)
 	return m, m.startLogin
 }
 
@@ -175,7 +177,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.toLogin()
 		}
 		m.screen = screenNotes
-		m.status = "Loading notes…"
+		m.status = m.p.T(i18n.LoadingNotes)
 		return m, m.loadNotes
 	case grantMsg:
 		if msg.err != nil {
@@ -185,7 +187,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.grant = msg.grant
 		m.waiting = true
-		m.status = "Waiting for approval…"
+		m.status = m.p.T(i18n.WaitingForApproval)
 		return m, m.poll(m.grant)
 	case pollMsg:
 		if m.screen != screenLogin || !m.waiting || msg.grant.DeviceCode != m.grant.DeviceCode {
@@ -201,12 +203,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.done:
 			m.waiting = false
 			m.screen = screenNotes
-			m.status = "Loading notes…"
+			m.p = m.locale()
+			m.status = m.p.T(i18n.LoadingNotes)
 			return m, m.loadNotes
 		default:
 			return m, m.poll(m.grant)
 		}
 	case notesMsg:
+		m.p = m.locale()
 		if msg.err != nil {
 			if needsLogin(msg.err) {
 				return m.toLogin()
@@ -261,12 +265,12 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			}
 		case "r":
 			m.err = nil
-			m.status = "Loading notes…"
+			m.status = m.p.T(i18n.LoadingNotes)
 			return m, m.loadNotes
 		case "enter":
 			if m.cursor < len(m.list) {
 				m.err = nil
-				m.status = "Opening…"
+				m.status = m.p.T(i18n.Opening)
 				return m, m.loadNote(m.list[m.cursor].GetId())
 			}
 		}
@@ -298,7 +302,7 @@ func (m Model) render() string {
 	var b strings.Builder
 	switch m.screen {
 	case screenStarting:
-		b.WriteString(dimStyle.Render("Starting…"))
+		b.WriteString(dimStyle.Render(m.p.T(i18n.Starting)))
 	case screenLogin:
 		b.WriteString(m.loginView())
 	case screenNotes:
@@ -310,7 +314,7 @@ func (m Model) render() string {
 		b.WriteString("\n" + dimStyle.Render(m.status))
 	}
 	if m.err != nil {
-		b.WriteString("\n" + errStyle.Render(describe(m.err)))
+		b.WriteString("\n" + errStyle.Render(m.p.Describe(m.err)))
 	}
 	b.WriteString("\n\n" + dimStyle.Render(m.help()))
 	return b.String()
@@ -320,36 +324,36 @@ func (m Model) help() string {
 	switch m.screen {
 	case screenLogin:
 		if !m.waiting {
-			return "r new code · q quit"
+			return m.p.T(i18n.HelpNewCode)
 		}
 	case screenNotes:
-		return "↑/↓ move · enter open · r reload · q quit"
+		return m.p.T(i18n.HelpNotes)
 	case screenNote:
-		return "↑/↓ scroll · esc back · q quit"
+		return m.p.T(i18n.HelpNote)
 	}
-	return "q quit"
+	return m.p.T(i18n.HelpQuit)
 }
 
 func (m Model) loginView() string {
 	var b strings.Builder
-	b.WriteString(titleStyle.Render("Sign in to family-manager") + "\n\n")
+	b.WriteString(titleStyle.Render(m.p.T(i18n.SignInTitle)) + "\n\n")
 	if m.grant.UserCode == "" {
 		return b.String()
 	}
 	b.WriteString(codeStyle.Render(m.grant.UserCode) + "\n\n")
-	b.WriteString(session.ApproveHint + ".\n")
+	b.WriteString(m.p.T(i18n.ApproveHint) + "\n")
 	if !m.grant.ExpiresAt.IsZero() {
-		b.WriteString(dimStyle.Render("The code expires at "+m.grant.ExpiresAt.Local().Format(time.Kitchen)+".") + "\n")
+		b.WriteString(dimStyle.Render(m.p.T(i18n.CodeExpiresAt, m.grant.ExpiresAt.Local().Format("15:04"))) + "\n")
 	}
 	return b.String()
 }
 
 func (m Model) notesView() string {
 	var b strings.Builder
-	b.WriteString(titleStyle.Render("Notes") + "\n\n")
+	b.WriteString(titleStyle.Render(m.p.T(i18n.NotesTitle)) + "\n\n")
 	if len(m.list) == 0 {
 		if m.status == "" && m.err == nil {
-			b.WriteString(dimStyle.Render("No notes yet.") + "\n")
+			b.WriteString(dimStyle.Render(m.p.T(i18n.NoNotes)) + "\n")
 		}
 		return b.String()
 	}
@@ -361,7 +365,7 @@ func (m Model) notesView() string {
 	end := min(start+rows, len(m.list))
 	for i := start; i < end; i++ {
 		n := m.list[i]
-		title := noteTitle(n)
+		title := m.noteTitle(n)
 		if n.GetStarred() {
 			title = "★ " + title
 		}
@@ -370,7 +374,7 @@ func (m Model) notesView() string {
 			row = cursorStyle.Render("› " + title)
 		}
 		if p := strings.TrimSpace(n.GetPreview()); p != "" {
-			row += "  " + dimStyle.Render(truncate(firstLine(p), max(m.width-len([]rune(title))-6, 10)))
+			row += "  " + dimStyle.Render(truncate(firstLine(p), max(m.width-lipgloss.Width(title)-6, 10)))
 		}
 		b.WriteString(row + "\n")
 	}
@@ -379,7 +383,7 @@ func (m Model) notesView() string {
 
 func (m Model) noteView() string {
 	var b strings.Builder
-	b.WriteString(titleStyle.Render(noteTitle(m.note)) + "\n\n")
+	b.WriteString(titleStyle.Render(m.noteTitle(m.note)) + "\n\n")
 	lines := m.noteLines()
 	rows := max(m.height-6, 3)
 	start := min(m.scroll, max(len(lines)-1, 0))
@@ -436,11 +440,11 @@ func RenderBlocks(blocks []*notesv1.Block, width int) string {
 	return strings.Join(out, "\n")
 }
 
-func noteTitle(n *notesv1.Note) string {
+func (m Model) noteTitle(n *notesv1.Note) string {
 	if t := strings.TrimSpace(n.GetTitle()); t != "" {
 		return t
 	}
-	return "Untitled"
+	return m.p.T(i18n.Untitled)
 }
 
 func firstLine(s string) string {
@@ -451,20 +455,18 @@ func firstLine(s string) string {
 }
 
 func truncate(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
+	if lipgloss.Width(s) <= n {
 		return s
 	}
-	return string(r[:n-1]) + "…"
-}
-
-func describe(err error) string {
-	switch {
-	case errors.Is(err, session.ErrDenied):
-		return "The sign-in was denied."
-	case errors.Is(err, session.ErrExpired):
-		return "The code expired before it was approved."
-	default:
-		return err.Error()
+	var b strings.Builder
+	used := 0
+	for _, r := range s {
+		w := lipgloss.Width(string(r))
+		if used+w > n-1 {
+			break
+		}
+		used += w
+		b.WriteRune(r)
 	}
+	return b.String() + "…"
 }

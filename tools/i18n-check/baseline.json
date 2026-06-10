@@ -220,8 +220,5 @@
   ],
   "notifications": [
     "missing-catalog services/notifications notifications"
-  ],
-  "tui": [
-    "missing-catalog apps/tui tui"
   ]
 }

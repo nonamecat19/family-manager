@@ -16,6 +16,7 @@ import (
 func run(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	t.Setenv("FM_ENV", "local")
+	t.Setenv("LANG", "en_US.UTF-8")
 	t.Setenv("FM_API_URL", "")
 	t.Setenv("FM_AUTH_URL", "http://127.0.0.1:1")
 	t.Setenv("FM_NOTES_URL", "http://127.0.0.1:1")
@@ -76,5 +77,35 @@ func TestFlagsOverrideEnv(t *testing.T) {
 	code, out, errOut := run(t, "--credentials", path, "--auth-url", "https://auth.example.test/", "whoami")
 	if code != 0 || !strings.Contains(out, "server: https://auth.example.test\n") {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
+func TestLanguageComesFromTheFlagThenTheAccountThenLANG(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "credentials.json")
+	exp := time.Now().Add(10 * time.Minute)
+	enc := base64.RawURLEncoding
+	payload := fmt.Sprintf(`{"sub":"user-1","locale":"uk","exp":%d}`, exp.Unix())
+	tok := enc.EncodeToString([]byte(`{}`)) + "." + enc.EncodeToString([]byte(payload)) + ".sig"
+	if err := (&credentials.Store{Path: path}).Save(credentials.Credentials{AccessToken: tok, RefreshToken: "r", ExpiresAt: exp}); err != nil {
+		t.Fatal(err)
+	}
+
+	_, out, _ := run(t, "--credentials", path, "whoami")
+	for _, want := range []string{"користувач: user-1", "родина:     (немає)", "сервер:     http://127.0.0.1:1"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	_, out, _ = run(t, "--credentials", path, "--lang", "en", "whoami")
+	if !strings.Contains(out, "family: (none)") {
+		t.Fatalf("--lang did not win over the account:\n%s", out)
+	}
+
+	_, _, errOut := run(t, "--lang", "uk", "--credentials", filepath.Join(t.TempDir(), "none.json"), "frobnicate")
+	for _, want := range []string{"невідома команда", "прапорці:", "мова: uk або en", "whoami"} {
+		if !strings.Contains(errOut, want) {
+			t.Fatalf("missing %q in:\n%s", want, errOut)
+		}
 	}
 }

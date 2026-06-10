@@ -8,9 +8,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"connectrpc.com/connect"
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 
+	"github.com/nnc/family-manager/apps/tui/internal/i18n"
 	"github.com/nnc/family-manager/apps/tui/internal/session"
 )
 
@@ -46,6 +48,8 @@ func (f *fakeNotes) GetNote(_ context.Context, req *connect.Request[notesv1.GetN
 	return nil, connect.NewError(connect.CodeNotFound, errors.New("no note"))
 }
 
+func english() i18n.Printer { return i18n.For(i18n.EN) }
+
 func step(t *testing.T, m tea.Model, msg tea.Msg) (Model, tea.Cmd) {
 	t.Helper()
 	next, cmd := m.Update(msg)
@@ -58,21 +62,21 @@ func step(t *testing.T, m tea.Model, msg tea.Msg) (Model, tea.Cmd) {
 
 func TestLoggedOutShowsDeviceCode(t *testing.T) {
 	auth := &fakeAuth{grant: session.Grant{DeviceCode: "d", UserCode: "BCDF-GHJK", Interval: time.Hour, ExpiresAt: time.Now().Add(10 * time.Minute)}}
-	m := New(context.Background(), auth, &fakeNotes{})
+	m := New(context.Background(), auth, &fakeNotes{}, english)
 	m, cmd := step(t, m, m.Init()())
 	if m.screen != screenLogin || cmd == nil {
 		t.Fatalf("screen = %v, cmd = %v", m.screen, cmd)
 	}
 	m, _ = step(t, m, cmd())
 	view := m.render()
-	if !strings.Contains(view, "BCDF-GHJK") || !strings.Contains(view, "Settings → Approve a device") {
+	if !strings.Contains(view, "BCDF-GHJK") || !strings.Contains(view, "Settings → Approve a sign-in") {
 		t.Fatalf("login view missing code or hint:\n%s", view)
 	}
 }
 
 func TestApprovedPollLoadsNotes(t *testing.T) {
 	notes := &fakeNotes{notes: []*notesv1.Note{{Id: "n1", Title: "Groceries"}}}
-	m := New(context.Background(), &fakeAuth{}, notes)
+	m := New(context.Background(), &fakeAuth{}, notes, english)
 	m.screen = screenLogin
 	m.waiting = true
 	m.grant = session.Grant{DeviceCode: "d"}
@@ -87,7 +91,7 @@ func TestApprovedPollLoadsNotes(t *testing.T) {
 }
 
 func TestStalePollIsIgnored(t *testing.T) {
-	m := New(context.Background(), &fakeAuth{}, &fakeNotes{})
+	m := New(context.Background(), &fakeAuth{}, &fakeNotes{}, english)
 	m.screen = screenLogin
 	m.waiting = true
 	m.grant = session.Grant{DeviceCode: "new"}
@@ -98,7 +102,7 @@ func TestStalePollIsIgnored(t *testing.T) {
 }
 
 func TestDeniedPollOffersNewCode(t *testing.T) {
-	m := New(context.Background(), &fakeAuth{}, &fakeNotes{})
+	m := New(context.Background(), &fakeAuth{}, &fakeNotes{}, english)
 	m.screen = screenLogin
 	m.waiting = true
 	m.grant = session.Grant{DeviceCode: "d", UserCode: "BCDF-GHJK"}
@@ -109,7 +113,7 @@ func TestDeniedPollOffersNewCode(t *testing.T) {
 }
 
 func TestLoggedOutListFallsBackToLogin(t *testing.T) {
-	m := New(context.Background(), &fakeAuth{}, &fakeNotes{err: session.ErrLoggedOut})
+	m := New(context.Background(), &fakeAuth{}, &fakeNotes{err: session.ErrLoggedOut}, english)
 	m.screen = screenNotes
 	m, cmd := step(t, m, m.loadNotes())
 	if m.screen != screenLogin || cmd == nil {
@@ -121,7 +125,7 @@ func TestOpenNoteAndBack(t *testing.T) {
 	note := &notesv1.Note{Id: "n1", Title: "Trip", Blocks: []*notesv1.Block{
 		{Type: notesv1.BlockType_BLOCK_TYPE_PARAGRAPH, Text: "pack the tent"},
 	}}
-	m := New(context.Background(), &fakeAuth{}, &fakeNotes{notes: []*notesv1.Note{note}})
+	m := New(context.Background(), &fakeAuth{}, &fakeNotes{notes: []*notesv1.Note{note}}, english)
 	m.screen = screenNotes
 	m.list = []*notesv1.Note{note}
 	m, cmd := step(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -152,5 +156,42 @@ func TestRenderBlocks(t *testing.T) {
 	}
 	if strings.Contains(out, "example.invalid") {
 		t.Fatalf("image url rendered:\n%s", out)
+	}
+}
+
+func TestScreensFollowTheLanguageOfTheAccountAfterSignIn(t *testing.T) {
+	locale := i18n.UK
+	notes := &fakeNotes{}
+	m := New(context.Background(), &fakeAuth{}, notes, func() i18n.Printer { return i18n.For(locale) })
+	m.screen = screenLogin
+	m.waiting = true
+	m.grant = session.Grant{DeviceCode: "d", UserCode: "BCDF-GHJK"}
+	if view := m.render(); !strings.Contains(view, "Вхід у family-manager") {
+		t.Fatalf("ukrainian login view:\n%s", view)
+	}
+	locale = i18n.EN
+	m, cmd := step(t, m, pollMsg{grant: m.grant, done: true})
+	m, _ = step(t, m, cmd())
+	if view := m.render(); !strings.Contains(view, "No notes yet.") {
+		t.Fatalf("view after signing in to an english account:\n%s", view)
+	}
+}
+
+func TestTruncateCountsCellsNotBytes(t *testing.T) {
+	cases := []struct {
+		in   string
+		n    int
+		want string
+	}{
+		{"нотатка", 7, "нотатка"},
+		{"нотатка", 5, "нота…"},
+		{"漢字漢字", 5, "漢字…"},
+		{"漢字漢字", 4, "漢…"},
+	}
+	for _, c := range cases {
+		got := truncate(c.in, c.n)
+		if got != c.want || lipgloss.Width(got) > c.n {
+			t.Errorf("truncate(%q, %d) = %q (%d cells), want %q", c.in, c.n, got, lipgloss.Width(got), c.want)
+		}
 	}
 }
