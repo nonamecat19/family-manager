@@ -13,9 +13,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "56e4508",
       "blocked_reason": null,
       "id": "d01",
       "title": "Write ADR 0021: one component library, no app-local UI",
@@ -53,9 +53,9 @@
         "d01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e997849",
       "blocked_reason": null,
       "id": "d03",
       "title": "Add just ui-boundary with a shrinking baseline",
@@ -833,5 +833,5 @@
       "notes": "Drop packages/ui from each app's Tailwind content if apps no longer need Tailwind themselves; NativeWind still has to compile library classes. Fresh-context review of the final rule set. Unblocks 0008/v19."
     }
   ],
-  "updated_at": "2026-12-07T15:04:20.365Z"
+  "updated_at": "2026-12-07T15:27:17.278Z"
 }

@@ -12,9 +12,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a468a16",
       "blocked_reason": null,
       "id": "k01",
       "title": "Write ADR 0020 for Kubernetes as a second deployment target",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-07T15:00:26.443Z"
+  "updated_at": "2026-12-07T15:27:16.579Z"
 }

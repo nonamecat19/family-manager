@@ -11,9 +11,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a6e3ac0",
       "blocked_reason": null,
       "id": "n01",
       "title": "Write ADR 0023 for sync, merge and history",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-07T15:13:03.373Z"
+  "updated_at": "2026-12-07T15:27:17.121Z"
 }
