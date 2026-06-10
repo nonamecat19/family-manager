@@ -12,9 +12,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9909d30",
       "blocked_reason": null,
       "id": "l01",
       "title": "Write ADR 0022, the glossary and the tone guide",
@@ -51,9 +51,9 @@
         "l01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e564bc0",
       "blocked_reason": null,
       "id": "l03",
       "title": "Add just i18n-check",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-07T15:13:02.255Z"
+  "updated_at": "2026-12-07T15:27:17.417Z"
 }
