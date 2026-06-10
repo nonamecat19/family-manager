@@ -227,10 +227,10 @@
         "p04"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "harness_mismatch_and_missing_device_profile",
+      "commit": "69229d6",
+      "blocked_reason": null,
       "id": "p09",
       "title": "Meet recipes startup, long-list, and release-export budgets",
       "kind": "app",
@@ -250,10 +250,10 @@
         "p05"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "no_app_specific_perf_harness_or_android_device",
+      "commit": "69229d6",
+      "blocked_reason": null,
       "id": "p10",
       "title": "Meet tasks startup, interaction, and release-export budgets",
       "kind": "app",
@@ -274,10 +274,10 @@
         "p07"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "no_app_specific_perf_harness_or_android_device",
+      "commit": "f24892a",
+      "blocked_reason": null,
       "id": "p11",
       "title": "Meet finance startup, chart, feed, and release-export budgets",
       "kind": "app",
@@ -381,10 +381,10 @@
         "p14"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "human_gate_after_perf_units",
+      "commit": "70b38ab",
+      "blocked_reason": null,
       "id": "p15",
       "title": "Publish deterministic performance comparisons and enforce stable budgets in CI",
       "kind": "infra",
@@ -410,5 +410,5 @@
       "acceptance": "just perf-check verify && just perf-smoke"
     }
   ],
-  "updated_at": "2026-12-07T15:08:47.045Z"
+  "updated_at": "2026-12-07T15:42:14.171Z"
 }

@@ -580,3 +580,16 @@ Waves: W1 Go toolchain (v02-v06) | JS toolchain (v09-v14, v20, v22) | JVM/Rust/s
 v08, v18, v21) | docs and tools (ADRs, d03, l03, o02, l02, l10). W2 Go libs and probes | infra |
 notes service | UI foundation. W3 Go services | infra and k8s | notes client | UI components.
 W4 one lane per app. W5 cross-cutting. justfile hunks append-only; one writer per shared file.
+
+## E32 — 0007 closing notes (open)
+
+- p09-p11 are closed on export size only, per E20. Cold start, scroll/FPS, interaction latency and
+  mounted rows were never measured.
+- p15 (70b38ab): `deploy` runs only after `verify`, so an export budget failure on master now stops
+  deploys. The perf job has never run on GitHub and sizes are not reproduced on ubuntu-latest.
+- Reminder delivery: the push poster and the Telegram scheduler share `acked_at`; since p08 the
+  poster can drain up to 10000 reminders per tick, so Telegram users may receive none of a
+  backlog. Needs a fix (separate delivery marks per channel).
+- Older, unfixed: 100+ permanently failing reminders starve later ones; consumer handlers get a
+  cancelled context at shutdown; the tasks member-removed subscriber stays off if NATS is down at
+  boot.
