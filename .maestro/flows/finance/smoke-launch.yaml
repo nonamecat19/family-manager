@@ -1,0 +1,11 @@
+appId: dev.familymanager.finance
+name: "Smoke: app launches"
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Family Money"
+    timeout: 20000
+- assertVisible: "Sign in"
