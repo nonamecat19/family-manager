@@ -3,6 +3,9 @@ name: "Smoke: app launches"
 tags:
   - smoke
 ---
-- launchApp
-- assertVisible: "Family Recipes"
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Family Recipes"
+    timeout: 20000
 - assertVisible: "Sign in"

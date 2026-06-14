@@ -1,0 +1,11 @@
+appId: dev.familymanager.notes
+name: "Smoke: app launches"
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Commonplace"
+    timeout: 20000
+- assertVisible: "Sign in"
