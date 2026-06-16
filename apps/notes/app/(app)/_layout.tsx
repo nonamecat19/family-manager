@@ -16,7 +16,7 @@ import {
 import type { NoteListFilters } from "@fm/api";
 import { NoteSort, type Note, type Notebook } from "@fm/sdk/notes/v1/notes_pb";
 import { Slot, Tabs, usePathname, useRouter, useSegments } from "expo-router";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -135,6 +135,10 @@ export function filtersFor(
     default:
       return { sort };
   }
+}
+
+function dialogOpen(): boolean {
+  return typeof document !== "undefined" && document.querySelector('[aria-modal="true"]') !== null;
 }
 
 export const SORT_OPTIONS: readonly { sort: NoteSort; labelKey: TranslationKey }[] = [
@@ -265,6 +269,9 @@ function Shell({ bare }: { bare: boolean }) {
   const closeCapture = useCallback(() => setCaptureVisible(false), []);
 
   const openShortcuts = useCallback(() => setShortcutsVisible(true), []);
+  useEffect(() => {
+    if (!onNote) setFocus(false);
+  }, [onNote]);
   useDesktopShortcuts({
     onPalette: openPalette,
     onNewNote: () => newNote(),
@@ -272,10 +279,10 @@ function Shell({ bare }: { bare: boolean }) {
       if (desktop && onNote) setFocus((on) => !on);
     },
     onShortcuts: () => {
-      if (desktop) setShortcutsVisible(true);
+      if (desktop && !bare) setShortcutsVisible(true);
     },
     onLeaveFocus: () => {
-      if (!focus) return false;
+      if (!(focus && desktop && onNote) || dialogOpen()) return false;
       setFocus(false);
       return true;
     },
