@@ -68,6 +68,7 @@ test("a filter that changes the result changes the key", () => {
   assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ starredOnly: true }));
   assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ includeArchived: true }));
   assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ sharedOnly: true }));
+  assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ inboxOnly: true }));
   assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ sort: NoteSort.TITLE }));
   assert.notDeepEqual(normalizeNoteFilters({}), normalizeNoteFilters({ pageSize: 50 }));
   assert.notDeepEqual(
