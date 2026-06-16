@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { useState } from "react";
+import { View } from "react-native";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { ColorPicker, type ColorPickerProps } from "./ColorPicker.tsx";
@@ -10,6 +11,13 @@ const meta = {
   title: "Pickers/ColorPicker",
   component: ColorPicker,
   args: { color: "#8A2BE2", onChange: fn(), hueLabel: words.hue, shadeLabel: words.shade },
+  decorators: [
+    (Story) => (
+      <View style={{ width: "100%", maxWidth: 320 }}>
+        <Story />
+      </View>
+    ),
+  ],
 } satisfies Meta<typeof ColorPicker>;
 
 export default meta;
