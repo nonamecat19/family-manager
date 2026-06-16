@@ -32,7 +32,7 @@ export default function NotebookScreen() {
       { icon: "sort-ascending", label: t("list.sort"), onPress: () => setSorting(true), testID: "home-sort" },
     ],
   });
-  const capture = useQuickCapture(notebookId, shell.openCapture, notebook?.ownerUserId ?? "");
+  const capture = useQuickCapture(notebookId, shell.openCapture, notebook ? notebook.ownerUserId : null);
 
   if (desktop) {
     return (
