@@ -3,7 +3,7 @@ import { useAuth } from "@fm/auth";
 import type { Note } from "@fm/sdk/notes/v1/notes_pb";
 import type { HomeAction, HomeNote, NotesHomeProps } from "@fm/ui/notes";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useDates, useI18n, type Translate, type TranslationKey } from "../i18n/index.ts";
 import { useCaptureQueue, useSyncStatus } from "../offline/index.ts";
@@ -23,6 +23,8 @@ const RECENCY_LABEL: Record<Recency, TranslationKey> = {
   week: "list.thisWeek",
   older: "list.older",
 };
+
+const MINE_SCREENFUL = 12;
 
 export type HomeFeed = Omit<NotesHomeProps, "capture" | "notice">;
 
@@ -50,6 +52,13 @@ export function useHomeFeed({ title, notebookId = "", enabled = true, sort, acti
   const pinning = filter === "all" || filter === "mine";
   const starred = useNotes({ ...homeQuery("starred", notebookId), sort }, { enabled: enabled && pinning });
   const arranged = arrangeHome(listed.data ?? [], pinning ? (starred.data ?? []) : [], filter, userId);
+
+  const shown = arranged.pinned.length + arranged.groups.reduce((sum, group) => sum + group.notes.length, 0);
+  const thin = filter === "mine" && shown < MINE_SCREENFUL;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = listed;
+  useEffect(() => {
+    if (thin && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [thin, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const open = (id: string) => router.push(`/(app)/note/${id}`);
   const row = (note: Note): HomeNote => {
@@ -83,11 +92,10 @@ export function useHomeFeed({ title, notebookId = "", enabled = true, sort, acti
     ...(queuedRows.length > 0 ? [{ key: "queued", title: t("settings.offlineQueue"), notes: queuedRows }] : []),
     ...arranged.groups.map((group) => ({ key: group.key, title: t(RECENCY_LABEL[group.key]), notes: group.notes.map(row) })),
   ];
-  const count = arranged.pinned.length + arranged.groups.reduce((sum, group) => sum + group.notes.length, 0);
 
   return {
     title,
-    countLabel: t("list.noteCount", { count }),
+    countLabel: t("list.noteCount", { count: shown }),
     actions,
     filtersLabel: t("home.filters"),
     filters: offered.map((key) => ({
@@ -100,11 +108,11 @@ export function useHomeFeed({ title, notebookId = "", enabled = true, sort, acti
     status: status ? { label: status.label, tone: status.tone, onPress: status.press } : undefined,
     pinnedLabel: t("home.pinned"),
     pinned: arranged.pinned.map((note) => {
-      const { key, title: name, preview, progress, onPress } = row(note);
-      return { key, title: name, preview, progress, onPress: onPress ?? (() => open(note.id)) };
+      const { key, title: name, preview, progress, access, accessLabel, onPress } = row(note);
+      return { key, title: name, preview, progress, access, accessLabel, onPress: onPress ?? (() => open(note.id)) };
     }),
     sections,
-    loading: listed.isPending && queuedRows.length === 0,
+    loading: (listed.isPending || (thin && shown === 0 && Boolean(hasNextPage))) && queuedRows.length === 0,
     loadingLabel: t("home.loading"),
     loadingMore: listed.isFetchingNextPage,
     onEndReached: () => {

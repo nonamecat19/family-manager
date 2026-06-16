@@ -96,3 +96,10 @@ test("the capture field names who will see the note", () => {
     { kind: "people", names: ["Ann", "Bob"] },
   );
 });
+
+test("a member of someone else's notebook is told the owner will see the note", () => {
+  const nameOf = (id: string) => (id === "ann" ? "Ann" : "");
+  assert.deepEqual(captureAudience([{ subject: 1, memberUserId: "me" }], nameOf, "me", "ann"), { kind: "people", names: ["Ann"] });
+  assert.deepEqual(captureAudience([], nameOf, "me", "me"), { kind: "me", names: [] });
+  assert.deepEqual(captureAudience([], nameOf, "me", "bob"), { kind: "people", names: [] });
+});

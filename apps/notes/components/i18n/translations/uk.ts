@@ -228,6 +228,8 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "capture.savedOffline": "Нотатку збережено на пристрої",
   "capture.audienceMe": "Цю нотатку бачите лише ви",
   "capture.audienceFamily": "Цю нотатку побачить уся родина",
+  "capture.audienceUnknown": "Перевіряємо, хто бачить цей блокнот",
+  "capture.audienceOthers": "Цю нотатку побачать інші в родині",
   "capture.audiencePeople": "Цю нотатку побачать: {names}",
   "home.filters": "Показати",
   "home.filterAll": "Усі",

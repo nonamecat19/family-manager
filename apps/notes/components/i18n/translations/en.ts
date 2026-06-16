@@ -224,6 +224,8 @@ export const en = {
   "capture.savedOffline": "Note saved on this device",
   "capture.audienceMe": "Only you will see this note",
   "capture.audienceFamily": "Everyone in the family will see this note",
+  "capture.audienceUnknown": "Checking who can see this notebook",
+  "capture.audienceOthers": "Others in the family will see this note",
   "capture.audiencePeople": "{names} will see this note",
   "home.filters": "Show",
   "home.filterAll": "All",

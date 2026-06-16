@@ -28,7 +28,7 @@ export interface QuickCapture {
   notice?: HomeNotice;
 }
 
-export function useQuickCapture(notebookId: string, openFull: () => void): QuickCapture {
+export function useQuickCapture(notebookId: string, openFull: () => void, ownerUserId = ""): QuickCapture {
   const { t, format } = useI18n();
   const { claims } = useAuth();
   const userId = claims?.userId ?? "";
@@ -50,6 +50,12 @@ export function useQuickCapture(notebookId: string, openFull: () => void): Quick
     const timer = setTimeout(() => setSaved(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [saved]);
+
+  useEffect(() => {
+    if (problem === "") return;
+    const timer = setTimeout(() => setProblem(""), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [problem]);
 
   const save = useCallback(async () => {
     const typed = draft.text;
@@ -98,33 +104,50 @@ export function useQuickCapture(notebookId: string, openFull: () => void): Quick
     const last = saved;
     if (!last) return;
     setSaved(null);
-    const noteId = last.noteId ?? (last.clientId ? session?.created.get(last.clientId) : undefined);
-    const waiting = last.clientId !== undefined && queue.queued.some((item) => item.clientId === last.clientId);
-    if (waiting && last.clientId) void queue.discard(last.clientId);
-    else if (noteId) {
+    const current = draft.text;
+    draft.setText(current.trim() === "" ? last.text : `${last.text}\n${current}`);
+    setChecklist(last.checklist);
+    const trash = (noteId: string) => {
       for (const upload of uploads.filter((item) => item.noteId === noteId)) void session?.discardUpload(upload.id);
       deleteNote.mutate(noteId);
+    };
+    if (last.noteId) {
+      trash(last.noteId);
+      return;
     }
-    if (draft.text.trim() === "") draft.setText(last.text);
-    setChecklist(last.checklist);
+    const clientId = last.clientId;
+    if (!clientId) return;
+    void (async () => {
+      await queue.discard(clientId);
+      await queue.flush();
+      const delivered = session?.created.get(clientId);
+      if (delivered) trash(delivered);
+    })();
   }, [saved, session, queue, uploads, deleteNote, draft]);
 
-  const audience = captureAudience(notebookId === "" ? [] : (shares.data ?? []), nameOf, userId);
-  const audienceLabel =
-    audience.kind === "family"
+  const audience =
+    notebookId === "" ? captureAudience([], nameOf, userId) : shares.data ? captureAudience(shares.data, nameOf, userId, ownerUserId) : null;
+  const audienceLabel = !audience
+    ? t("capture.audienceUnknown")
+    : audience.kind === "family"
       ? t("capture.audienceFamily")
       : audience.kind === "people"
-        ? t("capture.audiencePeople", { names: format.list(audience.names) })
+        ? audience.names.length > 0
+          ? t("capture.audiencePeople", { names: format.list(audience.names) })
+          : t("capture.audienceOthers")
         : t("capture.audienceMe");
 
   return {
     bar: {
       value: draft.text,
-      onChangeText: draft.setText,
+      onChangeText: (next) => {
+        setProblem("");
+        draft.setText(next);
+      },
       placeholder: checklist ? t("capture.checklistPlaceholder") : t("capture.placeholder"),
       submitLabel: t("capture.save"),
       onSubmit: () => void save(),
-      audience: { label: problem || audienceLabel, shared: audience.kind !== "me" },
+      audience: { label: problem || audienceLabel, shared: audience !== null && audience.kind !== "me" },
       checklist: {
         label: t("capture.checklist"),
         active: checklist,
