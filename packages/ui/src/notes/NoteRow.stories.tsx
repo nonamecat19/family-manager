@@ -13,6 +13,7 @@ const meta = {
     access: "private",
     accessLabel: "Only me",
     onPress: fn(),
+    testID: "note-row",
   },
 } satisfies Meta<typeof NoteRow>;
 

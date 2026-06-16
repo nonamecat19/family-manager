@@ -1,6 +1,7 @@
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { IconButton } from "../actions/IconButton.tsx";
+import { Touchable } from "../actions/Touchable.tsx";
 import { Icon } from "../icons.tsx";
 import { useTheme } from "../theme.tsx";
 
@@ -41,14 +42,18 @@ export interface NoteRowProps {
   access: "private" | "shared";
   accessLabel: string;
   progress?: ChecklistProgressProps;
-  onPress: () => void;
+  onPress?: () => void;
+  testID?: string;
 }
 
-export function NoteRow({ title, preview, meta, access, accessLabel, progress, onPress }: NoteRowProps) {
+export function NoteRow({ title, preview, meta, access, accessLabel, progress, onPress, testID }: NoteRowProps) {
   const t = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? "button" : undefined}
+      accessible
+      disabled={!onPress}
+      testID={testID}
       onPress={onPress}
       className="gap-xs border-b py-3"
       style={{ borderColor: t.neutral[300] }}
@@ -108,38 +113,132 @@ export function PinnedCard({
   );
 }
 
+export interface CaptureAudience {
+  label: string;
+  shared: boolean;
+}
+
+export interface CaptureToggle {
+  label: string;
+  active: boolean;
+  onToggle: () => void;
+  testID?: string;
+}
+
+export interface CaptureButton {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID?: string;
+}
+
+export interface CaptureBarProps {
+  value: string;
+  onChangeText: (next: string) => void;
+  placeholder: string;
+  submitLabel: string;
+  onSubmit: () => void;
+  audience?: CaptureAudience;
+  checklist?: CaptureToggle;
+  photo?: CaptureButton;
+  expand?: CaptureButton;
+  inputTestID?: string;
+  submitTestID?: string;
+}
+
 export function CaptureBar({
   value,
   onChangeText,
   placeholder,
   submitLabel,
   onSubmit,
-}: {
-  value: string;
-  onChangeText: (next: string) => void;
-  placeholder: string;
-  submitLabel: string;
-  onSubmit: () => void;
-}) {
+  audience,
+  checklist,
+  photo,
+  expand,
+  inputTestID,
+  submitTestID,
+}: CaptureBarProps) {
   const t = useTheme();
   const empty = value.trim() === "";
+  const listing = checklist?.active ?? false;
   return (
-    <View
-      className="flex-row items-center gap-sm rounded-2xl border px-3 py-xs"
-      style={{ borderColor: t.neutral[300], backgroundColor: t.surface }}
-    >
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        onSubmitEditing={empty ? undefined : onSubmit}
-        placeholder={placeholder}
-        placeholderTextColor={t.neutral[600]}
-        accessibilityLabel={placeholder}
-        returnKeyType="done"
-        className="flex-1 py-sm text-14"
-        style={{ color: t.text, fontFamily: t.fonts?.body }}
-      />
-      <IconButton icon="plus" label={submitLabel} size={18} color={t.accent.DEFAULT} disabled={empty} onPress={onSubmit} />
+    <View className="gap-xs">
+      {audience ? (
+        <View accessibilityLiveRegion="polite" className="flex-row items-center gap-xs px-xs">
+          <Icon name={audience.shared ? "users-three" : "lock-simple"} size={12} color={t.neutral[700]} />
+          <Text numberOfLines={2} className="flex-1 text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
+            {audience.label}
+          </Text>
+        </View>
+      ) : null}
+      <View
+        className="flex-row items-center gap-xs rounded-2xl border px-xs py-xs"
+        style={{ borderColor: t.neutral[300], backgroundColor: t.surface }}
+      >
+        {checklist ? (
+          <Touchable
+            label={checklist.label}
+            pressed={listing}
+            radius={12}
+            minSlop={8}
+            testID={checklist.testID}
+            onPress={checklist.onToggle}
+            className="h-9 w-9 flex-none items-center justify-center rounded-xl"
+          >
+            <Icon
+              name="check-square"
+              size={18}
+              weight={listing ? "fill" : "regular"}
+              color={listing ? t.accent.DEFAULT : t.neutral[700]}
+            />
+          </Touchable>
+        ) : null}
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={empty || listing ? undefined : onSubmit}
+          multiline={listing}
+          placeholder={placeholder}
+          placeholderTextColor={t.neutral[600]}
+          accessibilityLabel={placeholder}
+          returnKeyType={listing ? "default" : "done"}
+          testID={inputTestID}
+          className={`flex-1 py-sm text-14 ${checklist ? "" : "px-sm"} ${listing ? "max-h-[120px]" : ""}`}
+          style={{ color: t.text, fontFamily: t.fonts?.body }}
+        />
+        {empty && photo ? (
+          <IconButton
+            icon="image"
+            label={photo.label}
+            size={18}
+            color={t.neutral[700]}
+            disabled={photo.disabled}
+            testID={photo.testID}
+            onPress={photo.onPress}
+          />
+        ) : null}
+        {empty && expand ? (
+          <IconButton
+            icon="arrows-out-line-vertical"
+            label={expand.label}
+            size={18}
+            color={t.neutral[700]}
+            disabled={expand.disabled}
+            testID={expand.testID}
+            onPress={expand.onPress}
+          />
+        ) : null}
+        <IconButton
+          icon="plus"
+          label={submitLabel}
+          size={18}
+          color={t.accent.DEFAULT}
+          disabled={empty}
+          testID={submitTestID}
+          onPress={onSubmit}
+        />
+      </View>
     </View>
   );
 }

@@ -11,7 +11,29 @@ export {
 } from "./Files.tsx";
 export { ItemTask, type ItemTaskProps } from "./ItemTask.tsx";
 export { SyncState } from "./SyncState.tsx";
-export { CaptureBar, ChecklistProgress, NoteRow, PinnedCard, type ChecklistProgressProps, type NoteRowProps } from "./NoteSummary.tsx";
+export {
+  CaptureBar,
+  ChecklistProgress,
+  NoteRow,
+  PinnedCard,
+  type CaptureAudience,
+  type CaptureBarProps,
+  type CaptureButton,
+  type CaptureToggle,
+  type ChecklistProgressProps,
+  type NoteRowProps,
+} from "./NoteSummary.tsx";
+export {
+  NotesHome,
+  NotesPlaceholder,
+  type HomeAction,
+  type HomeFilter,
+  type HomeNote,
+  type HomeNotice,
+  type HomePinned,
+  type HomeSection,
+  type NotesHomeProps,
+} from "./NotesHome.tsx";
 export {
   TrashList,
   UndoBar,
