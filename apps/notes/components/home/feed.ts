@@ -115,15 +115,11 @@ export function captureAudience(
   grants: readonly Grant[],
   nameOf: (userId: string) => string,
   userId: string,
+  ownerUserId = "",
 ): CaptureAudienceFacts {
   if (grants.some((grant) => grant.subject === FAMILY)) return { kind: "family", names: [] };
-  const names = [
-    ...new Set(
-      grants
-        .filter((grant) => grant.subject === MEMBER && grant.memberUserId !== userId)
-        .map((grant) => nameOf(grant.memberUserId))
-        .filter((name) => name !== ""),
-    ),
-  ];
-  return names.length > 0 ? { kind: "people", names } : { kind: "me", names: [] };
+  const people = grants.filter((grant) => grant.subject === MEMBER).map((grant) => grant.memberUserId);
+  const others = [ownerUserId, ...people].filter((id) => id !== "" && id !== userId);
+  if (others.length === 0) return { kind: "me", names: [] };
+  return { kind: "people", names: [...new Set(others.map(nameOf).filter((name) => name !== ""))] };
 }

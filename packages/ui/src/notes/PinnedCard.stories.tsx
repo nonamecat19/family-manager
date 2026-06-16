@@ -6,7 +6,13 @@ import { PinnedCard } from "./NoteSummary.tsx";
 const meta = {
   title: "Notes/PinnedCard",
   component: PinnedCard,
-  args: { title: "Holiday plans", preview: "Trains, tickets and who feeds the cat", onPress: fn() },
+  args: {
+    title: "Holiday plans",
+    preview: "Trains, tickets and who feeds the cat",
+    access: "shared",
+    accessLabel: "Shared with others",
+    onPress: fn(),
+  },
 } satisfies Meta<typeof PinnedCard>;
 
 export default meta;

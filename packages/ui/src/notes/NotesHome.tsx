@@ -33,6 +33,8 @@ export interface HomePinned {
   title: string;
   preview?: string;
   progress?: ChecklistProgressProps;
+  access?: "private" | "shared";
+  accessLabel?: string;
   onPress: () => void;
 }
 

@@ -85,11 +85,15 @@ export function PinnedCard({
   title,
   preview,
   progress,
+  access,
+  accessLabel,
   onPress,
 }: {
   title: string;
   preview?: string;
   progress?: ChecklistProgressProps;
+  access?: "private" | "shared";
+  accessLabel?: string;
   onPress: () => void;
 }) {
   const t = useTheme();
@@ -100,9 +104,16 @@ export function PinnedCard({
       className="min-w-[150px] gap-xs rounded-2xl p-3"
       style={{ backgroundColor: t.surface }}
     >
-      <Text numberOfLines={2} className="text-14" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
-        {title}
-      </Text>
+      <View className="flex-row items-start gap-sm">
+        <Text numberOfLines={2} className="flex-1 text-14" style={{ color: t.text, fontFamily: t.fonts?.semibold }}>
+          {title}
+        </Text>
+        {access ? (
+          <View accessibilityRole="image" accessibilityLabel={accessLabel}>
+            <Icon name={access === "private" ? "lock-simple" : "users-three"} size={13} color={t.neutral[600]} />
+          </View>
+        ) : null}
+      </View>
       {preview ? (
         <Text numberOfLines={3} className="text-12" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {preview}
@@ -207,7 +218,7 @@ export function CaptureBar({
           className={`flex-1 py-sm text-14 ${checklist ? "" : "px-sm"} ${listing ? "max-h-[120px]" : ""}`}
           style={{ color: t.text, fontFamily: t.fonts?.body }}
         />
-        {empty && photo ? (
+        {photo ? (
           <IconButton
             icon="image"
             label={photo.label}
@@ -218,7 +229,7 @@ export function CaptureBar({
             onPress={photo.onPress}
           />
         ) : null}
-        {empty && expand ? (
+        {expand ? (
           <IconButton
             icon="arrows-out-line-vertical"
             label={expand.label}
