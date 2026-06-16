@@ -28,7 +28,7 @@ export interface QuickCapture {
   notice?: HomeNotice;
 }
 
-export function useQuickCapture(notebookId: string, openFull: () => void, ownerUserId = ""): QuickCapture {
+export function useQuickCapture(notebookId: string, openFull: () => void, ownerUserId: string | null = ""): QuickCapture {
   const { t, format } = useI18n();
   const { claims } = useAuth();
   const userId = claims?.userId ?? "";
@@ -90,7 +90,7 @@ export function useQuickCapture(notebookId: string, openFull: () => void, ownerU
       if (!note) throw new Error("the photo note was not created");
       const refused = await queuePicked(session, picked, note.id, first.id);
       draft.clear(typed);
-      setSaved({ message: t("capture.photoSaved"), text: typed, checklist: false, noteId: note.id });
+      setSaved({ message: t("capture.photoSaved"), text: typed, checklist, noteId: note.id });
       if (refused.length > 0) setProblem(t("capture.photoRefused", { count: refused.length }));
     } catch (error) {
       console.warn("[notes] the photo note was not saved", error);
@@ -98,7 +98,7 @@ export function useQuickCapture(notebookId: string, openFull: () => void, ownerU
     } finally {
       busy.current = false;
     }
-  }, [draft, createNote, notebookId, session, t]);
+  }, [draft, checklist, createNote, notebookId, session, t]);
 
   const undo = useCallback(() => {
     const last = saved;
@@ -126,7 +126,7 @@ export function useQuickCapture(notebookId: string, openFull: () => void, ownerU
   }, [saved, session, queue, uploads, deleteNote, draft]);
 
   const audience =
-    notebookId === "" ? captureAudience([], nameOf, userId) : shares.data ? captureAudience(shares.data, nameOf, userId, ownerUserId) : null;
+    notebookId === "" ? captureAudience([], nameOf, userId) : shares.data && ownerUserId !== null ? captureAudience(shares.data, nameOf, userId, ownerUserId) : null;
   const audienceLabel = !audience
     ? t("capture.audienceUnknown")
     : audience.kind === "family"
