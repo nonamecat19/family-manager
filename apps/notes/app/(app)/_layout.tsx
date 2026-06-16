@@ -1275,19 +1275,3 @@ export function MobileListHeader({
     </>
   );
 }
-
-export function CaptureFab() {
-  const { t } = useI18n();
-  const shell = useShell();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      testID="capture-open"
-      accessibilityLabel={t("capture.open")}
-      onPress={shell.openCapture}
-      className="absolute bottom-[22px] right-[20px] h-[54px] w-[54px] items-center justify-center rounded-full bg-accent shadow-fab"
-    >
-      <Icon name="plus" size={22} color={organic.accentFg} />
-    </Pressable>
-  );
-}

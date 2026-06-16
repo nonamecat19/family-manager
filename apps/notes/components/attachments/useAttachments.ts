@@ -22,40 +22,49 @@ function newUploadId(): string {
   return `u${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
+type UploadQueue = Pick<NonNullable<ReturnType<typeof useOffline>>, "queueUpload">;
+
+export async function queuePicked(
+  session: UploadQueue | null,
+  picked: readonly Picked[],
+  noteId: string,
+  afterBlockId: string,
+): Promise<string[]> {
+  if (!session) throw new Error("the local store is not available");
+  const refused: string[] = [];
+  for (const file of picked) {
+    const early = fileRefusal(file.type, file.size);
+    if (early) {
+      refused.push(early);
+      releasePicked(file);
+      continue;
+    }
+    try {
+      const prepared = await prepareFile(file);
+      const size = base64Size(prepared.data);
+      const late = fileRefusal(prepared.contentType, size);
+      if (late) {
+        refused.push(late);
+        releasePicked(file);
+        continue;
+      }
+      await session.queueUpload({ ...prepared, id: newUploadId(), noteId, size, afterBlockId, queuedAt: Date.now() });
+      releasePicked(file);
+    } catch (error) {
+      console.warn("[notes] a picked file was not added and its copy is kept", error);
+      refused.push(UNREADABLE);
+    }
+  }
+  return refused;
+}
+
 export function useNoteUploads(noteId: string) {
   const session = useOffline();
   const { uploads } = useOfflineSnapshot();
   const waiting = useMemo(() => uploads.filter((item) => item.noteId === noteId), [uploads, noteId]);
 
   const add = useCallback(
-    async (picked: readonly Picked[], afterBlockId: string): Promise<string[]> => {
-      if (!session) throw new Error("the local store is not available");
-      const refused: string[] = [];
-      for (const file of picked) {
-        const early = fileRefusal(file.type, file.size);
-        if (early) {
-          refused.push(early);
-          releasePicked(file);
-          continue;
-        }
-        try {
-          const prepared = await prepareFile(file);
-          const size = base64Size(prepared.data);
-          const late = fileRefusal(prepared.contentType, size);
-          if (late) {
-            refused.push(late);
-            releasePicked(file);
-            continue;
-          }
-          await session.queueUpload({ ...prepared, id: newUploadId(), noteId, size, afterBlockId, queuedAt: Date.now() });
-          releasePicked(file);
-        } catch (error) {
-          console.warn("[notes] a picked file was not added and its copy is kept", error);
-          refused.push(UNREADABLE);
-        }
-      }
-      return refused;
-    },
+    (picked: readonly Picked[], afterBlockId: string): Promise<string[]> => queuePicked(session, picked, noteId, afterBlockId),
     [session, noteId],
   );
 
