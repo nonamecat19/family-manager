@@ -322,9 +322,9 @@
         "d15"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0d90e5fc",
       "blocked_reason": null,
       "id": "d16",
       "title": "Build date, time and colour pickers for every platform",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T07:36:09.177Z"
+  "updated_at": "2026-12-10T08:08:09.839Z"
 }
