@@ -221,12 +221,13 @@ export function RichBlockInput({
     commit(toggleMark(model.current, range, kind), range, "format");
   };
 
-  const openLink = () => {
+  const openLink = (): boolean => {
     const range = ordered(liveSelection());
     const existing = linkAt(model.current, range);
     const target = collapsed(range) && existing ? { start: existing.start, end: existing.end } : range;
-    if (collapsed(target)) return;
+    if (collapsed(target)) return false;
     setLinkDraft({ selection: target, url: existing?.url ?? "", invalid: false });
+    return true;
   };
 
   const applyLink = (remove = false) => {
@@ -426,8 +427,7 @@ export function RichBlockInput({
       event.preventDefault();
       toggle(MarkKind.strike);
     } else if (is("k") && !event.shiftKey) {
-      event.preventDefault();
-      openLink();
+      if (openLink()) event.preventDefault();
     }
   };
 
