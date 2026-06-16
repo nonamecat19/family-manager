@@ -158,6 +158,7 @@ export interface NoteListFilters {
   includeArchived?: boolean;
   sharedOnly?: boolean;
   archivedOnly?: boolean;
+  inboxOnly?: boolean;
   sort?: NoteSort;
   pageSize?: number;
 }
@@ -177,6 +178,7 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
         includeArchived: filters.includeArchived ?? false,
         archivedOnly: filters.archivedOnly ?? false,
         sharedOnly: filters.sharedOnly ?? false,
+        inboxOnly: filters.inboxOnly ?? false,
         sort: filters.sort,
         pageSize: filters.pageSize ?? 0,
         pageToken: pageParam,

@@ -121,6 +121,7 @@ export interface ReplicaFilters {
   includeArchived?: boolean;
   sharedOnly?: boolean;
   archivedOnly?: boolean;
+  inboxOnly?: boolean;
   sort?: NoteSort;
 }
 
@@ -133,7 +134,8 @@ export function filterReplicaNotes(notes: readonly Note[], filters: ReplicaFilte
       (filters.archivedOnly ? note.archived : filters.includeArchived || !note.archived) &&
       (!filters.notebookId || note.notebookId === filters.notebookId) &&
       (!filters.starredOnly || note.starred) &&
-      (!filters.sharedOnly || note.ownerUserId !== userId),
+      (!filters.sharedOnly || note.ownerUserId !== userId) &&
+      (!filters.inboxOnly || (note.ownerUserId === userId && note.notebookId === "")),
   );
   if (filters.sort === NoteSort.TITLE) return found.sort((left, right) => left.title.localeCompare(right.title));
   const at = filters.sort === NoteSort.CREATED ? "createdAt" : "updatedAt";

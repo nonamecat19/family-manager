@@ -51,6 +51,7 @@ export function normalizeNoteFilters(filters: NoteListFilters = {}) {
     includeArchived: filters.includeArchived ?? false,
     archivedOnly: filters.archivedOnly ?? false,
     sharedOnly: filters.sharedOnly ?? false,
+    inboxOnly: filters.inboxOnly ?? false,
     sort: filters.sort ?? 0,
     pageSize: filters.pageSize ?? 0,
   } as const;

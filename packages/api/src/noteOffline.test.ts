@@ -97,4 +97,5 @@ test("the local copy is filtered and sorted like the server lists", () => {
   assert.deepEqual(ids({ archivedOnly: true }), ["3"]);
   assert.deepEqual(ids({ sharedOnly: true }), ["4"]);
   assert.deepEqual(ids({ notebookId: "n" }), ["4"]);
+  assert.deepEqual(ids({ inboxOnly: true }), ["2", "1"]);
 });
