@@ -6,6 +6,7 @@ import { useI18n, type TranslationKey } from "./i18n/index.ts";
 const ROUTES: readonly TitleRoute<TranslationKey>[] = [
   [/^\/$/, "titles.notes"],
   [/^\/archive$/, "titles.archive"],
+  [/^\/capture$/, "titles.notes"],
   [/^\/approve-device$/, "titles.approveDevice"],
   [/^\/connected-accounts$/, "titles.connectedAccounts"],
   [/^\/history\/[^/]+$/, "titles.history"],

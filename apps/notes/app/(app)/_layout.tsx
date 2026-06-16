@@ -53,57 +53,36 @@ import {
 } from "@fm/ui/notes-app";
 import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
+import { DESKTOP_MIN_WIDTH, PANE, fitPanes, type PaneFit, type SidePanel } from "../../components/panes.ts";
+import { useShortcutGroups } from "../../components/shortcutList.ts";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
-import { useCaptureQueue, useFamilyMembership, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
+import { CaptureSheet, useCaptureQueue, useFamilyMembership, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
 import { ownerOf } from "../../components/widgets/owned.ts";
 import { useAuth } from "@fm/auth";
-import { StatusStrip } from "@fm/ui/notes";
+import { ShortcutList, StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
 import { newNoteTitle, splitTitle } from "../../components/newNote.ts";
 import { useScreenTitle } from "../../components/screenTitle.ts";
 import { shortcut } from "../../components/shortcuts.ts";
 
 
-export const DESKTOP_MIN_WIDTH = 1024;
+export { DESKTOP_MIN_WIDTH } from "../../components/panes.ts";
 
 export function useIsDesktop(): boolean {
   const { width } = useWindowDimensions();
   return width >= DESKTOP_MIN_WIDTH;
 }
 
-export const PANE = {
-  rail: 236,
-  list: 322,
-  editorRail: 268,
-  comments: 200,
-  minColumn: 460,
-} as const;
+export { PANE } from "../../components/panes.ts";
 
-export interface PaneFit {
-  desktop: boolean;
-  list: boolean;
-  editorRail: boolean;
-  comments: boolean;
-}
+export type { PaneFit, SidePanel } from "../../components/panes.ts";
 
 export function usePaneFit(): PaneFit {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
-
-  if (width < DESKTOP_MIN_WIDTH) {
-    return { desktop: false, list: false, editorRail: false, comments: false };
-  }
-  if (!pathname.startsWith("/note/")) {
-    return { desktop: true, list: true, editorRail: false, comments: false };
-  }
-
-  let spare = width - PANE.rail - PANE.minColumn;
-  const editorRail = spare >= PANE.editorRail;
-  if (editorRail) spare -= PANE.editorRail;
-  const list = spare >= PANE.list;
-  if (list) spare -= PANE.list;
-  return { desktop: true, list, editorRail, comments: list && spare >= PANE.comments };
+  const shell = useContext(ShellContext);
+  return fitPanes(width, pathname.startsWith("/note/"), shell?.focus ?? false, shell?.panel ?? "none");
 }
 
 export type ListView = "all" | "shared" | "recent" | "starred" | "archive" | "notebook";
@@ -122,6 +101,11 @@ export interface ShellValue {
   captureVisible: boolean;
   closeCapture: () => void;
   notebooks: readonly Notebook[];
+  focus: boolean;
+  setFocus: (focus: boolean) => void;
+  panel: SidePanel;
+  setPanel: (panel: SidePanel) => void;
+  openShortcuts: () => void;
 }
 
 const ShellContext = createContext<ShellValue | null>(null);
@@ -234,6 +218,12 @@ function Shell({ bare }: { bare: boolean }) {
   const [density, setDensity] = useState<"cards" | "dense">("cards");
   const [sort, setSort] = useState<NoteSort>(NoteSort.UPDATED);
   const [showArchivedNotebooks, setShowArchivedNotebooks] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [panel, setPanel] = useState<SidePanel>("none");
+  const [shortcutsVisible, setShortcutsVisible] = useState(false);
+  const pathname = usePathname();
+  const onNote = pathname.startsWith("/note/");
+  const shortcutGroups = useShortcutGroups();
 
   const notebooks = useNotebooks(showArchivedNotebooks, seedLocale);
 
@@ -274,7 +264,23 @@ function Shell({ bare }: { bare: boolean }) {
   const openCapture = useCallback(() => setCaptureVisible(true), []);
   const closeCapture = useCallback(() => setCaptureVisible(false), []);
 
-  useDesktopShortcuts({ onPalette: openPalette, onNewNote: () => newNote() });
+  const openShortcuts = useCallback(() => setShortcutsVisible(true), []);
+  useDesktopShortcuts({
+    onPalette: openPalette,
+    onNewNote: () => newNote(),
+    onFocus: () => {
+      if (desktop && onNote) setFocus((on) => !on);
+    },
+    onShortcuts: () => {
+      if (desktop) setShortcutsVisible(true);
+    },
+    onLeaveFocus: () => {
+      if (!focus) return false;
+      setFocus(false);
+      return true;
+    },
+  });
+  const inFocus = focus && desktop && onNote;
 
   const value = useMemo<ShellValue>(
     () => ({
@@ -291,6 +297,11 @@ function Shell({ bare }: { bare: boolean }) {
       sort,
       setSort,
       notebooks: notebooks.data ?? [],
+      focus: inFocus,
+      setFocus,
+      panel,
+      setPanel,
+      openShortcuts,
     }),
     [
       view,
@@ -304,6 +315,9 @@ function Shell({ bare }: { bare: boolean }) {
       density,
       sort,
       notebooks.data,
+      inFocus,
+      panel,
+      openShortcuts,
     ],
   );
 
@@ -320,6 +334,18 @@ function Shell({ bare }: { bare: boolean }) {
         }}
         onCreateNote={createTitled}
       />
+      {desktop && !bare ? (
+        <ShortcutList
+          visible={shortcutsVisible}
+          title={t("shortcuts.title")}
+          closeLabel={t("common.close")}
+          groups={shortcutGroups}
+          onClose={() => setShortcutsVisible(false)}
+        />
+      ) : null}
+      {desktop && !bare ? (
+        <CaptureSheet visible={captureVisible} onClose={closeCapture} notebooks={notebooks.data ?? []} defaultNotebookId={notebookId} />
+      ) : null}
     </ShellContext.Provider>
   );
 }
@@ -329,7 +355,7 @@ function DesktopShell({ bare }: { bare: boolean }) {
   const panes = usePaneFit();
   return (
     <View className="flex-1 flex-row bg-bg">
-      {bare ? null : <RailSidebar />}
+      {bare || !panes.rail ? null : <RailSidebar />}
       {panes.list && !bare ? <NoteListPane /> : null}
       <View className="min-w-0 flex-1">
         <Slot />
@@ -493,6 +519,7 @@ export function RailSidebar() {
       />
       <RailRow icon="file-text" label={t("templates.title")} onPress={() => router.push("/(app)/templates")} />
       <RailRow icon="trash" label={t("trash.title")} onPress={() => router.push("/(app)/trash")} />
+      <RailRow icon="text-aa" label={t("shortcuts.title")} onPress={shell.openShortcuts} />
 
       {failed ? (
         <Text className="px-2.5 font-fig text-11 text-neutral-700">
@@ -1224,6 +1251,7 @@ function MobileTabs() {
       <Tabs.Screen name="templates" options={hiddenTabOptions} />
       <Tabs.Screen name="share" options={hiddenTabOptions} />
       <Tabs.Screen name="history/[id]" options={hiddenTabOptions} />
+      <Tabs.Screen name="capture" options={hiddenTabOptions} />
       {}
       <Tabs.Screen name="note/[id]" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
     </Tabs>

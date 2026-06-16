@@ -8,7 +8,7 @@ import { Icon, organic, type IconName, pressA11y, dialogName } from "@fm/ui/note
 import { FailureNote } from "@fm/ui/notes";
 import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
-import { shortcut } from "./shortcuts.ts";
+import { desktopCommand, shortcut } from "./shortcuts.ts";
 
 
 export interface PaletteProps {
@@ -347,29 +347,53 @@ function groupHits(hits: readonly SearchHit[], t: Translate): HitGroup[] {
   return groups;
 }
 
-export function useDesktopShortcuts({
-  onPalette,
-  onNewNote,
-}: {
+export interface DesktopShortcutHandlers {
   onPalette: () => void;
   onNewNote: () => void;
-}) {
+  onFocus?: () => void;
+  onShortcuts?: () => void;
+  onLeaveFocus?: () => boolean;
+}
+
+export function useDesktopShortcuts(handlers: DesktopShortcutHandlers) {
+  const latest = useRef(handlers);
+  useEffect(() => {
+    latest.current = handlers;
+  });
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey)) return;
-      const key = event.key.toLowerCase();
-      if (key === "k") {
-        event.preventDefault();
-        onPalette();
-      } else if (key === "n") {
-        event.preventDefault();
-        onNewNote();
+      if (event.defaultPrevented) return;
+      const current = latest.current;
+      switch (desktopCommand(event)) {
+        case "palette":
+          event.preventDefault();
+          current.onPalette();
+          break;
+        case "newNote":
+          event.preventDefault();
+          current.onNewNote();
+          break;
+        case "focus":
+          if (!current.onFocus) return;
+          event.preventDefault();
+          current.onFocus();
+          break;
+        case "shortcuts":
+          if (!current.onShortcuts) return;
+          event.preventDefault();
+          current.onShortcuts();
+          break;
+        case "leaveFocus":
+          if (current.onLeaveFocus?.()) event.preventDefault();
+          break;
+        default:
+          break;
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onPalette, onNewNote]);
+  }, []);
 }
 
 const SCRIM = { backgroundColor: organic.bg, opacity: 0.62 } as const;
