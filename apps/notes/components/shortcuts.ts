@@ -15,3 +15,31 @@ function currentPlatform(): string {
 export function shortcut(key: string): string {
   return shortcutLabel(key, isApplePlatform(currentPlatform()));
 }
+
+export type DesktopCommand = "palette" | "newNote" | "focus" | "shortcuts" | "leaveFocus";
+
+export interface KeyPress {
+  code: string;
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+export function desktopCommand(press: KeyPress): DesktopCommand | null {
+  if (press.key === "Escape" && !press.ctrlKey && !press.metaKey && !press.altKey && !press.shiftKey) return "leaveFocus";
+  if (!(press.ctrlKey || press.metaKey) || press.altKey || press.shiftKey) return null;
+  switch (press.code) {
+    case "KeyK":
+      return "palette";
+    case "KeyN":
+      return "newNote";
+    case "Period":
+      return "focus";
+    case "Slash":
+      return "shortcuts";
+    default:
+      return null;
+  }
+}

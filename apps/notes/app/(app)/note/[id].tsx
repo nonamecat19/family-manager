@@ -59,8 +59,8 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Box, Divider, EmptyState, Icon, IconButton, Screen, organic, pressA11y } from "@fm/ui/notes-app";
-import { FailureNote, ItemTask, NoteFilesPanel, PhotoBlock, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
+import { Avatar, Box, Divider, EmptyState, Icon, IconButton, Screen, TextLink, organic, pressA11y } from "@fm/ui/notes-app";
+import { FailureNote, ItemTask, NoteFilesPanel, PaneToggle, PhotoBlock, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
 import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
@@ -69,7 +69,8 @@ import { useNoteFiles } from "../../../components/attachments/useNoteFiles.ts";
 import { useThumbnails } from "../../../components/attachments/useAttachments.ts";
 import { widensAudience } from "../../../components/sharing.ts";
 import { duplicateBlocks } from "../../../components/templates/templates.ts";
-import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
+import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction, type SidePanel } from "../_layout.tsx";
+import { shortcut } from "../../../components/shortcuts.ts";
 
 export default function NoteScreen() {
   const { t } = useI18n();
@@ -80,6 +81,7 @@ export default function NoteScreen() {
   const desktop = panes.desktop;
   const router = useRouter();
   const shell = useShell();
+  const togglePanel = (next: SidePanel) => shell.setPanel(panes.panel === next ? "none" : next);
 
   const pollMs = usePollWhileVisible();
   const query = useNote(noteId, { pollMs });
@@ -418,22 +420,26 @@ export default function NoteScreen() {
     return (
       <View className="flex-1 bg-bg">
         <View className="flex-row items-center gap-3 border-b border-neutral-300 px-5.5 py-3">
-          <IconButton
-            icon="arrow-left"
-            label={t("common.back")}
-            size={16}
-            color={organic.neutral[700]}
-            onPress={() => router.back()}
-          />
-          <Text className="font-fig text-12.5 text-neutral-700">
-            {breadcrumb(shell.notebooks.find((n) => n.id === note.notebookId)?.name)}
-          </Text>
-          <Text numberOfLines={1} className="shrink font-fig text-12.5 text-fg">
-            {note.title || t("common.untitled")}
-          </Text>
+          {panes.focus ? null : (
+            <>
+              <IconButton
+                icon="arrow-left"
+                label={t("common.back")}
+                size={16}
+                color={organic.neutral[700]}
+                onPress={() => router.back()}
+              />
+              <Text className="font-fig text-12.5 text-neutral-700">
+                {breadcrumb(shell.notebooks.find((n) => n.id === note.notebookId)?.name)}
+              </Text>
+              <Text numberOfLines={1} className="shrink font-fig text-12.5 text-fg">
+                {note.title || t("common.untitled")}
+              </Text>
+            </>
+          )}
 
           <View className="ml-auto min-w-0 shrink flex-row items-center gap-3.5">
-            {shareNames.length > 0 ? (
+            {!panes.focus && shareNames.length > 0 ? (
               <View
                 className="min-w-0 shrink flex-row items-center gap-1.75 rounded-2xl py-xs pl-1.25 pr-2.5"
                 style={{ backgroundColor: organic.accent[100] }}
@@ -449,6 +455,35 @@ export default function NoteScreen() {
 
             <SyncState testID={`sync-${label}`} label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
 
+            {panes.focus ? null : (
+              <>
+                <PaneToggle
+                  icon="chat-teardrop-text"
+                  label={t("pane.comments")}
+                  active={panes.panel === "comments"}
+                  testID="pane-comments"
+                  onPress={() => togglePanel("comments")}
+                />
+                <PaneToggle
+                  icon="clock-counter-clockwise"
+                  label={t("pane.history")}
+                  active={panes.panel === "history"}
+                  testID="pane-history"
+                  onPress={() => togglePanel("history")}
+                />
+              </>
+            )}
+            <PaneToggle
+              icon="arrows-out-line-vertical"
+              label={panes.focus ? t("pane.leaveFocus") : t("pane.focus")}
+              hint={shortcut(".")}
+              active={panes.focus}
+              testID="pane-focus"
+              onPress={() => shell.setFocus(!panes.focus)}
+            />
+
+            {panes.focus ? null : (
+              <>
             <IconButton
               icon="star"
               label={note.starred ? t("note.starOff") : t("note.starOn")}
@@ -475,6 +510,8 @@ export default function NoteScreen() {
               color={organic.neutral[700]}
               onPress={() => setMenuOpen(true)}
             />
+              </>
+            )}
           </View>
         </View>
 
@@ -491,51 +528,48 @@ export default function NoteScreen() {
                 className="w-full self-center"
                 style={{ maxWidth: BLOCK_COLUMN_WIDTH + (canEdit ? GUTTER_LANE : 0) }}
               >
-                <NoteMeta note={note} />
+                {panes.focus ? null : <NoteMeta note={note} />}
                 {editor}
                 {files}
-                {!canEdit ? (
+                {!canEdit && !panes.focus ? (
                   <Text className="pt-4.5 font-fig text-12 text-neutral-600">
                     {t("note.readOnly")}
                   </Text>
                 ) : null}
-                {panes.comments ? null : (
-                  <StackedComments
-                    noteId={note.id}
-                    nameOf={nameOf}
-                    composing={composing}
-                    onComposerShown={closeComposer}
-                  />
-                )}
               </View>
             </ScrollView>
 
-            {canEdit ? (
+            {canEdit && !panes.focus ? (
               <View className="w-full items-center pb-[26px] pt-sm">
                 <BlockBar
                   active={activeType}
                   canRetype={retypeable}
                   onSetType={applyType}
-                  onComment={() => setComposing(true)}
+                  onComment={() => {
+                    shell.setPanel("comments");
+                    setComposing(true);
+                  }}
                 />
               </View>
             ) : null}
           </View>
 
-          {panes.comments ? (
+          {panes.panel === "comments" ? (
             <CommentsColumn
               noteId={note.id}
               nameOf={nameOf}
               composing={composing}
+              onOpenComposer={() => setComposing(true)}
               onCloseComposer={closeComposer}
             />
           ) : null}
-          {panes.editorRail ? (
+          {panes.panel === "history" ? (
             <EditorRail
               note={note}
               blocks={draft.blocks}
               nameOf={nameOf}
               onInvite={() => setShareOpen(true)}
+              onVersions={() => leaveSaved(() => router.push(`/(app)/history/${note.id}`))}
             />
           ) : null}
         </View>
@@ -645,11 +679,13 @@ function CommentsColumn({
   noteId,
   nameOf,
   composing,
+  onOpenComposer,
   onCloseComposer,
 }: {
   noteId: string;
   nameOf: (id: string) => string;
   composing: boolean;
+  onOpenComposer: () => void;
   onCloseComposer: () => void;
 }) {
   const { t } = useI18n();
@@ -660,7 +696,6 @@ function CommentsColumn({
   const rows = comments.data ?? [];
 
   const open = composing || body !== "";
-  if (rows.length === 0 && !open) return null;
 
   const submit = () => {
     const text = body.trim();
@@ -674,7 +709,10 @@ function CommentsColumn({
   };
 
   return (
-    <View className="flex-none gap-2.5 px-2.5 py-11" style={{ width: PANE.comments }}>
+    <View className="flex-none gap-2.5 px-2.5 py-11" style={{ width: PANE.panel }}>
+      {rows.length === 0 && !open ? (
+        <EmptyState title={t("pane.noComments")} action={{ label: t("note.addComment"), onPress: onOpenComposer }} />
+      ) : null}
       {open ? (
         <View className="gap-sm rounded-xl bg-surface px-3 py-2.75">
           <TextInput
@@ -863,11 +901,13 @@ function EditorRail({
   blocks,
   nameOf,
   onInvite,
+  onVersions,
 }: {
   note: Note;
   blocks: Block[];
   nameOf: (id: string) => string;
   onInvite: () => void;
+  onVersions: () => void;
 }) {
   const { t } = useI18n();
   const { relative } = useDates();
@@ -877,7 +917,7 @@ function EditorRail({
   return (
     <View
       className="flex-none gap-lg border-l border-neutral-300 px-lg py-5"
-      style={{ width: PANE.editorRail }}
+      style={{ width: PANE.panel }}
     >
       <RailHeading label={t("note.inThisNote")} />
       {headings.length === 0 ? (
@@ -899,6 +939,7 @@ function EditorRail({
 
       <Divider />
       <RailHeading label={t("note.activity")} />
+      {note.canEdit ? <TextLink label={t("pane.versions")} onPress={onVersions} testID="pane-versions" /> : null}
       <View className="gap-2.75">
         {(activity.data ?? []).length === 0 ? (
           <Text className="font-fig text-12 text-neutral-600">{t("activity.empty")}</Text>
