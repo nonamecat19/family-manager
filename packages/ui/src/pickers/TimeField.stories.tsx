@@ -45,9 +45,9 @@ export const Empty: Story = {
   args: { hint: words.hint },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const group = canvas.getByRole("group", { name: words.time });
-    await expect(group).toHaveAccessibleDescription(words.hint);
+    await expect(canvas.getByRole("group", { name: words.time })).toBeInTheDocument();
     const hours = canvas.getByRole("spinbutton", { name: `${words.time}, Hours` });
+    await expect(hours).toHaveAccessibleDescription(words.hint);
     await expect(hours).toHaveAttribute("aria-valuetext", "Not set");
     await expect(hours).not.toHaveAttribute("aria-valuenow");
     await expect(canvas.queryByRole("button", { name: `Clear ${words.time}` })).toBeNull();
@@ -103,6 +103,11 @@ export const TypeWithKeyboard: Story = {
     await expect(hours).toHaveAttribute("aria-valuetext", "00:39");
     await userEvent.keyboard("{Backspace}");
     await expect(args.onChange).toHaveBeenLastCalledWith("");
+    await userEvent.keyboard("2");
+    await expect(args.onChange).toHaveBeenLastCalledWith("02:00");
+    await userEvent.keyboard("5");
+    await expect(args.onChange).toHaveBeenLastCalledWith("02:05");
+    await waitFor(() => expect(minutes).toHaveFocus());
   },
 };
 
@@ -118,12 +123,18 @@ export const Ukrainian: Story = {
 
 export const Invalid: Story = {
   args: { value: "23:50", error: words.late, required: true },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const group = canvas.getByRole("group", { name: words.time });
-    await expect(group).toHaveAttribute("aria-invalid", "true");
-    await expect(group).toHaveAccessibleDescription(words.late);
+    for (const name of [`${words.time}, Hours`, `${words.time}, Minutes`]) {
+      const spin = canvas.getByRole("spinbutton", { name });
+      await expect(spin).toHaveAttribute("aria-invalid", "true");
+      await expect(spin).toHaveAttribute("aria-required", "true");
+      await expect(spin).toHaveAccessibleDescription(words.late);
+    }
     await expect(canvas.queryByRole("button", { name: `Clear ${words.time}` })).toBeNull();
+    canvas.getByRole("spinbutton", { name: `${words.time}, Hours` }).focus();
+    await userEvent.keyboard("{Backspace}");
+    await expect(args.onChange).not.toHaveBeenCalled();
   },
 };
 

@@ -48,10 +48,7 @@ export function NativeField({ mode, label, value, text, empty, onChange, locale,
         firstDayOfWeek: weekStart(locale),
         minimumDate,
         maximumDate,
-        title: label,
-        onChange: (event, date) => {
-          if (event.type === "set" && date) emit(date);
-        },
+        onValueChange: (_event, date) => emit(date),
       });
       return;
     }
@@ -72,6 +69,7 @@ export function NativeField({ mode, label, value, text, empty, onChange, locale,
             invalid={invalid}
             clearable={!required}
             disabled={disabled}
+            expanded={Platform.OS === "android" ? undefined : open}
             onPress={show}
             onClear={() => onChange("")}
             testID={testID}
@@ -106,9 +104,7 @@ export function NativeField({ mode, label, value, text, empty, onChange, locale,
             textColor={t.text}
             minimumDate={minimumDate}
             maximumDate={maximumDate}
-            onChange={(_event, date) => {
-              if (date) setDraft(date);
-            }}
+            onValueChange={(_event, date) => setDraft(date)}
           />
         </Sheet>
       )}

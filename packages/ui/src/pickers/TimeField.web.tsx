@@ -2,19 +2,19 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { View } from "react-native";
 
 import { Touchable } from "../actions/Touchable.tsx";
-import { FormField } from "../forms/FormField.tsx";
+import { FormField, type FieldA11y } from "../forms/FormField.tsx";
 import { inputTreatment } from "../forms/TextField.tsx";
 import { Icon } from "../icons.tsx";
 import { useUiTranslate } from "../labels.tsx";
 import { useTheme } from "../theme.tsx";
-import { formatTime, parseTimeOfDay, timeOfDay } from "./dates.ts";
+import { parseTimeOfDay, timeOfDay } from "./dates.ts";
 import type { TimeFieldProps } from "./types.ts";
 
 type Part = "hours" | "minutes";
 
 const LIMIT: Record<Part, number> = { hours: 23, minutes: 59 };
 
-export function TimeField({ label, value, onChange, locale, hint, error, required = false, disabled = false, testID }: TimeFieldProps) {
+export function TimeField({ label, value, onChange, hint, error, required = false, disabled = false, testID }: TimeFieldProps) {
   const t = useTheme();
   const tLabel = useUiTranslate();
   const time = parseTimeOfDay(value);
@@ -22,7 +22,7 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
   const typed = useRef<{ part: Part; digits: string } | null>(null);
   const minutesRef = useRef<HTMLDivElement | null>(null);
   const hoursRef = useRef<HTMLDivElement | null>(null);
-  const spoken = time ? formatTime(value, locale) : tLabel("ui.notSet");
+  const spoken = time ? timeOfDay(time.hours, time.minutes) : tLabel("ui.notSet");
 
   const emit = (part: Part, amount: number) => {
     const base = time ?? { hours: 0, minutes: 0 };
@@ -48,7 +48,12 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
       return;
     }
     typed.current = null;
-    emit(part, pending !== "" && joined <= LIMIT[part] ? joined : digit);
+    if (pending !== "" && joined > LIMIT[part] && part === "hours") {
+      minutesRef.current?.focus();
+      type("minutes", digit);
+      return;
+    }
+    emit(part, pending !== "" ? joined : digit);
     if (part === "hours") minutesRef.current?.focus();
   };
 
@@ -70,8 +75,8 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
       End: () => emit(part, LIMIT[part]),
       ArrowRight: () => part === "hours" && minutesRef.current?.focus(),
       ArrowLeft: () => part === "minutes" && hoursRef.current?.focus(),
-      Backspace: () => onChange(""),
-      Delete: () => onChange(""),
+      Backspace: () => !required && onChange(""),
+      Delete: () => !required && onChange(""),
     };
     const move = moves[key];
     if (!move) return;
@@ -95,7 +100,7 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
     cursor: disabled ? "default" : "text",
   });
 
-  const spin = (part: Part, ref: typeof hoursRef) => (
+  const spin = (part: Part, ref: typeof hoursRef, a11y: FieldA11y) => (
     <div
       ref={ref}
       role="spinbutton"
@@ -107,6 +112,8 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
       aria-valuenow={time ? time[part] : undefined}
       aria-valuetext={spoken}
       aria-required={required || undefined}
+      aria-invalid={a11y["aria-invalid"]}
+      aria-describedby={a11y["aria-describedby"]}
       aria-disabled={disabled || undefined}
       onKeyDown={onKeyDown(part)}
       onFocus={() => setFocused(part)}
@@ -127,18 +134,16 @@ export function TimeField({ label, value, onChange, locale, hint, error, require
           <div
             role="group"
             aria-label={label}
-            aria-describedby={a11y["aria-describedby"]}
-            aria-invalid={a11y["aria-invalid"]}
             style={{ flex: 1, display: "flex", alignItems: "center", gap: 2, minHeight: 44, paddingLeft: paddingHorizontal, paddingRight: paddingHorizontal, paddingTop: paddingVertical, paddingBottom: paddingVertical, boxSizing: "border-box" }}
           >
             <span aria-hidden style={{ display: "flex", marginRight: 8 }}>
               <Icon name="clock" size={18} color={t.accent[600]} />
             </span>
-            {spin("hours", hoursRef)}
+            {spin("hours", hoursRef, a11y)}
             <span aria-hidden style={{ color: time ? t.text : t.muted, fontSize: 15, fontFamily: t.fonts?.body }}>
               :
             </span>
-            {spin("minutes", minutesRef)}
+            {spin("minutes", minutesRef, a11y)}
           </div>
           {!required && time ? (
             <Touchable
