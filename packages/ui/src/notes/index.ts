@@ -53,5 +53,13 @@ export {
   type UnsentListProps,
 } from "./Unsent.tsx";
 export { SharePanel, type AccessLevel, type Audience, type SharePanelProps, type SharePerson } from "./SharePanel.tsx";
+export {
+  PaneToggle,
+  ShortcutList,
+  type PaneToggleProps,
+  type ShortcutGroup,
+  type ShortcutItem,
+  type ShortcutListProps,
+} from "./Desktop.tsx";
 export { RichBlockInput } from "./RichBlockInput";
 export type { RichBlockInputProps, RichBlockLabels, RichFocusRequest } from "./richTypes.ts";
