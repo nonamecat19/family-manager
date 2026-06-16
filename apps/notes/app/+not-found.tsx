@@ -1,5 +1,7 @@
-import { Redirect } from "expo-router";
+import { Redirect, usePathname } from "expo-router";
 
 export default function NotFoundRedirect() {
-  return <Redirect href="/" />;
+  const pathname = usePathname();
+  const page = pathname.endsWith(".html") ? pathname.slice(0, -".html".length) : "";
+  return <Redirect href={page === "/capture" ? "/capture" : "/"} />;
 }
