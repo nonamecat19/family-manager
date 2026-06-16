@@ -39,7 +39,7 @@ export function Calendar({ value, locale, min, max, onPick }: CalendarProps) {
   const [focus, setFocus] = useState(() => clampDate(isIsoDate(value) ? value : today, min, max));
   const [gridFocused, setGridFocused] = useState(false);
   const toGrid = useRef(true);
-  const cells = useRef(new Map<string, HTMLButtonElement>());
+  const cells = useRef(new Map<string, HTMLTableCellElement>());
   const shown = parseIsoDate(focus) ?? { year: 1970, month: 1, day: 1 };
   const weeks = monthGrid(shown.year, shown.month, first);
   const names = weekdayNames(locale, first);
@@ -55,7 +55,19 @@ export function Calendar({ value, locale, min, max, onPick }: CalendarProps) {
     setFocus(clampDate(next, min, max));
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const pick = (day: string, allowed: boolean) => {
+    if (!allowed) return;
+    toGrid.current = true;
+    setFocus(day);
+    onPick(day);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTableCellElement>, day: string, allowed: boolean) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      pick(day, allowed);
+      return;
+    }
     const moves: Record<string, () => string> = {
       ArrowLeft: () => addDays(focus, -1),
       ArrowRight: () => addDays(focus, 1),
@@ -142,30 +154,32 @@ export function Calendar({ value, locale, min, max, onPick }: CalendarProps) {
                 const allowed = inRange(day, min, max);
                 const focused = gridFocused && day === focus;
                 return (
-                  <td key={day} role="gridcell" aria-selected={selected} style={{ padding: 2 }}>
-                    <button
-                      type="button"
-                      ref={(node) => {
-                        if (node) cells.current.set(day, node);
-                        else cells.current.delete(day);
-                      }}
-                      tabIndex={day === focus ? 0 : -1}
-                      aria-label={formatLongDate(day, locale)}
-                      aria-current={day === today ? "date" : undefined}
-                      aria-disabled={!allowed || undefined}
-                      onKeyDown={onKeyDown}
-                      onClick={() => {
-                        if (!allowed) return;
-                        toGrid.current = true;
-                        setFocus(day);
-                        onPick(day);
-                      }}
+                  <td
+                    key={day}
+                    role="gridcell"
+                    ref={(node) => {
+                      if (node) cells.current.set(day, node);
+                      else cells.current.delete(day);
+                    }}
+                    tabIndex={day === focus ? 0 : -1}
+                    aria-label={formatLongDate(day, locale)}
+                    aria-selected={selected}
+                    aria-current={day === today ? "date" : undefined}
+                    aria-disabled={!allowed || undefined}
+                    onKeyDown={(event) => onKeyDown(event, day, allowed)}
+                    onClick={() => pick(day, allowed)}
+                    style={{ padding: 2, outline: "none", cursor: allowed ? "pointer" : "default" }}
+                  >
+                    <div
+                      aria-hidden
                       style={{
-                        ...plain,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxSizing: "border-box",
                         width: CELL - 4,
                         height: CELL - 4,
                         borderRadius: (CELL - 4) / 2,
-                        cursor: allowed ? "pointer" : "default",
                         fontSize: 14,
                         fontFamily: selected ? t.fonts?.bold : t.fonts?.body,
                         backgroundColor: selected ? t.accent.DEFAULT : "transparent",
@@ -177,7 +191,7 @@ export function Calendar({ value, locale, min, max, onPick }: CalendarProps) {
                       }}
                     >
                       {parseIsoDate(day)?.day}
-                    </button>
+                    </div>
                   </td>
                 );
               })}

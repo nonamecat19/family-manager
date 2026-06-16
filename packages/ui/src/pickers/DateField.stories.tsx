@@ -81,17 +81,17 @@ export const PickWithKeyboard: Story = {
     await userEvent.keyboard("{Enter}");
     const dialog = await body.findByRole("dialog", { name: words.due });
     const grid = within(dialog).getByRole("grid", { name: "March 2026" });
-    await waitFor(() => expect(within(grid).getByRole("button", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
+    await waitFor(() => expect(within(grid).getByRole("gridcell", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
     await expect(within(grid).getByRole("gridcell", { selected: true })).toHaveTextContent("14");
     await userEvent.keyboard("{ArrowRight}");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Sunday", "15 March 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Sunday", "15 March 2026") })).toHaveFocus());
     await userEvent.keyboard("{PageDown}");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Wednesday", "15 April 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Wednesday", "15 April 2026") })).toHaveFocus());
     await expect(within(dialog).getByRole("grid", { name: "April 2026" })).toBeInTheDocument();
     await userEvent.keyboard("{Home}");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Monday", "13 April 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Monday", "13 April 2026") })).toHaveFocus());
     await userEvent.keyboard("{ArrowUp}");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Monday", "6 April 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Monday", "6 April 2026") })).toHaveFocus());
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(args.onChange).toHaveBeenCalledWith("2026-04-06");
@@ -107,7 +107,7 @@ export const EscapeKeepsTheValue: Story = {
     const trigger = within(canvasElement).getByRole("button", { name: `${words.due}: 14 March 2026` });
     await userEvent.click(trigger);
     await body.findByRole("dialog", { name: words.due });
-    await waitFor(() => expect(body.getByRole("button", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
@@ -162,12 +162,12 @@ export const WithinRange: Story = {
     const body = page(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", { name: `${words.due}: 14 March 2026` }));
     const dialog = await body.findByRole("dialog", { name: words.due });
-    await expect(within(dialog).getByRole("button", { name: day("Monday", "9 March 2026") })).toHaveAttribute("aria-disabled", "true");
+    await expect(within(dialog).getByRole("gridcell", { name: day("Monday", "9 March 2026") })).toHaveAttribute("aria-disabled", "true");
     await expect(within(dialog).getByRole("button", { name: "Next month" })).toHaveAttribute("aria-disabled", "true");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Saturday", "14 March 2026") })).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}");
-    await waitFor(() => expect(body.getByRole("button", { name: day("Friday", "20 March 2026") })).toHaveFocus());
-    await userEvent.click(within(dialog).getByRole("button", { name: day("Monday", "9 March 2026") }));
+    await waitFor(() => expect(body.getByRole("gridcell", { name: day("Friday", "20 March 2026") })).toHaveFocus());
+    await userEvent.click(within(dialog).getByRole("gridcell", { name: day("Monday", "9 March 2026") }));
     await expect(args.onChange).not.toHaveBeenCalled();
   },
 };

@@ -147,7 +147,7 @@ export function timeOfDay(hours: number, minutes: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-export function localTime(value: string, base: Date = new Date()): Date {
+export function localTime(value: string, base: Date = new Date(2000, 0, 1, 12)): Date {
   const time = parseTimeOfDay(value);
   const date = new Date(base.getTime());
   if (time) date.setHours(time.hours, time.minutes, 0, 0);
