@@ -1,7 +1,7 @@
 {
   "app/(app)/_layout.tsx": {
-    "class-name": 74,
-    "component": 17,
+    "class-name": 73,
+    "component": 16,
     "style": 9,
     "visual-import": 8
   },
@@ -14,19 +14,11 @@
     "style": 1,
     "visual-import": 3
   },
-  "app/(app)/index.tsx": {
-    "class-name": 2,
-    "visual-import": 2
-  },
   "app/(app)/note/[id].tsx": {
     "class-name": 70,
     "component": 7,
     "style": 7,
     "visual-import": 7
-  },
-  "app/(app)/notebook/[id].tsx": {
-    "class-name": 1,
-    "visual-import": 1
   },
   "app/(app)/onboarding.tsx": {
     "class-name": 2,
