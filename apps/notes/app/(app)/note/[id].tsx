@@ -45,7 +45,7 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -263,7 +263,7 @@ export default function NoteScreen() {
               </View>
             ) : null}
 
-            <SaveStatus state={draft.state} />
+            <SyncState label={t(saveLabel(draft.state))} failed={draft.state === "error"} />
 
             <IconButton
               icon="star"
@@ -403,7 +403,7 @@ export default function NoteScreen() {
 
         <ScrollView contentContainerClassName="px-5 pb-xl">
           <View className="flex-row items-center gap-sm pb-2.5">
-            <SaveStatus state={draft.state} />
+            <SyncState label={t(saveLabel(draft.state))} failed={draft.state === "error"} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
@@ -450,29 +450,6 @@ function NoteMeta({ note }: { note: Note }) {
       <Text className="font-fig text-11.5 text-neutral-600">
         {t("note.version", { version: Number(note.version) })}
       </Text>
-    </View>
-  );
-}
-
-function SaveStatus({ state }: { state: SaveState }) {
-  const { t } = useI18n();
-  const failed = state === "error";
-  const label =
-    state === "saving"
-      ? t("note.saving")
-      : state === "dirty"
-        ? t("note.unsaved")
-        : failed
-          ? t("note.saveFailed")
-          : t("note.saved");
-  return (
-    <View className="flex-row items-center gap-1.5">
-      <Icon
-        name={failed ? "cloud-slash" : "cloud-check"}
-        size={14}
-        color={failed ? organic.neutral[700] : organic.accent[600]}
-      />
-      <Text className="font-fig text-11.5 text-neutral-700">{label}</Text>
     </View>
   );
 }
@@ -830,6 +807,12 @@ function shareNamesOf(note: Note, nameOf: (id: string) => string): string[] {
     if (name !== "" && !names.includes(name)) names.push(name);
   }
   return names.filter((name) => name !== "");
+}
+
+function saveLabel(state: SaveState) {
+  if (state === "saving") return "note.saving" as const;
+  if (state === "dirty") return "note.unsaved" as const;
+  return state === "error" ? ("note.saveFailed" as const) : ("note.saved" as const);
 }
 
 function breadcrumb(notebookName: string | undefined): string {
