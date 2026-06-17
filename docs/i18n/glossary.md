@@ -16,6 +16,7 @@ One concept, one word in each language.
 | notebook (notes) | notebook | блокнот | folder · записник, нотатник |
 | note | note | нотатка | |
 | comment on a note | comment | коментар | |
+| second text kept when two edits collide | version | варіант | conflict, copy · конфлікт, копія |
 | shopping basket | basket | кошик | cart · корзина |
 | shopping list | shopping list | список покупок | |
 | deleted items (notes) | trash | смітник | кошик |
