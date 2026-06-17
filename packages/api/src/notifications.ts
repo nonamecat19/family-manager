@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getInstallId, useAuth } from "@fm/auth";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Platform as RNPlatform } from "react-native";
 
 import type { App, Platform } from "@fm/sdk/notifications/v1/notifications_pb";
 
+import { watchNotificationTaps } from "./notificationTap.ts";
 import { useClients } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
 import { PushRegistration } from "./pushRegistration.ts";
@@ -113,6 +114,26 @@ export function usePushRegistration({ app }: { app: PushApp }): void {
     }
     void registration.sync(claims?.userId ?? "");
   }, [status, claims?.userId, registration]);
+}
+
+export function useNotificationTap(onTap: (data: unknown) => void, enabled: boolean): void {
+  const latest = useRef(onTap);
+  latest.current = onTap;
+
+  useEffect(() => {
+    if (!enabled || RNPlatform.OS === "web") return;
+    let stopped = false;
+    let stop: (() => void) | undefined;
+    void import("expo-notifications")
+      .then((notifications) => {
+        if (!stopped) stop = watchNotificationTaps(notifications, (data) => latest.current(data));
+      })
+      .catch((error) => console.warn("[notifications] taps are not available", error));
+    return () => {
+      stopped = true;
+      stop?.();
+    };
+  }, [enabled]);
 }
 
 export type { Topic, GetPreferencesResponse } from "@fm/sdk/notifications/v1/notifications_pb";
