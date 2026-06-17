@@ -105,6 +105,7 @@ export * from "./login.ts";
 export * from "./telegram.ts";
 export * from "./pushToken.ts";
 export * from "./notifications.ts";
+export { noteTapTarget, type NoteTapTarget } from "./notificationTap.ts";
 export * from "./widgetData.ts";
 export * from "./widgetActions.ts";
 export * from "./widgetTasks.ts";
