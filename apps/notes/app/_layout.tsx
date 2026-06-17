@@ -1,6 +1,13 @@
 import "../global.css";
 
-import { ApiProvider, createQueryClient, isRefreshRejection, usePushRegistration } from "@fm/api";
+import {
+  ApiProvider,
+  createQueryClient,
+  isRefreshRejection,
+  noteTapTarget,
+  useNotificationTap,
+  usePushRegistration,
+} from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
 import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui";
@@ -141,6 +148,7 @@ function ApiGate() {
       memberId={memberId}
     >
       <PushRegistration />
+      <NotificationTaps enabled={status === "authenticated"} familyId={familyId} />
       <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
     </ApiProvider>
@@ -149,6 +157,15 @@ function ApiGate() {
 
 function PushRegistration() {
   usePushRegistration({ app: "notes" });
+  return null;
+}
+
+function NotificationTaps({ enabled, familyId }: { enabled: boolean; familyId: string }) {
+  const router = useRouter();
+  useNotificationTap((data) => {
+    const target = noteTapTarget(data, familyId);
+    if (target) router.push(`/(app)/${target.kind}/${target.id}`);
+  }, enabled);
   return null;
 }
 
