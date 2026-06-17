@@ -1,0 +1,137 @@
+import { Pressable, Text, TextInput, View } from "react-native";
+
+import { IconButton } from "../controls.tsx";
+import { Icon } from "../icons.tsx";
+import { useTheme } from "../theme.tsx";
+
+export interface ChecklistProgressProps {
+  done: number;
+  total: number;
+  label: string;
+}
+
+export function ChecklistProgress({ done, total, label }: ChecklistProgressProps) {
+  const t = useTheme();
+  if (total <= 0) return null;
+  const share = Math.min(1, Math.max(0, done / total));
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: total, now: done }}
+      className="flex-row items-center gap-sm"
+    >
+      <View className="h-1.25 w-[56px] overflow-hidden rounded-full bg-neutral-300">
+        <View className="h-1.25 bg-accent" style={{ width: `${share * 100}%` }} />
+      </View>
+      <Text className="text-11 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export interface NoteRowProps {
+  title: string;
+  preview?: string;
+  meta?: string;
+  access: "private" | "shared";
+  accessLabel: string;
+  progress?: ChecklistProgressProps;
+  onPress: () => void;
+}
+
+export function NoteRow({ title, preview, meta, access, accessLabel, progress, onPress }: NoteRowProps) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${accessLabel}`}
+      onPress={onPress}
+      className="gap-xs border-b border-neutral-300 py-3"
+    >
+      <View className="flex-row items-center gap-sm">
+        <Text numberOfLines={1} className="flex-1 text-14.5 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+          {title}
+        </Text>
+        <Icon name={access === "private" ? "lock-simple" : "users-three"} size={13} color={t.neutral[600]} />
+      </View>
+      {preview ? (
+        <Text numberOfLines={2} className="text-12.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+          {preview}
+        </Text>
+      ) : null}
+      {progress ? <ChecklistProgress {...progress} /> : null}
+      {meta ? (
+        <Text className="text-11 text-neutral-600" style={{ fontFamily: t.fonts?.body }}>
+          {meta}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function PinnedCard({
+  title,
+  preview,
+  progress,
+  onPress,
+}: {
+  title: string;
+  preview?: string;
+  progress?: ChecklistProgressProps;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      className="min-w-[150px] gap-xs rounded-2xl bg-surface p-3"
+    >
+      <Text numberOfLines={2} className="text-14 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
+        {title}
+      </Text>
+      {preview ? (
+        <Text numberOfLines={3} className="text-12 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+          {preview}
+        </Text>
+      ) : null}
+      {progress ? <ChecklistProgress {...progress} /> : null}
+    </Pressable>
+  );
+}
+
+export function CaptureBar({
+  value,
+  onChangeText,
+  placeholder,
+  submitLabel,
+  onSubmit,
+}: {
+  value: string;
+  onChangeText: (next: string) => void;
+  placeholder: string;
+  submitLabel: string;
+  onSubmit: () => void;
+}) {
+  const t = useTheme();
+  const empty = value.trim() === "";
+  return (
+    <View className="flex-row items-center gap-sm rounded-2xl border border-neutral-300 bg-surface px-3 py-xs">
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onSubmitEditing={empty ? undefined : onSubmit}
+        placeholder={placeholder}
+        placeholderTextColor={t.neutral[600]}
+        accessibilityLabel={placeholder}
+        returnKeyType="done"
+        className="flex-1 py-sm text-14 text-fg"
+        style={{ fontFamily: t.fonts?.body }}
+      />
+      <IconButton icon="plus" label={submitLabel} size={18} color={t.accent.DEFAULT} disabled={empty} onPress={onSubmit} />
+    </View>
+  );
+}
