@@ -36,15 +36,16 @@ import {
   BlockBar,
   BlockEditor,
   GUTTER_LANE,
-  NO_BLOCK,
   canRetype,
   insertDivider,
   outline,
   setType,
   useNoteDraft,
+  usePollWhileVisible,
+  type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, PrimaryButton, Screen, organic } from "@fm/ui";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -59,12 +60,11 @@ export default function NoteScreen() {
   const router = useRouter();
   const shell = useShell();
 
-  const query = useNote(noteId);
+  const query = useNote(noteId, { pollMs: usePollWhileVisible() });
   const note = query.data ?? null;
   const canEdit = note?.canEdit ?? false;
   const draft = useNoteDraft(note, canEdit);
 
-  const [focused, setFocused] = useState(NO_BLOCK);
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -76,6 +76,9 @@ export default function NoteScreen() {
   const moveNote = useMoveNote();
   const deleteNote = useDeleteNote();
   const { nameOf } = useMemberDirectory();
+
+  const focused = draft.focused;
+  const setFocused = draft.focus;
 
   const applyType = (type: BlockType) => {
     if (!canRetype(draft.blocks, focused)) return;
@@ -117,18 +120,6 @@ export default function NoteScreen() {
   const shareNames = shareNamesOf(note, nameOf);
   const editorName = nameOf(note.lastEditedByUserId);
 
-  const conflict =
-    draft.state === "conflict" ? (
-      <ConflictBanner
-        onReload={() => void query.refetch().then((result) => draft.reload(result.data ?? undefined))}
-        onOverwrite={() => {
-          void query.refetch().then((result) => {
-            if (result.data) draft.overwrite(result.data);
-          });
-        }}
-      />
-    ) : null;
-
   const editor = (
     <BlockEditor
       title={draft.title}
@@ -138,6 +129,8 @@ export default function NoteScreen() {
       editable={canEdit}
       focused={focused}
       onFocusedChange={setFocused}
+      blockKey={draft.blockKey}
+      authorName={(userId) => firstName(nameOf(userId))}
       size={desktop ? "roomy" : "compact"}
     />
   );
@@ -270,7 +263,7 @@ export default function NoteScreen() {
               </View>
             ) : null}
 
-            <SaveState state={draft.state} />
+            <SaveStatus state={draft.state} />
 
             <IconButton
               icon="star"
@@ -301,7 +294,6 @@ export default function NoteScreen() {
           </View>
         </View>
 
-        {conflict}
         {notice}
 
         <View className="min-h-0 flex-1 flex-row">
@@ -407,12 +399,11 @@ export default function NoteScreen() {
           </View>
         </View>
 
-        {conflict}
         {notice}
 
         <ScrollView contentContainerClassName="px-5 pb-xl">
           <View className="flex-row items-center gap-sm pb-2.5">
-            <SaveState state={draft.state} />
+            <SaveStatus state={draft.state} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
@@ -463,9 +454,9 @@ function NoteMeta({ note }: { note: Note }) {
   );
 }
 
-function SaveState({ state }: { state: string }) {
+function SaveStatus({ state }: { state: SaveState }) {
   const { t } = useI18n();
-  const failed = state === "error" || state === "conflict";
+  const failed = state === "error";
   const label =
     state === "saving"
       ? t("note.saving")
@@ -482,34 +473,6 @@ function SaveState({ state }: { state: string }) {
         color={failed ? organic.neutral[700] : organic.accent[600]}
       />
       <Text className="font-fig text-11.5 text-neutral-700">{label}</Text>
-    </View>
-  );
-}
-
-function ConflictBanner({ onReload, onOverwrite }: { onReload: () => void; onOverwrite: () => void }) {
-  const { t } = useI18n();
-  return (
-    <View
-      className="gap-sm border-b border-neutral-300 px-5.5 py-3"
-      style={{ backgroundColor: organic.accent[100] }}
-    >
-      <Text className="font-fig-med text-13 text-accent-800">{t("note.conflictTitle")}</Text>
-      <Text className="font-fig text-12.5 leading-[19px] text-neutral-800">
-        {t("note.conflictBody")}
-      </Text>
-      <View className="flex-row gap-sm pt-0.5">
-        <PrimaryButton className="px-xl" title={t("note.conflictReload")} onPress={onReload} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("note.conflictOverwrite")}
-          onPress={onOverwrite}
-          className="rounded-xl border border-neutral-400 px-3.5 py-2.5"
-        >
-          <Text className="font-fig-med text-13 text-neutral-900">
-            {t("note.conflictOverwrite")}
-          </Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

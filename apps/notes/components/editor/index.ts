@@ -24,4 +24,5 @@ export {
   type BlockEditorProps,
 } from "./BlockEditor.tsx";
 export { BlockBar, type BlockBarProps } from "./BlockBar.tsx";
-export { useNoteDraft, SAVE_DEBOUNCE_MS, type NoteDraft, type SaveState } from "./useNoteDraft.ts";
+export { useNoteDraft, type NoteDraft, type SaveState } from "./useNoteDraft.ts";
+export { usePollWhileVisible, NOTE_POLL_MS } from "./usePollWhileVisible.ts";

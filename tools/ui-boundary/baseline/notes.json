@@ -19,9 +19,9 @@
     "visual-import": 2
   },
   "app/(app)/note/[id].tsx": {
-    "class-name": 79,
-    "component": 9,
-    "style": 8,
+    "class-name": 72,
+    "component": 8,
+    "style": 7,
     "visual-import": 7
   },
   "app/(app)/notebook/[id].tsx": {

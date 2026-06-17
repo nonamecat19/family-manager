@@ -2,7 +2,7 @@ import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
-import { Divider, Icon, organic, type IconName } from "@fm/ui";
+import { ConflictChoice, Divider, Icon, organic, type IconName } from "@fm/ui";
 import { useI18n } from "../i18n/index.ts";
 import {
   NO_BLOCK,
@@ -11,10 +11,12 @@ import {
   insertAfter,
   mergeBackwards,
   moveBlock,
+  newBlockId,
   replaceAt,
   splitAt,
   toggleChecked,
 } from "./blocks.ts";
+import { isConflictCopy, resolveConflict, type ConflictAnswer } from "./conflicts.ts";
 
 
 export const BLOCK_COLUMN_WIDTH = 560;
@@ -28,6 +30,8 @@ export interface BlockEditorProps {
   editable: boolean;
   focused: number;
   onFocusedChange: (index: number) => void;
+  blockKey: (block: Block) => string;
+  authorName: (userId: string) => string;
   size?: "compact" | "roomy";
 }
 
@@ -45,6 +49,8 @@ export function BlockEditor({
   editable,
   focused,
   onFocusedChange,
+  blockKey,
+  authorName,
   size = "roomy",
 }: BlockEditorProps) {
   const { t } = useI18n();
@@ -100,6 +106,18 @@ export function BlockEditor({
     onFocusedChange(next.focus);
   };
 
+  const handleResolve = (index: number, answer: ConflictAnswer) => {
+    const resolved = resolveConflict(blocks, index, answer, newBlockId);
+    if (resolved.title !== undefined) onChangeTitle(resolved.title);
+    onChangeBlocks(resolved.blocks);
+  };
+
+  const variantMessage = (block: Block): string => {
+    const who = authorName(block.conflictAuthorUserId);
+    if (block.conflictOfTitle) return who ? t("note.titleVariantBy", { who }) : t("note.titleVariant");
+    return who ? t("note.variantBy", { who }) : t("note.variant");
+  };
+
   const lane = editable && size === "roomy";
 
   return (
@@ -121,7 +139,20 @@ export function BlockEditor({
 
       {ensureBlocks(blocks).map((block, index, rows) => (
         <BlockRow
-          key={block.id}
+          key={blockKey(block)}
+          conflict={
+            editable && isConflictCopy(block) ? (
+              <ConflictChoice
+                message={variantMessage(block)}
+                keepLabel={t("note.keepThis")}
+                discardLabel={t("note.keepOther")}
+                bothLabel={t("note.keepBoth")}
+                onKeep={() => handleResolve(index, "this")}
+                onDiscard={() => handleResolve(index, "other")}
+                onKeepBoth={() => handleResolve(index, "both")}
+              />
+            ) : null
+          }
           block={block}
           index={index}
           editable={editable}
@@ -159,6 +190,7 @@ interface BlockRowProps {
   pending: PendingFocus | null;
   ordinal: number;
   gutter: boolean;
+  conflict: ReactNode;
   onFocus: () => void;
   onChangeText: (next: string) => void;
   onBackspaceAtStart: () => void;
@@ -174,6 +206,7 @@ function BlockRow({
   pending,
   ordinal,
   gutter,
+  conflict,
   onFocus,
   onChangeText,
   onBackspaceAtStart,
@@ -201,6 +234,7 @@ function BlockRow({
         <BlockGutter onInsert={onInsert} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
       ) : null}
       {body}
+      {conflict}
     </View>
   );
 
