@@ -1,3 +1,12 @@
 export { ConflictChoice, type ConflictChoiceProps } from "./ConflictChoice.tsx";
 export { SyncState } from "./SyncState.tsx";
 export { CaptureBar, ChecklistProgress, NoteRow, PinnedCard, type ChecklistProgressProps, type NoteRowProps } from "./NoteSummary.tsx";
+export {
+  TrashList,
+  UndoBar,
+  VersionCompare,
+  VersionList,
+  type ComparedLine,
+  type TrashEntry,
+  type VersionEntry,
+} from "./History.tsx";
