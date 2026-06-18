@@ -20,7 +20,7 @@ function routes(folder: string, prefix = ""): string[] {
 
 test("every screen in the app group is declared in the phone tab navigator", () => {
   const layout = readFileSync(path.join(group, "_layout.tsx"), "utf8");
-  const declared = new Set([...layout.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((match) => match[1]));
+  const declared = new Set([...layout.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((match) => match[1] ?? ""));
   const files = routes(group);
   assert.deepEqual(files.filter((route) => !declared.has(route)), []);
   assert.deepEqual([...declared].filter((route) => !files.includes(route)), []);
