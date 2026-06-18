@@ -1153,3 +1153,11 @@ and the `infra/**` files below, all covered by this bullet. What changed:
 Owner review before the push: the whole g41 commit, especially the image health check, the k8s
 `notes-migrate` Job and `NOTES_MIGRATE_MODE=verify`, and the scrape move (a rollback to
 `3c7951b1` with the new scrape config shows `job="notes"` down until the config rolls back too).
+g41 verifier (fresh context): `VERDICT: pass`, no blockers. Its one should-fix was fixed in the g41
+commit: the push does not deliver the new scrape config (Compose `deploy.sh` ships no
+observability files and k8s `deploy.sh` does not apply `infra/k8s/observability/`), so the
+runbook's switch step now says to recreate Alloy from `<go-sha>` and run
+`infra/k8s/monitoring.sh up`; otherwise `ServiceDown{job="notes"}` fires after the deploy mute.
+Owner follow-ups, outside E54's g41 scope: the stale Spring comment over notes in
+`infra/docker-compose.prod.yml`, and `GOMEMLIMIT`/`GOGC` for notes in prod Compose (k8s sets
+`380MiB`/`50`).
