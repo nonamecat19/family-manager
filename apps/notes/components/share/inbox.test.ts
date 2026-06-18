@@ -15,6 +15,7 @@ import {
   draftOf,
   expire,
   linkOf,
+  opensShareScreen,
   orphans,
   ownedBy,
   parseHeld,
@@ -194,4 +195,13 @@ test("links are recognised and drafts are named after the subject, the host or t
     body: "line one\nline two",
   });
   assert.equal(Array.from(draftOf(share(ID, 1, { text: "ї".repeat(400) }), 255).title).length, 255);
+});
+
+test("the share screen opens for a new or refused item, and once at start for items still waiting", () => {
+  assert.equal(opensShareScreen({ arrived: 1, refused: 0 }, false, 1, false), true);
+  assert.equal(opensShareScreen({ arrived: 0, refused: 2 }, false, 0, false), true);
+  assert.equal(opensShareScreen({ arrived: 0, refused: 0 }, true, 3, false), true);
+  assert.equal(opensShareScreen({ arrived: 0, refused: 0 }, false, 3, false), false);
+  assert.equal(opensShareScreen({ arrived: 0, refused: 0 }, true, 0, false), false);
+  assert.equal(opensShareScreen({ arrived: 4, refused: 1 }, true, 4, true), false);
 });
