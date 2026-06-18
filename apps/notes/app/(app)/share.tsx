@@ -120,13 +120,6 @@ export default function ShareScreen() {
         ) : null}
         {current ? (
           <Box>
-            {photos.map((photo, index) => (
-              <Box key={photo.file} testID={`share-photo-${index}`}>
-                <PhotoBlock uri={photoUri(photo.file)} label={photo.name || t("incoming.photoTitle")} status="" />
-              </Box>
-            ))}
-            <Field testID="share-title" label={t("incoming.titleLabel")} value={title} onChangeText={setTitle} maxLength={TITLE_LIMIT} />
-            <Field testID="share-body" label={t("incoming.bodyLabel")} value={body} onChangeText={setBody} multiline />
             {current.shortened ? (
               <Box testID="share-shortened">
                 <Caption>{t("incoming.shortened")}</Caption>
@@ -137,6 +130,21 @@ export default function ShareScreen() {
                 <Caption>{t(reasonKey(reason))}</Caption>
               </Box>
             ))}
+            {photos.map((photo, index) => (
+              <Box key={photo.file} testID={`share-photo-${index}`}>
+                <PhotoBlock uri={photoUri(photo.file)} label={photo.name || t("incoming.photoTitle")} status="" />
+              </Box>
+            ))}
+            <Field testID="share-title" label={t("incoming.titleLabel")} value={title} onChangeText={setTitle} maxLength={TITLE_LIMIT} />
+            <Field
+              testID="share-body"
+              label={t("incoming.bodyLabel")}
+              value={body}
+              onChangeText={setBody}
+              multiline
+              numberOfLines={8}
+              scrollEnabled
+            />
             <SettingsSection title={t("incoming.notebook")}>
               <Chip testID="share-notebook-inbox" label={t("incoming.inbox")} active={notebookId === ""} onPress={() => setNotebookId("")} />
               {(notebooks.data ?? []).map((notebook) => (
