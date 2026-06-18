@@ -12,6 +12,7 @@ resources:
   - capture.yaml
   - family.yaml
   - finance.yaml
+  - notes.yaml
   - notifications.yaml
   - recipes.yaml
   - tasks.yaml

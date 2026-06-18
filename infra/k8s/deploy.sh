@@ -58,7 +58,6 @@ smoke() {
 	deadline=$((SECONDS + smoke_timeout))
 	for host in $hosts; do
 		path=/readyz
-		[[ "$host" != notes.* ]] || path=/actuator/health/readiness
 		until curl -fsS -o /dev/null --max-time 10 "${smoke_curl_args[@]}" "https://$host$path"; do
 			((SECONDS < deadline)) || { k8s_log "$host$path does not answer"; return 1; }
 			sleep 3

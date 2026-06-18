@@ -81,7 +81,7 @@ spec:
     app.kubernetes.io/component: service
   ports:
     - name: metrics
-      port: 8080
+      port: 9090
 ---
 apiVersion: v1
 kind: Service

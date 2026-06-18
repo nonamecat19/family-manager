@@ -21,7 +21,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: ["auth", "capture", "family", "finance", "recipes", "tasks"]
+                values: ["auth", "capture", "family", "finance", "notes", "recipes", "tasks"]
             matchLabels:
               app.kubernetes.io/component: service
       ports:
@@ -31,7 +31,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: ["notes", "notifications", "telegram"]
+                values: ["notifications", "telegram"]
             matchLabels:
               app.kubernetes.io/component: service
       ports:
@@ -108,7 +108,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: ["auth", "capture", "family", "finance", "recipes", "tasks"]
+        values: ["auth", "capture", "family", "finance", "notes", "recipes", "tasks"]
     matchLabels:
       app.kubernetes.io/component: service
   policyTypes: ["Ingress"]
@@ -130,7 +130,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: ["notes", "notifications", "telegram"]
+        values: ["notifications", "telegram"]
     matchLabels:
       app.kubernetes.io/component: service
   policyTypes: ["Ingress"]

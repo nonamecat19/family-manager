@@ -11,8 +11,7 @@ const hosts = ["auth", "family", "finance", "recipes", "notes", "notifications",
 
 step("every public host answers through Caddy and hides its metrics");
 for (const host of hosts) {
-  const health = host === "notes" ? "/actuator/health/readiness" : "/readyz";
-  await eventually(`${host} ready`, async () => (await request(host, health)).status === 200);
+  await eventually(`${host} ready`, async () => (await request(host, "/readyz")).status === 200);
   assert.equal((await request(host, "/metrics")).status, 404, `${host} exposes /metrics`);
   assert.equal((await request(host, "/actuator/prometheus")).status, 404, `${host} exposes /actuator/prometheus`);
 }

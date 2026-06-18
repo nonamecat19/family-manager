@@ -41,8 +41,8 @@ check-java:
     grep -qF "JavaLanguageVersion.of($want)" build.gradle || {
       echo "build.gradle toolchain differs from .java-version ($want)" >&2; exit 1; }
     for image in jdk jre; do
-      grep -q "^FROM eclipse-temurin:$want-$image" Dockerfile || {
-        echo "Dockerfile $image image differs from .java-version ($want)" >&2; exit 1; }
+      grep -q "^FROM eclipse-temurin:$want-$image" Dockerfile.jvm || {
+        echo "Dockerfile.jvm $image image differs from .java-version ($want)" >&2; exit 1; }
     done
     docker info >/dev/null 2>&1 || {
       echo "Notes integration tests need a reachable Docker daemon (Testcontainers)" >&2; exit 1; }

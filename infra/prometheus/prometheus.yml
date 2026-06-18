@@ -36,9 +36,8 @@ scrape_configs:
       - targets: ["capture:9090"]
 
   - job_name: notes
-    metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["notes:8080"]
+      - targets: ["notes:9090"]
 
   - job_name: prometheus
     static_configs:
