@@ -47,6 +47,11 @@ export default function ShareScreen() {
   const others = shown.filter((item) => item.saved);
   const session = useOffline();
   const notebooks = useNotebooks(false);
+  const refetchNotebooks = notebooks.refetch;
+
+  useEffect(() => {
+    void refetchNotebooks();
+  }, [refetchNotebooks, current?.id]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [notebookId, setNotebookId] = useState("");
