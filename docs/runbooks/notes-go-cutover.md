@@ -15,6 +15,14 @@ Names used below: "the server" is the Compose host; `dc` is
 `dc exec -T postgres psql -U "$POSTGRES_USER" -d notes`. `<java-sha>` is the commit the server runs
 now, `<go-sha>` the first commit whose notes image is the Go one.
 
+**Recorded shas.** The last master commit whose notes image is the Spring one is
+`3c7951b17f8e4acff102d681260dcbfc06aa9b51` (`docs(backlog): close 0015 g33 g35`). The next commit
+on master that touches `services/notes/Dockerfile`, the g41 commit (`(0015/g41)` in its subject),
+is `<go-sha>`: once it is on master, the owner's next push of master is the production cutover. If
+the server runs an older commit than `3c7951b1`, `<java-sha>` is the one it runs (step 7), not this
+one; either is a valid Java-only rollback target. The JVM image can still be built from any later
+commit with `docker build -f services/notes/Dockerfile.jvm .` until g48 deletes it.
+
 ## Before the day
 
 1. Every unit the switch depends on is done on master: g34 (baseline), g35 (parity suite green
@@ -46,9 +54,13 @@ now, `<go-sha>` the first commit whose notes image is the Go one.
    is small and falling. A growing number means NATS or the relay is unhealthy; fix that first.
 7. Note `<java-sha>` and the notes image digest the server runs now:
    `dc images notes`. This is the rollback target.
-8. Prometheus scrapes notes at `/actuator/prometheus` on `:8080` today; the Go service serves
-   `/metrics` on its internal listener `:9090`. The Alloy target, the dashboard and the notes
-   alerts must already accept both (g40, g50 removes the JVM ones later).
+8. Prometheus scrapes notes at `/actuator/prometheus` on `:8080` today. From `<go-sha>` the
+   Prometheus and Alloy targets (Compose and k8s) scrape `/metrics` on the internal listener
+   `:9090`, so a rollback to `<java-sha>` with the `<go-sha>` scrape config leaves `job="notes"`
+   down until the config is rolled back too. The overview dashboard's two notes panels read
+   `rpc_server_*{job="notes"}` and keep the JVM `http_server_requests_seconds_*` query beside it;
+   the `HighErrorRate` and `HighLatency` alerts already cover Go notes through their
+   `rpc_server_*` half and keep the JVM half. g50 removes the JVM queries after the hold.
 
 ## The switch
 
@@ -56,7 +68,24 @@ now, `<go-sha>` the first commit whose notes image is the Go one.
    `deploy.sh` also refuses to deploy without one. Keep this archive until the hold period ends.
 2. Announce a short notes outage (the number from step 4 above). Other apps keep working.
 3. Deploy `<go-sha>` through the `deploy` workflow, as for any release. `deploy.sh` pulls, starts
-   the new image, waits for `/healthz` and rolls back on its own if the health check fails.
+   the new image, waits for Docker to report it healthy and rolls back on its own if it does not.
+   The health check lives in the image, not in `docker-compose.prod.yml`: the Go image runs
+   `/server -healthcheck`, which asks `/healthz` on `:8080` and fails while the database does not
+   answer, like the Spring image's `/actuator/health` did. Rolling back restores the Spring
+   image's own check. The Compose file still sets `JAVA_TOOL_OPTIONS` for that rollback; Go
+   ignores it. On k8s, `deploy.sh` runs the `notes-migrate` Job (the baseline) before the
+   rollout, the pods start with `NOTES_MIGRATE_MODE=verify`, liveness asks `/livez` and
+   readiness and the post-release smoke ask `/readyz`.
+   **The push does not move the scrape.** Compose `deploy.sh` ships only the prod Compose file,
+   the Caddyfile, `nats.conf` and the Postgres init script, and k8s `deploy.sh` never applies
+   `infra/k8s/observability/`. Right after the deploy, update the monitoring checkout to
+   `<go-sha>` and recreate Alloy with `docker compose --project-directory . -f
+   docker-compose.observability.yml -f infra/observability/compose.apps.yml up -d
+   --force-recreate alloy` (plain `just obs-up` is not enough: `collect.alloy` is a single-file
+   bind mount that keeps the old file after `git pull`), then also copy
+   `infra/prometheus/prometheus.yml` wherever a Prometheus scrapes notes directly; on k8s run `infra/k8s/monitoring.sh up`, which applies the `notes-scrape`
+   `:9090` port and the Alloy network policies. Until then `up{job="notes"}` is 0 and
+   `ServiceDown` fires once the deploy mute ends. On a rollback, do the same with `<java-sha>`.
 4. Confirm in the notes log: `migrations applied` lists only the baseline version, or nothing, and
    the `listening` lines name `:8080` and `:9090`.
 5. Smoke test with a real account in the notes app, web and Android: list notebooks, open a note,

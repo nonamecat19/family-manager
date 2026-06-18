@@ -13,6 +13,8 @@ images:
     newTag: RELEASE_TAG
   - name: ghcr.io/nonamecat19/family-manager/finance
     newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/notes
+    newTag: RELEASE_TAG
   - name: ghcr.io/nonamecat19/family-manager/notifications
     newTag: RELEASE_TAG
   - name: ghcr.io/nonamecat19/family-manager/recipes

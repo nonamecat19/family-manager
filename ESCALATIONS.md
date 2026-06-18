@@ -1116,3 +1116,40 @@ hunk (one env line, `notes_it` in the loop) and the one prod line
 `NOTES_DB_URL`, `NOTES_DB_USER` and `NOTES_DB_PASSWORD`. Left for g41: k8s `notes-config`
 (ports, a notes migrate Job before any `NOTES_MIGRATE_MODE=verify`), the `:9090` container
 port, probes and the scrape target.
+
+**g41 landed locally (image switch), under the E54 "Later" bullet.** Last Java-only master sha:
+`3c7951b17f8e4acff102d681260dcbfc06aa9b51` (`docs(backlog): close 0015 g33 g35`). The g41 commit
+is the first whose notes image is Go; **the owner's next push of master is the production
+cutover** (g45) and follows `docs/runbooks/notes-go-cutover.md`. One commit; `Dockerfile.jvm`
+kept (`just check-java` now reads it); `deploy.yml` untouched; no new prod key or secret;
+`infra/docker-compose.prod.yml` untouched. `gate-check` STOPs on `docker-compose.services.yml`
+and the `infra/**` files below, all covered by this bullet. What changed:
+- Image: `services/notes/Dockerfile` builds the Go server on distroless, with the health check
+  in the image (`/server -healthcheck`, i.e. `/healthz` with a DB ping). Prod Compose has no
+  notes health check of its own, so `deploy.sh` waits on the image's, and a rollback brings back
+  the Spring image's `/actuator/health` check. `JAVA_TOOL_OPTIONS` stays in prod Compose for that
+  rollback (Go ignores it).
+- Health path decision: the deploy wait keeps `/healthz` (DB-dependent), not `/livez`. A release
+  that cannot reach its database must roll back, and Spring's `/actuator/health` (what the JVM
+  image checked) also included the DB. `/livez` is used only for k8s startup and liveness, so a
+  database blip does not restart pods; k8s readiness and the k8s post-release smoke use `/readyz`.
+- Dev Compose: health check `/server -healthcheck`, `depends_on: nats`.
+- k8s: `notes-config` gains `NOTES_HTTP_PORT`, `NOTES_GRPC_PORT`, `NOTES_LOG_LEVEL`,
+  `NOTES_MIGRATE_MODE=verify`, `GOMEMLIMIT`, `GOGC` and loses `JAVA_TOOL_OPTIONS`; a
+  `notes-migrate` Job (with its network policy and postgres ingress) runs the baseline before the
+  rollout; the Deployment gets the `:9090` port, `/livez` and `/readyz` probes and uid 65532;
+  `notes-scrape` and the Alloy target move to `:9090/metrics`, and the alloy network policies
+  move notes from the public-listener list to the internal-listener list. `rollout undo` restores
+  the Spring pod template and its old generated ConfigMap.
+- Metrics: Prometheus and both Alloy configs scrape `notes:9090/metrics`. The overview dashboard's
+  two notes panels query `rpc_server_*{job="notes"}` and keep the JVM query as a second target;
+  the `HighErrorRate`/`HighLatency` alerts already cover Go notes through their `rpc_server_*`
+  half, and their JVM half stays until g50 (a removal E54 holds until `Status: held`).
+- g42 against the Go image in Compose: parity 54/54 (53 against the stack plus
+  `TestAttachmentsStorageOff` against a second, storage-less Go container on the same database);
+  `notes.note.shared` and `notes.comment.added` consumed and acked by `services/notifications`;
+  `family.member.removed` revokes access; Prometheus scrapes `notes:9090/metrics` and the 29 alert
+  rules load and evaluate.
+Owner review before the push: the whole g41 commit, especially the image health check, the k8s
+`notes-migrate` Job and `NOTES_MIGRATE_MODE=verify`, and the scrape move (a rollback to
+`3c7951b1` with the new scrape config shows `job="notes"` down until the config rolls back too).

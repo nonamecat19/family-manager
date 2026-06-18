@@ -8,7 +8,7 @@ prometheus.scrape "services" {
     {"__address__" = "telegram:8080", "job" = "telegram"},
     {"__address__" = "tasks:9090", "job" = "tasks"},
     {"__address__" = "capture:9090", "job" = "capture"},
-    {"__address__" = "notes:8080", "job" = "notes", "__metrics_path__" = "/actuator/prometheus"},
+    {"__address__" = "notes:9090", "job" = "notes"},
     {"__address__" = "caddy:2020", "job" = "caddy"},
   ]
   scrape_interval = "15s"

@@ -640,6 +640,10 @@ spec:
               app.kubernetes.io/component: migrate
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: notes
+              app.kubernetes.io/component: migrate
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: notifications
               app.kubernetes.io/component: migrate
         - podSelector:

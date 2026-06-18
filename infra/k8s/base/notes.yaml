@@ -19,6 +19,9 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+    - name: internal
+      port: 9090
+      targetPort: internal
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -52,9 +55,9 @@ spec:
       terminationGracePeriodSeconds: 40
       securityContext:
         runAsNonRoot: true
-        runAsUser: 100
-        runAsGroup: 101
-        fsGroup: 101
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -71,22 +74,24 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: internal
+              containerPort: 9090
           startupProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /livez
               port: http
             periodSeconds: 2
             failureThreshold: 90
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /livez
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: /readyz
               port: http
             periodSeconds: 5
             timeoutSeconds: 3
