@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	h2MaxCommentRunes      = 100_000
-	h2DefaultActivityLimit = 50
-	h2MaxActivityLimit     = 200
+	maxCommentRunes      = 100_000
+	defaultActivityLimit = 50
+	maxActivityLimit     = 200
 )
 
 func (h *Handler) AddComment(ctx context.Context, req *connect.Request[notesv1.AddCommentRequest]) (*connect.Response[notesv1.AddCommentResponse], error) {
@@ -28,19 +28,20 @@ func (h *Handler) AddComment(ctx context.Context, req *connect.Request[notesv1.A
 		return nil, err
 	}
 	var out *notesv1.Comment
-	err = h.h2Tx(ctx, true, func(tx pgx.Tx) error {
-		note, _, err := h2VisibleNote(ctx, tx, caller, req.Msg.GetNoteId())
+	err = h.inWrite(ctx, func(tx pgx.Tx) error {
+		seen, err := visibleNote(ctx, tx, caller, req.Msg.GetNoteId())
 		if err != nil {
 			return err
 		}
-		body := h2Trim(req.Msg.GetBody())
+		note := seen.note
+		body := javaTrim(req.Msg.GetBody())
 		if body == "" {
 			return Refuse(ReasonCommentRequired, "body is required")
 		}
-		if utf8.RuneCountInString(body) > h2MaxCommentRunes {
-			return TooLong("body", h2MaxCommentRunes, "a comment holds at most 100000 characters")
+		if utf8.RuneCountInString(body) > maxCommentRunes {
+			return TooLong("body", maxCommentRunes, "a comment holds at most 100000 characters")
 		}
-		author, err := h2RequireUser(caller)
+		author, err := requireUser(caller)
 		if err != nil {
 			return err
 		}
@@ -76,12 +77,12 @@ func (h *Handler) ListComments(ctx context.Context, req *connect.Request[notesv1
 		return nil, err
 	}
 	resp := &notesv1.ListCommentsResponse{}
-	err = h.h2Tx(ctx, false, func(tx pgx.Tx) error {
-		noteID, err := h2ParseID(req.Msg.GetNoteId(), "note_id")
+	err = h.inRead(ctx, func(tx pgx.Tx) error {
+		noteID, err := parseID(req.Msg.GetNoteId(), "note_id")
 		if err != nil {
 			return err
 		}
-		visible, err := h2CanSee(ctx, tx, caller, noteID)
+		visible, err := canSee(ctx, tx, caller, noteID)
 		if err != nil || !visible {
 			return err
 		}
@@ -108,12 +109,12 @@ func (h *Handler) ResolveComment(ctx context.Context, req *connect.Request[notes
 		return nil, err
 	}
 	var out *notesv1.Comment
-	err = h.h2Tx(ctx, true, func(tx pgx.Tx) error {
-		me, err := h2RequireUser(caller)
+	err = h.inWrite(ctx, func(tx pgx.Tx) error {
+		me, err := requireUser(caller)
 		if err != nil {
 			return err
 		}
-		commentID, err := h2ParseID(req.Msg.GetCommentId(), "comment_id")
+		commentID, err := parseID(req.Msg.GetCommentId(), "comment_id")
 		if err != nil {
 			return err
 		}
@@ -126,7 +127,7 @@ func (h *Handler) ResolveComment(ctx context.Context, req *connect.Request[notes
 			return CommentNotFound()
 		}
 		comment := comments[0]
-		notes, err := q.ShareLiveNote(ctx, db.ShareLiveNoteParams{ID: comment.NoteID, FamilyID: caller.FamilyID})
+		notes, err := q.NoteLiveInFamily(ctx, db.NoteLiveInFamilyParams{ID: comment.NoteID, FamilyID: caller.FamilyID})
 		if err != nil {
 			return err
 		}
@@ -134,11 +135,11 @@ func (h *Handler) ResolveComment(ctx context.Context, req *connect.Request[notes
 			return CommentNotFound()
 		}
 		note := notes[0]
-		grants, err := h2NoteAccess(ctx, tx, caller, notes)
+		grant, _, err := noteAccess(ctx, tx, caller, note)
 		if err != nil {
 			return err
 		}
-		if !grants[note.ID].Visible {
+		if !grant.Visible {
 			return CommentNotFound()
 		}
 		if !access.SameUser(me, comment.AuthorUserID) && !access.SameUser(me, note.OwnerUserID) {
@@ -167,16 +168,16 @@ func (h *Handler) ListActivity(ctx context.Context, req *connect.Request[notesv1
 		return nil, err
 	}
 	resp := &notesv1.ListActivityResponse{}
-	err = h.h2Tx(ctx, false, func(tx pgx.Tx) error {
-		noteID, err := h2ParseID(req.Msg.GetNoteId(), "note_id")
+	err = h.inRead(ctx, func(tx pgx.Tx) error {
+		noteID, err := parseID(req.Msg.GetNoteId(), "note_id")
 		if err != nil {
 			return err
 		}
-		limit := int32(h2DefaultActivityLimit)
+		limit := int32(defaultActivityLimit)
 		if req.Msg.GetLimit() > 0 {
-			limit = min(req.Msg.GetLimit(), h2MaxActivityLimit)
+			limit = min(req.Msg.GetLimit(), maxActivityLimit)
 		}
-		visible, err := h2CanSee(ctx, tx, caller, noteID)
+		visible, err := canSee(ctx, tx, caller, noteID)
 		if err != nil || !visible {
 			return err
 		}
@@ -193,16 +194,4 @@ func (h *Handler) ListActivity(ctx context.Context, req *connect.Request[notesv1
 		return nil, h.Fail(ctx, err, "list activity")
 	}
 	return connect.NewResponse(resp), nil
-}
-
-func h2CanSee(ctx context.Context, conn db.DBTX, caller Caller, noteID int64) (bool, error) {
-	notes, err := db.New(conn).ShareLiveNote(ctx, db.ShareLiveNoteParams{ID: noteID, FamilyID: caller.FamilyID})
-	if err != nil || len(notes) == 0 {
-		return false, err
-	}
-	grants, err := h2NoteAccess(ctx, conn, caller, notes)
-	if err != nil {
-		return false, err
-	}
-	return grants[noteID].Visible, nil
 }

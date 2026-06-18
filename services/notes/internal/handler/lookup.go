@@ -13,8 +13,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/access"
+	"github.com/nnc/family-manager/services/notes/internal/convert"
 )
 
 const (
@@ -26,14 +28,22 @@ const (
 var (
 	errNotJava  = errors.New("not a java value")
 	errStaleRow = errors.New("notes: the row changed under an optimistic lock")
+	errNoPool   = errors.New("notes: the handler has no database pool")
 )
 
+func (h *Handler) inTx(ctx context.Context, opts pgx.TxOptions, fn func(pgx.Tx) error) error {
+	if h.pool == nil {
+		return errNoPool
+	}
+	return pgx.BeginTxFunc(ctx, h.pool, opts, fn)
+}
+
 func (h *Handler) inWrite(ctx context.Context, fn func(pgx.Tx) error) error {
-	return pgx.BeginFunc(ctx, h.pool, fn)
+	return h.inTx(ctx, pgx.TxOptions{}, fn)
 }
 
 func (h *Handler) inRead(ctx context.Context, fn func(pgx.Tx) error) error {
-	return pgx.BeginTxFunc(ctx, h.pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, fn)
+	return h.inTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly}, fn)
 }
 
 func (h *Handler) at() pgtype.Timestamptz {
@@ -207,6 +217,10 @@ func notebookWith(ctx context.Context, tx pgx.Tx, c Caller, rawID string, allowe
 	return group, nil
 }
 
+func visibleNotebook(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (db.Group, error) {
+	return notebookWith(ctx, tx, c, rawID, func(access.NotebookAccess) bool { return true }, "", "")
+}
+
 func fileableNotebook(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (db.Group, error) {
 	return notebookWith(ctx, tx, c, rawID, func(g access.NotebookAccess) bool { return g.CanFile },
 		"this notebook is shared with you to view, not to add notes to", ReasonViewOnly)
@@ -221,4 +235,16 @@ func noteCount(ctx context.Context, tx pgx.Tx, c Caller, notebookID int64) (int6
 	return db.New(tx).NotebookNoteCount(ctx, db.NotebookNoteCountParams{
 		FamilyID: c.FamilyID, UserID: c.User, NotebookID: &notebookID,
 	})
+}
+
+func notebooksProto(ctx context.Context, tx pgx.Tx, c Caller, groups []db.Group) ([]*notesv1.Notebook, error) {
+	out := make([]*notesv1.Notebook, 0, len(groups))
+	for _, group := range groups {
+		count, err := noteCount(ctx, tx, c, group.ID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, convert.Notebook(group, count))
+	}
+	return out, nil
 }

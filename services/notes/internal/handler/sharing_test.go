@@ -423,14 +423,14 @@ func TestShareParseIDFollowsJava(t *testing.T) {
 		"42": 42, " +42\t": 42, "-7": -7, "٤٢": 42, "9223372036854775807": 9223372036854775807,
 		"-9223372036854775808": -9223372036854775808,
 	} {
-		got, err := h2ParseID(raw, "note_id")
+		got, err := parseID(raw, "note_id")
 		if err != nil || got != want {
-			t.Fatalf("h2ParseID(%q) = %d, %v, want %d", raw, got, err, want)
+			t.Fatalf("parseID(%q) = %d, %v, want %d", raw, got, err, want)
 		}
 	}
 	for _, raw := range []string{"", " ", "+", "-", "x", "1x", "9223372036854775808", "1 2", " 12", "𝟏"} {
-		if _, err := h2ParseID(raw, "note_id"); err == nil {
-			t.Fatalf("h2ParseID(%q) accepted", raw)
+		if _, err := parseID(raw, "note_id"); err == nil {
+			t.Fatalf("parseID(%q) accepted", raw)
 		}
 	}
 }

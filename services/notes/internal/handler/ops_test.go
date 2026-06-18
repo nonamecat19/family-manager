@@ -51,11 +51,11 @@ func TestOpsValidationMatchesJava(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := h3ValidatedOps(c.ops)
+			_, err := validatedOps(c.ops)
 			h3Expect(t, err, c.want)
 		})
 	}
-	ok, err := h3ValidatedOps([]*notesv1.NoteOp{h3OpTitle(strings.Repeat("t", 100), "  "+strings.Repeat("ї", 255)+"  "), h3OpCheck(" ", "b")})
+	ok, err := validatedOps([]*notesv1.NoteOp{h3OpTitle(strings.Repeat("t", 100), "  "+strings.Repeat("ї", 255)+"  "), h3OpCheck(" ", "b")})
 	if err != nil {
 		t.Fatalf("a 100 character op id, a no-break-space op id and a trimmed 255 character title were refused: %v", err)
 	}
