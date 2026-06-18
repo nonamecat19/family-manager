@@ -412,13 +412,27 @@ notes-parity-go database_url='' run='.*':
     db='{{database_url}}'
     db="${db:-${NOTES_PARITY_DATABASE_URL:-postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@localhost:${POSTGRES_PORT:-5432}/notes?sslmode=disable}}"
     port="${NOTES_PARITY_GO_PORT:-18085}"
+    bare="${NOTES_PARITY_GO_BARE_PORT:-18086}"
+    jwks="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}"
     work="$(mktemp -d)"
+    pids=()
+    trap 'kill "${pids[@]}" 2>/dev/null || true; wait "${pids[@]}" 2>/dev/null || true; rm -rf "$work"' EXIT
     cd services/notes
     GOWORK=off go build -o "$work/notes" ./cmd/server
+    NOTES_DATABASE_URL="$db" NOTES_JWKS_URL="$jwks" "$work/notes" -migrate >"$work/migrate.log" 2>&1 || { cat "$work/migrate.log" >&2; exit 1; }
+    ready() {
+      local p="$1" pid="$2" log="$3"
+      for _ in $(seq 1 60); do
+        curl -fsS "http://localhost:$p/readyz" >/dev/null 2>&1 && return 0
+        kill -0 "$pid" 2>/dev/null || { cat "$work/$log" >&2; exit 1; }
+        sleep 1
+      done
+      curl -fsS "http://localhost:$p/readyz" >/dev/null || { cat "$work/$log" >&2; exit 1; }
+    }
     NOTES_DATABASE_URL="$db" \
     NOTES_HTTP_PORT="$port" \
     NOTES_GRPC_PORT="${NOTES_PARITY_GO_INTERNAL_PORT:-19085}" \
-    NOTES_JWKS_URL="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}" \
+    NOTES_JWKS_URL="$jwks" \
     NOTES_NATS_URL="${NOTES_PARITY_NATS_URL:-nats://localhost:${NATS_PORT:-4222}}" \
     NOTES_STORAGE_PROVIDER=minio \
     NOTES_STORAGE_ENDPOINT="${NOTES_PARITY_STORAGE_ENDPOINT:-localhost:${MINIO_PORT:-9000}}" \
@@ -427,24 +441,15 @@ notes-parity-go database_url='' run='.*':
     NOTES_STORAGE_BUCKET=notes \
     NOTES_STORAGE_PUBLIC_URL="http://localhost:${MINIO_PORT:-9000}" \
     "$work/notes" >"$work/notes.log" 2>&1 &
-    server=$!
-    bare="${NOTES_PARITY_GO_BARE_PORT:-18086}"
+    pids+=("$!")
+    ready "$port" "$!" notes.log
     NOTES_DATABASE_URL="$db" \
     NOTES_HTTP_PORT="$bare" \
     NOTES_MIGRATE_MODE=verify \
     NOTES_GRPC_PORT="${NOTES_PARITY_GO_BARE_INTERNAL_PORT:-19086}" \
-    NOTES_JWKS_URL="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}" \
+    NOTES_JWKS_URL="$jwks" \
     "$work/notes" >"$work/bare.log" 2>&1 &
-    bare_server=$!
-    trap 'kill "$server" "$bare_server" 2>/dev/null || true; wait "$server" "$bare_server" 2>/dev/null || true; rm -rf "$work"' EXIT
-    for target in "$port:$server:notes.log" "$bare:$bare_server:bare.log"; do
-      IFS=: read -r p pid log <<<"$target"
-      for _ in $(seq 1 60); do
-        curl -fsS "http://localhost:$p/healthz" >/dev/null 2>&1 && break
-        kill -0 "$pid" 2>/dev/null || { cat "$work/$log" >&2; exit 1; }
-        sleep 1
-      done
-      curl -fsS "http://localhost:$p/healthz" >/dev/null || { cat "$work/$log" >&2; exit 1; }
-    done
+    pids+=("$!")
+    ready "$bare" "$!" bare.log
     cd ../..
     NOTES_PARITY_REQUIRE_NO_STORAGE=1 NOTES_PARITY_NO_STORAGE_URL="http://localhost:$bare" just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
