@@ -435,8 +435,8 @@ func TestCallerPassesTheGenerationAndSkipsNonUUIDSubjects(t *testing.T) {
 func TestCallerReadsUUIDsLikeJavaUUIDFromString(t *testing.T) {
 	cases := []struct {
 		name, subject, family string
-		user, familyOut      string
-		refused              bool
+		user, familyOut       string
+		refused               bool
 	}{
 		{"short groups", "1-2-3-4-5", family, "00000001-0002-0003-0004-000000000005", family, false},
 		{"upper case", strings.ToUpper(user), family, user, family, false},
