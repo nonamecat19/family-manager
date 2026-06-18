@@ -1,0 +1,42 @@
+appId: dev.familymanager.notes
+name: "Share: start from an empty share screen"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "capture-open|share-empty|share-title|share-refused|share-waiting|auth-sign-in"
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible:
+        id: "auth-sign-in"
+    commands:
+      - openLink: "fmnotes:///share"
+      - extendedWaitUntil:
+          visible:
+            id: "share-empty|share-title|share-refused|share-waiting"
+          timeout: 30000
+      - repeat:
+          while:
+            visible:
+              id: "share-refused-dismiss"
+          commands:
+            - tapOn:
+                id: "share-refused-dismiss"
+      - repeat:
+          while:
+            visible:
+              id: "share-discard|share-waiting-discard"
+          commands:
+            - tapOn:
+                id: "share-discard|share-waiting-discard"
+            - waitForAnimationToEnd:
+                timeout: 3000
+      - openLink: "fmnotes:///share"
+      - extendedWaitUntil:
+          visible:
+            id: "share-empty"
+          timeout: 30000
+      - tapOn:
+          id: "tab-home"

@@ -453,3 +453,6 @@ notes-parity-go database_url='' run='.*':
     ready "$bare" "$!" bare.log
     cd ../..
     NOTES_PARITY_REQUIRE_NO_STORAGE=1 NOTES_PARITY_NO_STORAGE_URL="http://localhost:$bare" just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
+
+test-android-share lang=env("TEST_LANG", "en") cases="":
+    PATH="$PATH:$HOME/.maestro/bin" bash .maestro/share-intent.sh {{lang}} {{cases}}

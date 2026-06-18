@@ -1,0 +1,21 @@
+appId: dev.familymanager.notes
+name: "Share: a refused item is explained and nothing is offered to save"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-refused"
+    timeout: 60000
+- assertNotVisible:
+    id: "share-save"
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes
+- tapOn:
+    id: "share-refused-dismiss"
+- extendedWaitUntil:
+    notVisible:
+      id: "share-refused"
+    timeout: 10000

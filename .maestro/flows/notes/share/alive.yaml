@@ -1,0 +1,13 @@
+appId: dev.familymanager.notes
+name: "Share: the app is still running after a hostile share"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "capture-open|share-empty|share-title|share-refused"
+    timeout: 60000
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

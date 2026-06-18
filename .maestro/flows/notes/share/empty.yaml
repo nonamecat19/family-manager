@@ -1,0 +1,20 @@
+appId: dev.familymanager.notes
+name: "Share: nothing is waiting for this account"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "capture-open|share-empty|share-title"
+    timeout: 60000
+- openLink: "fmnotes:///share"
+- extendedWaitUntil:
+    visible:
+      id: "share-empty"
+    timeout: 30000
+- assertNotVisible:
+    id: "share-title"
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes
