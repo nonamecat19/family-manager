@@ -121,60 +121,6 @@ func (q *Queries) ShareDelete(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
-const shareLiveNote = `-- name: ShareLiveNote :many
-SELECT id, title, content, status, priority, parent_id, group_id, version, created_at, updated_at, family_id, owner_user_id, starred, archived, blocks, deleted_at, last_edited_by_user_id, client_id, title_revision, revision_seq
-FROM notes
-WHERE id = $1
-  AND family_id = $2
-  AND deleted_at IS NULL
-`
-
-type ShareLiveNoteParams struct {
-	ID       int64
-	FamilyID pgtype.UUID
-}
-
-func (q *Queries) ShareLiveNote(ctx context.Context, arg ShareLiveNoteParams) ([]Note, error) {
-	rows, err := q.db.Query(ctx, shareLiveNote, arg.ID, arg.FamilyID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Note
-	for rows.Next() {
-		var i Note
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Content,
-			&i.Status,
-			&i.Priority,
-			&i.ParentID,
-			&i.GroupID,
-			&i.Version,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.FamilyID,
-			&i.OwnerUserID,
-			&i.Starred,
-			&i.Archived,
-			&i.Blocks,
-			&i.DeletedAt,
-			&i.LastEditedByUserID,
-			&i.ClientID,
-			&i.TitleRevision,
-			&i.RevisionSeq,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const shareNotebookByID = `-- name: ShareNotebookByID :many
 SELECT id, title, color, version, created_at, updated_at, family_id, owner_user_id, home
 FROM groups
@@ -455,38 +401,6 @@ func (q *Queries) ShareOwnLiveNotesInNotebook(ctx context.Context, arg ShareOwnL
 	return items, nil
 }
 
-const shareStarredAmong = `-- name: ShareStarredAmong :many
-SELECT note_id
-FROM note_stars
-WHERE user_id = $1
-  AND note_id = ANY ($2::bigint[])
-`
-
-type ShareStarredAmongParams struct {
-	UserID  pgtype.UUID
-	NoteIds []int64
-}
-
-func (q *Queries) ShareStarredAmong(ctx context.Context, arg ShareStarredAmongParams) ([]int64, error) {
-	rows, err := q.db.Query(ctx, shareStarredAmong, arg.UserID, arg.NoteIds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []int64
-	for rows.Next() {
-		var note_id int64
-		if err := rows.Scan(&note_id); err != nil {
-			return nil, err
-		}
-		items = append(items, note_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const shareUpsertNoteFamily = `-- name: ShareUpsertNoteFamily :one
 INSERT INTO shares (family_id, note_id, subject, member_user_id, permission, granted_by_user_id, version,
                     created_at, updated_at)
@@ -657,38 +571,4 @@ func (q *Queries) ShareUpsertNotebookMember(ctx context.Context, arg ShareUpsert
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const shareVisibleNoteCount = `-- name: ShareVisibleNoteCount :one
-SELECT count(*)
-FROM notes n
-WHERE n.family_id = $1
-  AND n.deleted_at IS NULL
-  AND n.group_id = $2
-  AND (n.owner_user_id IS NULL
-    OR n.owner_user_id = $3::uuid
-    OR EXISTS (SELECT 1
-               FROM shares s
-               WHERE s.note_id = n.id
-                 AND (s.subject = 2 OR s.member_user_id = $3::uuid))
-    OR EXISTS (SELECT 1
-               FROM shares s
-                        CROSS JOIN groups g
-               WHERE g.id = s.notebook_id
-                 AND s.notebook_id = n.group_id
-                 AND (g.owner_user_id = n.owner_user_id OR (g.home AND s.subject = 2))
-                 AND (s.subject = 2 OR s.member_user_id = $3::uuid)))
-`
-
-type ShareVisibleNoteCountParams struct {
-	FamilyID   pgtype.UUID
-	NotebookID *int64
-	UserID     pgtype.UUID
-}
-
-func (q *Queries) ShareVisibleNoteCount(ctx context.Context, arg ShareVisibleNoteCountParams) (int64, error) {
-	row := q.db.QueryRow(ctx, shareVisibleNoteCount, arg.FamilyID, arg.NotebookID, arg.UserID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
 }

@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
@@ -22,19 +21,15 @@ import (
 )
 
 const (
-	h3MaxOperations      = 500
-	h3MaxOperationID     = 100
-	h3MaxTitleCodePoints = 255
+	maxOperations      = 500
+	maxOperationID     = 100
+	maxTitleCodePoints = 255
 )
-
-func h3NewBlockID() string {
-	return "s-" + uuid.NewString()
-}
 
 func (h *Handler) ApplyNoteOps(ctx context.Context, req *connect.Request[notesv1.ApplyNoteOpsRequest]) (*connect.Response[notesv1.ApplyNoteOpsResponse], error) {
 	var out *notesv1.ApplyNoteOpsResponse
-	err := h.h3InTx(ctx, false, func(tx pgx.Tx) error {
-		resp, err := h.h3ApplyNoteOps(ctx, tx, req.Msg)
+	err := h.inWrite(ctx, func(tx pgx.Tx) error {
+		resp, err := h.applyNoteOps(ctx, tx, req.Msg)
 		out = resp
 		return err
 	})
@@ -44,30 +39,30 @@ func (h *Handler) ApplyNoteOps(ctx context.Context, req *connect.Request[notesv1
 	return connect.NewResponse(out), nil
 }
 
-func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.ApplyNoteOpsRequest) (*notesv1.ApplyNoteOpsResponse, error) {
+func (h *Handler) applyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.ApplyNoteOpsRequest) (*notesv1.ApplyNoteOpsResponse, error) {
 	caller, err := h.Caller(ctx)
 	if err != nil {
 		return nil, err
 	}
-	user, err := h3RequireUser(caller)
+	user, err := requireUser(caller)
 	if err != nil {
 		return nil, err
 	}
-	ops, err := h3ValidatedOps(req.GetOps())
+	ops, err := validatedOps(req.GetOps())
 	if err != nil {
 		return nil, err
 	}
-	if err := h3LockNote(ctx, tx, caller.FamilyID, req.GetNoteId()); err != nil {
+	if err := lockNote(ctx, tx, caller, req.GetNoteId()); err != nil {
 		return nil, err
 	}
-	seen, err := h3EditableNote(ctx, tx, caller, req.GetNoteId())
+	seen, err := editableNote(ctx, tx, caller, req.GetNoteId())
 	if err != nil {
 		return nil, err
 	}
 	note := seen.note
 	q := db.New(tx)
 
-	document, err := h3LoadDocument(ctx, q, note)
+	document, err := loadDocument(ctx, tx, note)
 	if err != nil {
 		return nil, err
 	}
@@ -76,11 +71,11 @@ func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.Ap
 	for _, op := range ops {
 		opIDs = append(opIDs, op.GetOpId())
 	}
-	remembered, err := h3Remembered(ctx, q, note.ID, user, opIDs)
+	remembered, err := rememberedOps(ctx, q, note.ID, user, opIDs)
 	if err != nil {
 		return nil, err
 	}
-	m := merge.New(document, pgconv.UUIDString(user), h3NewBlockID, remembered)
+	m := merge.New(document, pgconv.UUIDString(user), newBlockID, remembered)
 
 	resp := &notesv1.ApplyNoteOpsResponse{Conflicts: []*notesv1.NoteConflict{}}
 	for _, op := range ops {
@@ -98,7 +93,7 @@ func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.Ap
 		}
 	}
 
-	changed := h3DocumentChanged(note, document)
+	changed := documentChanged(note, document)
 	editor := note.LastEditedByUserID
 	if changed {
 		copied := false
@@ -109,12 +104,12 @@ func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.Ap
 				break
 			}
 		}
-		versions := journal.Versions{Canonical: h3Canonical, Now: h.now}
-		snapshot := h3Snapshot(note)
+		versions := h.versions()
+		prior := snapshot(note)
 		if copied {
-			err = versions.BeforeReplace(ctx, tx, snapshot, user)
+			err = versions.BeforeReplace(ctx, tx, prior, user)
 		} else {
-			err = versions.BeforeEdit(ctx, tx, snapshot, user)
+			err = versions.BeforeEdit(ctx, tx, prior, user)
 		}
 		if err != nil {
 			return nil, err
@@ -125,14 +120,14 @@ func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.Ap
 			return nil, err
 		}
 	}
-	note, err = h3SaveDocument(ctx, q, note, document, changed, editor, h.now())
+	note, err = saveMergedDocument(ctx, q, note, document, changed, editor, h.now())
 	if err != nil {
 		return nil, err
 	}
-	if err := h3Remember(ctx, q, note.ID, user, m.Fresh()); err != nil {
+	if err := rememberOps(ctx, q, note.ID, user, m.Fresh()); err != nil {
 		return nil, err
 	}
-	present, err := h3Present(ctx, tx, caller, note, seen.access)
+	present, err := presentNote(ctx, tx, caller, note, seen.access)
 	if err != nil {
 		return nil, err
 	}
@@ -140,15 +135,15 @@ func (h *Handler) h3ApplyNoteOps(ctx context.Context, tx pgx.Tx, req *notesv1.Ap
 	return resp, nil
 }
 
-func h3ValidatedOps(ops []*notesv1.NoteOp) ([]*notesv1.NoteOp, error) {
-	if len(ops) > h3MaxOperations {
-		return nil, InvalidArgument("a batch holds at most " + strconv.Itoa(h3MaxOperations) + " operations")
+func validatedOps(ops []*notesv1.NoteOp) ([]*notesv1.NoteOp, error) {
+	if len(ops) > maxOperations {
+		return nil, InvalidArgument("a batch holds at most " + strconv.Itoa(maxOperations) + " operations")
 	}
 	ids := make(map[string]bool, len(ops))
 	accepted := make([]*notesv1.NoteOp, 0, len(ops))
 	for _, op := range ops {
-		if h3JavaBlank(op.GetOpId()) || h3UTF16Length(op.GetOpId()) > h3MaxOperationID {
-			return nil, InvalidArgument("op_id is required and at most " + strconv.Itoa(h3MaxOperationID) + " characters")
+		if javaBlank(op.GetOpId()) || utf16Len(op.GetOpId()) > maxOperationID {
+			return nil, InvalidArgument("op_id is required and at most " + strconv.Itoa(maxOperationID) + " characters")
 		}
 		if ids[op.GetOpId()] {
 			return nil, InvalidArgument("op_id repeats within the batch")
@@ -156,12 +151,12 @@ func h3ValidatedOps(ops []*notesv1.NoteOp) ([]*notesv1.NoteOp, error) {
 		ids[op.GetOpId()] = true
 		switch body := op.GetOp().(type) {
 		case *notesv1.NoteOp_SetTitle:
-			title := h3JavaTrim(body.SetTitle.GetTitle())
+			title := javaTrim(body.SetTitle.GetTitle())
 			if title == "" {
 				return nil, Refuse(ReasonTitleRequired, "a title holds 1 to 255 characters")
 			}
-			if utf8.RuneCountInString(title) > h3MaxTitleCodePoints {
-				return nil, TooLong("title", h3MaxTitleCodePoints, "a title holds 1 to 255 characters")
+			if utf8.RuneCountInString(title) > maxTitleCodePoints {
+				return nil, TooLong("title", maxTitleCodePoints, "a title holds 1 to 255 characters")
 			}
 			trimmed := proto.CloneOf(op)
 			trimmed.GetSetTitle().Title = title
@@ -195,63 +190,7 @@ func h3ValidatedOps(ops []*notesv1.NoteOp) ([]*notesv1.NoteOp, error) {
 	return accepted, nil
 }
 
-func h3Text(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
-func h3StoredBlocks(note db.Note) []*notesv1.Block {
-	return convert.DecodeBlocks(h3Text(note.Blocks), h3Text(note.Content))
-}
-
-func h3Canonical(blocks, content *string) (string, error) {
-	return convert.EncodeBlocks(convert.DecodeBlocks(h3Text(blocks), h3Text(content)))
-}
-
-func h3Snapshot(note db.Note) journal.NoteSnapshot {
-	return journal.NoteSnapshot{
-		ID:           note.ID,
-		FamilyID:     note.FamilyID,
-		Title:        note.Title,
-		Blocks:       note.Blocks,
-		Content:      note.Content,
-		Owner:        note.OwnerUserID,
-		LastEditedBy: note.LastEditedByUserID,
-	}
-}
-
-func h3LoadDocument(ctx context.Context, q *db.Queries, note db.Note) (*merge.Document, error) {
-	rows, err := q.H3Tombstones(ctx, note.ID)
-	if err != nil {
-		return nil, fmt.Errorf("load tombstones: %w", err)
-	}
-	tombstones := make(map[string]string, len(rows))
-	for _, row := range rows {
-		tombstones[row.BlockID] = row.AfterBlockID
-	}
-	return merge.NewDocument(note.Title, note.TitleRevision, note.RevisionSeq, h3StoredBlocks(note), tombstones), nil
-}
-
-func h3DocumentChanged(note db.Note, document *merge.Document) bool {
-	if note.Title != document.Title() {
-		return true
-	}
-	stored := h3StoredBlocks(note)
-	current := document.Blocks()
-	if len(stored) != len(current) {
-		return true
-	}
-	for i := range stored {
-		if !proto.Equal(stored[i], current[i]) {
-			return true
-		}
-	}
-	return false
-}
-
-func h3SaveDocument(ctx context.Context, q *db.Queries, note db.Note, document *merge.Document, changed bool,
+func saveMergedDocument(ctx context.Context, q *db.Queries, note db.Note, document *merge.Document, changed bool,
 	editor pgtype.UUID, now time.Time) (db.Note, error) {
 	if !changed && note.RevisionSeq == document.Sequence() {
 		return note, nil
@@ -301,7 +240,7 @@ func h3SaveDocument(ctx context.Context, q *db.Queries, note db.Note, document *
 	return saved, nil
 }
 
-func h3Remembered(ctx context.Context, q *db.Queries, noteID int64, user pgtype.UUID, opIDs []string) (map[string]merge.Applied, error) {
+func rememberedOps(ctx context.Context, q *db.Queries, noteID int64, user pgtype.UUID, opIDs []string) (map[string]merge.Applied, error) {
 	out := map[string]merge.Applied{}
 	if len(opIDs) == 0 {
 		return out, nil
@@ -329,7 +268,7 @@ func h3Remembered(ctx context.Context, q *db.Queries, noteID int64, user pgtype.
 	return out, nil
 }
 
-func h3Remember(ctx context.Context, q *db.Queries, noteID int64, user pgtype.UUID, fresh map[string]merge.Applied) error {
+func rememberOps(ctx context.Context, q *db.Queries, noteID int64, user pgtype.UUID, fresh map[string]merge.Applied) error {
 	for opID, applied := range fresh {
 		params := db.OpRememberParams{
 			NoteID:       noteID,

@@ -1,24 +1,3 @@
--- name: H3LockNote :many
-SELECT id FROM notes WHERE id = sqlc.arg(id) AND family_id = sqlc.arg(family_id) FOR UPDATE;
-
--- name: H3LiveNote :many
-SELECT sqlc.embed(n),
-       g.id AS notebook_id,
-       g.owner_user_id AS notebook_owner_user_id,
-       g.home AS notebook_home,
-       g.title AS notebook_title
-FROM notes n
-         LEFT JOIN groups g ON g.id = n.group_id
-WHERE n.id = sqlc.arg(id)
-  AND n.family_id = sqlc.arg(family_id)
-  AND n.deleted_at IS NULL;
-
--- name: H3Starred :one
-SELECT EXISTS (SELECT 1 FROM note_stars WHERE note_id = sqlc.arg(note_id) AND user_id = sqlc.narg(user_id)::uuid);
-
--- name: H3Tombstones :many
-SELECT block_id, after_block_id FROM note_tombstones WHERE note_id = sqlc.arg(note_id);
-
 -- name: H3ClearTombstones :exec
 DELETE FROM note_tombstones WHERE note_id = sqlc.arg(note_id);
 

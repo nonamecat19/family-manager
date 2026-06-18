@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handler) UploadNoteImage(ctx context.Context, req *connect.Request[notesv1.UploadNoteImageRequest]) (*connect.Response[notesv1.UploadNoteImageResponse], error) {
-	store, err := h.h3Storage()
+	store, err := h.store()
 	if err != nil {
 		return nil, err
 	}
@@ -30,16 +30,16 @@ func (h *Handler) UploadNoteImage(ctx context.Context, req *connect.Request[note
 		return nil, h.Fail(ctx, err, "upload note image")
 	}
 	var out *notesv1.UploadNoteImageResponse
-	err = h.h3InTx(ctx, false, func(tx pgx.Tx) error {
+	err = h.inWrite(ctx, func(tx pgx.Tx) error {
 		caller, err := h.Caller(ctx)
 		if err != nil {
 			return err
 		}
-		seen, err := h3EditableNote(ctx, tx, caller, req.Msg.GetNoteId())
+		seen, err := editableNote(ctx, tx, caller, req.Msg.GetNoteId())
 		if err != nil {
 			return err
 		}
-		user, err := h3RequireUser(caller)
+		user, err := requireUser(caller)
 		if err != nil {
 			return err
 		}
@@ -55,7 +55,7 @@ func (h *Handler) UploadNoteImage(ctx context.Context, req *connect.Request[note
 			return nil
 		}
 		if err := store.Put(ctx, key, bytes.NewReader(data), int64(len(data)), contentType); err != nil {
-			return h3Stored(err)
+			return storageFailed(err)
 		}
 		kept, err := q.AttachmentInsert(ctx, db.AttachmentInsertParams{
 			FamilyID: caller.FamilyID, NoteID: &noteID, UserID: user, FileName: "image" + extension,

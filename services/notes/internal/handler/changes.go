@@ -3,13 +3,11 @@ package handler
 import (
 	"context"
 	"strconv"
-	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/access"
@@ -17,19 +15,19 @@ import (
 	"github.com/nnc/family-manager/services/notes/internal/journal"
 )
 
-const h2DefaultChanges = 100
+const defaultChanges = 100
 
 func (h *Handler) ListNoteChanges(ctx context.Context, req *connect.Request[notesv1.ListNoteChangesRequest]) (*connect.Response[notesv1.ListNoteChangesResponse], error) {
 	caller, err := h.Caller(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.h2EnsureHome(ctx, caller, req.Msg.GetLocale()); err != nil {
+	if err := h.ensureHome(ctx, caller, req.Msg.GetLocale()); err != nil {
 		return nil, h.Fail(ctx, err, "ensure home notebook")
 	}
 	resp := &notesv1.ListNoteChangesResponse{}
-	err = h.h2Tx(ctx, false, func(tx pgx.Tx) error {
-		me, err := h2RequireUser(caller)
+	err = h.inRead(ctx, func(tx pgx.Tx) error {
+		me, err := requireUser(caller)
 		if err != nil {
 			return err
 		}
@@ -61,9 +59,9 @@ func (h *Handler) ListNoteChanges(ctx context.Context, req *connect.Request[note
 			}
 		}
 
-		limit := int32(h2DefaultChanges)
+		limit := int32(defaultChanges)
 		if req.Msg.GetPageSize() > 0 {
-			limit = min(req.Msg.GetPageSize(), h2MaxPageSize)
+			limit = min(req.Msg.GetPageSize(), maxPageSize)
 		}
 		fetched, err := journal.Since(ctx, tx, caller.FamilyID, me, cursor.After, cursor.CaughtUp, limit+1)
 		if err != nil {
@@ -94,7 +92,7 @@ func (h *Handler) ListNoteChanges(ctx context.Context, req *connect.Request[note
 			if err != nil {
 				return err
 			}
-			if resp.Notes, err = h2NotesProto(ctx, tx, caller, notes); err != nil {
+			if resp.Notes, err = notesProto(ctx, tx, caller, notes); err != nil {
 				return err
 			}
 			for _, note := range notes {
@@ -111,7 +109,7 @@ func (h *Handler) ListNoteChanges(ctx context.Context, req *connect.Request[note
 			if err != nil {
 				return err
 			}
-			if resp.Notebooks, err = h2NotebooksProto(ctx, tx, caller, groups); err != nil {
+			if resp.Notebooks, err = notebooksProto(ctx, tx, caller, groups); err != nil {
 				return err
 			}
 			for _, group := range groups {
@@ -146,60 +144,4 @@ func (h *Handler) ListNoteChanges(ctx context.Context, req *connect.Request[note
 		return nil, h.Fail(ctx, err, "list note changes")
 	}
 	return connect.NewResponse(resp), nil
-}
-
-func (h *Handler) h2EnsureHome(ctx context.Context, caller Caller, requested string) error {
-	if !caller.User.Valid {
-		return nil
-	}
-	name := h2HomeName(h2HomeLocale(caller.Locale, requested))
-	return h.h2Tx(ctx, true, func(tx pgx.Tx) error {
-		q := db.New(tx)
-		claimed, err := q.ChangeClaimHome(ctx, caller.FamilyID)
-		if err != nil || claimed == 0 {
-			return err
-		}
-		home, err := q.ChangeInsertHome(ctx, db.ChangeInsertHomeParams{
-			Title: name, At: pgconv.TimestampFrom(h.Now()), FamilyID: caller.FamilyID, OwnerUserID: caller.User,
-		})
-		if err != nil {
-			return err
-		}
-		_, err = q.ShareUpsertNotebookFamily(ctx, db.ShareUpsertNotebookFamilyParams{
-			FamilyID: caller.FamilyID, TargetID: &home.ID, Permission: access.PermissionEdit, GrantedBy: caller.User,
-		})
-		return err
-	})
-}
-
-func h2HomeLocale(claim, requested string) string {
-	if fromRequest := h2KnownLocale(requested); fromRequest != "" {
-		return fromRequest
-	}
-	if fromClaim := h2KnownLocale(claim); fromClaim != "" {
-		return fromClaim
-	}
-	return "uk"
-}
-
-func h2HomeName(locale string) string {
-	if h2KnownLocale(locale) == "en" {
-		return "Home"
-	}
-	return "Дім"
-}
-
-func h2KnownLocale(tag string) string {
-	stripped := strings.TrimFunc(tag, h2Whitespace)
-	language, _, _ := strings.Cut(strings.Map(func(r rune) rune {
-		if r == '_' {
-			return '-'
-		}
-		return r
-	}, stripped), "-")
-	language = strings.ToLower(language)
-	if language == "en" || language == "uk" {
-		return language
-	}
-	return ""
 }

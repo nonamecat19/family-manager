@@ -537,6 +537,10 @@ func newBlockID() string {
 	return "s-" + uuid.NewString()
 }
 
+func storedBlocks(note db.Note) []*notesv1.Block {
+	return convert.DecodeBlocks(deref(note.Blocks), deref(note.Content))
+}
+
 func canonicalBlocks(blocks, content *string) (string, error) {
 	return convert.EncodeBlocks(convert.DecodeBlocks(deref(blocks), deref(content)))
 }
@@ -624,6 +628,18 @@ func visibleNote(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (seenNo
 		return seenNote{}, NoteNotFound()
 	}
 	return seenNote{note: rows[0], notebook: notebook, access: grant}, nil
+}
+
+func canSee(ctx context.Context, tx pgx.Tx, c Caller, noteID int64) (bool, error) {
+	rows, err := db.New(tx).NoteLiveInFamily(ctx, db.NoteLiveInFamilyParams{ID: noteID, FamilyID: c.FamilyID})
+	if err != nil || len(rows) == 0 {
+		return false, err
+	}
+	grant, _, err := noteAccess(ctx, tx, c, rows[0])
+	if err != nil {
+		return false, err
+	}
+	return grant.Visible, nil
 }
 
 func editableNote(ctx context.Context, tx pgx.Tx, c Caller, rawID string) (seenNote, error) {
@@ -730,15 +746,14 @@ func loadDocument(ctx context.Context, tx pgx.Tx, note db.Note) (*merge.Document
 	for _, row := range rows {
 		tombstones[row.BlockID] = row.AfterBlockID
 	}
-	return merge.NewDocument(note.Title, note.TitleRevision, note.RevisionSeq,
-		convert.DecodeBlocks(deref(note.Blocks), deref(note.Content)), tombstones), nil
+	return merge.NewDocument(note.Title, note.TitleRevision, note.RevisionSeq, storedBlocks(note), tombstones), nil
 }
 
 func documentChanged(note db.Note, document *merge.Document) bool {
 	if note.Title != document.Title() {
 		return true
 	}
-	return !sameBlocks(convert.DecodeBlocks(deref(note.Blocks), deref(note.Content)), document.Blocks())
+	return !sameBlocks(storedBlocks(note), document.Blocks())
 }
 
 func sameBlocks(a, b []*notesv1.Block) bool {

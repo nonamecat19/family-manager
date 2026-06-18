@@ -48,13 +48,6 @@ WHERE id = sqlc.arg(id)
 DELETE FROM shares
 WHERE id = sqlc.arg(id);
 
--- name: ShareLiveNote :many
-SELECT *
-FROM notes
-WHERE id = sqlc.arg(id)
-  AND family_id = sqlc.arg(family_id)
-  AND deleted_at IS NULL;
-
 -- name: ShareAnyNote :many
 SELECT *
 FROM notes
@@ -120,29 +113,3 @@ WHERE g.family_id = sqlc.arg(family_id)
               WHERE s.notebook_id = g.id
                 AND (s.subject = 2 OR s.member_user_id = sqlc.narg(user_id)::uuid))
 ORDER BY g.title;
-
--- name: ShareStarredAmong :many
-SELECT note_id
-FROM note_stars
-WHERE user_id = sqlc.arg(user_id)
-  AND note_id = ANY (sqlc.arg(note_ids)::bigint[]);
-
--- name: ShareVisibleNoteCount :one
-SELECT count(*)
-FROM notes n
-WHERE n.family_id = sqlc.arg(family_id)
-  AND n.deleted_at IS NULL
-  AND n.group_id = sqlc.arg(notebook_id)
-  AND (n.owner_user_id IS NULL
-    OR n.owner_user_id = sqlc.narg(user_id)::uuid
-    OR EXISTS (SELECT 1
-               FROM shares s
-               WHERE s.note_id = n.id
-                 AND (s.subject = 2 OR s.member_user_id = sqlc.narg(user_id)::uuid))
-    OR EXISTS (SELECT 1
-               FROM shares s
-                        CROSS JOIN groups g
-               WHERE g.id = s.notebook_id
-                 AND s.notebook_id = n.group_id
-                 AND (g.owner_user_id = n.owner_user_id OR (g.home AND s.subject = 2))
-                 AND (s.subject = 2 OR s.member_user_id = sqlc.narg(user_id)::uuid)));

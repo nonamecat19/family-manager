@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/services/notes/db"
@@ -17,14 +18,14 @@ import (
 )
 
 const (
-	h3MaxSearchLimit     = 200
-	h3DefaultSearchLimit = 20
+	maxSearchLimit     = 200
+	defaultSearchLimit = 20
 )
 
 func (h *Handler) Search(ctx context.Context, req *connect.Request[notesv1.SearchRequest]) (*connect.Response[notesv1.SearchResponse], error) {
 	var out *notesv1.SearchResponse
-	err := h.h3InTx(ctx, true, func(tx pgx.Tx) error {
-		resp, err := h.h3Search(ctx, tx, req.Msg)
+	err := h.inRead(ctx, func(tx pgx.Tx) error {
+		resp, err := h.runSearch(ctx, tx, req.Msg)
 		out = resp
 		return err
 	})
@@ -34,30 +35,30 @@ func (h *Handler) Search(ctx context.Context, req *connect.Request[notesv1.Searc
 	return connect.NewResponse(out), nil
 }
 
-func (h *Handler) h3Search(ctx context.Context, tx pgx.Tx, req *notesv1.SearchRequest) (*notesv1.SearchResponse, error) {
+func (h *Handler) runSearch(ctx context.Context, tx pgx.Tx, req *notesv1.SearchRequest) (*notesv1.SearchResponse, error) {
 	caller, err := h.Caller(ctx)
 	if err != nil {
 		return nil, err
 	}
-	query := h3JavaTrim(req.GetQuery())
+	query := javaTrim(req.GetQuery())
 	if query == "" {
 		return nil, Refuse(ReasonQueryRequired, "query is required")
 	}
 	started := time.Now()
-	limit := h3DefaultSearchLimit
+	limit := defaultSearchLimit
 	if req.GetLimit() > 0 {
-		limit = min(int(req.GetLimit()), h3MaxSearchLimit)
+		limit = min(int(req.GetLimit()), maxSearchLimit)
 	}
 	matches, err := journal.FindNotes(ctx, tx, caller.FamilyID, query)
 	if err != nil {
 		return nil, err
 	}
-	hits, err := h3Searched(ctx, tx, caller, matches.ByTitle, limit)
+	hits, err := searchVisible(ctx, tx, caller, matches.ByTitle, limit)
 	if err != nil {
 		return nil, err
 	}
 	if len(hits) < limit {
-		more, err := h3Searched(ctx, tx, caller, matches.Elsewhere, limit-len(hits))
+		more, err := searchVisible(ctx, tx, caller, matches.Elsewhere, limit-len(hits))
 		if err != nil {
 			return nil, err
 		}
@@ -72,7 +73,7 @@ func (h *Handler) h3Search(ctx context.Context, tx pgx.Tx, req *notesv1.SearchRe
 	notebookVisible := map[int64]bool{}
 	for _, row := range hits {
 		note := row.Note
-		blocks := convert.DecodeBlocks(h3Text(note.Blocks), h3Text(note.Content))
+		blocks := convert.DecodeBlocks(deref(note.Blocks), deref(note.Content))
 		hit := &notesv1.SearchHit{
 			Kind:    kind,
 			NoteId:  strconv.FormatInt(note.ID, 10),
@@ -98,7 +99,7 @@ func (h *Handler) h3Search(ctx context.Context, tx pgx.Tx, req *notesv1.SearchRe
 			}
 		}
 		if note.UpdatedAt.Valid {
-			hit.UpdatedAt = h3Timestamp(note.UpdatedAt.Time)
+			hit.UpdatedAt = timestamppb.New(note.UpdatedAt.Time)
 		}
 		resp.Hits = append(resp.Hits, hit)
 	}
@@ -107,7 +108,7 @@ func (h *Handler) h3Search(ctx context.Context, tx pgx.Tx, req *notesv1.SearchRe
 	return resp, nil
 }
 
-func h3Searched(ctx context.Context, tx pgx.Tx, caller Caller, ids []int64, limit int) ([]db.SearchVisibleNotesRow, error) {
+func searchVisible(ctx context.Context, tx pgx.Tx, caller Caller, ids []int64, limit int) ([]db.SearchVisibleNotesRow, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
