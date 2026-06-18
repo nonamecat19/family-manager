@@ -1,0 +1,40 @@
+appId: dev.familymanager.notes
+name: "Share: save the shared item"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-title"
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${typeof TITLE !== 'undefined' && TITLE !== ''}
+    commands:
+      - tapOn:
+          id: "share-title"
+      - eraseText: 300
+      - inputText: ${TITLE}
+      - hideKeyboard
+- runFlow:
+    when:
+      true: ${typeof NOTEBOOK !== 'undefined' && NOTEBOOK !== ''}
+    commands:
+      - scrollUntilVisible:
+          element: ${NOTEBOOK}
+          direction: DOWN
+      - tapOn: ${NOTEBOOK}
+- scrollUntilVisible:
+    element:
+      id: "share-save"
+    direction: DOWN
+- tapOn:
+    id: "share-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "share-save"
+    timeout: 30000
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

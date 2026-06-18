@@ -1,0 +1,12 @@
+appId: dev.familymanager.notes
+name: "Share: the saved note is in the list"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "capture-open"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ${TEXT}
+    timeout: 60000

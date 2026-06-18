@@ -1,0 +1,12 @@
+appId: dev.familymanager.notes
+name: "Share: the title is drafted from what was shared"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-title"
+    timeout: 60000
+- assertVisible:
+    id: "share-title"
+    text: ${TEXT}

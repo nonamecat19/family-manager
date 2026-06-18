@@ -1,0 +1,13 @@
+appId: dev.familymanager.notes
+name: "Share: still nothing waiting after the app has rescanned"
+tags:
+  - share
+---
+- assertVisible:
+    id: "share-empty"
+- assertNotVisible:
+    id: "share-title"
+- runFlow:
+    file: ../../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.notes

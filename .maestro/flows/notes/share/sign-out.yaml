@@ -1,0 +1,33 @@
+appId: dev.familymanager.notes
+name: "Share: chosen sign-out"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "tab-settings"
+    timeout: 60000
+- tapOn:
+    id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-sign-out"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "settings-sign-out"
+- extendedWaitUntil:
+    visible:
+      id: "auth-sign-in|action-delete"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "action-delete"
+    commands:
+      - tapOn:
+          id: "action-delete"
+- extendedWaitUntil:
+    visible:
+      id: "auth-sign-in"
+    timeout: 30000

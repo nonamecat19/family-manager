@@ -32,6 +32,26 @@ The task flows reach the backend from the host as well (`setup-second-member.js`
 `create-unassigned-task.js`). If the backend is not on ports 8081-8088, pass its URLs with
 `-e AUTH_URL=... -e FAMILY_URL=... -e TASKS_URL=...`.
 
+## Sharing into notes
+
+`just test-android-share [en|uk] [case,case]` checks that notes accepts text, links and photos
+shared from other apps (backlog 0013/n28). It needs the local release APK of notes installed, the
+backend, `adb root` for the language switch, `jq`, `curl` and ImageMagick (`magick`) on the host.
+The script registers an account, then for each case fires a `SEND` intent with
+`adb shell am start` and runs a flow from `flows/notes/share/`; server state is read back over the
+Connect API. Photos are pushed to `/sdcard/Pictures` and indexed by the media scanner, and sent as
+the shell user, because `am` running as root cannot grant a MediaStore URI.
+
+Cases: text to Inbox, a link, a chosen notebook, a photo that uploads, offline, signed out, another
+account, a photo over 10 MB, a photo over 50 megapixels, a file that is not an image, a `file://`
+stream, a stream from the app's own file provider, 30,000 characters of text, malformed extras, a
+replay from recents, discard, and 25 shares in a row. Pass `AUTH_URL`, `FAMILY_URL` and
+`NOTES_URL` when the backend is not on 8081-8085, `HOST_PORT_OFFSET` to forward the device's
+8081-8089 to shifted host ports, and `OBJECT_STORE_PORT` to forward the object store for uploads.
+
+Not covered here: several photos in one share (`am` cannot send a list of URIs), a forced session
+end, a family change, and real senders such as Google Photos or a camera's HEIC files.
+
 ## Expired access token
 
 `just test-android-token-expiry [en|uk]` checks that a write rejected as unauthenticated refreshes

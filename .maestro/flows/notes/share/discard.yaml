@@ -1,0 +1,19 @@
+appId: dev.familymanager.notes
+name: "Share: discard the shared item"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-title"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "share-discard"
+    direction: DOWN
+- tapOn:
+    id: "share-discard"
+- extendedWaitUntil:
+    notVisible:
+      id: "share-discard"
+    timeout: 20000

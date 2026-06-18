@@ -1,0 +1,15 @@
+appId: dev.familymanager.notes
+name: "Share: shared photos are shown before saving"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-photo-0"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "share-photo-${LAST || 0}"
+    direction: DOWN
+- assertNotVisible:
+    id: "share-photo-${Number(LAST || 0) + 1}"

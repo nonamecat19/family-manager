@@ -1,0 +1,13 @@
+appId: dev.familymanager.notes
+name: "Share: long text is kept shortened with a notice"
+tags:
+  - share
+---
+- extendedWaitUntil:
+    visible:
+      id: "share-title"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "share-shortened"
+    direction: DOWN
