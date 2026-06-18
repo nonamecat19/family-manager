@@ -1067,9 +1067,9 @@
         "g40"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "cb84afc7",
       "blocked_reason": null,
       "id": "g41",
       "title": "Switch the notes image to Go",
@@ -1086,9 +1086,9 @@
         "g41"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "84ed5e6d",
       "blocked_reason": null,
       "id": "g42",
       "title": "Run the parity suite against the Go image in compose",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T19:37:07.351Z"
+  "updated_at": "2026-12-09T19:58:07.992Z"
 }
