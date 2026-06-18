@@ -24,6 +24,7 @@ import {
   sharedFiles,
   type HeldShare,
   type IncomingShare,
+  type ScanOutcome,
   type SavedShare,
   type Viewer,
 } from "./inbox.ts";
@@ -81,8 +82,8 @@ function load(): HeldShare[] {
   return state.held;
 }
 
-export function scanShares(viewer: Viewer): Promise<number> {
-  if (!SHARING || viewer.userId === "") return Promise.resolve(0);
+export function scanShares(viewer: Viewer): Promise<ScanOutcome> {
+  if (!SHARING || viewer.userId === "") return Promise.resolve({ arrived: 0, refused: 0 });
   return run(async () => {
     const now = Date.now();
     const kept = expire(load(), now);
@@ -107,7 +108,7 @@ export function scanShares(viewer: Viewer): Promise<number> {
     refused += admitted.refused.length;
     if (sweep) for (const name of orphans(listFiles(now - SWEEP_AFTER_MS), admitted.held, [])) removeFile(name);
     if (refused > 0) publish({ refused: state.refused + refused });
-    return admitted.held.length - kept.held.length;
+    return { arrived: admitted.held.length - kept.held.length, refused };
   });
 }
 

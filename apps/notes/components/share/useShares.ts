@@ -12,7 +12,7 @@ import { terminalRefusal } from "../offline/queue.ts";
 import { useOnline } from "../offline/useOnline";
 import { SHARING } from "./files";
 import { discardShare, heldShares, photoUri, refuseShare, scanShares, useHeldShares } from "./holder.ts";
-import { PHOTO_FAILED, deliverable, waiting, type HeldShare, type Viewer } from "./inbox.ts";
+import { PHOTO_FAILED, deliverable, opensShareScreen, waiting, type HeldShare, type Viewer } from "./inbox.ts";
 
 const RESCAN_MS = [1_500, 5_000, 15_000];
 const RETRY_MS = 15_000;
@@ -39,12 +39,12 @@ export function useShareArrivals(): void {
     let timers: ReturnType<typeof setTimeout>[] = [];
     const scan = () => {
       void scanShares(viewer)
-        .then((arrived) => {
+        .then((outcome) => {
           if (!live) return;
           const first = !shown.current;
           shown.current = true;
-          if (here.current === "/share") return;
-          if (arrived > 0 || (first && waiting(heldShares(), viewer).length > 0)) router.push("/(app)/share");
+          const count = waiting(heldShares(), viewer).length;
+          if (opensShareScreen(outcome, first, count, here.current === "/share")) router.push("/(app)/share");
         })
         .catch((error: unknown) => console.warn("[notes] shared items were not checked", error));
     };

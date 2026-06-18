@@ -274,6 +274,16 @@ function parseSaved(value: unknown): SavedShare | undefined | null {
   return saved;
 }
 
+export interface ScanOutcome {
+  arrived: number;
+  refused: number;
+}
+
+export function opensShareScreen(outcome: ScanOutcome, first: boolean, waitingCount: number, onShareScreen: boolean): boolean {
+  if (onShareScreen) return false;
+  return outcome.arrived > 0 || outcome.refused > 0 || (first && waitingCount > 0);
+}
+
 export function linkOf(value: string): string | null {
   const candidate = value.trim();
   if (candidate.length > MAX_LINK || /\s/.test(candidate)) return null;

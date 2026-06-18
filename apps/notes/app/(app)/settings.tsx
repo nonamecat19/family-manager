@@ -365,6 +365,7 @@ export default function SettingsScreen() {
 
         <View className="gap-sm">
           <DangerLink
+            testID="settings-sign-out"
             title={signingOut ? t("offline.signingOut") : t("settings.signOut")}
             onPress={() => {
               if (signingOut) return;

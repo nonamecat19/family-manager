@@ -107,63 +107,78 @@ export default function ShareScreen() {
       <ScrollBody>
         <ScreenHeader title={t("incoming.title")} onBack={() => router.back()} backLabel={t("common.back")} />
         {refused > 0 ? (
-          <SettingsSection title={t("incoming.refusedTitle")} hint={t("incoming.refusedBody", { count: refused })}>
-            <Button title={t("incoming.dismiss")} tone="quiet" onPress={dismissRefusals} />
-          </SettingsSection>
+          <Box testID="share-refused">
+            <SettingsSection title={t("incoming.refusedTitle")} hint={t("incoming.refusedBody", { count: refused })}>
+              <Button testID="share-refused-dismiss" title={t("incoming.dismiss")} tone="quiet" onPress={dismissRefusals} />
+            </SettingsSection>
+          </Box>
         ) : null}
         {current ? (
           <Box>
-          {photos.map((photo) => (
-            <PhotoBlock key={photo.file} uri={photoUri(photo.file)} label={photo.name || t("incoming.photoTitle")} status="" />
-          ))}
-          <Field testID="share-title" label={t("incoming.titleLabel")} value={title} onChangeText={setTitle} maxLength={TITLE_LIMIT} />
-          <Field testID="share-body" label={t("incoming.bodyLabel")} value={body} onChangeText={setBody} multiline />
-          {current.shortened ? <Caption>{t("incoming.shortened")}</Caption> : null}
-          {current.refused.map((reason, index) => (
-            <Caption key={`${reason}-${index}`}>{t(reasonKey(reason))}</Caption>
-          ))}
-          <SettingsSection title={t("incoming.notebook")}>
-            <Chip testID="share-notebook-inbox" label={t("incoming.inbox")} active={notebookId === ""} onPress={() => setNotebookId("")} />
-            {(notebooks.data ?? []).map((notebook) => (
-              <Chip
-                key={notebook.id}
-                label={notebook.name}
-                tone="accent2"
-                active={notebookId === notebook.id}
-                onPress={() => setNotebookId(notebook.id)}
-              />
+            {photos.map((photo, index) => (
+              <Box key={photo.file} testID={`share-photo-${index}`}>
+                <PhotoBlock uri={photoUri(photo.file)} label={photo.name || t("incoming.photoTitle")} status="" />
+              </Box>
             ))}
-          </SettingsSection>
-          {failed ? <ErrorText>{t("incoming.failed")}</ErrorText> : null}
-          <Button testID="share-save" title={t("incoming.save")} onPress={() => void save()} busy={busy} disabled={empty || !session} />
-          <Button
-            testID="share-discard"
-            title={t("incoming.discard")}
-            tone="dangerLink"
-            onPress={() => {
-              void discardShare(current.id, viewer).then(() => shown.length <= 1 && router.back());
-            }}
-          />
-        </Box>
-        ) : others.length === 0 ? (
-          <EmptyState title={t("incoming.emptyTitle")} body={t("incoming.emptyBody")} />
-        ) : null}
-        {others.map((item) => (
-          <SettingsSection
-            key={item.id}
-            title={item.saved?.title || t("common.untitled")}
-            hint={
-              item.saved?.rejection
-                ? t("incoming.notSaved", { reason: t(reasonKey(item.saved.rejection)) })
-                : t("incoming.waitingUpload")
-            }
-          >
+            <Field testID="share-title" label={t("incoming.titleLabel")} value={title} onChangeText={setTitle} maxLength={TITLE_LIMIT} />
+            <Field testID="share-body" label={t("incoming.bodyLabel")} value={body} onChangeText={setBody} multiline />
+            {current.shortened ? (
+              <Box testID="share-shortened">
+                <Caption>{t("incoming.shortened")}</Caption>
+              </Box>
+            ) : null}
+            {current.refused.map((reason, index) => (
+              <Box key={`${reason}-${index}`} testID={`share-reason-${reason}`}>
+                <Caption>{t(reasonKey(reason))}</Caption>
+              </Box>
+            ))}
+            <SettingsSection title={t("incoming.notebook")}>
+              <Chip testID="share-notebook-inbox" label={t("incoming.inbox")} active={notebookId === ""} onPress={() => setNotebookId("")} />
+              {(notebooks.data ?? []).map((notebook) => (
+                <Chip
+                  key={notebook.id}
+                  testID={`share-notebook-${notebook.id}`}
+                  label={notebook.name}
+                  tone="accent2"
+                  active={notebookId === notebook.id}
+                  onPress={() => setNotebookId(notebook.id)}
+                />
+              ))}
+            </SettingsSection>
+            {failed ? <ErrorText>{t("incoming.failed")}</ErrorText> : null}
+            <Button testID="share-save" title={t("incoming.save")} onPress={() => void save()} busy={busy} disabled={empty || !session} />
             <Button
+              testID="share-discard"
               title={t("incoming.discard")}
               tone="dangerLink"
-              onPress={() => void discardShare(item.id, viewer)}
+              onPress={() => {
+                void discardShare(current.id, viewer).then(() => shown.length <= 1 && router.back());
+              }}
             />
-          </SettingsSection>
+          </Box>
+        ) : others.length === 0 ? (
+          <Box testID="share-empty">
+            <EmptyState title={t("incoming.emptyTitle")} body={t("incoming.emptyBody")} />
+          </Box>
+        ) : null}
+        {others.map((item) => (
+          <Box key={item.id} testID="share-waiting">
+            <SettingsSection
+              title={item.saved?.title || t("common.untitled")}
+              hint={
+                item.saved?.rejection
+                  ? t("incoming.notSaved", { reason: t(reasonKey(item.saved.rejection)) })
+                  : t("incoming.waitingUpload")
+              }
+            >
+              <Button
+                testID="share-waiting-discard"
+                title={t("incoming.discard")}
+                tone="dangerLink"
+                onPress={() => void discardShare(item.id, viewer)}
+              />
+            </SettingsSection>
+          </Box>
         ))}
       </ScrollBody>
     </Screen>
