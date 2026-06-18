@@ -874,9 +874,9 @@
         "g32"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0073f41d",
       "blocked_reason": null,
       "id": "g33",
       "title": "Wire the Go server and prove all 35 rpcs are implemented",
@@ -931,9 +931,9 @@
         "g11"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0071afb1",
       "blocked_reason": null,
       "id": "g35",
       "title": "Pass the parity suite against the Go service with no test changes",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:58:53.201Z"
+  "updated_at": "2026-12-09T19:37:07.351Z"
 }
