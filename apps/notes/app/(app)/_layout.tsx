@@ -733,6 +733,7 @@ export function ActionSheet({
           {actions.map((action) => (
             <Pressable
               key={action.key}
+              testID={`action-${action.key}`}
               {...pressA11y("button", { selected: action.selected ?? false })}
               accessibilityLabel={action.label}
               onPress={() => {
@@ -1220,6 +1221,7 @@ function MobileTabs() {
       <Tabs.Screen name="archive" options={hiddenTabOptions} />
       <Tabs.Screen name="trash" options={hiddenTabOptions} />
       <Tabs.Screen name="templates" options={hiddenTabOptions} />
+      <Tabs.Screen name="share" options={hiddenTabOptions} />
       <Tabs.Screen name="history/[id]" options={hiddenTabOptions} />
       {}
       <Tabs.Screen name="note/[id]" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
