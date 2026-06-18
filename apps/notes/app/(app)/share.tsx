@@ -13,8 +13,8 @@ import {
   ScrollBody,
   SettingsSection,
 } from "@fm/ui/notes-app";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { makeBlock } from "../../components/editor/blocks.ts";
 import { useI18n, type TranslationKey } from "../../components/i18n/index.ts";
@@ -49,9 +49,13 @@ export default function ShareScreen() {
   const notebooks = useNotebooks(false);
   const refetchNotebooks = notebooks.refetch;
 
-  useEffect(() => {
-    void refetchNotebooks();
-  }, [refetchNotebooks, current?.id]);
+  const shareId = current?.id ?? "";
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetchNotebooks();
+    }, [refetchNotebooks, shareId]),
+  );
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [notebookId, setNotebookId] = useState("");
