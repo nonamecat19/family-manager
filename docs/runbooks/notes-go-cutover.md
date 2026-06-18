@@ -28,7 +28,14 @@ commit with `docker build -f services/notes/Dockerfile.jvm .` until g48 deletes 
 1. Every unit the switch depends on is done on master: g34 (baseline), g35 (parity suite green
    against Go with no test changes), g36, g39, g40, g41, and g42, g43, g44 below.
 2. **Parity in compose (g42).** The parity suite passes against the Go image built from `<go-sha>`,
-   started by `just up-all`.
+   started by `just up-all`. Done locally on 2026-12-09 against the g41 image: 54/54, with
+   `TestAttachmentsStorageOff` run against a second Go container started without `NOTES_STORAGE_*`
+   on the same database (`NOTES_PARITY_REQUIRE_NO_STORAGE=1`, `NOTES_PARITY_NO_STORAGE_URL`). In
+   the same stack `services/notifications` consumed and acked every `notes.note.shared` and
+   `notes.comment.added` message (no redeliveries, new `processed_events` rows for both subjects),
+   `TestEventsMemberRevocation` showed `family.member.removed` revoking access, Prometheus scraped
+   `notes:9090/metrics` as up, and the 29 rules in `infra/prometheus/rules` loaded and evaluated
+   with no notes alert firing. Repeat it from `<go-sha>` itself if master moves before the push.
 3. **Maestro (g43).** The notes flows and the 0013 two-person offline flow pass against the Go
    image on a device or emulator.
 4. **A copy of production (g44).** Restore last night's `notes` backup into a throwaway Postgres
