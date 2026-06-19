@@ -114,6 +114,12 @@ for dockerfile in services/*/Dockerfile; do
 	require "$service" postgres-init grep -qE "^$service:$service:${upper}_DB_PASSWORD\$" infra/postgres/init/init-services.sh
 	require "$service" alloy-scrape grep -qF "\"job\" = \"$service\"" infra/observability/collect/collect.alloy
 	require "$service" prometheus grep -qE "^[[:space:]]*- job_name: $service\$" infra/prometheus/prometheus.yml
+	require "$service" k8s-base grep -qxF "  - $service.yaml" infra/k8s/base/kustomization.yaml
+	require "$service" k8s-config grep -qxF "  - name: $service-config" infra/k8s/base/config/kustomization.yaml
+	require "$service" k8s-secrets grep -qxF "  name: $service-secret" infra/k8s/secrets/prod.template.yaml
+	require "$service" k8s-policies grep -qxF "  name: $service" infra/k8s/policies/workloads.yaml
+	require "$service" k8s-images grep -qxF "  - name: ghcr.io/nonamecat19/family-manager/$service" infra/k8s/overlays/prod/apps/kustomization.yaml
+	require "$service" caddy grep -qE "^[[:space:]]*- ${upper}_HOST=" infra/k8s/caddy/kustomization.yaml
 done
 
 if ((problems)); then
