@@ -44,7 +44,7 @@ export function findings(file, content) {
     if (/\.enc\.ya?ml$/.test(file)) {
       if (!/^sops:\s*$/m.test(content) || !/^\s+mac:\s*ENC\[/m.test(content)) {
         problems.push("is named as encrypted but carries no SOPS metadata");
-      } else if (!values.every((value) => CIPHERTEXT.test(value))) {
+      } else if (!values.every((value) => CIPHERTEXT.test(value) || value === '""' || value === "''")) {
         problems.push("has a Secret value that is not encrypted");
       }
     } else if (/\.template\.ya?ml$/.test(file)) {
