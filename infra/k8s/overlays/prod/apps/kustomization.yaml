@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base
+  - ../../../caddy
+components:
+  - ../settings
+images:
+  - name: ghcr.io/nonamecat19/family-manager/auth
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/capture
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/family
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/finance
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/notes
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/notifications
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/recipes
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/tasks
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/telegram
+    newTag: RELEASE_TAG
+configMapGenerator:
+  - name: caddy-env
+    behavior: merge
+    literals:
+      - ACME_EMAIL=CHANGE_ME@example.invalid
+      - AUTH_HOST=auth.nonamecat.pp.ua
+      - FAMILY_HOST=family.nonamecat.pp.ua
+      - FINANCE_HOST=finance.nonamecat.pp.ua
+      - RECIPES_HOST=recipes.nonamecat.pp.ua
+      - NOTES_HOST=notes.nonamecat.pp.ua
+      - NOTIFICATIONS_HOST=notifications.nonamecat.pp.ua
+      - TASKS_HOST=tasks.nonamecat.pp.ua
+      - CAPTURE_HOST=capture.nonamecat.pp.ua
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: caddy-data
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: fm-retain
