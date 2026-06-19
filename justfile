@@ -357,3 +357,6 @@ k8s-secrets-check:
     node infra/k8s/secrets/check.mjs
     bash infra/k8s/tools.sh
     bash infra/k8s/secrets/test-roundtrip.sh
+
+k8s-check: k8s-secrets-check
+    bash infra/k8s/check.sh
