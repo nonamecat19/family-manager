@@ -14,7 +14,6 @@ spec:
         app.kubernetes.io/name: family
         app.kubernetes.io/component: migrate
     spec:
-      serviceAccountName: family
       automountServiceAccountToken: false
       enableServiceLinks: false
       restartPolicy: OnFailure
