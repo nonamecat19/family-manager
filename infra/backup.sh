@@ -24,19 +24,42 @@ log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 
+PG_ACCESS="${PG_ACCESS:-docker}"
+PG=""
+
+pg_run() {
+  if [[ "$PG_ACCESS" == direct ]]; then "$@"; else docker exec "$PG" "$@"; fi
+}
+pg_feed() {
+  if [[ "$PG_ACCESS" == direct ]]; then "$@"; else docker exec -i "$PG" "$@"; fi
+}
+pg_connect() {
+  case "$PG_ACCESS" in
+    docker)
+      cd "$DEPLOY_DIR"
+      PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
+      [[ -n "$PG" ]] || die "the postgres container is not running"
+      PGUSER=$(docker exec "$PG" printenv POSTGRES_USER)
+      ;;
+    direct)
+      [[ -n "${PGHOST:-}" ]] || die "PG_ACCESS=direct needs PGHOST"
+      export PGPASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
+      PGUSER="${PGUSER:-${POSTGRES_USER:-}}"
+      pg_isready -q || die "postgres at $PGHOST does not accept connections"
+      ;;
+    *) die "PG_ACCESS must be docker or direct, got $PG_ACCESS" ;;
+  esac
+  [[ -n "$PGUSER" ]] || die "could not determine the postgres superuser"
+}
+
 [[ ${EUID} -eq 0 || -n ${BACKUP_SKIP_ROOT_CHECK:-} ]] || die "run this as root"
 [[ -n "$BACKUP_ENCRYPTION_KEY" ]] || die "BACKUP_ENCRYPTION_KEY is empty — backups are always encrypted, refusing to write a clear dump"
 [[ "$BACKUP_ENCRYPTION_KEY" != AGE-SECRET-KEY-* ]] || die "BACKUP_ENCRYPTION_KEY holds a private age identity — set the public recipient (age1...) and keep the identity off this host"
 command -v age >/dev/null 2>&1 || die "age not installed — cannot encrypt"
-[[ -r "$COMPOSE_FILE" ]] || die "no compose file at $COMPOSE_FILE"
+[[ "$PG_ACCESS" == direct || -r "$COMPOSE_FILE" ]] || die "no compose file at $COMPOSE_FILE"
 [[ -z "$BACKUP_OFFSITE" || -n "$BACKUP_OFFSITE_DEST" ]] || die "BACKUP_OFFSITE is set but BACKUP_OFFSITE_DEST is empty"
 
-cd "$DEPLOY_DIR"
-PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
-[[ -n "$PG" ]] || die "the postgres container is not running — nothing to back up"
-
-PGUSER=$(docker exec "$PG" printenv POSTGRES_USER)
-[[ -n "$PGUSER" ]] || die "could not read POSTGRES_USER from the container"
+pg_connect
 
 mkdir -p "$BACKUP_ROOT"
 chmod 0700 "$BACKUP_ROOT"
@@ -78,18 +101,18 @@ RUN_DIR="$STAGE/$STAMP"
 mkdir -m 0700 "$RUN_DIR"
 
 log "Dumping globals (roles, grants)"
-docker exec "$PG" pg_dumpall -U "$PGUSER" --globals-only > "$RUN_DIR/globals.sql"
+pg_run pg_dumpall -U "$PGUSER" --globals-only > "$RUN_DIR/globals.sql"
 [[ -s "$RUN_DIR/globals.sql" ]] || die "globals dump is empty"
 
-mapfile -t DATABASES < <(docker exec "$PG" psql -U "$PGUSER" -d postgres -tAc \
+mapfile -t DATABASES < <(pg_run psql -U "$PGUSER" -d postgres -tAc \
   "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres' ORDER BY datname")
 (( ${#DATABASES[@]} > 0 )) || die "no databases found — that is not a healthy cluster"
 
 for db in "${DATABASES[@]}"; do
   out="$RUN_DIR/$db.dump"
   log "Dumping $db"
-  docker exec "$PG" pg_dump -U "$PGUSER" -Fc --no-owner --no-acl "$db" > "$out"
-  docker exec -i "$PG" pg_restore --list < "$out" > "$RUN_DIR/$db.toc" \
+  pg_run pg_dump -U "$PGUSER" -Fc --no-owner --no-acl "$db" > "$out"
+  pg_feed pg_restore --list < "$out" > "$RUN_DIR/$db.toc" \
     || die "$db dumped but could not be read back — treating the run as failed"
   printf '  %s  %s\n' "$(du -h "$out" | cut -f1)" "$out"
 done
