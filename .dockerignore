@@ -44,3 +44,4 @@ services/notes/HELP.md
 services/*/bin
 apps/*/build
 packages/*/dist
+.k8s-tools
