@@ -351,3 +351,7 @@ obs-down:
 
 theme-presets:
     node packages/theme/src/generate.ts
+
+k8s-secrets-check:
+    node --test infra/k8s/secrets/check.test.mjs
+    node infra/k8s/secrets/check.mjs
