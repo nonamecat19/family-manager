@@ -9,6 +9,34 @@ log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[fail]\033[0m %s\n' "$*" >&2; exit 1; }
 
+PG_ACCESS="${PG_ACCESS:-docker}"
+PG=""
+
+pg_run() {
+  if [[ "$PG_ACCESS" == direct ]]; then "$@"; else docker exec "$PG" "$@"; fi
+}
+pg_feed() {
+  if [[ "$PG_ACCESS" == direct ]]; then "$@"; else docker exec -i "$PG" "$@"; fi
+}
+pg_connect() {
+  case "$PG_ACCESS" in
+    docker)
+      cd "$DEPLOY_DIR"
+      PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
+      [[ -n "$PG" ]] || die "the postgres container is not running"
+      PGUSER=$(docker exec "$PG" printenv POSTGRES_USER)
+      ;;
+    direct)
+      [[ -n "${PGHOST:-}" ]] || die "PG_ACCESS=direct needs PGHOST"
+      export PGPASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
+      PGUSER="${PGUSER:-${POSTGRES_USER:-}}"
+      pg_isready -q || die "postgres at $PGHOST does not accept connections"
+      ;;
+    *) die "PG_ACCESS must be docker or direct, got $PG_ACCESS" ;;
+  esac
+  [[ -n "$PGUSER" ]] || die "could not determine the postgres superuser"
+}
+
 BACKUP_OFFSITE="${BACKUP_OFFSITE:-s3}"
 BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 BACKUP_S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
@@ -88,21 +116,18 @@ age -d -i "$BACKUP_AGE_IDENTITY" "$ARCHIVE" | tar -xzf - -C "$STAGE" --wildcards
 DUMP=$(find "$STAGE" -name "$DB.dump" -type f | head -n 1)
 [[ -n "$DUMP" && -r "$DUMP" ]] || die "no $DB dump inside $ARCHIVE"
 
-cd "$DEPLOY_DIR"
-PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
-[[ -n "$PG" ]] || die "the postgres container is not running"
-PGUSER=$(docker exec "$PG" printenv POSTGRES_USER)
+pg_connect
 
-psql_q() { docker exec "$PG" psql -U "$PGUSER" -d "$1" -tAc "$2"; }
+psql_q() { pg_run psql -U "$PGUSER" -d "$1" -tAc "$2"; }
 
 if (( DRILL )); then
   TARGET="${DB}_restore_drill"
   log "Drill: restoring $DB from $RUN into $TARGET"
   psql_q postgres "DROP DATABASE IF EXISTS \"$TARGET\"" >/dev/null
   psql_q postgres "CREATE DATABASE \"$TARGET\"" >/dev/null
-  trap 'docker exec -i "$PG" psql -U "$PGUSER" -d postgres -tAc "DROP DATABASE IF EXISTS \"'"$TARGET"'\"" >/dev/null 2>&1 || true; cleanup_stage' EXIT
+  trap 'pg_feed psql -U "$PGUSER" -d postgres -tAc "DROP DATABASE IF EXISTS \"'"$TARGET"'\"" >/dev/null 2>&1 || true; cleanup_stage' EXIT
 
-  docker exec -i "$PG" pg_restore -U "$PGUSER" -d "$TARGET" --no-owner --no-acl < "$DUMP" \
+  pg_feed pg_restore -U "$PGUSER" -d "$TARGET" --no-owner --no-acl < "$DUMP" \
     || die "restore failed — this backup would not have worked"
 
   log "Comparing $TARGET against the live $DB"
@@ -142,13 +167,17 @@ fi
 
 warn "This REPLACES the contents of the live '$DB' database with the copy from $RUN."
 warn "Stop the services that write to it first, or they will write into a half-restored database:"
-warn "  docker compose -f $COMPOSE_FILE stop $DB"
+if [[ "$PG_ACCESS" == direct ]]; then
+  warn "  kubectl -n family-manager scale deployment/$DB --replicas=0"
+else
+  warn "  docker compose -f $COMPOSE_FILE stop $DB"
+fi
 printf '  Type the database name to confirm: '
 read -r confirm
 [[ "$confirm" == "$DB" ]] || die "aborted"
 
 log "Restoring $DB from $RUN"
-docker exec -i "$PG" pg_restore -U "$PGUSER" -d "$DB" \
+pg_feed pg_restore -U "$PGUSER" -d "$DB" \
   --clean --if-exists --no-owner --no-acl --single-transaction < "$DUMP" \
   || die "restore failed — the database was rolled back to its previous contents"
 
