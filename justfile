@@ -355,3 +355,5 @@ theme-presets:
 k8s-secrets-check:
     node --test infra/k8s/secrets/check.test.mjs
     node infra/k8s/secrets/check.mjs
+    bash infra/k8s/tools.sh
+    bash infra/k8s/secrets/test-roundtrip.sh

@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: infra/k8s/secrets/[^/]+\.enc\.yaml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1REPLACE_WITH_THE_CLUSTER_RECIPIENT
