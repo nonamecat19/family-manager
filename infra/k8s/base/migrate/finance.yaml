@@ -14,7 +14,6 @@ spec:
         app.kubernetes.io/name: finance
         app.kubernetes.io/component: migrate
     spec:
-      serviceAccountName: finance
       automountServiceAccountToken: false
       enableServiceLinks: false
       restartPolicy: OnFailure

@@ -14,7 +14,6 @@ spec:
         app.kubernetes.io/name: capture
         app.kubernetes.io/component: migrate
     spec:
-      serviceAccountName: capture
       automountServiceAccountToken: false
       enableServiceLinks: false
       restartPolicy: OnFailure

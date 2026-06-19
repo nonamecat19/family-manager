@@ -14,7 +14,6 @@ spec:
         app.kubernetes.io/name: auth
         app.kubernetes.io/component: migrate
     spec:
-      serviceAccountName: auth
       automountServiceAccountToken: false
       enableServiceLinks: false
       restartPolicy: OnFailure

@@ -14,7 +14,6 @@ spec:
         app.kubernetes.io/name: telegram
         app.kubernetes.io/component: migrate
     spec:
-      serviceAccountName: telegram
       automountServiceAccountToken: false
       enableServiceLinks: false
       restartPolicy: OnFailure
