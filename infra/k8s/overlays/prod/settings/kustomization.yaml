@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: recipes-config
+    behavior: merge
+    literals:
+      - RECIPES_STORAGE_PROVIDER=r2
+      - RECIPES_STORAGE_USE_SSL=true
