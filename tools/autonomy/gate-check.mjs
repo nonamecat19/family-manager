@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { findings as secretFindings } from "../../infra/k8s/secrets/check.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const args = process.argv.slice(2);
@@ -90,6 +91,14 @@ for (const line of patch.split("\n")) {
       if (re.test(line)) stop(`proto:${currentFile}`, `${label} — breaking for installed clients`);
     }
   }
+}
+
+const revision = RANGE ? RANGE.split("..").pop() || "HEAD" : "";
+for (const { status, file } of changed) {
+  if (status === "D") continue;
+  let content;
+  try { content = git("show", `${revision}:${file}`); } catch { stop(`secret:${file}`, "cannot read the changed file"); continue; }
+  for (const problem of secretFindings(file, content)) stop(`secret:${file}`, problem);
 }
 
 const dedup = [...new Map(stops.map((s) => [`${s.rule}|${s.detail}`, s])).values()];
