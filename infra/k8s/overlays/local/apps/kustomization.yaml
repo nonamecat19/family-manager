@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base
+  - ../../../caddy
+  - tgemu.yaml
+components:
+  - ../settings
+images:
+  - name: ghcr.io/nonamecat19/family-manager/auth
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/capture
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/family
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/finance
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/notes
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/notifications
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/recipes
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/tasks
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/telegram
+    newTag: RELEASE_TAG
+  - name: ghcr.io/nonamecat19/family-manager/tgemu
+    newTag: RELEASE_TAG
+configMapGenerator:
+  - name: caddy-env
+    behavior: merge
+    literals:
+      - ACME_EMAIL=local@example.invalid
