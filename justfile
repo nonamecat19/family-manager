@@ -360,3 +360,9 @@ k8s-secrets-check:
 
 k8s-check: k8s-secrets-check
     bash infra/k8s/check.sh
+
+k8s-up:
+    bash infra/k8s/local.sh up
+
+k8s-down:
+    bash infra/k8s/local.sh down
