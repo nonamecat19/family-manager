@@ -20,3 +20,4 @@ configMapGenerator:
       - NOTIFICATIONS_HOST=notifications.localhost
       - TASKS_HOST=tasks.localhost
       - CAPTURE_HOST=capture.localhost
+      - TASKS_WEB_HOST=tasks-web.localhost

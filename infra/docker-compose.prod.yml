@@ -71,11 +71,15 @@ services:
       NOTIFICATIONS_HOST: ${NOTIFICATIONS_HOST}
       TASKS_HOST: ${TASKS_HOST}
       CAPTURE_HOST: ${CAPTURE_HOST}
+      TASKS_WEB_HOST: ${TASKS_WEB_HOST:?set TASKS_WEB_HOST in .env, see infra/README.md}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
       - caddyconfig:/config
+      - tasksweb:/srv/tasks-web:ro
     depends_on:
+      tasks-web:
+        condition: service_completed_successfully
       auth:
         condition: service_healthy
       family:
@@ -96,6 +100,14 @@ services:
     mem_limit: 96m
     logging: *bounded-logs
 
+  tasks-web:
+    image: ghcr.io/nonamecat19/family-manager/tasks-web:${IMAGE_TAG}
+    volumes:
+      - tasksweb:/out
+    network_mode: none
+    restart: "no"
+    mem_limit: 64m
+    logging: *bounded-logs
 
   auth:
     image: ghcr.io/nonamecat19/family-manager/auth:${IMAGE_TAG}
@@ -426,3 +438,4 @@ volumes:
   natsdata:
   caddydata:
   caddyconfig:
+  tasksweb:

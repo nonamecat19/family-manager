@@ -124,3 +124,67 @@
 {$CAPTURE_HOST} {
 	import api capture:8080
 }
+
+{$TASKS_WEB_HOST} {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp `\?.*$` ""
+				request>headers>Authorization delete
+				request>headers>Proxy-Authorization delete
+				request>headers>Cookie delete
+				request>headers>Referer delete
+				resp_headers>Set-Cookie delete
+				resp_headers>Location delete
+			}
+		}
+	}
+
+	root * /srv/tasks-web/live
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-67fhrP0+BkBqmgGGXTtgiVO/9EQs3QruYNU/7fnRkI8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://{$AUTH_HOST} https://{$FAMILY_HOST} https://{$FINANCE_HOST} https://{$RECIPES_HOST} https://{$NOTES_HOST} https://{$NOTIFICATIONS_HOST} https://{$TASKS_HOST}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	@immutable path /_expo/static/* /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	@revalidate not path /_expo/static/* /assets/*
+	header @revalidate Cache-Control "no-cache"
+
+	@page {
+		not path /_expo/* /assets/*
+		file {path} {path}.html {path}/index.html
+	}
+	rewrite @page {file_match.relative}
+	@taskDetail {
+		path_regexp ^/tasks/[^/]+$
+		not file {path} {path}.html
+	}
+	rewrite @taskDetail /tasks/[id].html
+	@spa {
+		not path /_expo/* /assets/*
+		not path_regexp ^/tasks/[^/]+$
+		not file {path} {path}.html {path}/index.html
+	}
+	rewrite @spa /index.html
+
+	file_server
+
+	handle_errors {
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options "nosniff"
+			Cache-Control "no-store"
+			-Server
+		}
+		respond {err.status_code}
+	}
+}
