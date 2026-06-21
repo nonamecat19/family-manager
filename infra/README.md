@@ -23,12 +23,42 @@ being a deploy. CI builds; the VPS only pulls.
 | `backup.sh` | VPS, nightly at 03:20 | `pg_dump` every database, verify it reads back, prune old runs |
 | `restore.sh` | VPS, on demand | restore one database, or `--drill` to rehearse without touching it |
 | `wizards/r2-setup.sh` | your workstation | walks Cloudflare's dashboard, validates the credentials |
+| `wizards/credentials.sh` | your workstation | owner credentials into the repo-root `.env` (see [Owner wizards](#owner-wizards)) |
+| `wizards/k3s.sh` | your workstation | provisions the k3s cluster and walks the Compose cutover |
 | `check.sh` | CI and your workstation | `just infra-check`: validates compose, Caddy, Prometheus and shell scripts, and that every service is wired everywhere |
 
 `.github/workflows/deploy.yml` is the other half: it builds the service images, pushes them to
 GHCR, and SSHes in to run `deploy.sh`. It runs when the `verify` workflow completes green on a
 push to `master` — so every merge redeploys prod, but only after verify passed — and can be
 dispatched by hand with an `image_tag` to re-deploy an already-built SHA without rebuilding.
+
+## Owner wizards
+
+Steps only the owner can take (E66) are interactive scripts in `wizards/`. Run them from the
+repository root on your workstation; each shows a stage counter, lets you skip any stage, and is
+safe to re-run.
+
+| wizard | covers | writes |
+|---|---|---|
+| `wizards/r2-setup.sh` | public `recipes` bucket and its token | a temporary env file to copy to the server |
+| `wizards/credentials.sh` | 0003/h1 Google OAuth Web and Android clients, 0003/h2 tasks bot token, 0005/hk `CAPTURE_SEAL_KEY`, 0013/n14 private notes-attachments bucket, token and CORS | the repo-root `.env` |
+| `wizards/k3s.sh` | 0010/k17 provisioning the k3s node, 0010/k19 the cutover in [docs/runbooks/k8s-cutover.md](../docs/runbooks/k8s-cutover.md) | non-secret answers in `~/.local/state/family-manager/k3s-wizard.env` |
+
+```sh
+./infra/wizards/credentials.sh --dry-run
+./infra/wizards/credentials.sh
+./infra/wizards/k3s.sh --dry-run
+./infra/wizards/k3s.sh --from 9
+```
+
+`credentials.sh` reads secrets with hidden input, never prints them, writes only after you
+confirm, and updates an existing `KEY=` line in place instead of appending a second one.
+`ENV_FILE=<path>` points it at another file. It never replaces an existing `CAPTURE_SEAL_KEY` or
+`TASKS_TOKEN_KEY` unless you confirm: a new key makes the data sealed with the old one unreadable.
+
+`k3s.sh` shows every command before it runs and asks before anything touches the server, the
+cluster or GitHub. `--dry-run` shows every command and runs none. `--from <stage>` resumes; stages
+1 to 8 provision the cluster, 9 to 15 are the cutover.
 
 ## Topology
 
