@@ -343,7 +343,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_provisions_the_server_and_credentials",
+      "blocked_reason": "owner runs infra/wizards/k3s.sh (E66)",
       "id": "k17",
       "title": "Provision the production cluster",
       "kind": "infra",
@@ -386,7 +386,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_decision_and_production_change",
+      "blocked_reason": "owner runs infra/wizards/k3s.sh (E66)",
       "id": "k19",
       "title": "Cut production over to Kubernetes",
       "kind": "infra",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-08T16:32:38.375Z"
+  "updated_at": "2026-12-11T19:59:22.225Z"
 }
