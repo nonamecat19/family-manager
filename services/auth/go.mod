@@ -9,6 +9,7 @@ replace (
 	github.com/nnc/family-manager/libs/go/database => ../../libs/go/database
 	github.com/nnc/family-manager/libs/go/events => ../../libs/go/events
 	github.com/nnc/family-manager/libs/go/logger => ../../libs/go/logger
+	github.com/nnc/family-manager/libs/go/service => ../../libs/go/service
 	github.com/nnc/family-manager/sdk/go => ../../sdk/go
 )
 
@@ -19,6 +20,7 @@ require (
 	github.com/nnc/family-manager/libs/go/auth v0.0.0
 	github.com/nnc/family-manager/libs/go/database v0.0.0
 	github.com/nnc/family-manager/libs/go/logger v0.0.0
+	github.com/nnc/family-manager/libs/go/service v0.0.0
 	github.com/nnc/family-manager/sdk/go v0.0.0
 	github.com/spf13/viper v1.21.0
 	golang.org/x/crypto v0.60.0
@@ -32,7 +34,12 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
+	github.com/klauspost/compress v1.20.1 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
+	github.com/nats-io/nats.go v1.56.0 // indirect
+	github.com/nats-io/nkeys v0.4.16 // indirect
+	github.com/nats-io/nuid v1.0.1 // indirect
+	github.com/nnc/family-manager/libs/go/events v0.0.0 // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.72.0 // indirect

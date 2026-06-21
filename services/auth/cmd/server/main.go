@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -21,6 +20,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/serve"
 	"github.com/nnc/family-manager/sdk/go/auth/v1/authv1connect"
 	"github.com/nnc/family-manager/services/auth/db"
 	"github.com/nnc/family-manager/services/auth/internal/config"
@@ -147,29 +147,14 @@ func run() error {
 
 	publicSrv, internalSrv := servers(cfg, h, signer, health, log)
 
-	errc := make(chan error, 2)
-	serve := func(srv *http.Server, name string) {
-		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("%s listener: %w", name, err)
-		}
-	}
-	go serve(publicSrv, "public")
-	go serve(internalSrv, "internal")
-
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
-		log.Info("shutting down")
-		health.Drain()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		return internalSrv.Shutdown(shutdownCtx)
-	}
+	return serve.Run(ctx, serve.Options{
+		Listeners: []serve.Listener{
+			{Name: "public", Server: publicSrv},
+			{Name: "internal", Server: internalSrv},
+		},
+		Log:   log,
+		Drain: health.Drain,
+	})
 }
 
 var privateProcedures = []string{
@@ -254,15 +239,7 @@ func servers(cfg *config.Config, h authv1connect.AuthServiceHandler, keys sessio
 	return public, internal
 }
 
-func newServer(port string, root http.Handler) *http.Server {
-	return &http.Server{
-		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           root,
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-}
+var newServer = serve.NewServer
 
 type sweeper interface {
 	DeleteExpiredRefreshTokens(ctx context.Context) (int64, error)
@@ -314,11 +291,4 @@ func sweepOnce(ctx context.Context, q sweeper, log *slog.Logger) {
 	} else if deleted > 0 {
 		log.InfoContext(ctx, "swept expired login grants", slog.Int64("rows", deleted))
 	}
-}
-
-func h1AndUnencryptedH2() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
 }

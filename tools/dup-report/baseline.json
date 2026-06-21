@@ -1,6 +1,6 @@
 {
-  "go-new-server": 1,
-  "go-h1-and-unencrypted-h2": 1,
+  "go-new-server": 0,
+  "go-h1-and-unencrypted-h2": 0,
   "go-healthcheck-probe": 2,
   "go-pool-in-tx": 7,
   "go-membership-stale-check": 0,
