@@ -145,8 +145,7 @@ func run() error {
 	}()
 	background.Go(func() { sweepExpiredTokens(workCtx, db.New(pool), log, sweepInterval) })
 
-	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, newMux(h, signer, health, log)))
-	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
+	publicSrv, internalSrv := servers(cfg, h, signer, health, log)
 
 	errc := make(chan error, 2)
 	serve := func(srv *http.Server, name string) {
@@ -247,6 +246,12 @@ func withoutProcedures(next http.Handler, blocked ...string) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func servers(cfg *config.Config, h authv1connect.AuthServiceHandler, keys sessionVerifier, health database.Pinger, log *slog.Logger) (public, internal *http.Server) {
+	public = newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, newMux(h, keys, health, log)))
+	internal = newServer(cfg.GRPCPort, internalMux(h, health, log))
+	return public, internal
 }
 
 func newServer(port string, root http.Handler) *http.Server {
