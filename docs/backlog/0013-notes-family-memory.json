@@ -285,7 +285,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_creates_private_r2_bucket_and_credentials",
+      "blocked_reason": "owner runs infra/wizards/credentials.sh (E66)",
       "id": "n14",
       "title": "Configure private attachment storage",
       "kind": "infra",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-10T08:25:39.711Z"
+  "updated_at": "2026-12-11T19:59:26.634Z"
 }
