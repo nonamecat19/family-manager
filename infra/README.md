@@ -20,6 +20,7 @@ being a deploy. CI builds; the VPS only pulls.
 | `deploy.sh` | VPS, every deploy | pull, up, health-check, roll back on failure |
 | `deploy-gate.sh` | VPS, optional | the only command the restricted deploy key can run |
 | `config.Dockerfile` | CI, optional | the image that ships a release's configuration |
+| `tasks-web/` | CI and VPS, every deploy | the image that publishes the tasks web export into Caddy's `tasksweb` volume |
 | `backup.sh` | VPS, nightly at 03:20 | `pg_dump` every database, verify it reads back, prune old runs |
 | `restore.sh` | VPS, on demand | restore one database, or `--drill` to rehearse without touching it |
 | `wizards/r2-setup.sh` | your workstation | walks Cloudflare's dashboard, validates the credentials |
@@ -314,6 +315,62 @@ there is no web or desktop client: no cross-origin call is then allowed. The rul
 are in [ADR 0005](../docs/adr/0005-auth.md). A wrong entry stops the services at startup, so
 check `docker compose ps` after changing it. On Kubernetes the same list goes into the
 `<SERVICE>_CORS_ALLOWED_ORIGINS` entries of `k8s/base/config` or an overlay.
+
+## Tasks web client
+
+The web build of `apps/tasks` has its own subdomain, `TASKS_WEB_HOST` (E66). That Caddy site serves
+static files only: it proxies nothing, and the app calls the API subdomains from the browser.
+
+How it ships. The `tasks-web` job of `deploy.yml` runs `expo export --platform web`, checks every
+inline script against the hashes in the site's Content-Security-Policy
+(`tasks-web/check-csp.py`), and pushes `tasks-web:<sha>`. On the box, `docker compose up` runs that
+image once: it copies the files into the `tasksweb` volume and switches the `live` link to them in
+one rename, then exits. Caddy mounts the volume read-only and waits for that copy to succeed
+before it starts. A rollback runs the previous tag's image, which publishes the previous files.
+The container takes no memory after it exits.
+
+What the site sends:
+- `Content-Security-Policy`: `default-src 'self'`; scripts from the site plus the hash of the one
+  inline script Expo writes (`__EXPO_ROUTER_HYDRATE__`), no `unsafe-eval`; `connect-src` lists
+  only the auth, family, finance, recipes, notes, notifications and tasks hosts from `.env`;
+  `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`.
+  `style-src` allows `'unsafe-inline'` because react-native-web writes its styles into `<style>`
+  elements.
+- HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`.
+- `Cache-Control: public, max-age=31536000, immutable` under `/_expo/static/` and `/assets/`, whose
+  file names carry a content hash; `no-cache` on every page; `no-store` on errors.
+- Routes: a path is served from its exported page (`/settings` → `settings.html`), `/tasks/<id>`
+  from `tasks/[id].html`, and any other unknown path from `index.html`. A missing file under
+  `/_expo/` or `/assets/` is a 404, never the app shell.
+
+If an Expo upgrade changes the inline script, the deploy fails at the CSP check. Put the hash it
+prints in the `script-src` of the `{$TASKS_WEB_HOST}` site in `Caddyfile`.
+
+What the owner does before the first push that contains this site:
+
+1. Choose the address, for example `tasks-web.nonamecat.pp.ua`, and add its A record:
+   ```
+   tasks-web.nonamecat.pp.ua  A  79.108.160.103
+   ```
+   Check with `getent ahostsv4 tasks-web.nonamecat.pp.ua` before deploying; a host that does not
+   resolve here cannot get a certificate (see "Point DNS at the box").
+2. In `/opt/family-manager/.env` on the box, set:
+   ```
+   TASKS_WEB_HOST=tasks-web.nonamecat.pp.ua
+   CORS_ALLOWED_ORIGINS=https://tasks-web.nonamecat.pp.ua
+   ```
+   Keep any origin already in `CORS_ALLOWED_ORIGINS` and add this one after a comma. The origin is
+   `https://` plus the host, with no path and no trailing slash. Without `TASKS_WEB_HOST`,
+   `docker compose` refuses to start and the deploy stops before it changes anything.
+3. Push. After the deploy, check the headers:
+   ```sh
+   curl -sSI https://tasks-web.nonamecat.pp.ua/ | grep -i 'content-security-policy\|strict-transport'
+   ```
+
+Kubernetes does not host the files yet. Its Caddy reads the same `Caddyfile`, so
+`k8s/caddy/kustomization.yaml` sets `TASKS_WEB_HOST=tasks-web.localhost` to keep the file valid,
+and that site answers 404 there. Serving the files on the cluster needs its own deployment.
 
 ## Redeploy
 
