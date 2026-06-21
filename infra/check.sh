@@ -40,6 +40,8 @@ step "caddy validate"
 docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
 	"$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 ||
 	problem "Caddyfile is invalid"
+grep -qE "^[[:space:]]*- TASKS_WEB_HOST=" infra/k8s/caddy/kustomization.yaml ||
+	problem "TASKS_WEB_HOST is missing from the k8s caddy-env, so the cluster Caddy cannot parse the Caddyfile"
 
 step "promtool"
 docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus:ro" --entrypoint promtool \
