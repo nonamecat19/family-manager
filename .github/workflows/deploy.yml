@@ -89,6 +89,74 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,scope=${{ matrix.service }},mode=max
 
+  tasks-web:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Export the web client
+        env:
+          EXPO_PUBLIC_API_ENV: production
+        run: pnpm --filter @fm/app-tasks exec expo export --platform web --output-dir "$RUNNER_TEMP/tasks-web"
+
+      - name: Check the inline scripts against the CSP
+        run: python3 infra/tasks-web/check-csp.py "$RUNNER_TEMP/tasks-web" infra/Caddyfile
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Build for scanning
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: infra/tasks-web/Dockerfile
+          build-contexts: site=${{ runner.temp }}/tasks-web
+          load: true
+          platforms: linux/amd64
+          tags: scan/tasks-web
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Fail on fixable critical vulnerabilities
+        run: |
+          docker save scan/tasks-web -o "$RUNNER_TEMP/image.tar"
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" "$TRIVY_IMAGE" image \
+            --input /image.tar --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: infra/tasks-web/Dockerfile
+          build-contexts: site=${{ runner.temp }}/tasks-web
+          push: true
+          platforms: linux/amd64
+          provenance: mode=max
+          sbom: generator=docker/buildkit-syft-scanner:stable-1@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/tasks-web:${{ github.event.workflow_run.head_sha || github.sha }}
+            ${{ env.IMAGE_PREFIX }}/tasks-web:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
   release-manifest:
     needs: build
     runs-on: ubuntu-latest
@@ -229,11 +297,12 @@ jobs:
       - run: echo "migrations approved"
 
   deploy:
-    needs: [build, release-manifest, config, migration-risk, approve-migrations]
+    needs: [build, tasks-web, release-manifest, config, migration-risk, approve-migrations]
     if: >-
       !cancelled() &&
       vars.PRODUCTION_PLATFORM != 'kubernetes' &&
       needs.build.result == 'success' &&
+      (needs.tasks-web.result == 'success' || (needs.tasks-web.result == 'skipped' && inputs.image_tag != '')) &&
       needs.release-manifest.result == 'success' &&
       (needs.config.result == 'success' || needs.config.result == 'skipped') &&
       (needs.migration-risk.result == 'success' || needs.migration-risk.result == 'skipped') &&
