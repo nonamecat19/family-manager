@@ -279,6 +279,7 @@ graph LR
   service_auth -->|DEPENDS_ON| golib_go
   service_auth -->|DEPENDS_ON| golib_logger
   service_auth -->|DEPENDS_ON| golib_rpc
+  service_auth -->|DEPENDS_ON| golib_service
   service_auth -->|IMPLEMENTS| proto_libs_proto_auth_v1_auth_proto
   service_auth -->|PERSISTS_TO| table_chains
   service_auth -->|PERSISTS_TO| table_identities
