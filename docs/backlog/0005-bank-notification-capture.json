@@ -507,7 +507,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "human gate (E11)",
+      "blocked_reason": "owner runs infra/wizards/credentials.sh (E66)",
       "id": "hk",
       "title": "Provision CAPTURE_SEAL_KEY in local .env",
       "kind": "infra",
@@ -1128,5 +1128,5 @@
       "notes": "Human gate before first capture production deployment. Encrypt each completed backup archive containing database dumps and deployment configuration; no clear dump or staging archive may remain after success or failure. Keep CAPTURE_SEAL_KEY and the backup decryption key outside the archive and outside backup storage; document the separate secure restore location and operator procedure without committing key values. The deterministic acceptance script must create a fixture archive with a fake database dump and fake seal key, run the backup encryption and restore paths, prove the plaintext marker is absent from the stored archive and backup directory, prove neither key is in the archive, decrypt with a separately supplied key, and verify a captured raw-notification fixture opens only with its separately held seal key. It must also exercise failure cleanup and retention without a production database. A separate operator restore test with real local data is required before the human gate is cleared. Keep the existing 14-run retention; encrypted retained backups can still contain pre-purge text."
     }
   ],
-  "updated_at": "2026-12-11T19:48:02.074Z"
+  "updated_at": "2026-12-11T19:59:26.528Z"
 }
