@@ -60,7 +60,7 @@ import {
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
 import { FailureNote, ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
-import { useDraft, useOnline } from "../../../components/offline/index.ts";
+import { useDraft, useOffline, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
@@ -84,7 +84,8 @@ export default function NoteScreen() {
   const canEdit = note?.canEdit ?? false;
   const draft = useNoteDraft(note, canEdit);
   const online = useOnline();
-  const label = saveLabel(draft.state, { offline: !online, rejected: draft.rejected, unstored: draft.unstored });
+  const kept = useOffline() !== null;
+  const label = saveLabel(draft.state, { offline: kept && !online, rejected: draft.rejected, unstored: draft.unstored });
 
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

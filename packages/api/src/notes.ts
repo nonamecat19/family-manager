@@ -322,6 +322,7 @@ export function useCreateNote() {
   const notes = useNoteHost().notes;
   const qc = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async (input: CreateNoteInput) => {
       const res = await notes.createNote({
         notebookId: input.notebookId ?? "",

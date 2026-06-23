@@ -32,6 +32,7 @@ interface Database {
   createObjectStore: (name: string) => unknown;
   transaction: (names: readonly string[], mode: "readwrite") => IdbTransaction;
   onversionchange: (() => void) | null;
+  onclose: (() => void) | null;
   close: () => void;
 }
 
@@ -84,6 +85,9 @@ export function indexedDbBackend(environment: IdbEnvironment): Backend {
         const opened = request.result;
         opened.onversionchange = () => {
           opened.close();
+          database = null;
+        };
+        opened.onclose = () => {
           database = null;
         };
         resolve(opened);
