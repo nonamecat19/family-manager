@@ -262,6 +262,30 @@ test("text written between the listing and the move of a row is the text that is
   assert.equal(next.draft("comment-7"), "late");
 });
 
+test("text written between the listing and the move of a former family's row is kept", async () => {
+  for (const early of ["early", ""]) {
+    const base = open(new DatabaseSync(":memory:"));
+    const typed = edit("7", "late");
+    const late = { ...typed, base: { ...typed.base, blocks: [] } };
+    const old = await started(base);
+    await old.save("7", early === "" ? { ...typed, draft: typed.base } : edit("7", early));
+    await old.held();
+    let written = false;
+    const slow: NoteStore = {
+      ...base,
+      movePending: async (userId, from, to, data) => {
+        if (!written) await base.putPending(userId, { id: from, familyId: "home", data: json(late) });
+        written = true;
+        return base.movePending(userId, from, to, data);
+      },
+    };
+    const next = await started(slow, { scope: moved });
+    assert.deepEqual(next.snapshot().drafts.map(({ text }) => text), ["late"]);
+    assert.equal(next.snapshot().notice, 0);
+    assert.equal((await next.held()).length, 1);
+  }
+});
+
 test("a note read again after a refusal returns to the local copy without replacing a newer one", async () => {
   const session = await started(open(new DatabaseSync(":memory:")));
   const copy = (title: string) => ({ id: "1", title }) as unknown as Note;
