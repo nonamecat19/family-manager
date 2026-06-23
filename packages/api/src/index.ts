@@ -81,6 +81,7 @@ export { toWireScope, toWirePeriod, toWireGranularity } from "./scopeWire.ts";
 export { bumpTemplateUsage, removeById, type UsageCounted } from "./optimistic.ts";
 export {
   familyGateView,
+  tokenStanding,
   familyStanding,
   type FamilyGateInput,
   type FamilyGateView,

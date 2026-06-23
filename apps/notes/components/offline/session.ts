@@ -25,6 +25,7 @@ export interface Draft {
 
 export interface SessionSnapshot {
   ready: boolean;
+  member: boolean;
   broken: boolean;
   unstored: boolean;
   sending: boolean;
@@ -74,6 +75,8 @@ export class OfflineSession {
   private unreadable: string[] = [];
   private notices: string[] = [];
   private ready = false;
+  private member = false;
+  private left = false;
   private failed = false;
   private closed = false;
   private copies = 0;
@@ -95,6 +98,7 @@ export class OfflineSession {
     try {
       await this.outbox.open();
       await this.store.wipeReplica(this.scope);
+      this.member = await this.store.isMember(this.scope);
       for (const row of await this.outbox.abandoned()) await this.place(row, true);
       await this.importLegacy();
       this.ready = true;
@@ -105,6 +109,21 @@ export class OfflineSession {
       this.publish();
     }
   }
+
+  confirmFamily = async (): Promise<void> => {
+    if (this.closed || (this.member && !this.left)) return;
+    this.member = true;
+    this.left = false;
+    this.publish();
+    await this.store.confirmMember(this.scope);
+  };
+
+  leaveFamily = async (): Promise<void> => {
+    this.member = false;
+    this.left = true;
+    this.publish();
+    await this.store.wipeReplica();
+  };
 
   adopt = (): Promise<void> => {
     if (!this.ready || this.closed) return Promise.resolve();
@@ -234,7 +253,7 @@ export class OfflineSession {
   cursor = (): Promise<string> => this.store.cursor(this.scope);
 
   apply = async (changes: ReplicaChanges): Promise<void> => {
-    if (this.closed) return;
+    if (this.closed || this.left) return;
     await this.store.applyChanges(this.scope, {
       notes: changes.notes.map((note) => ({ id: note.id, data: this.codec.encodeNote(note) })),
       notebooks: changes.notebooks.map((notebook) => ({ id: notebook.id, data: this.codec.encodeNotebook(notebook) })),
@@ -247,12 +266,12 @@ export class OfflineSession {
   };
 
   put = async (note: Note): Promise<void> => {
-    if (this.closed) return;
+    if (this.closed || this.left) return;
     await this.store.putNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
   };
 
   add = async (note: Note): Promise<void> => {
-    if (this.closed) return;
+    if (this.closed || this.left) return;
     await this.store.addNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
   };
 
@@ -376,6 +395,7 @@ export class OfflineSession {
   private build(): SessionSnapshot {
     return {
       ready: this.ready,
+      member: this.member,
       broken: this.failed,
       unstored: this.unkept.size > 0,
       sending: this.sending !== null,
