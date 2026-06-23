@@ -308,15 +308,8 @@ export class OfflineSession {
       if (this.scope.familyId === "") return;
       if (row.familyId !== this.scope.familyId) {
         if (!first) return;
-        const text = this.codec.ownText(edit);
-        if (text !== "") {
-          const key = `${FORMER}${keyFor(true)}`;
-          const kept = await claim("draft", key, text);
-          if (kept) this.drafts.set(key, { key, familyId: kept.familyId, text, stray: true });
-          return;
-        }
-        const key = keyFor(true);
-        if (await claim("notice", key, "")) this.notices.push(key);
+        const own = await claim("edit", keyFor(true));
+        if (own) await this.retire({ ...row, ...own }, keyFor(true));
         return;
       }
       const key = keyFor(this.edits.has(base));
@@ -326,6 +319,22 @@ export class OfflineSession {
     }
     const key = keyFor(true);
     if (await claim("unreadable", key)) this.unreadable.push(key);
+  }
+
+  private async retire(row: OutboxRow, key: string): Promise<void> {
+    const edit = this.decodeEdit(row.data);
+    if (!edit) {
+      if (await this.outbox.claim(row, "unreadable", key)) this.unreadable.push(key);
+      return;
+    }
+    const text = this.codec.ownText(edit);
+    if (text === "") {
+      if (await this.outbox.claim(row, "notice", key, "")) this.notices.push(key);
+      return;
+    }
+    const former = `${FORMER}${key}`;
+    const kept = await this.outbox.claim(row, "draft", former, text);
+    if (kept) this.drafts.set(former, { key: former, familyId: kept.familyId, text, stray: true });
   }
 
   private async keepDraft(key: string, familyId: string): Promise<void> {
