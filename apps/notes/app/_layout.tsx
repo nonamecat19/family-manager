@@ -6,6 +6,8 @@ import {
   isRefreshRejection,
   noteTapTarget,
   useNoteAccessChanges,
+  useNotesOpen,
+  useOnNotesRefused,
   useNoteOfflineSync,
   useNotificationTap,
   usePushRegistration,
@@ -25,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useBootT } from "../components/i18n/index.ts";
 import { OfflineContext, useCaptureDelivery, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
+import { dropFromWidgets, reloadWidgets } from "../components/widgets/membership";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
@@ -192,10 +195,10 @@ function NotificationTaps({ enabled, familyId }: { enabled: boolean; familyId: s
 function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
   useWidgetSync(notesWidgetController, status, identity);
   const changes = useNoteAccessChanges();
+  const { closed } = useNotesOpen();
+  useOnNotesRefused(dropFromWidgets);
   useEffect(() => {
-    if (changes === 0 || status !== "authenticated") return;
-    notesWidgetController.invalidate();
-    void notesWidgetController.refreshAll().catch(() => undefined);
-  }, [changes, status]);
+    if (changes > 0 && !closed && status === "authenticated") reloadWidgets();
+  }, [changes, closed, status]);
   return null;
 }

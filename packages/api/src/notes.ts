@@ -322,6 +322,11 @@ export function useNoteAccessChanges(): number {
   return useWatchedHost().access.version();
 }
 
+export function useOnNotesRefused(listener: (ids: readonly string[]) => void): void {
+  const { access } = useNoteHost();
+  useEffect(() => access.onRefused(listener), [access, listener]);
+}
+
 export function useScopedNotesClient() {
   return useNoteHost().notes;
 }

@@ -21,6 +21,21 @@ export async function loadOwned(
   return Object.fromEntries(Object.entries(loaded).map(([id, data]) => [id, { owner, data }]));
 }
 
+export function withoutRefused(snapshot: WidgetSnapshot | null, ids: readonly string[]): WidgetSnapshot | null {
+  const stored = snapshot?.data as {
+    owner?: string;
+    data?: { notes?: { id: string }[]; list?: { noteId: string } | null } | null;
+  } | null | undefined;
+  const { notes, list } = stored?.data ?? {};
+  if (snapshot && notes?.some(({ id }) => ids.includes(id))) {
+    return { ...snapshot, data: { ...stored, data: { notes: notes.filter(({ id }) => !ids.includes(id)) } } };
+  }
+  if (snapshot && list && ids.includes(list.noteId)) {
+    return { ...snapshot, data: { ...stored, data: { list: null } } };
+  }
+  return null;
+}
+
 export function snapshotFor(snapshot: WidgetSnapshot | null, owner: string): WidgetSnapshot | null {
   if (!owner) return snapshot ? { ...snapshot, state: "signedOut", data: null } : null;
   if (snapshot?.state !== "ok") return snapshot;
