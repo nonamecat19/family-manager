@@ -142,6 +142,39 @@ test("comments that arrive after the refusal are dropped, and a lost edit right 
   assert.equal(host.access.has("2"), false);
 });
 
+test("history is emptied when a note comes back as view only, and kept while it can be edited", () => {
+  const { host, client } = setUp();
+  client.setQueryData(keys.versions, ["theirs"]);
+  client.setQueryData(keys.comments, ["a comment"]);
+  acceptNotes(host, [note("1")], host.access.begin());
+  assert.deepEqual(client.getQueryData(keys.versions), ["theirs"]);
+  acceptNotes(host, [note("1", "theirs", false)], host.access.begin());
+  assert.deepEqual(client.getQueryData(keys.versions), []);
+  assert.deepEqual(client.getQueryData(keys.comments), ["a comment"]);
+});
+
+test("a late answer to a send does not replace the mark of a lost note", async () => {
+  const { host } = setUp();
+  let fail = (_error: Error) => {};
+  const sync = acquireNoteSync(host, "1", () =>
+    new NoteSync<Note>(note("1"), {
+      noteId: "1",
+      nextId: () => "id",
+      setTimer: () => 1,
+      clearTimer: () => {},
+      send: () => new Promise((_resolve, reject) => (fail = reject)),
+    }),
+  );
+  sync.setBlocks([block("b", "mine")]);
+  const sending = sync.flush();
+  await Promise.resolve();
+  await refuseNotes(host, ["1"]);
+  fail(new ConnectError("invalid", Code.InvalidArgument));
+  await sending;
+  assert.equal(sync.view().rejected, "NotFound");
+  assert.equal(sync.view().blocks[0]?.text, "mine");
+});
+
 test("a rolled back star does not bring a refused note back", async () => {
   const { host } = setUp();
   await fetchNote(host, "1", refusal);

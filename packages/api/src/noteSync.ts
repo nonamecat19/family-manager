@@ -266,6 +266,10 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
       this.sending = null;
       this.failed = true;
       const code = (error as { code?: Code }).code;
+      if (this.rejected === Code[Code.NotFound]) {
+        this.publish();
+        return;
+      }
       if (code === Code.InvalidArgument) {
         this.queue = [];
         this.rejected = Code[code];

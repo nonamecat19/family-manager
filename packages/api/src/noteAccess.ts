@@ -11,6 +11,7 @@ import { queryKeys } from "./queryKeys.ts";
 const LOST = Code[Code.NotFound];
 const VIEW_ONLY = Code[Code.PermissionDenied];
 const NOTE_NOT_FOUND = "note_not_found";
+const HISTORY = new Set(["versions", "version"]);
 const OF_ONE_NOTE = new Set(["comments", "activity", "versions", "version"]);
 
 export class NoteAccess {
@@ -144,15 +145,20 @@ function mark(host: AccessHost, key: string, edit: PendingEdit, rejected: string
     .catch((error: unknown) => console.warn("[notes] the state of an unsent edit was not stored", error));
 }
 
+function purge(client: QueryClient | null, gone: (id: string) => boolean, kinds?: ReadonlySet<string>): void {
+  for (const query of client?.getQueryCache().findAll({ queryKey: queryKeys.notes }) ?? []) {
+    if (kinds && !kinds.has(String(query.queryKey[1]))) continue;
+    const { data, dataUpdatedAt } = query.state;
+    const next = withoutNotes(query.queryKey, data, gone);
+    if (next !== data) client?.setQueryData(query.queryKey, next, { updatedAt: dataUpdatedAt });
+  }
+}
+
 export async function refuseNotes(host: AccessHost, ids: readonly string[]): Promise<void> {
   if (ids.length === 0) return;
   const refused = new Set(ids);
   const fresh = ids.filter((id) => host.access.refuse(id));
-  for (const query of host.client?.getQueryCache().findAll({ queryKey: queryKeys.notes }) ?? []) {
-    const { data, dataUpdatedAt } = query.state;
-    const next = withoutNotes(query.queryKey, data, (id) => refused.has(id));
-    if (next !== data) host.client?.setQueryData(query.queryKey, next, { updatedAt: dataUpdatedAt });
-  }
+  purge(host.client, (id) => refused.has(id));
   for (const id of ids) {
     const { live, idle } = editsOf(host, id);
     for (const sync of live) sync.refuse(LOST);
@@ -179,6 +185,8 @@ async function bringBack(host: AccessHost, note: Note): Promise<void> {
 
 export function acceptNotes(host: AccessHost, notes: readonly Note[], startedAt: number): Note[] {
   const admitted = notes.filter((note) => host.access.admits(note.id, startedAt));
+  const viewed = new Set(admitted.filter((note) => !note.canEdit).map((note) => note.id));
+  if (viewed.size > 0) purge(host.client, (id) => viewed.has(id), HISTORY);
   const entries = host.journal?.entries() ?? [];
   const lost = new Set(entries.filter(({ edit }) => isNoteLost(edit)).map(({ edit }) => edit.noteId));
   let cleared = false;
