@@ -673,7 +673,10 @@ gate-check STOP.
   them as rejected.
 - **Owner to confirm:** holding unsent edits after a forced session end reads E31's "wipe on
   sign-out" as covering the cached copy, not the only copy of typed text. Held text stays unencrypted.
-- Only the cache wipe is built. The startup check, sign-out confirmation and held edits belong to n12.
+- Update 2026-12-09, n11 and n12 landed as `3e49e57c..35a65cea`: `expo-sqlite` is installed; the
+  startup check, sign-out confirmation and held edits are built. After joining another family, text
+  typed for the old one is kept and readable in Settings until discarded; only edits without typed
+  text are deleted with a notice. The lockfile STOP was ruled covered by E31 (agent decision).
 - Unmeasured: 5,000 notes, browsers, WebKitGTK, Android.
 
 ## E37 — 0009/o22 and 0010/k14: delegated gate decision (open, owner follow-ups)
