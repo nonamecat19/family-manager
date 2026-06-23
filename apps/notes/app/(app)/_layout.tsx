@@ -52,6 +52,7 @@ import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
 import { useCaptureQueue, useFamilyMembership, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
+import { ownerOf } from "../../components/widgets/owned.ts";
 import { useAuth } from "@fm/auth";
 import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
@@ -172,7 +173,7 @@ function Gate() {
     familyId: family.status === "success" ? family.data.family?.id : undefined,
     noFamily: (family.error as { code?: Code } | null)?.code === Code.FailedPrecondition,
   });
-  const { member, closed } = useFamilyMembership(standing, refreshNow);
+  const { member, closed } = useFamilyMembership(standing, refreshNow, ownerOf(claims));
   const view = useFamilyGateView(family.status, isOnboarding, {
     hasLocalFamily: member && familyId !== "",
     unreachable: isUnreachable(family.error),

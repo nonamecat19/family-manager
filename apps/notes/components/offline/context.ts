@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNotesOpen } from "@fm/api";
 
+import { closeWidgets, openWidgets } from "../widgets/membership";
 import { sessionCodec } from "./codec.ts";
 import { legacyQueue, localNoteStore, presence } from "./localStore";
 import { OfflineSession, type SessionSnapshot } from "./session.ts";
@@ -35,6 +36,7 @@ const LEFT_RETRY_MS = 15_000;
 export function useFamilyMembership(
   standing: "member" | "outside" | "unknown",
   refresh: () => Promise<void>,
+  owner: string,
 ): { member: boolean; closed: boolean } {
   const session = useOffline();
   const { member } = useOfflineSnapshot();
@@ -44,12 +46,14 @@ export function useFamilyMembership(
     if (standing === "member") {
       renewed.current = false;
       setOpen(true);
+      openWidgets();
       void session
         ?.confirmFamily()
         .catch((error: unknown) => console.warn("[notes] the membership was not stored", error));
     }
     if (standing !== "outside") return;
     setOpen(false);
+    closeWidgets(owner);
     const leave = () => {
       void session
         ?.leaveFamily()
@@ -66,7 +70,7 @@ export function useFamilyMembership(
       renew();
     }, LEFT_RETRY_MS);
     return () => clearInterval(timer);
-  }, [standing, session, refresh, setOpen]);
+  }, [standing, session, refresh, setOpen, owner]);
   return { member, closed: standing === "outside" || (closed && standing !== "member") };
 }
 

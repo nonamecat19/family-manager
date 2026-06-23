@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { SnapshotJson, WidgetSnapshot } from "@fm/widgets";
 
 import { TICK_ACTION, tileContent, tileTitle, withoutText, type WidgetTranslate } from "./content.ts";
-import { loadOwned, ownerOf, snapshotFor } from "./owned.ts";
+import { loadOwned, ownerOf, snapshotFor, unlessClosed } from "./owned.ts";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key) as unknown as WidgetTranslate;
@@ -70,4 +70,13 @@ test("notes loaded while the person or family changes are dropped", async () => 
   const owners = [ann, "two:ann"];
   await assert.rejects(loadOwned(async () => owners.shift() ?? "", async () => ({ NotesRecent: notes })));
   await assert.rejects(loadOwned(async () => "", async () => ({ NotesRecent: notes })));
+});
+
+test("after the person left the family its widgets show and load nothing, and another family's do", async () => {
+  const closed = unlessClosed(ann, ann);
+  assert.equal(closed, "");
+  await assert.rejects(loadOwned(async () => closed, () => assert.fail("loaded")));
+  const moved = ownerOf({ userId: "ann", familyId: "two" });
+  assert.equal(unlessClosed(moved, ann), moved);
+  assert.equal(unlessClosed(ann, ""), ann);
 });

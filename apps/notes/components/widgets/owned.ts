@@ -6,6 +6,10 @@ export function ownerOf(claims: { userId: string; familyId: string } | null): st
   return claims ? `${claims.familyId}:${claims.userId}` : "";
 }
 
+export function unlessClosed(owner: string, closedFor: string): string {
+  return owner === closedFor ? "" : owner;
+}
+
 export async function loadOwned(
   currentOwner: OwnerReader,
   load: () => Promise<Record<string, SnapshotJson>>,
