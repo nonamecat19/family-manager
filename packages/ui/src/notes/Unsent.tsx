@@ -2,7 +2,6 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../icons.tsx";
 import { InlineAction } from "../primitives.tsx";
-import { SettingsGroup } from "../settings.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface StatusStripProps {
@@ -77,7 +76,7 @@ export function UnsentList({ title, body, items }: UnsentListProps) {
       >
         {title}
       </Text>
-      <SettingsGroup className="gap-3 py-3.5">
+      <View className="gap-3 rounded-2xl px-lg py-3.5" style={{ backgroundColor: t.neutral[100] }}>
         <Text className="text-13.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {body}
         </Text>
@@ -107,7 +106,7 @@ export function UnsentList({ title, body, items }: UnsentListProps) {
             </View>
           </View>
         ))}
-      </SettingsGroup>
+      </View>
     </View>
   );
 }
