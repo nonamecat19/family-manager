@@ -121,7 +121,9 @@ test("a saved note replaces its copy and never brings back a note that was remov
   await store.applyChanges(ann, changes("c", "5"));
   await store.putNote(ann, { id: "5", data: "five" });
   assert.deepEqual(await store.getNote(ann, "5"), { id: "5", data: "five" });
-  await store.applyChanges(ann, { ...changesFrom("c", "d"), removedNoteIds: ["5"] });
+  await store.applyChanges(bob, changes("c", "5"));
+  await store.removeNote(ann, "5");
+  assert.notEqual(await store.getNote(bob, "5"), null);
   await store.putNote(ann, { id: "5", data: "late answer" });
   assert.equal(await store.getNote(ann, "5"), null);
 });

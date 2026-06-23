@@ -16,10 +16,12 @@ import type { PendingEdit } from "./noteJournal.ts";
 import {
   filterReplicaNotes,
   isAccessRefusal,
-  keepShown,
+  isNoteRefusal,
   noteFromEdit,
   syncReplica,
+  showNote,
   withPendingEdit,
+  type ShownNote,
 } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync, peekNoteSync, pendingNoteSyncs, releaseNoteSync } from "./noteSync.ts";
 import { useNoteHost, type NoteHost } from "./provider.tsx";
@@ -161,28 +163,39 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
 }
 
 export function useNote(id: string, opts: { pollMs?: number } = {}) {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
   const network = useQuery({
     queryKey: queryKeys.note(id),
     queryFn: async () => {
-      const res = await notes.getNote({ noteId: id });
-      return res.note ?? null;
+      try {
+        return (await host.notes.getNote({ noteId: id })).note ?? null;
+      } catch (error) {
+        if (isNoteRefusal(error)) {
+          await host.replica?.forget(id).catch((failure: unknown) => console.warn("[notes] copy not erased", failure));
+        }
+        throw error;
+      }
     },
     enabled: id !== "",
     refetchInterval: opts.pollMs ?? false,
   });
-  const shown = useRef<Note | null>(null);
-  const local = useReplicaQuery(["note", id], async (host) => {
-    const stored = await host.replica!.note(id);
+  const shown = useRef<ShownNote<Note> | null>(null);
+  const local = useReplicaQuery(["note", id], async (current) => {
+    const stored = await current.replica!.note(id);
     if (stored) return stored;
-    const edit = pendingEditOf(host, id);
-    return edit ? noteFromEdit(edit, host.familyId) : null;
+    const edit = pendingEditOf(current, id);
+    return edit ? noteFromEdit(edit, current.familyId) : null;
   });
-  const fallback = isAccessRefusal(network.error) ? undefined : (local.data ?? undefined);
-  const found = network.data === undefined ? fallback : network.data;
-  const data = keepShown(id, found, network.isPending, shown.current);
-  shown.current = data ?? null;
-  return { ...network, data, isPending: network.isPending && data === undefined };
+  const edit = pendingEditOf(host, id);
+  const view = showNote(
+    id,
+    network,
+    local.data ?? undefined,
+    edit ? noteFromEdit(edit, host.familyId) : undefined,
+    shown.current,
+  );
+  shown.current = view.shown;
+  return { ...network, data: view.data, isPending: view.isPending };
 }
 
 function makeNoteSync(host: NoteHost, initial: Note, key = initial.id): NoteSync<Note> {
