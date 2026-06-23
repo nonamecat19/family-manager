@@ -2,6 +2,7 @@ import { Code } from "@connectrpc/connect";
 import {
   TITLE_LIMIT,
   isUnreachable,
+  tokenStanding,
   toDisplayError,
   useCreateNote,
   useCreateNotebook,
@@ -50,7 +51,7 @@ import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
-import { useCaptureQueue, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
+import { useCaptureQueue, useFamilyMembership, useOffline, useSyncStatus, type QueuedNote } from "../../components/offline/index.ts";
 import { useAuth } from "@fm/auth";
 import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
@@ -165,14 +166,20 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
-  const { claims } = useAuth();
-  const offline = useOffline();
+  const { claims, refreshNow } = useAuth();
+  const familyId = claims?.familyId ?? "";
+  const standing = tokenStanding(familyId, {
+    familyId: family.status === "success" ? family.data.family?.id : undefined,
+    noFamily: (family.error as { code?: Code } | null)?.code === Code.FailedPrecondition,
+  });
+  const member = useFamilyMembership(isOnboarding ? "unknown" : standing, refreshNow);
   const view = useFamilyGateView(family.status, isOnboarding, {
-    hasLocalFamily: offline !== null && (claims?.familyId ?? "") !== "",
+    hasLocalFamily: member && familyId !== "",
     unreachable: isUnreachable(family.error),
   });
+  const moved = standing === "outside" && family.status === "success" && !isOnboarding;
 
-  if (view === "loading") return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
+  if (view === "loading" || moved) return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
 
   if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;

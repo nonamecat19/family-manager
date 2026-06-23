@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { Member, Role as WireRole } from "@fm/sdk/family/v1/family_pb";
 
-import { familyGateView, familyStanding, type FamilyGateView } from "./family.ts";
+import { familyGateView, familyStanding, tokenStanding, type FamilyGateView } from "./family.ts";
 
 const Role: Record<"UNSPECIFIED" | "ADMIN" | "MEMBER", WireRole> = {
   UNSPECIFIED: 0,
@@ -104,6 +104,14 @@ test("leaving onboarding while the re-keyed family query is pending keeps the na
     ["success", false],
   ]);
   assert.deepEqual(views, ["loading", "blocked", "navigator", "navigator", "navigator", "navigator", "navigator"]);
+});
+
+test("a token that names a family the person is no longer in is told apart from no answer", () => {
+  assert.equal(tokenStanding("f1", { familyId: "f1", noFamily: false }), "member");
+  assert.equal(tokenStanding("f1", { familyId: "f2", noFamily: false }), "outside");
+  assert.equal(tokenStanding("f1", { familyId: undefined, noFamily: true }), "outside");
+  assert.equal(tokenStanding("f1", { familyId: undefined, noFamily: false }), "unknown");
+  assert.equal(tokenStanding("", { familyId: "f2", noFamily: false }), "unknown");
 });
 
 test("a cold start waits for the family before mounting the navigator", () => {

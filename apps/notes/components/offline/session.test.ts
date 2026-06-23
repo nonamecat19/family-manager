@@ -144,6 +144,29 @@ test("starting a session erases the cached notes of everyone else and keeps its 
   assert.equal(await restarted.cursor(), "");
 });
 
+test("a person who left the family loses the local copy for good and keeps the unsent text", async () => {
+  const database = new DatabaseSync(":memory:");
+  const held = { id: "1", title: "family note" } as unknown as Note;
+  const changes = { notes: [held], notebooks: [], removedNoteIds: [], removedNotebookIds: [], from: "", cursor: "c", reset: false };
+  const first = await started(open(database));
+  assert.equal(first.snapshot().member, false);
+  await first.confirmFamily();
+  await first.apply(changes);
+  await first.save("7", edit("7", "mine"));
+  const again = await started(open(database));
+  assert.equal(again.snapshot().member, true);
+  await again.leaveFamily();
+  await again.apply(changes);
+  await again.add(held);
+  assert.equal(again.snapshot().member, false);
+  const restarted = await started(open(database));
+  assert.equal(restarted.snapshot().member, false);
+  assert.deepEqual(await restarted.notes(), []);
+  assert.equal(textOf(restarted, "7"), "mine");
+  await again.confirmFamily();
+  assert.equal((await started(open(database))).snapshot().member, true);
+});
+
 test("saving fails until the store is read, and a failed write is retried by the next save", async () => {
   const database = new DatabaseSync(":memory:");
   const base = open(database);

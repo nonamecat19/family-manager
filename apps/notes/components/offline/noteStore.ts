@@ -29,6 +29,8 @@ export interface NoteStore {
   getNote: (scope: Scope, id: string) => Promise<StoredRecord | null>;
   listNotebooks: (scope: Scope) => Promise<StoredRecord[]>;
   cursor: (scope: Scope) => Promise<string>;
+  isMember: (scope: Scope) => Promise<boolean>;
+  confirmMember: (scope: Scope) => Promise<void>;
   applyChanges: (scope: Scope, changes: Changes) => Promise<void>;
   putNote: (scope: Scope, note: StoredRecord) => Promise<void>;
   addNote: (scope: Scope, note: StoredRecord) => Promise<void>;
@@ -57,6 +59,7 @@ export interface Backend {
 }
 
 const SEPARATOR = "\u001f";
+const MEMBER = "member";
 
 function replicaPrefix(scope: Scope): string {
   return `${scope.userId}${SEPARATOR}${scope.familyId}${SEPARATOR}`;
@@ -97,6 +100,9 @@ export function createNoteStore(backend: Backend): NoteStore {
       }),
     listNotebooks: (scope) => backend.run((tx) => values(tx, "notebooks", replicaPrefix(scope))),
     cursor: (scope) => backend.run(async (tx) => (await tx.get("cursors", replicaPrefix(scope))) ?? ""),
+    isMember: (scope) =>
+      backend.run(async (tx) => (await tx.get("cursors", replicaPrefix(scope) + MEMBER)) !== undefined),
+    confirmMember: (scope) => backend.run((tx) => tx.put("cursors", replicaPrefix(scope) + MEMBER, MEMBER)),
     applyChanges: (scope, changes) =>
       backend.run(async (tx) => {
         const prefix = replicaPrefix(scope);

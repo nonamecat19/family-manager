@@ -26,6 +26,18 @@ export function familyStanding(
   };
 }
 
+export type FamilyStandingOfToken = "member" | "outside" | "unknown";
+
+export function tokenStanding(
+  familyId: string,
+  answer: { familyId: string | undefined; noFamily: boolean },
+): FamilyStandingOfToken {
+  if (familyId === "") return "unknown";
+  if (answer.noFamily) return "outside";
+  if (!answer.familyId) return "unknown";
+  return answer.familyId === familyId ? "member" : "outside";
+}
+
 export type FamilyGateView = "navigator" | "loading" | "blocked";
 
 export interface FamilyGateInput {
