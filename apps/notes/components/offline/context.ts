@@ -13,6 +13,7 @@ export function useOffline(): OfflineSession | null {
 const none: SessionSnapshot = {
   ready: false,
   broken: false,
+  unstored: false,
   sending: false,
   edits: [],
   captures: [],

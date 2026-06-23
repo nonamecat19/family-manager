@@ -56,7 +56,7 @@ export default function SettingsScreen() {
   const { signOut, claims } = useAuth();
   const queue = useCaptureQueue();
   const [signingOut, setSigningOut] = useState(false);
-  const [confirmOut, setConfirmOut] = useState<{ count: number; ids: string[] | null } | null>(null);
+  const [confirmOut, setConfirmOut] = useState<{ count: number; ids: string[] } | null>(null);
   const [discarding, setDiscarding] = useState<(() => Promise<void>) | null>(null);
   const session = useOffline();
   const snapshot = useOfflineSnapshot();
@@ -70,7 +70,7 @@ export default function SettingsScreen() {
     ? toErrorText(telegram.error, t("settings.telegramFailed"))
     : null;
 
-  const signOutNow = async (confirmed: string[] | null) => {
+  const signOutNow = async (confirmed: string[]) => {
     setSigningOut(true);
     try {
       await signOut();
@@ -78,7 +78,7 @@ export default function SettingsScreen() {
       setSigningOut(false);
     }
     try {
-      await session?.wipe(confirmed ?? (await session.held()));
+      await session?.wipe(confirmed);
     } catch (error) {
       console.warn("[notes] unsent text could not be deleted and stays on this device", error);
     }
@@ -104,12 +104,12 @@ export default function SettingsScreen() {
     }
     const unsent = Math.max(
       ids?.length ?? 1,
-      unsentEdits.unsentIds().length,
+      unsentEdits.unsentIds().length + (session?.typed() ?? 0),
       session?.snapshot().broken ? 1 : 0,
     );
     setSigningOut(false);
     if (unsent > 0) {
-      setConfirmOut({ count: unsent, ids });
+      setConfirmOut({ count: unsent, ids: ids ?? [] });
       return;
     }
     await signOutNow([]);
@@ -353,7 +353,7 @@ export default function SettingsScreen() {
             tone: "danger",
             onPress: () => {
               setConfirmOut(null);
-              void signOutNow(confirmOut?.ids ?? null);
+              void signOutNow(confirmOut?.ids ?? []);
             },
           },
         ]}

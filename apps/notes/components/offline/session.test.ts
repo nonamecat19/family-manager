@@ -287,6 +287,39 @@ test("typed text survives a restart and is cleared only if it did not change whi
   assert.equal((await home.held()).length, 0);
 });
 
+test("typed text that cannot be stored says so, counts at sign-out and is stored later", async () => {
+  const base = open(new DatabaseSync(":memory:"));
+  let failing = true;
+  const flaky: NoteStore = {
+    ...base,
+    putPending: (userId, entry) => (failing ? Promise.reject(new Error("full")) : base.putPending(userId, entry)),
+  };
+  const session = await started(flaky);
+  session.setDraft("comment-7", "hello");
+  assert.deepEqual(await session.held(), []);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(session.snapshot().unstored, true);
+  assert.equal(session.typed(), 1);
+  failing = false;
+  await session.adopt();
+  assert.equal((await session.held()).length, 1);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(session.snapshot().unstored, false);
+});
+
+test("a tab still in the old family leaves edits for the new one alone", async () => {
+  const { tab, crash } = browser();
+  const stale = await tab();
+  const fresh = await tab(moved);
+  await fresh.save("7", edit("7", "for the new family"));
+  fresh.close();
+  await new Promise((resolve) => setImmediate(resolve));
+  await stale.adopt();
+  assert.equal(stale.snapshot().notice, 0);
+  crash();
+  assert.equal(textOf(await tab(moved), "7"), "for the new family");
+});
+
 test("captures are sent once each, refused ones stay, and other families' are never sent", async () => {
   const database = new DatabaseSync(":memory:");
   const store = open(database);

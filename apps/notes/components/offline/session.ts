@@ -26,6 +26,7 @@ export interface Draft {
 export interface SessionSnapshot {
   ready: boolean;
   broken: boolean;
+  unstored: boolean;
   sending: boolean;
   edits: JournalEntry[];
   captures: QueuedNote[];
@@ -69,6 +70,7 @@ export class OfflineSession {
   private edits = new Map<string, PendingEdit>();
   private captures = new Map<string, QueuedNote>();
   private drafts = new Map<string, Draft>();
+  private unkept = new Set<string>();
   private unreadable: string[] = [];
   private notices: string[] = [];
   private ready = false;
@@ -107,6 +109,7 @@ export class OfflineSession {
   adopt = (): Promise<void> => {
     if (!this.ready || this.closed) return Promise.resolve();
     this.adopting ??= (async () => {
+      for (const key of this.unkept) void this.keepDraft(key, this.drafts.get(key)?.familyId ?? "");
       const rows = await this.outbox.abandoned();
       for (const row of rows) await this.place(row, false);
       if (rows.length > 0) this.publish();
@@ -181,9 +184,7 @@ export class OfflineSession {
     if (text === "") this.drafts.delete(key);
     else this.drafts.set(key, { key, familyId, text, stray: false });
     this.publish();
-    this.outbox
-      .write("draft", key, familyId, text.trim() === "" ? null : text)
-      .catch((error: unknown) => console.warn("[notes] typed text is not on this device yet", error));
+    void this.keepDraft(key, familyId);
   };
 
   clearDraft = (key: string, sent: string): void => {
@@ -202,6 +203,9 @@ export class OfflineSession {
     this.unreadable = this.unreadable.filter((kept) => kept !== key);
     this.publish();
   };
+
+  typed = (): number =>
+    this.captures.size + [...this.drafts.values()].filter((draft) => draft.text.trim() !== "").length;
 
   held = (): Promise<string[]> => this.outbox.held();
 
@@ -276,6 +280,7 @@ export class OfflineSession {
     if (edit) {
       if (this.scope.familyId === "") return;
       if (row.familyId !== this.scope.familyId) {
+        if (!first) return;
         const key = keyFor(true);
         if (await claim("notice", key, "")) this.notices.push(key);
         return;
@@ -286,6 +291,19 @@ export class OfflineSession {
     }
     const key = keyFor(true);
     if (await claim("unreadable", key)) this.unreadable.push(key);
+  }
+
+  private async keepDraft(key: string, familyId: string): Promise<void> {
+    const text = this.drafts.get(key)?.text ?? "";
+    const before = this.unkept.has(key);
+    try {
+      await this.outbox.write("draft", key, familyId, text.trim() === "" ? null : text);
+      this.unkept.delete(key);
+    } catch (error) {
+      console.warn("[notes] typed text is not on this device yet", error);
+      this.unkept.add(key);
+    }
+    if (this.unkept.has(key) !== before) this.publish();
   }
 
   private decodeEdit(data: string): PendingEdit | null {
@@ -352,6 +370,7 @@ export class OfflineSession {
     return {
       ready: this.ready,
       broken: this.failed,
+      unstored: this.unkept.size > 0,
       sending: this.sending !== null,
       edits: this.entries(),
       captures: [...this.captures.values()],
