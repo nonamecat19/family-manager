@@ -7,8 +7,8 @@ import { NoteSchema, NoteSort, type Note } from "@fm/sdk/notes/v1/notes_pb";
 
 import {
   filterReplicaNotes,
-  keepShown,
   scopedToken,
+  showNote,
   syncReplica,
   type ChangePage,
   type ReplicaChanges,
@@ -31,12 +31,26 @@ test("a token is handed out only while the session is the one the edit belongs t
   }
 });
 
+const loading = { data: undefined, error: null, isPending: true };
+const refusal = new ConnectError("gone", Code.NotFound);
+
 test("an open note stays on screen while a renewed session loads it again, and only that note", () => {
-  const open = { id: "1" };
-  assert.equal(keepShown("1", undefined, true, open), open);
-  assert.equal(keepShown("2", undefined, true, open), undefined);
-  assert.equal(keepShown("1", undefined, false, open), undefined);
-  assert.equal(keepShown("1", null, true, open), null);
+  const open = showNote("1", { data: "text", error: null, isPending: false }, undefined, undefined, null);
+  assert.equal(showNote("1", loading, undefined, undefined, open.shown).data, "text");
+  const other = showNote("2", loading, undefined, undefined, open.shown);
+  assert.deepEqual([other.data, other.isPending], [undefined, true]);
+});
+
+test("a refused note does not come back from the copy or the screen while it is asked for again", () => {
+  for (const data of ["text", undefined]) {
+    const refused = showNote<string>("1", { data, error: refusal, isPending: false }, "copy", undefined, null);
+    assert.equal(refused.data, data);
+    const again = showNote("1", loading, "copy", undefined, refused.shown);
+    assert.deepEqual([again.data, again.isPending], [undefined, false]);
+    assert.equal(showNote("1", loading, "copy", "my unsent edit", again.shown).data, "my unsent edit");
+    const back = showNote("1", { data: "shared again", error: null, isPending: false }, undefined, undefined, again.shown);
+    assert.deepEqual([back.data, back.shown.refused], ["shared again", false]);
+  }
 });
 
 const page = (nextCursor: string, hasMore = false): ChangePage => ({

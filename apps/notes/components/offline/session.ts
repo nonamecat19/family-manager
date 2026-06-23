@@ -247,6 +247,8 @@ export class OfflineSession {
     await this.store.putNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
   };
 
+  forget = (noteId: string): Promise<void> => this.store.removeNote(this.scope, noteId);
+
   private async place(row: OutboxRow, first: boolean): Promise<void> {
     const base = row.key.split(COPY)[0] ?? "";
     const keyFor = (taken: boolean) => (first && !taken ? base : `${base}${COPY}${++this.copies}`);

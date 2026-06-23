@@ -31,6 +31,7 @@ export interface NoteStore {
   cursor: (scope: Scope) => Promise<string>;
   applyChanges: (scope: Scope, changes: Changes) => Promise<void>;
   putNote: (scope: Scope, note: StoredRecord) => Promise<void>;
+  removeNote: (scope: Scope, id: string) => Promise<void>;
   pending: (userId: string) => Promise<PendingEntry[]>;
   putPending: (userId: string, entry: PendingEntry) => Promise<void>;
   movePending: (userId: string, from: string, to: string, data?: string) => Promise<PendingEntry | null>;
@@ -116,6 +117,7 @@ export function createNoteStore(backend: Backend): NoteStore {
         const key = replicaPrefix(scope) + note.id;
         if ((await tx.get("notes", key)) !== undefined) await tx.put("notes", key, note.data);
       }),
+    removeNote: (scope, id) => backend.run((tx) => tx.remove("notes", replicaPrefix(scope) + id)),
     pending: (userId) =>
       backend.run(async (tx) => {
         const prefix = outboxPrefix(userId);
