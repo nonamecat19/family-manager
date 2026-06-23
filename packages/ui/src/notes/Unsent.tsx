@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "../icons.tsx";
 import { InlineAction } from "../primitives.tsx";
-import { SettingsGroup, SettingsSection } from "../settings.tsx";
+import { SettingsGroup } from "../settings.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface StatusStripProps {
@@ -29,7 +29,7 @@ export function StatusStrip({ label, tone = "busy", onPress }: StatusStripProps)
       className="flex-row items-center gap-1.5 px-5 py-1.5"
     >
       <Icon name={STRIP_ICON[tone]} size={14} color={tone === "busy" ? t.accent[600] : t.neutral[700]} />
-      <Text className="text-11.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+      <Text className="text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
         {label}
       </Text>
     </Pressable>
@@ -39,7 +39,7 @@ export function StatusStrip({ label, tone = "busy", onPress }: StatusStripProps)
 export function FailureNote({ message }: { message: string }) {
   const t = useTheme();
   return (
-    <Text accessibilityLiveRegion="polite" className="text-11.5 text-error" style={{ fontFamily: t.fonts?.body }}>
+    <Text accessibilityLiveRegion="polite" className="text-11.5" style={{ color: t.danger, fontFamily: t.fonts?.body }}>
       {message}
     </Text>
   );
@@ -70,22 +70,28 @@ export function UnsentList({ title, body, items }: UnsentListProps) {
   const t = useTheme();
   if (items.length === 0) return null;
   return (
-    <SettingsSection title={title}>
+    <View>
+      <Text
+        className="mb-2.75 text-12 uppercase tracking-[1.2px]"
+        style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}
+      >
+        {title}
+      </Text>
       <SettingsGroup className="gap-3 py-3.5">
-        <Text className="text-13.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
+        <Text className="text-13.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
           {body}
         </Text>
         {items.map((item) => (
           <View key={item.id} className="gap-1.5">
-            <Text className="text-14 text-fg" style={{ fontFamily: t.fonts?.bold }}>
+            <Text className="text-14" style={{ color: t.text, fontFamily: t.fonts?.bold }}>
               {item.title}
             </Text>
             {item.text !== "" ? (
-              <Text selectable className="text-13 text-neutral-800" style={{ fontFamily: t.fonts?.body }}>
+              <Text selectable className="text-13" style={{ color: t.neutral[800], fontFamily: t.fonts?.body }}>
                 {item.text}
               </Text>
             ) : null}
-            <Text className="text-11.5 text-neutral-600" style={{ fontFamily: t.fonts?.body }}>
+            <Text className="text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
               {item.reason}
             </Text>
             <View className="flex-row flex-wrap items-center gap-3.5">
@@ -102,6 +108,6 @@ export function UnsentList({ title, body, items }: UnsentListProps) {
           </View>
         ))}
       </SettingsGroup>
-    </SettingsSection>
+    </View>
   );
 }
