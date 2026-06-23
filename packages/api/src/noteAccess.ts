@@ -20,6 +20,8 @@ export class NoteAccess {
   private fetched = new Map<string, Note>();
   private listeners = new Set<() => void>();
   private changes = 0;
+  private viewOnlyAt = new Map<string, number>();
+  private shut = false;
   known: { notes: Set<string>; notebooks: Set<string> } | null = null;
 
   begin(): number {
@@ -48,8 +50,30 @@ export class NoteAccess {
     return cleared;
   }
 
+  get closed(): boolean {
+    return this.shut;
+  }
+
+  setClosed(closed: boolean): boolean {
+    if (closed === this.shut) return false;
+    this.shut = closed;
+    this.known = null;
+    this.fetched.clear();
+    this.changed();
+    return true;
+  }
+
+  noteRights(note: Note): void {
+    if (note.canEdit) this.viewOnlyAt.delete(note.id);
+    else this.viewOnlyAt.set(note.id, this.clock);
+  }
+
+  admitsHistory(id: string, startedAt: number): boolean {
+    return this.admits(id, startedAt) && startedAt > (this.viewOnlyAt.get(id) ?? 0);
+  }
+
   remember(note: Note): void {
-    if (!this.has(note.id)) this.fetched.set(note.id, note);
+    if (!this.shut && !this.has(note.id)) this.fetched.set(note.id, note);
   }
 
   recall(id: string): Note | undefined {
@@ -81,7 +105,7 @@ export function isNoteLost(edit: PendingEdit | undefined): boolean {
 }
 
 export function isNoteHidden(host: AccessHost, id: string): boolean {
-  return host.access.has(id) || isNoteLost(host.journal?.restore(id));
+  return host.access.closed || host.access.has(id) || isNoteLost(host.journal?.restore(id));
 }
 
 export function isNoteGone(error: unknown): boolean {
@@ -131,6 +155,26 @@ function spansNotes(key: readonly unknown[]): boolean {
 
 export function refreshNoteLists(client: QueryClient | null): void {
   void client?.invalidateQueries({ queryKey: queryKeys.notes, predicate: (query) => spansNotes(query.queryKey) });
+}
+
+export function closeNotes(host: AccessHost): void {
+  if (!host.access.setClosed(true)) return;
+  void host.client?.cancelQueries({ queryKey: queryKeys.notes });
+  purge(host.client, () => true);
+  host.client?.removeQueries({ queryKey: queryKeys.notes, type: "inactive" });
+}
+
+export function openNotes(host: AccessHost): void {
+  if (host.access.setClosed(false)) void host.client?.invalidateQueries({ queryKey: queryKeys.notes });
+}
+
+export async function changeNote<T>(host: AccessHost, noteId: string, send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    if (isNoteGone(error)) await refuseNotes(host, [noteId]);
+    throw error;
+  }
 }
 
 function editsOf(host: AccessHost, noteId: string) {
@@ -185,6 +229,7 @@ async function bringBack(host: AccessHost, note: Note): Promise<void> {
 
 export function acceptNotes(host: AccessHost, notes: readonly Note[], startedAt: number): Note[] {
   const admitted = notes.filter((note) => host.access.admits(note.id, startedAt));
+  for (const note of admitted) host.access.noteRights(note);
   const viewed = new Set(admitted.filter((note) => !note.canEdit).map((note) => note.id));
   if (viewed.size > 0) purge(host.client, (id) => viewed.has(id), HISTORY);
   const entries = host.journal?.entries() ?? [];
@@ -241,7 +286,10 @@ export async function fetchOfNote<T>(
   const startedAt = host.access.begin();
   try {
     const data = await get();
-    return host.access.admits(noteId, startedAt) ? data : empty;
+    const admitted = HISTORY.has(String(key[1]))
+      ? host.access.admitsHistory(noteId, startedAt)
+      : host.access.admits(noteId, startedAt);
+    return admitted ? data : empty;
   } catch (error) {
     if (noteId !== "" && isNoteGone(error)) {
       await refuseNotes(host, [noteId]);
@@ -272,6 +320,7 @@ export async function syncNotes(host: AccessHost, list: (cursor: string) => Prom
     return { ...page, notes: acceptNotes(host, page.notes, startedAt) };
   }, replica);
   const after = await idsIn(replica);
+  if (host.access.known !== before) return;
   host.access.known = after;
   const rejected = (host.journal?.entries() ?? []).filter(({ edit }) => edit.rejected).map(({ edit }) => edit.noteId);
   const missing = new Set([...before.notes, ...rejected].filter((id) => !after.notes.has(id)));

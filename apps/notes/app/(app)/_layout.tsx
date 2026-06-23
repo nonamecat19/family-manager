@@ -172,14 +172,14 @@ function Gate() {
     familyId: family.status === "success" ? family.data.family?.id : undefined,
     noFamily: (family.error as { code?: Code } | null)?.code === Code.FailedPrecondition,
   });
-  const member = useFamilyMembership(isOnboarding ? "unknown" : standing, refreshNow);
+  const { member, closed } = useFamilyMembership(standing, refreshNow);
   const view = useFamilyGateView(family.status, isOnboarding, {
     hasLocalFamily: member && familyId !== "",
     unreachable: isUnreachable(family.error),
   });
-  const moved = standing === "outside" && family.status === "success" && !isOnboarding;
+  const held = closed && !isOnboarding && view === "navigator";
 
-  if (view === "loading" || moved) return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
+  if (view === "loading" || held) return <BootSplash title="Commonplace" label={t("gate.settingUp")} />;
 
   if (view === "blocked") {
     const code = (family.error as { code?: Code }).code;
@@ -209,10 +209,10 @@ function Gate() {
     );
   }
 
-  return <Shell />;
+  return <Shell bare={isOnboarding} />;
 }
 
-function Shell() {
+function Shell({ bare }: { bare: boolean }) {
   const { t } = useI18n();
   const desktop = useIsDesktop();
   const router = useRouter();
@@ -300,9 +300,9 @@ function Shell() {
 
   return (
     <ShellContext.Provider value={value}>
-      {desktop ? <DesktopShell /> : <MobileTabs />}
+      {desktop ? <DesktopShell bare={bare} /> : <MobileTabs />}
       <Palette
-        visible={paletteVisible}
+        visible={paletteVisible && !bare}
         onClose={() => setPaletteVisible(false)}
         onOpenNote={(id) => router.push(`/(app)/note/${id}`)}
         onOpenNotebook={(id) => {
@@ -316,12 +316,12 @@ function Shell() {
 }
 
 
-function DesktopShell() {
+function DesktopShell({ bare }: { bare: boolean }) {
   const panes = usePaneFit();
   return (
     <View className="flex-1 flex-row bg-bg">
-      <RailSidebar />
-      {panes.list ? <NoteListPane /> : null}
+      {bare ? null : <RailSidebar />}
+      {panes.list && !bare ? <NoteListPane /> : null}
       <View className="min-w-0 flex-1">
         <Slot />
       </View>

@@ -97,8 +97,9 @@ export function ApiProvider({
   const previousClient = useRef<QueryClient | null>(null);
   const noteScope = JSON.stringify([memberId ?? "", familyId ?? ""]);
   const noteHost = useMemo<NoteHost>(() => {
+    const access = new NoteAccess();
     const scope = { userId: memberId ?? "", familyId: familyId ?? "" };
-    const token = scopedToken(getAccessToken, decodeAccessClaims, scope);
+    const token = scopedToken(getAccessToken, decodeAccessClaims, scope, () => access.closed);
     const { notes, tasks } = createClients({ baseUrl, serviceUrls, getAccessToken: token });
     return {
       ...scope,
@@ -106,7 +107,7 @@ export function ApiProvider({
       client: null,
       notes,
       tasks,
-      access: new NoteAccess(),
+      access,
     };
   }, [noteScope, memberId, familyId, baseUrl, serviceUrls, getAccessToken]);
   noteHost.journal = noteJournal;

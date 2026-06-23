@@ -4,14 +4,18 @@ import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { BlockSchema, NoteSchema, type Note } from "@fm/sdk/notes/v1/notes_pb";
+import { ErrorReasonSchema } from "@fm/sdk/common/v1/errors_pb";
 import { QueryClient } from "@tanstack/react-query";
 
 import {
   NoteAccess,
   acceptNotes,
+  changeNote,
+  closeNotes,
   fetchNote,
   fetchOfNote,
   isNoteHidden,
+  openNotes,
   ownText,
   refuseNotes,
   syncNotes,
@@ -21,6 +25,7 @@ import {
 } from "./noteAccess.ts";
 import type { PendingEdit } from "./noteJournal.ts";
 import type { ChangePage, NoteReplica } from "./noteOffline.ts";
+import { scopedToken } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync } from "./noteSync.ts";
 import { queryKeys } from "./queryKeys.ts";
 
@@ -173,6 +178,58 @@ test("a late answer to a send does not replace the mark of a lost note", async (
   await sending;
   assert.equal(sync.view().rejected, "NotFound");
   assert.equal(sync.view().blocks[0]?.text, "mine");
+});
+
+test("history asked for before the note became view only is dropped", async () => {
+  const { host } = setUp();
+  let answer = (_versions: string[]) => {};
+  const slow = fetchOfNote<string[]>(host, "1", keys.versions, [], () => new Promise((resolve) => (answer = resolve)));
+  acceptNotes(host, [note("1", "theirs", false)], host.access.begin());
+  answer(["theirs"]);
+  assert.deepEqual(await slow, []);
+  acceptNotes(host, [note("1")], host.access.begin());
+  assert.deepEqual(await fetchOfNote(host, "1", keys.versions, [""], async () => ["again"]), ["again"]);
+});
+
+test("outside the family nothing is shown, asked for or sent, and no unsent edit is marked or lost", async () => {
+  const { host, client, journal } = setUp([note("1")], [edit("1")]);
+  const claims = { userId: "ann", familyId: "home" };
+  const token = scopedToken(async () => "a", () => claims, claims, () => host.access.closed);
+  client.setQueryData(keys.detail, note("1"));
+  client.setQueryData(keys.pages, { pages: [{ notes: [note("1")] }], pageParams: [""] });
+  host.access.remember(note("1"));
+  closeNotes(host);
+  assert.deepEqual(client.getQueriesData({ queryKey: ["notes"] }), []);
+  assert.deepEqual([isNoteHidden(host, "1"), isNoteHidden(host, "new"), host.access.recall("1")], [true, true, undefined]);
+  acceptNotes(host, [note("1")], host.access.begin());
+  assert.equal(isNoteHidden(host, "1"), true);
+  await assert.rejects(token(), (error: ConnectError) => error.code === Code.Unauthenticated);
+  assert.equal(journal.get("1")?.rejected, undefined);
+  openNotes(host);
+  assert.equal(isNoteHidden(host, "1"), false);
+  assert.equal(await token(), "a");
+});
+
+test("a sync that runs while the person leaves the family refuses no note", async () => {
+  const { host, rows, journal } = setUp([note("1")], [edit("1")]);
+  await syncNotes(host, async () => {
+    closeNotes(host);
+    rows.clear();
+    return page({});
+  });
+  openNotes(host);
+  assert.equal(isNoteHidden(host, "1"), false);
+  assert.equal(journal.get("1")?.rejected, undefined);
+});
+
+test("a change answered with note not found refuses the note, and any other failure does not", async () => {
+  const { host } = setUp();
+  const gone = new ConnectError("gone", Code.NotFound);
+  gone.details.push({ desc: ErrorReasonSchema, value: { reason: "note_not_found" } });
+  const other = new ConnectError("no block", Code.NotFound);
+  await assert.rejects(changeNote(host, "2", () => Promise.reject(other)));
+  await assert.rejects(changeNote(host, "1", () => Promise.reject(gone)));
+  assert.deepEqual([host.access.has("1"), host.access.has("2")], [true, false]);
 });
 
 test("a rolled back star does not bring a refused note back", async () => {
