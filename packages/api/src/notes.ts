@@ -1,11 +1,16 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { Code } from "@connectrpc/connect";
 import type {
+  Activity,
   Block,
+  Comment,
   Note,
   NoteSort,
+  NoteVersion,
   SearchFacet,
+  Share,
   SharePermission,
   ShareSubject,
 } from "@fm/sdk/notes/v1/notes_pb";
@@ -14,15 +19,16 @@ import { blocksToPlainText, countTasks } from "./noteBlocks.ts";
 import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.ts";
 import type { PendingEdit } from "./noteJournal.ts";
 import {
-  filterReplicaNotes,
-  isAccessRefusal,
-  isNoteRefusal,
-  noteFromEdit,
-  syncReplica,
-  showNote,
-  withPendingEdit,
-  type ShownNote,
-} from "./noteOffline.ts";
+  acceptNotes,
+  fetchNote,
+  fetchOfNote,
+  isNoteHidden,
+  refuseNotes,
+  syncNotes,
+  viewNote,
+  withoutNotes,
+} from "./noteAccess.ts";
+import { filterReplicaNotes, isAccessRefusal, noteFromEdit, withPendingEdit } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync, peekNoteSync, pendingNoteSyncs, releaseNoteSync } from "./noteSync.ts";
 import { useNoteHost, type NoteHost } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
@@ -50,6 +56,29 @@ function useReplicaQuery<T>(key: readonly unknown[], read: (host: NoteHost) => P
     staleTime: 0,
     retry: false,
   });
+}
+
+function useWatchedHost(): NoteHost {
+  const host = useNoteHost();
+  useSyncExternalStore(host.access.subscribe, host.access.version, host.access.version);
+  return host;
+}
+
+function useOfNote<T>(noteId: string, queryKey: readonly unknown[], enabled: boolean, empty: T, read: () => Promise<T>) {
+  const host = useWatchedHost();
+  const hidden = noteId !== "" && isNoteHidden(host, noteId);
+  const query = useQuery({
+    queryKey,
+    queryFn: () => fetchOfNote(host, noteId, queryKey, empty, read),
+    enabled: enabled && !hidden,
+  });
+  return { ...query, data: hidden ? undefined : query.data };
+}
+
+async function admitted<T extends { notes: Note[] }>(host: NoteHost, read: () => Promise<T>): Promise<T> {
+  const startedAt = host.access.begin();
+  const response = await read();
+  return { ...response, notes: acceptNotes(host, response.notes, startedAt) };
 }
 
 function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined {
@@ -129,14 +158,13 @@ export interface NoteListFilters {
 const NOTE_LISTS = { queryKey: [...queryKeys.notes, "list"] } as const;
 
 export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolean } = {}) {
-  const notes = useNoteHost().notes;
-  const host = useNoteHost();
+  const host = useWatchedHost();
   const enabled = opts.enabled ?? true;
   const network = useInfiniteQuery({
     queryKey: [...queryKeys.notesList(filters), "pages"] as const,
     initialPageParam: "",
     queryFn: ({ pageParam }) =>
-      notes.listNotes({
+      admitted(host, () => host.notes.listNotes({
         notebookId: filters.notebookId ?? "",
         starredOnly: filters.starredOnly ?? false,
         includeArchived: filters.includeArchived ?? false,
@@ -145,7 +173,7 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
         sort: filters.sort,
         pageSize: filters.pageSize ?? 0,
         pageToken: pageParam,
-      }),
+      })),
     getNextPageParam: (page) => page.nextPageToken || undefined,
     select: flattenNotePages,
     enabled,
@@ -157,45 +185,32 @@ export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolea
   const found = network.data ?? fallback;
   return {
     ...network,
-    data: found?.map((note) => withPendingEdit(note, pendingEditOf(host, note.id))),
+    data: found
+      ?.filter((note) => !isNoteHidden(host, note.id))
+      .map((note) => withPendingEdit(note, pendingEditOf(host, note.id))),
     isPending: network.isPending && found === undefined,
   };
 }
 
 export function useNote(id: string, opts: { pollMs?: number } = {}) {
-  const host = useNoteHost();
+  const host = useWatchedHost();
   const network = useQuery({
     queryKey: queryKeys.note(id),
-    queryFn: async () => {
-      try {
-        return (await host.notes.getNote({ noteId: id })).note ?? null;
-      } catch (error) {
-        if (isNoteRefusal(error)) {
-          await host.replica?.forget(id).catch((failure: unknown) => console.warn("[notes] copy not erased", failure));
-        }
-        throw error;
-      }
-    },
+    queryFn: () => fetchNote(host, id, async () => (await host.notes.getNote({ noteId: id })).note),
     enabled: id !== "",
     refetchInterval: opts.pollMs ?? false,
   });
-  const shown = useRef<ShownNote<Note> | null>(null);
-  const local = useReplicaQuery(["note", id], async (current) => {
-    const stored = await current.replica!.note(id);
-    if (stored) return stored;
-    const edit = pendingEditOf(current, id);
-    return edit ? noteFromEdit(edit, current.familyId) : null;
-  });
-  const edit = pendingEditOf(host, id);
-  const view = showNote(
-    id,
+  const local = useReplicaQuery(["note", id], (current) => current.replica!.note(id));
+  const unsent = peekNoteSync<NoteSync<Note>>(host, id)?.unsent() ?? pendingEditOf(host, id) ?? null;
+  const view = viewNote({
+    hidden: isNoteHidden(host, id),
     network,
-    local.data ?? undefined,
-    edit ? noteFromEdit(edit, host.familyId) : undefined,
-    shown.current,
-  );
-  shown.current = view.shown;
-  return { ...network, data: view.data, isPending: view.isPending };
+    recalled: host.access.recall(id),
+    stored: local.data,
+    reading: host.replica !== undefined && local.isPending,
+    unsent: unsent !== null,
+  });
+  return { ...network, ...view, unsent };
 }
 
 function makeNoteSync(host: NoteHost, initial: Note, key = initial.id): NoteSync<Note> {
@@ -207,9 +222,21 @@ function makeNoteSync(host: NoteHost, initial: Note, key = initial.id): NoteSync
     noteId,
     restored: journal?.restore(key),
     store: journal ? (edit) => journal.save(key, edit) : undefined,
-    send: (ops) => host.notes.applyNoteOps({ noteId, ops }),
+    send: async (ops) => {
+      const startedAt = host.access.begin();
+      try {
+        const response = await host.notes.applyNoteOps({ noteId, ops });
+        if (response.note) acceptNotes(host, [response.note], startedAt);
+        return response;
+      } catch (error) {
+        if ((error as { code?: Code }).code === Code.NotFound) await refuseNotes(host, [noteId]);
+        throw error;
+      }
+    },
     nextId: () => `${prefix}-${++issued}`,
     onSaved: (saved) => {
+      if (host.access.has(noteId)) return;
+      host.access.remember(saved);
       void host.replica?.put(saved).catch((error: unknown) => console.warn("[notes] local copy not updated", error));
       const qc = host.client;
       if (!qc) return;
@@ -247,9 +274,8 @@ export function useNoteOfflineSync(online: boolean) {
       try {
         await host.journal?.adopt?.().catch((error: unknown) => console.warn("[notes] held text not picked up", error));
         await sendPendingEdits(host);
-        const replica = host.replica;
-        if (!replica) return;
-        await syncReplica((cursor) => host.notes.listNoteChanges({ cursor }), replica);
+        if (!host.replica) return;
+        await syncNotes(host, (cursor) => host.notes.listNoteChanges({ cursor }));
         await qc.invalidateQueries({ queryKey: REPLICA_KEY });
       } catch (error) {
         console.warn("[notes] sync did not finish", error);
@@ -345,7 +371,8 @@ export interface UpdateNoteInput {
 }
 
 export function useUpdateNote() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateNoteInput) => {
@@ -371,7 +398,7 @@ export function useUpdateNote() {
       }));
       return { previous };
     },
-    onError: (_error, _input, context) => restoreNotes(qc, context?.previous),
+    onError: (_error, _input, context) => restoreNotes(host, qc, context?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
   });
 }
@@ -389,7 +416,8 @@ export function useMoveNote() {
 }
 
 export function useToggleStar() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; starred: boolean }) => {
@@ -401,7 +429,7 @@ export function useToggleStar() {
       patchNote(qc, input.noteId, (note) => ({ ...note, starred: input.starred }));
       return { previous };
     },
-    onError: (_error, _input, context) => restoreNotes(qc, context?.previous),
+    onError: (_error, _input, context) => restoreNotes(host, qc, context?.previous),
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
   });
 }
@@ -436,10 +464,15 @@ export function useTrashedNotes() {
 }
 
 export function useRestoreNote() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (noteId: string) => (await notes.restoreNote({ noteId })).note,
+    mutationFn: async (noteId: string) => {
+      const startedAt = host.access.begin();
+      const { note } = await host.notes.restoreNote({ noteId });
+      if (note) acceptNotes(host, [note], startedAt);
+      return note;
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
   });
 }
@@ -455,20 +488,20 @@ export function usePurgeNote() {
 
 export function useNoteVersions(noteId: string) {
   const notes = useNoteHost().notes;
-  return useQuery({
-    queryKey: queryKeys.noteVersions(noteId),
-    queryFn: async () => (await notes.listNoteVersions({ noteId, pageSize: 50 })).versions,
-    enabled: noteId !== "",
-  });
+  return useOfNote<NoteVersion[]>(noteId, queryKeys.noteVersions(noteId), noteId !== "", [], async () =>
+    (await notes.listNoteVersions({ noteId, pageSize: 50 })).versions,
+  );
 }
 
 export function useNoteVersion(noteId: string, versionId: string) {
   const notes = useNoteHost().notes;
-  return useQuery({
-    queryKey: queryKeys.noteVersion(noteId, versionId),
-    queryFn: async () => (await notes.getNoteVersion({ noteId, versionId })).version ?? null,
-    enabled: noteId !== "" && versionId !== "",
-  });
+  return useOfNote<NoteVersion | null>(
+    noteId,
+    queryKeys.noteVersion(noteId, versionId),
+    noteId !== "" && versionId !== "",
+    null,
+    async () => (await notes.getNoteVersion({ noteId, versionId })).version ?? null,
+  );
 }
 
 export function useRestoreNoteVersion() {
@@ -497,13 +530,18 @@ export function useNoteSearch(
   facet: SearchFacet = FACET_ALL,
   opts: { limit?: number; enabled?: boolean } = {},
 ) {
-  const notes = useNoteHost().notes;
+  const host = useWatchedHost();
   const trimmed = query.trim();
-  return useQuery({
+  const search = useQuery({
     queryKey: queryKeys.noteSearch(trimmed, facet),
-    queryFn: () => notes.search({ query: trimmed, facet, limit: opts.limit ?? 0 }),
+    queryFn: () => host.notes.search({ query: trimmed, facet, limit: opts.limit ?? 0 }),
     enabled: trimmed !== "" && (opts.enabled ?? true),
   });
+  const data = search.data && {
+    ...search.data,
+    hits: search.data.hits.filter((hit) => !isNoteHidden(host, hit.noteId)),
+  };
+  return { ...search, data };
 }
 
 
@@ -514,15 +552,15 @@ export interface ShareTarget {
 
 export function useShares(target: ShareTarget) {
   const notes = useNoteHost().notes;
-  const noteId = target.noteId ?? "";
   const notebookId = target.notebookId ?? "";
-  return useQuery({
-    queryKey: notebookId !== ""
-      ? queryKeys.noteShares(notebookId, "notebook")
-      : queryKeys.noteShares(noteId, "note"),
-    queryFn: async () => (await notes.listShares({ noteId, notebookId })).shares,
-    enabled: noteId !== "" || notebookId !== "",
-  });
+  const noteId = target.noteId ?? "";
+  return useOfNote<Share[]>(
+    notebookId === "" ? noteId : "",
+    notebookId !== "" ? queryKeys.noteShares(notebookId, "notebook") : queryKeys.noteShares(noteId, "note"),
+    noteId !== "" || notebookId !== "",
+    [],
+    async () => (await notes.listShares({ noteId, notebookId })).shares,
+  );
 }
 
 export function useNotebookShareCheck() {
@@ -587,21 +625,28 @@ export function useUnshare() {
 }
 
 export function useSharedWithMe(pageSize = 0) {
-  const notes = useNoteHost().notes;
-  return useQuery({
+  const host = useWatchedHost();
+  const query = useQuery({
     queryKey: queryKeys.sharedWithMe(),
-    queryFn: () => notes.listSharedWithMe({ pageSize }),
+    queryFn: () => admitted(host, () => host.notes.listSharedWithMe({ pageSize })),
   });
+  const data = query.data && {
+    ...query.data,
+    notes: query.data.notes.filter((note) => !isNoteHidden(host, note.id)),
+  };
+  return { ...query, data };
 }
 
 
 export function useNoteComments(noteId: string, includeResolved = false) {
   const notes = useNoteHost().notes;
-  return useQuery({
-    queryKey: queryKeys.noteComments(noteId, includeResolved),
-    queryFn: async () => (await notes.listComments({ noteId, includeResolved })).comments,
-    enabled: noteId !== "",
-  });
+  return useOfNote<Comment[]>(
+    noteId,
+    queryKeys.noteComments(noteId, includeResolved),
+    noteId !== "",
+    [],
+    async () => (await notes.listComments({ noteId, includeResolved })).comments,
+  );
 }
 
 export function useAddNoteComment() {
@@ -632,11 +677,9 @@ export function useResolveComment() {
 
 export function useActivity(noteId: string, limit = 0) {
   const notes = useNoteHost().notes;
-  return useQuery({
-    queryKey: queryKeys.noteActivity(noteId),
-    queryFn: async () => (await notes.listActivity({ noteId, limit })).activity,
-    enabled: noteId !== "",
-  });
+  return useOfNote<Activity[]>(noteId, queryKeys.noteActivity(noteId), noteId !== "", [], async () =>
+    (await notes.listActivity({ noteId, limit })).activity,
+  );
 }
 
 
@@ -654,8 +697,14 @@ async function snapshotNote(
   ];
 }
 
-function restoreNotes(qc: ReturnType<typeof useQueryClient>, previous: PreviousNotes | undefined) {
-  for (const [key, data] of previous ?? []) qc.setQueryData(key, data);
+function restoreNotes(
+  host: NoteHost,
+  qc: ReturnType<typeof useQueryClient>,
+  previous: PreviousNotes | undefined,
+) {
+  for (const [key, data] of previous ?? []) {
+    qc.setQueryData(key, withoutNotes(key, data, (id) => isNoteHidden(host, id)));
+  }
 }
 
 function patchNote(

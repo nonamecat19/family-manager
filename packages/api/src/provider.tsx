@@ -3,6 +3,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
+import { NoteAccess } from "./noteAccess.ts";
 import type { NoteJournal } from "./noteJournal.ts";
 import { scopedToken, type NoteReplica } from "./noteOffline.ts";
 import { disposeNoteSyncs } from "./noteSync.ts";
@@ -38,6 +39,8 @@ export interface NoteHost {
   familyId: string;
   client: QueryClient | null;
   notes: Clients["notes"];
+  tasks: Clients["tasks"];
+  access: NoteAccess;
   journal?: NoteJournal;
   replica?: NoteReplica;
 }
@@ -96,11 +99,14 @@ export function ApiProvider({
   const noteHost = useMemo<NoteHost>(() => {
     const scope = { userId: memberId ?? "", familyId: familyId ?? "" };
     const token = scopedToken(getAccessToken, decodeAccessClaims, scope);
+    const { notes, tasks } = createClients({ baseUrl, serviceUrls, getAccessToken: token });
     return {
       ...scope,
       scope: noteScope,
       client: null,
-      notes: createClients({ baseUrl, serviceUrls, getAccessToken: token }).notes,
+      notes,
+      tasks,
+      access: new NoteAccess(),
     };
   }, [noteScope, memberId, familyId, baseUrl, serviceUrls, getAccessToken]);
   noteHost.journal = noteJournal;
