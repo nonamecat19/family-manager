@@ -39,6 +39,18 @@ export default function HistoryScreen() {
   const shown = version.data;
   const current = note.data;
 
+  if (note.unavailable) {
+    return (
+      <Screen>
+        <EmptyState
+          title={t("note.notFound")}
+          body={t("note.notFoundBody")}
+          action={{ label: t("common.back"), onPress: () => router.back() }}
+        />
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <ScrollBody>

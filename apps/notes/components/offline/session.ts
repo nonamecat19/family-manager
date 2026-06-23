@@ -2,7 +2,7 @@ import type { JournalEntry, PendingEdit } from "@fm/api/journal";
 import type { Note, Notebook } from "@fm/sdk/notes/v1/notes_pb";
 
 import { FAMILY_CHANGED, FAMILY_UNKNOWN, decodeCapture, readLegacyQueue, type QueuedNote } from "./captures.ts";
-import type { NoteStore, Scope } from "./noteStore.ts";
+import type { NoteStore, PendingEntry, Scope } from "./noteStore.ts";
 import { Outbox, type OutboxKind, type OutboxRow } from "./outbox.ts";
 import type { Presence } from "./presence.ts";
 
@@ -207,11 +207,11 @@ export class OfflineSession {
   typed = (): number =>
     this.captures.size + [...this.drafts.values()].filter((draft) => draft.text.trim() !== "").length;
 
-  held = (): Promise<string[]> => this.outbox.held();
+  held = (): Promise<PendingEntry[]> => this.outbox.held();
 
-  wipe(ids: readonly string[]): Promise<void> {
+  wipe(counted: readonly PendingEntry[]): Promise<void> {
     this.close();
-    return this.outbox.wipe(ids);
+    return this.outbox.wipe(counted);
   }
 
   close(): void {
@@ -251,13 +251,17 @@ export class OfflineSession {
     await this.store.putNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
   };
 
+  add = async (note: Note): Promise<void> => {
+    if (this.closed) return;
+    await this.store.addNote(this.scope, { id: note.id, data: this.codec.encodeNote(note) });
+  };
+
   forget = (noteId: string): Promise<void> => this.store.removeNote(this.scope, noteId);
 
   private async place(row: OutboxRow, first: boolean): Promise<void> {
     const base = row.key.split(COPY)[0] ?? "";
     const keyFor = (taken: boolean) => (first && !taken ? base : `${base}${COPY}${++this.copies}`);
-    const claim = async (kind: OutboxKind, key: string, data?: string) =>
-      (await this.outbox.claim(row, kind, key, data)) !== null;
+    const claim = (kind: OutboxKind, key: string, data?: string) => this.outbox.claim(row, kind, key, data);
 
     if (row.kind === "notice") {
       const key = keyFor(true);
@@ -267,13 +271,15 @@ export class OfflineSession {
     if (row.kind === "draft") {
       const stray = !first || this.drafts.has(base) || row.familyId !== this.scope.familyId;
       const key = keyFor(stray);
-      if (await claim("draft", key)) this.drafts.set(key, { key, familyId: row.familyId, text: row.data, stray });
+      const kept = await claim("draft", key);
+      if (kept) this.drafts.set(key, { key, familyId: kept.familyId, text: kept.data, stray });
       return;
     }
     const capture = row.kind === "capture" ? decodeCapture(row.data) : null;
     if (capture) {
-      const known = this.captures.get(capture.clientId) ?? capture;
-      if (await claim("capture", capture.clientId, JSON.stringify(known))) this.captures.set(capture.clientId, known);
+      const known = this.captures.get(capture.clientId);
+      const kept = await claim("capture", capture.clientId, known && JSON.stringify(known));
+      if (kept) this.captures.set(capture.clientId, known ?? decodeCapture(kept.data) ?? capture);
       return;
     }
     const edit = row.kind === "edit" ? this.decodeEdit(row.data) : null;
@@ -286,7 +292,8 @@ export class OfflineSession {
         return;
       }
       const key = keyFor(this.edits.has(base));
-      if (await claim("edit", key)) this.edits.set(key, edit);
+      const kept = await claim("edit", key);
+      if (kept) this.edits.set(key, this.decodeEdit(kept.data) ?? edit);
       return;
     }
     const key = keyFor(true);

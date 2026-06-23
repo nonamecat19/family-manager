@@ -70,19 +70,19 @@ export class Outbox {
     return this.queued(() => this.store.putPending(this.userId, { id: this.idOf(kind, key), familyId, data }));
   }
 
-  async held(): Promise<string[]> {
+  async held(): Promise<PendingEntry[]> {
     await this.tail;
     const rows = (await this.store.pending(this.userId)).map(parse);
     const live = await this.presence.live();
     return rows
       .filter((row) => row.kind !== "notice" && (row.writer === this.writer || !live.has(row.writer)))
-      .map((row) => row.id);
+      .map(({ id, familyId, data }) => ({ id, familyId, data }));
   }
 
-  async wipe(ids: readonly string[]): Promise<void> {
+  async wipe(counted: readonly PendingEntry[]): Promise<void> {
     this.close();
     await this.tail;
-    await this.store.removePending(this.userId, ids);
+    await this.store.removeUnchanged(this.userId, counted);
   }
 
   close(): void {

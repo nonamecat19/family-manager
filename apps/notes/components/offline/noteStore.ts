@@ -31,11 +31,13 @@ export interface NoteStore {
   cursor: (scope: Scope) => Promise<string>;
   applyChanges: (scope: Scope, changes: Changes) => Promise<void>;
   putNote: (scope: Scope, note: StoredRecord) => Promise<void>;
+  addNote: (scope: Scope, note: StoredRecord) => Promise<void>;
   removeNote: (scope: Scope, id: string) => Promise<void>;
   pending: (userId: string) => Promise<PendingEntry[]>;
   putPending: (userId: string, entry: PendingEntry) => Promise<void>;
   movePending: (userId: string, from: string, to: string, data?: string) => Promise<PendingEntry | null>;
   removePending: (userId: string, ids: readonly string[]) => Promise<void>;
+  removeUnchanged: (userId: string, entries: readonly PendingEntry[]) => Promise<void>;
   wipeReplica: (keep?: Scope) => Promise<void>;
 }
 
@@ -117,6 +119,11 @@ export function createNoteStore(backend: Backend): NoteStore {
         const key = replicaPrefix(scope) + note.id;
         if ((await tx.get("notes", key)) !== undefined) await tx.put("notes", key, note.data);
       }),
+    addNote: (scope, note) =>
+      backend.run(async (tx) => {
+        const key = replicaPrefix(scope) + note.id;
+        if ((await tx.get("notes", key)) === undefined) await tx.put("notes", key, note.data);
+      }),
     removeNote: (scope, id) => backend.run((tx) => tx.remove("notes", replicaPrefix(scope) + id)),
     pending: (userId) =>
       backend.run(async (tx) => {
@@ -142,6 +149,14 @@ export function createNoteStore(backend: Backend): NoteStore {
     removePending: (userId, ids) =>
       backend.run(async (tx) => {
         for (const id of ids) await tx.remove("outbox", outboxPrefix(userId) + id);
+      }),
+    removeUnchanged: (userId, entries) =>
+      backend.run(async (tx) => {
+        for (const { id, data } of entries) {
+          const key = outboxPrefix(userId) + id;
+          const value = await tx.get("outbox", key);
+          if (value !== undefined && decodeEntry(id, value).data === data) await tx.remove("outbox", key);
+        }
       }),
     wipeReplica: (keep) =>
       backend.run(async (tx) => {

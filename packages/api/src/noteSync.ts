@@ -105,6 +105,35 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
     this.publish();
   }
 
+  refuse(reason: string): void {
+    if (this.disposed || !this.pending) return;
+    this.stopTimer();
+    this.failed = true;
+    this.rejected = reason;
+    this.publish();
+  }
+
+  allow(canEdit: boolean): void {
+    if (this.disposed || (this.rejected !== Code[Code.NotFound] && this.rejected !== Code[Code.PermissionDenied])) return;
+    this.rejected = canEdit ? null : Code[Code.PermissionDenied];
+    this.failed = !canEdit;
+    this.publish();
+    if (canEdit) this.schedule(SAVE_DEBOUNCE_MS);
+  }
+
+  unsent(): PendingEdit | null {
+    if (this.queue.length === 0 && this.changes().length === 0 && titleFits(this.draft.title)) return null;
+    return {
+      noteId: this.deps.noteId ?? "",
+      version: this.remote.version,
+      base: this.base,
+      queue: this.queue,
+      draft: this.draft,
+      placeholder: this.placeholder,
+      rejected: this.rejected ?? undefined,
+    };
+  }
+
   stored(): Promise<void> {
     return this.written;
   }
@@ -402,21 +431,10 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
     if (!store || this.disposed) return;
     const state = [this.base, this.queue, this.draft, this.rejected];
     if (!this.unstored && state.every((part, index) => part === this.recorded[index])) return;
-    const pending = this.queue.length > 0 || this.changes().length > 0 || !titleFits(this.draft.title);
-    if (!pending && !this.journaled) return;
+    const edit = this.unsent();
+    if (!edit && !this.journaled) return;
     this.recorded = state;
-    this.journaled = pending;
-    const edit: PendingEdit | null = pending
-      ? {
-          noteId: this.deps.noteId ?? "",
-          version: this.remote.version,
-          base: this.base,
-          queue: this.queue,
-          draft: this.draft,
-          placeholder: this.placeholder,
-          rejected: this.rejected ?? undefined,
-        }
-      : null;
+    this.journaled = edit !== null;
     this.written = store(edit).then(
       () => this.noteStored(false),
       () => this.noteStored(true),
@@ -474,6 +492,11 @@ export function releaseNoteSync(owner: object, noteId: string): void {
 
 export function peekNoteSync<T extends Held["sync"]>(owner: object, noteId: string): T | undefined {
   return registry.get(owner)?.get(noteId)?.sync as T | undefined;
+}
+
+export function noteSyncsOf<T extends Held["sync"]>(owner: object, noteId: string): Map<string, T> {
+  const found = [...(registry.get(owner) ?? [])].filter(([key]) => key === noteId || key.startsWith(`${noteId}~`));
+  return new Map(found.map(([key, entry]) => [key, entry.sync as T]));
 }
 
 export function pendingNoteSyncs(owner: object): string[] {

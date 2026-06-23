@@ -1,6 +1,8 @@
 import {
   TITLE_LIMIT,
   blocksToPlainText,
+  isNoteLost,
+  ownText,
   toErrorText,
   useFamily,
   useNotificationPreferences,
@@ -45,6 +47,8 @@ import {
 import { useHiddenContent } from "../../components/widgets/useHiddenContent";
 import { ActionSheet } from "./_layout.tsx";
 
+type Held = Awaited<ReturnType<NonNullable<ReturnType<typeof useOffline>>["held"]>>;
+
 const SIGN_OUT_FLUSH_MS = 4_000;
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
@@ -56,7 +60,7 @@ export default function SettingsScreen() {
   const { signOut, claims } = useAuth();
   const queue = useCaptureQueue();
   const [signingOut, setSigningOut] = useState(false);
-  const [confirmOut, setConfirmOut] = useState<{ count: number; ids: string[] } | null>(null);
+  const [confirmOut, setConfirmOut] = useState<{ count: number; held: Held } | null>(null);
   const [discarding, setDiscarding] = useState<(() => Promise<void>) | null>(null);
   const session = useOffline();
   const snapshot = useOfflineSnapshot();
@@ -70,7 +74,7 @@ export default function SettingsScreen() {
     ? toErrorText(telegram.error, t("settings.telegramFailed"))
     : null;
 
-  const signOutNow = async (confirmed: string[]) => {
+  const signOutNow = async (confirmed: Held) => {
     setSigningOut(true);
     try {
       await signOut();
@@ -96,20 +100,20 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn("[notes] the last sync before sign-out did not finish", error);
     }
-    let ids: string[] | null = null;
+    let held: Held | null = null;
     try {
-      ids = (await session?.held()) ?? [];
+      held = (await session?.held()) ?? [];
     } catch (error) {
       console.warn("[notes] could not count the text held on this device", error);
     }
     const unsent = Math.max(
-      ids?.length ?? 1,
+      held?.length ?? 1,
       unsentEdits.unsentIds().length + (session?.typed() ?? 0),
       session?.snapshot().broken ? 1 : 0,
     );
     setSigningOut(false);
     if (unsent > 0) {
-      setConfirmOut({ count: unsent, ids: ids ?? [] });
+      setConfirmOut({ count: unsent, held: held ?? [] });
       return;
     }
     await signOutNow([]);
@@ -120,27 +124,28 @@ export default function SettingsScreen() {
 
   const refusedEdits: UnsentItem[] = snapshot.edits
     .filter(({ edit }) => edit.rejected)
-    .map(({ key, edit }) => ({
+    .map(({ key, edit }) => ({ key, edit, text: isNoteLost(edit) ? ownText(edit) : edit.draft }))
+    .map(({ key, edit, text }) => ({
       id: `edit-${key}`,
-      title: edit.draft.title || t("common.untitled"),
-      text: blocksToPlainText(edit.draft.blocks),
+      title: text.title || t("common.untitled"),
+      text: blocksToPlainText(text.blocks),
       reason: reasonOf(edit.rejected ?? ""),
       actions: [
-        {
+        ...(text.title === "" && text.blocks.length === 0 ? [] : [{
           label: t("offline.saveAsNew"),
           onPress: () => {
             void (async () => {
               try {
-                const { title, rest } = splitTitle(edit.draft.title || t("common.untitled"), TITLE_LIMIT);
+                const { title, rest } = splitTitle(text.title || t("common.untitled"), TITLE_LIMIT);
                 const overflow = rest === "" ? [] : [makeBlock({ text: rest })];
-                await queue.capture({ notebookId: "", title, blocks: [...overflow, ...edit.draft.blocks] });
+                await queue.capture({ notebookId: "", title, blocks: [...overflow, ...text.blocks] });
                 if (session?.restore(key) === edit) await unsentEdits.discard(key);
               } catch (error) {
                 console.warn("[notes] the unsent edit was kept because it could not be saved as a note", error);
               }
             })();
           },
-        },
+        }]),
         {
           label: t("offline.discard"),
           tone: "danger" as const,
@@ -353,7 +358,7 @@ export default function SettingsScreen() {
             tone: "danger",
             onPress: () => {
               setConfirmOut(null);
-              void signOutNow(confirmOut?.ids ?? []);
+              void signOutNow(confirmOut?.held ?? []);
             },
           },
         ]}

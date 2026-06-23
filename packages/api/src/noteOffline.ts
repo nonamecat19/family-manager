@@ -22,6 +22,7 @@ export interface NoteReplica {
   cursor: () => Promise<string>;
   apply: (changes: ReplicaChanges) => Promise<void>;
   put: (note: Note) => Promise<void>;
+  add: (note: Note) => Promise<void>;
   forget: (noteId: string) => Promise<void>;
 }
 
@@ -68,30 +69,6 @@ export function isUnreachable(error: unknown): boolean {
 export function isNoteRefusal(error: unknown): boolean {
   const code = codeOf(error);
   return code === Code.NotFound || code === Code.PermissionDenied;
-}
-
-export interface ShownNote<T> {
-  id: string;
-  note: T | null;
-  refused: boolean;
-}
-
-export function showNote<T>(
-  id: string,
-  network: { data: T | null | undefined; error: unknown; isPending: boolean },
-  stored: T | undefined,
-  unsent: T | undefined,
-  last: ShownNote<T> | null,
-): { data: T | null | undefined; isPending: boolean; shown: ShownNote<T> } {
-  const before = last?.id === id ? last : null;
-  const refused = isAccessRefusal(network.error) || (network.isPending && before?.refused === true);
-  if (refused) {
-    const data = network.data === undefined ? unsent : network.data;
-    return { data, isPending: false, shown: { id, note: null, refused } };
-  }
-  const found = network.data === undefined ? stored : network.data;
-  const data = found === undefined && network.isPending ? (before?.note ?? undefined) : found;
-  return { data, isPending: network.isPending && data === undefined, shown: { id, note: data ?? null, refused } };
 }
 
 export interface ChangePage {

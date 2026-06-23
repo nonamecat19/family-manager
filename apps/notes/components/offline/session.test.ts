@@ -184,6 +184,49 @@ test("a confirmed sign-out deletes what was counted and nothing that came later"
   assert.equal((await started(open(database), { scope: bob })).entries().length, 1);
 });
 
+test("text typed into a counted row after the sign-out question is kept", async () => {
+  const database = new DatabaseSync(":memory:");
+  const mine = await started(open(database));
+  await mine.save("7", edit("7", "counted"));
+  mine.setDraft("comment-7", "half");
+  const counted = await mine.held();
+  mine.setDraft("comment-7", "half a comment");
+  await mine.save("7", edit("7", "counted and more"));
+  await mine.wipe(counted);
+  const after = await started(open(database));
+  assert.equal(textOf(after, "7"), "counted and more");
+  assert.equal(after.draft("comment-7"), "half a comment");
+});
+
+test("text written between the listing and the move of a row is the text that is taken over", async () => {
+  const base = open(new DatabaseSync(":memory:"));
+  const old = await started(base);
+  await old.save("7", edit("7", "early"));
+  old.setDraft("comment-7", "early");
+  await old.held();
+  const slow: NoteStore = {
+    ...base,
+    movePending: async (userId, from, to, data) => {
+      const late = from.includes(":edit:") ? json(edit("7", "late")) : "late";
+      await base.putPending(userId, { id: from, familyId: "home", data: late });
+      return base.movePending(userId, from, to, data);
+    },
+  };
+  const next = await started(slow);
+  assert.equal(textOf(next, "7"), "late");
+  assert.equal(next.draft("comment-7"), "late");
+});
+
+test("a note read again after a refusal returns to the local copy without replacing a newer one", async () => {
+  const session = await started(open(new DatabaseSync(":memory:")));
+  const copy = (title: string) => ({ id: "1", title }) as unknown as Note;
+  await session.add(copy("back"));
+  await session.add(copy("older"));
+  assert.equal((await session.note("1"))?.title, "back");
+  await session.forget("1");
+  assert.equal(await session.note("1"), null);
+});
+
 test("damaged entries are kept, listed and discarded one by one", async () => {
   const database = new DatabaseSync(":memory:");
   const store = open(database);

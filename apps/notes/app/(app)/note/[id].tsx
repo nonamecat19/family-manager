@@ -1,7 +1,8 @@
-import { Code } from "@connectrpc/connect";
 import {
   TITLE_LIMIT,
+  blocksToPlainText,
   linkedTaskState,
+  ownText,
   taskTitleOf,
   useActivity,
   useAddNoteComment,
@@ -59,8 +60,8 @@ import {
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
-import { FailureNote, ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
-import { useDraft, useOffline, useOnline } from "../../../components/offline/index.ts";
+import { FailureNote, ItemTask, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
+import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
@@ -85,7 +86,9 @@ export default function NoteScreen() {
   const draft = useNoteDraft(note, canEdit);
   const online = useOnline();
   const kept = useOffline() !== null;
-  const label = saveLabel(draft.state, { offline: kept && !online, rejected: draft.rejected, unstored: draft.unstored });
+  const unstored = useOfflineSnapshot().unstored || draft.unstored;
+  const { text: comment } = useDraft(`comment-${noteId}`);
+  const label = saveLabel(draft.state, { offline: kept && !online, rejected: draft.rejected, unstored });
 
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -108,6 +111,16 @@ export default function NoteScreen() {
   const createTask = useCreateNoteTask();
   const tickTask = useTickNoteTask();
   const [newTask, setNewTask] = useState<NoteTaskDraft | null>(null);
+  const [deletedTitle, setDeletedTitle] = useState("");
+  const { unavailable } = query;
+  useEffect(() => {
+    if (!unavailable) return;
+    setNewTask(null);
+    setSharedTarget(null);
+    setShareOpen(false);
+    setMenuOpen(false);
+    setMoveOpen(false);
+  }, [unavailable]);
   const { nameOf } = useMemberDirectory();
 
   const focused = draft.focused;
@@ -134,36 +147,48 @@ export default function NoteScreen() {
     );
   }
 
-  const revoked =
-    query.error !== null &&
-    [Code.NotFound, Code.PermissionDenied].includes((query.error as { code?: Code }).code as Code) &&
-    (draft.state === "clean" || draft.state === "saved") &&
-    !deleteNote.isSuccess;
-
-  if (!note || revoked) {
-    return (
-      <Screen>
-        <EmptyState
-          title={t("note.notFound")}
-          body={t("note.notFoundBody")}
-          action={{ label: t("common.back"), onPress: () => router.back() }}
-        />
-      </Screen>
-    );
-  }
-
   if (deleteNote.isSuccess) {
     return (
       <Screen>
         <EmptyState
-          title={note.title || t("common.untitled")}
+          title={deletedTitle || t("common.untitled")}
           action={{ label: t("common.back"), onPress: () => router.replace("/(app)") }}
         />
         <UndoBar
           message={t("trash.moved")}
           actionLabel={t("trash.undo")}
-          onAction={() => restoreNote.mutate(note.id, { onSuccess: () => deleteNote.reset() })}
+          onAction={() => restoreNote.mutate(noteId, { onSuccess: () => deleteNote.reset() })}
         />
+      </Screen>
+    );
+  }
+
+  if (!note) {
+    const own = query.unsent ? ownText(query.unsent) : null;
+    const review = [{ label: t("settings.title"), onPress: () => router.push("/(app)/settings") }];
+    const typed = [
+      { id: "edit", title: own?.title ?? "", text: blocksToPlainText(own?.blocks ?? []) },
+      { id: "comment", title: "", text: comment },
+    ].filter((item) => item.title !== "" || item.text.trim() !== "");
+    return (
+      <Screen>
+        <ScrollView>
+          <EmptyState
+            title={t("note.notFound")}
+            body={t("note.notFoundBody")}
+            action={{ label: t("common.back"), onPress: () => router.back() }}
+          />
+          <UnsentList
+            title={t("offline.unsentTitle")}
+            body={t("offline.reasonDraft")}
+            items={typed.map((item) => ({
+              ...item,
+              title: item.title || t("offline.draft"),
+              reason: "",
+              actions: review,
+            }))}
+          />
+        </ScrollView>
       </Screen>
     );
   }
@@ -277,7 +302,11 @@ export default function NoteScreen() {
             label: t("note.delete"),
             icon: "trash" as const,
             tone: "danger" as const,
-            onPress: () => leaveSaved(() => deleteNote.mutate(note.id)),
+            onPress: () =>
+              leaveSaved(() => {
+                setDeletedTitle(draft.title);
+                deleteNote.mutate(note.id);
+              }),
           },
         ]
       : []),
@@ -396,7 +425,7 @@ export default function NoteScreen() {
               </View>
             ) : null}
 
-            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || draft.unstored} />
+            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
 
             <IconButton
               icon="star"
@@ -536,7 +565,7 @@ export default function NoteScreen() {
 
         <ScrollView contentContainerClassName="px-5 pb-xl">
           <View className="flex-row items-center gap-sm pb-2.5">
-            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || draft.unstored} />
+            <SyncState label={t(label)} failed={draft.state === "error" || draft.rejected || unstored} />
             {editorName !== "" ? (
               <Text className="font-fig text-11.5 text-neutral-600">
                 · {t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })}
