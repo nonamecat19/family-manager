@@ -25,6 +25,10 @@ export function registerNotesWidgets(): void {
         );
       },
       [NEW_NOTE_ACTION]: async (_data, widgetId) => {
+        if (!(await currentOwner())) {
+          await notesWidgetController.refresh(widgetId);
+          return;
+        }
         const { t } = await headlessI18n();
         let noteId = "";
         const outcome = await notesWidgetController.act(widgetId, async (clients) => {

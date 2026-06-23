@@ -5,6 +5,7 @@ import {
   createQueryClient,
   isRefreshRejection,
   noteTapTarget,
+  useNoteAccessChanges,
   useNoteOfflineSync,
   useNotificationTap,
   usePushRegistration,
@@ -190,5 +191,11 @@ function NotificationTaps({ enabled, familyId }: { enabled: boolean; familyId: s
 
 function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
   useWidgetSync(notesWidgetController, status, identity);
+  const changes = useNoteAccessChanges();
+  useEffect(() => {
+    if (changes === 0 || status !== "authenticated") return;
+    notesWidgetController.invalidate();
+    void notesWidgetController.refreshAll().catch(() => undefined);
+  }, [changes, status]);
   return null;
 }

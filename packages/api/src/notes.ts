@@ -318,6 +318,10 @@ export function useNotesOpen() {
   return { closed: host.access.closed, setOpen };
 }
 
+export function useNoteAccessChanges(): number {
+  return useWatchedHost().access.version();
+}
+
 export function useScopedNotesClient() {
   return useNoteHost().notes;
 }
