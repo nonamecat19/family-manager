@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import type { NoteOp } from "@fm/sdk/notes/v1/notes_pb";
+import { BlockSchema, type NoteOp } from "@fm/sdk/notes/v1/notes_pb";
 
 import { decodePendingEdit, encodePendingEdit, type PendingEdit } from "./noteJournal.ts";
 import { NoteServer } from "./noteServer.testkit.ts";
@@ -19,9 +20,11 @@ class Device {
   private ids = 0;
   private runs = 0;
   readonly server: NoteServer;
+  private readonly prefix: string;
 
-  constructor(server: NoteServer) {
+  constructor(server: NoteServer, prefix = "") {
     this.server = server;
+    this.prefix = prefix;
   }
 
   record(): PendingEdit | null {
@@ -33,7 +36,7 @@ class Device {
     return new NoteSync(this.server.note(), {
       noteId: "7",
       restored: this.record() ?? undefined,
-      nextId: () => `r${run}-${++this.ids}`,
+      nextId: () => `${this.prefix}r${run}-${++this.ids}`,
       setTimer: () => ++this.timers,
       clearTimer: () => {},
       store: async (edit) => {
@@ -197,4 +200,79 @@ test("a title that is too long stays on disk", async () => {
   await sync.drain().catch(() => undefined);
   await settle();
   assert.equal(device.record()?.draft.title.length, 300);
+});
+
+function random(seed: number): (limit: number) => number {
+  let state = seed;
+  return (limit) => {
+    state = (state * 48271) % 2147483647;
+    return state % limit;
+  };
+}
+
+async function restarts(seed: number): Promise<void> {
+  const pick = random(seed);
+  const server = new NoteServer("T", ["a.", "b."]);
+  const devices = ["ann", "bob"].map((name) => {
+    const device = new Device(server, name);
+    return { name, device, sync: device.start() };
+  });
+  const words: string[] = [];
+  const trace: string[] = [];
+  const replies: Reply[] = ["ok", "ok", "lost", "hang", Code.Unavailable, Code.NotFound];
+
+  for (let step = 0; step < 60; step++) {
+    const writer = devices[pick(devices.length)];
+    assert.ok(writer);
+    const { name, device, sync } = writer;
+    const blocks = sync.view().blocks;
+    const at = pick(blocks.length);
+    const action = pick(9);
+    const word = `w${step}.`;
+    trace.push(`${name}:${action}:${at}`);
+    if (action <= 2) {
+      write(sync, at, `${blocks[at]?.text} ${word}`);
+      words.push(word);
+    } else if (action === 3) {
+      const added = create(BlockSchema, { id: `${name}-${step}`, type: 1, text: word });
+      sync.setBlocks([...blocks.slice(0, at), added, ...blocks.slice(at)]);
+      words.push(word);
+    } else if (action === 4) {
+      const [moving, ...rest] = blocks;
+      if (moving) sync.setBlocks([...rest, moving]);
+    } else if (action === 5) {
+      device.reply = replies[pick(replies.length)] ?? "ok";
+      void sync.flush();
+      await settle();
+    } else if (action === 6) {
+      sync.receive(server.note());
+    } else if (action === 7) {
+      if (pick(2) === 0) sync.refuse("NotFound");
+      else sync.allow(true);
+    } else {
+      sync.dispose();
+      writer.sync = device.start();
+    }
+    await sync.stored();
+  }
+
+  for (let round = 0; round < 6; round++) {
+    for (const writer of devices) {
+      writer.sync.dispose();
+      writer.device.reply = "ok";
+      writer.sync = writer.device.start();
+      writer.sync.allow(true);
+      await writer.sync.flush();
+      await writer.sync.stored();
+    }
+  }
+
+  const stored = texts(server).join(" ");
+  const context = `seed ${seed} ${trace.join(" ")} stored: ${stored}`;
+  for (const word of words) assert.ok(stored.includes(word), `lost ${word} ${context}`);
+  for (const { device } of devices) assert.equal(device.disk, null, context);
+}
+
+test("no typed word is lost across restarts, refusals, lost answers and another writer, in any order", async () => {
+  for (let seed = 1; seed <= 400; seed++) await restarts(seed);
 });
