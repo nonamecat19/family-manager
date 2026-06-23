@@ -35,11 +35,12 @@ export function scopedToken(
   getAccessToken: () => Promise<string | null>,
   claimsOf: (token: string) => { userId: string; familyId: string } | null,
   scope: NoteScope,
+  closed: () => boolean = () => false,
 ): () => Promise<string> {
   return async () => {
     const token = await getAccessToken();
     const claims = token ? claimsOf(token) : null;
-    if (!token || !claims || claims.userId !== scope.userId || claims.familyId !== scope.familyId) {
+    if (closed() || !token || !claims || claims.userId !== scope.userId || claims.familyId !== scope.familyId) {
       throw new ConnectError("the session does not match this note", Code.Unauthenticated);
     }
     return token;

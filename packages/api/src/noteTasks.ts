@@ -1,6 +1,7 @@
 import type { Block } from "@fm/sdk/notes/v1/notes_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { changeNote } from "./noteAccess.ts";
 import { createNoteTask, linkedTaskIds, readTasks, tickNoteTask, type NoteTaskDraft } from "./noteTaskLink.ts";
 import { useNoteHost } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
@@ -24,7 +25,9 @@ export function useCreateNoteTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (draft: NoteTaskDraft) =>
-      createNoteTask(host, draft, Intl.DateTimeFormat().resolvedOptions().timeZone),
+      changeNote(host, draft.noteId, () =>
+        createNoteTask(host, draft, Intl.DateTimeFormat().resolvedOptions().timeZone),
+      ),
     onSettled: (_note, _error, draft) =>
       Promise.all([
         qc.invalidateQueries({ queryKey: queryKeys.note(draft.noteId) }),

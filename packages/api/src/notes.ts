@@ -20,9 +20,12 @@ import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.
 import type { PendingEdit } from "./noteJournal.ts";
 import {
   acceptNotes,
+  changeNote,
+  closeNotes,
   fetchNote,
   fetchOfNote,
   isNoteHidden,
+  openNotes,
   refuseNotes,
   syncNotes,
   viewNote,
@@ -66,7 +69,7 @@ function useWatchedHost(): NoteHost {
 
 function useOfNote<T>(noteId: string, queryKey: readonly unknown[], enabled: boolean, empty: T, read: () => Promise<T>) {
   const host = useWatchedHost();
-  const hidden = noteId !== "" && isNoteHidden(host, noteId);
+  const hidden = host.access.closed || (noteId !== "" && isNoteHidden(host, noteId));
   const query = useQuery({
     queryKey,
     queryFn: () => fetchOfNote(host, noteId, queryKey, empty, read),
@@ -87,7 +90,8 @@ function pendingEditOf(host: NoteHost, noteId: string): PendingEdit | undefined 
 
 
 export function useNotebooks(includeArchived = false) {
-  const notes = useNoteHost().notes;
+  const host = useWatchedHost();
+  const notes = host.notes;
   const network = useQuery({
     queryKey: queryKeys.notebooks(includeArchived),
     queryFn: async () => (await notes.listNotebooks({ includeArchived })).notebooks,
@@ -96,7 +100,7 @@ export function useNotebooks(includeArchived = false) {
     (await host.replica!.notebooks()).filter((notebook) => includeArchived || !notebook.archived),
   );
   const fallback = isAccessRefusal(network.error) ? undefined : local.data;
-  return { ...network, data: network.data ?? fallback };
+  return { ...network, data: host.access.closed ? undefined : (network.data ?? fallback) };
 }
 
 export function useCreateNotebook() {
@@ -308,6 +312,12 @@ export function useUnsentNoteEdits() {
   return { send, unsentIds, discard };
 }
 
+export function useNotesOpen() {
+  const host = useWatchedHost();
+  const setOpen = useCallback((open: boolean) => (open ? openNotes(host) : closeNotes(host)), [host]);
+  return { closed: host.access.closed, setOpen };
+}
+
 export function useScopedNotesClient() {
   return useNoteHost().notes;
 }
@@ -376,12 +386,12 @@ export function useUpdateNote() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateNoteInput) => {
-      const res = await notes.updateNote({
+      const res = await changeNote(host, input.noteId, () => notes.updateNote({
         noteId: input.noteId,
         title: input.title,
         blocks: input.blocks,
         expectedVersion: input.expectedVersion,
-      });
+      }));
       return res.note;
     },
     onMutate: async (input: UpdateNoteInput) => {
@@ -404,11 +414,12 @@ export function useUpdateNote() {
 }
 
 export function useMoveNote() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; notebookId: string }) => {
-      const res = await notes.moveNote(input);
+      const res = await changeNote(host, input.noteId, () => notes.moveNote(input));
       return res.note;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
@@ -421,7 +432,7 @@ export function useToggleStar() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; starred: boolean }) => {
-      const res = await notes.toggleStar(input);
+      const res = await changeNote(host, input.noteId, () => notes.toggleStar(input));
       return res.note;
     },
     onMutate: async (input: { noteId: string; starred: boolean }) => {
@@ -435,11 +446,12 @@ export function useToggleStar() {
 }
 
 export function useArchiveNote() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { noteId: string; archived: boolean }) => {
-      const res = await notes.archiveNote(input);
+      const res = await changeNote(host, input.noteId, () => notes.archiveNote(input));
       return res.note;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
@@ -447,20 +459,23 @@ export function useArchiveNote() {
 }
 
 export function useDeleteNote() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (noteId: string) => notes.deleteNote({ noteId }),
+    mutationFn: (noteId: string) => changeNote(host, noteId, () => notes.deleteNote({ noteId })),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
   });
 }
 
 export function useTrashedNotes() {
-  const notes = useNoteHost().notes;
-  return useQuery({
+  const host = useWatchedHost();
+  const notes = host.notes;
+  const trash = useQuery({
     queryKey: queryKeys.noteTrash(),
     queryFn: async () => (await notes.listNotes({ trashedOnly: true, pageSize: 200 })).notes,
   });
+  return { ...trash, data: host.access.closed ? undefined : trash.data };
 }
 
 export function useRestoreNote() {
@@ -630,7 +645,7 @@ export function useSharedWithMe(pageSize = 0) {
     queryKey: queryKeys.sharedWithMe(),
     queryFn: () => admitted(host, () => host.notes.listSharedWithMe({ pageSize })),
   });
-  const data = query.data && {
+  const data = host.access.closed ? undefined : query.data && {
     ...query.data,
     notes: query.data.notes.filter((note) => !isNoteHidden(host, note.id)),
   };
@@ -650,12 +665,13 @@ export function useNoteComments(noteId: string, includeResolved = false) {
 }
 
 export function useAddNoteComment() {
-  const notes = useNoteHost().notes;
+  const host = useNoteHost();
+  const notes = host.notes;
   const qc = useQueryClient();
   return useMutation({
     networkMode: "always",
     mutationFn: async (input: { noteId: string; body: string }) => {
-      const res = await notes.addComment(input);
+      const res = await changeNote(host, input.noteId, () => notes.addComment(input));
       return res.comment;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),

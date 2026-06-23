@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useNotesOpen } from "@fm/api";
 
 import { sessionCodec } from "./codec.ts";
 import { legacyQueue, localNoteStore, presence } from "./localStore";
@@ -34,29 +35,39 @@ const LEFT_RETRY_MS = 15_000;
 export function useFamilyMembership(
   standing: "member" | "outside" | "unknown",
   refresh: () => Promise<void>,
-): boolean {
+): { member: boolean; closed: boolean } {
   const session = useOffline();
   const { member } = useOfflineSnapshot();
+  const { closed, setOpen } = useNotesOpen();
   const renewed = useRef(false);
   useEffect(() => {
     if (standing === "member") {
       renewed.current = false;
+      setOpen(true);
       void session
         ?.confirmFamily()
         .catch((error: unknown) => console.warn("[notes] the membership was not stored", error));
     }
     if (standing !== "outside") return;
-    void session
-      ?.leaveFamily()
-      .catch((error: unknown) => console.warn("[notes] the local copy of notes was not erased", error));
-    const renew = () =>
+    setOpen(false);
+    const leave = () => {
+      void session
+        ?.leaveFamily()
+        .catch((error: unknown) => console.warn("[notes] the local copy of notes was not erased", error));
+    };
+    const renew = () => {
       void refresh().catch((error: unknown) => console.warn("[notes] the session was not renewed", error));
+    };
+    leave();
     if (!renewed.current) renew();
     renewed.current = true;
-    const timer = setInterval(renew, LEFT_RETRY_MS);
+    const timer = setInterval(() => {
+      leave();
+      renew();
+    }, LEFT_RETRY_MS);
     return () => clearInterval(timer);
-  }, [standing, session, refresh]);
-  return member;
+  }, [standing, session, refresh, setOpen]);
+  return { member, closed: standing === "outside" || (closed && standing !== "member") };
 }
 
 export interface DraftText {
