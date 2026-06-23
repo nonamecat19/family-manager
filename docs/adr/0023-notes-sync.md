@@ -113,7 +113,10 @@ An agent decision, not an owner decision (0013/n11, within E31). Clients keep no
 copy and the unsent operations are separate. The cache is erased whenever the session ends or the
 user or family changes. Unsent operations are deleted on a confirmed sign-out, held for their owner
 after a forced one, and never sent as another user or into another family. When the family changes,
-edits to the old family's notes are deleted with a notice and unsent new notes are held as refused.
+the text a person typed into the old family's notes is held, without the rest of the note, until they
+discard it; an edit without typed text is deleted with a notice, and unsent new notes are held as
+refused. Once the family service says the person is not in the token's family, the cache is erased and
+notes are neither shown, read nor sent until it confirms membership again.
 Losing access to one note erases its cache and keeps its unsent edits as refused until discarded.
 The app adds no encryption at rest, so it relies on the operating system and, on Android, on backup
 rules that leave databases and files out. No performance or durability measurement has been made.

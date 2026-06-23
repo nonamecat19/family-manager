@@ -41,6 +41,10 @@ const revive = (data: string) => JSON.parse(data, (_key, item) => (typeof item =
 const codec: SessionCodec = {
   encodeEdit: json,
   decodeEdit: revive,
+  ownText: (held) => {
+    const before = held.base.blocks.map((block) => block.text);
+    return held.draft.blocks.map((block) => block.text).filter((text) => !before.includes(text)).join();
+  },
   encodeNote: json,
   decodeNote: revive,
   encodeNotebook: json,
@@ -119,6 +123,24 @@ test("edits made in another family are deleted with a notice that adds up until 
   assert.equal((await later.held()).length, 0);
   await later.dismissNotice();
   assert.equal((await started(open(database))).snapshot().notice, 0);
+});
+
+test("text typed for a former family stays readable after joining another one, without the rest of the note", async () => {
+  const database = new DatabaseSync(":memory:");
+  const theirs = edit("7", "theirs");
+  const typed = { ...theirs, draft: { ...theirs.draft, blocks: [...theirs.draft.blocks, ...edit("7", "mine").draft.blocks] } };
+  await (await started(open(database))).save("7", typed);
+  await started(open(database), { scope: { userId: "ann", familyId: "" } });
+  for (const scope of [moved, moved, ann]) {
+    const session = await started(open(database), { scope });
+    assert.deepEqual(session.entries(), []);
+    assert.equal(session.snapshot().notice, 0);
+    assert.deepEqual(session.snapshot().drafts.map(({ text, stray, familyId }) => [text, stray, familyId]), [["mine", true, "home"]]);
+    assert.equal((await session.held()).length, 1);
+  }
+  const last = await started(open(database), { scope: moved });
+  last.setDraft(last.snapshot().drafts[0]?.key ?? "", "");
+  assert.equal((await last.held()).length, 0);
 });
 
 test("without a family no edit is loaded and none is deleted", async () => {

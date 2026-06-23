@@ -1,6 +1,7 @@
 import { fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
 import { BlockSchema, NoteOpSchema, type NoteOp } from "@fm/sdk/notes/v1/notes_pb";
 
+import { blocksToPlainText } from "./noteBlocks.ts";
 import type { NoteSnapshot } from "./noteOps.ts";
 
 export interface PendingEdit {
@@ -23,6 +24,21 @@ export interface NoteJournal {
   entries: () => JournalEntry[];
   save: (key: string, edit: PendingEdit | null) => Promise<void>;
   adopt?: () => Promise<void>;
+}
+
+export function ownText(edit: PendingEdit): { title: string; blocks: PendingEdit["draft"]["blocks"] } {
+  const before = new Map(edit.base.blocks.map((block) => [block.id, block.text]));
+  return {
+    title: edit.draft.title === edit.base.title ? "" : edit.draft.title,
+    blocks: edit.draft.blocks.filter(
+      (block) => block.text !== (before.get(block.id) ?? "") || (block.imageUrl && !before.has(block.id)),
+    ),
+  };
+}
+
+export function ownPlainText(edit: PendingEdit): string {
+  const { title, blocks } = ownText(edit);
+  return [title.trim(), blocksToPlainText(blocks)].filter(Boolean).join("\n");
 }
 
 interface EncodedSnapshot {

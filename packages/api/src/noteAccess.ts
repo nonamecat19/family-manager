@@ -350,13 +350,3 @@ export function viewNote(input: {
   const waiting = reading || (network.isPending && (network.fetchStatus === "fetching" || !unsent));
   return { data: null, isPending: waiting, unavailable: !waiting };
 }
-
-export function ownText(edit: PendingEdit): { title: string; blocks: PendingEdit["draft"]["blocks"] } {
-  const before = new Map(edit.base.blocks.map((block) => [block.id, block.text]));
-  return {
-    title: edit.draft.title === edit.base.title ? "" : edit.draft.title,
-    blocks: edit.draft.blocks.filter(
-      (block) => block.text !== (before.get(block.id) ?? "") || (block.imageUrl && !before.has(block.id)),
-    ),
-  };
-}

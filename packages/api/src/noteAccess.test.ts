@@ -16,14 +16,13 @@ import {
   fetchOfNote,
   isNoteHidden,
   openNotes,
-  ownText,
   refuseNotes,
   syncNotes,
   viewNote,
   withoutNotes,
   type AccessHost,
 } from "./noteAccess.ts";
-import type { PendingEdit } from "./noteJournal.ts";
+import { ownPlainText, ownText, type PendingEdit } from "./noteJournal.ts";
 import type { ChangePage, NoteReplica } from "./noteOffline.ts";
 import { scopedToken } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync } from "./noteSync.ts";
@@ -336,4 +335,6 @@ test("the text shown for a refused note is what the person typed, not the rest o
   const own = ownText(edit("1"));
   assert.equal(own.title, "");
   assert.deepEqual(own.blocks.map(({ text }) => text), ["shared and mine", "new"]);
+  assert.equal(ownPlainText(edit("1")), "shared and mine\nnew");
+  assert.equal(ownPlainText({ ...edit("1"), draft: edit("1").base }), "");
 });

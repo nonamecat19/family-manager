@@ -39,6 +39,7 @@ export interface SessionSnapshot {
 export interface SessionCodec {
   encodeEdit: (edit: PendingEdit) => string;
   decodeEdit: (data: string) => PendingEdit;
+  ownText: (edit: PendingEdit) => string;
   encodeNote: (note: Note) => string;
   decodeNote: (data: string) => Note;
   encodeNotebook: (notebook: Notebook) => string;
@@ -60,6 +61,7 @@ export interface SessionDeps {
 export type Deliver = (note: QueuedNote) => Promise<string | null>;
 
 const COPY = "~";
+const FORMER = "former-";
 
 export class OfflineSession {
   readonly scope: Scope;
@@ -288,7 +290,7 @@ export class OfflineSession {
       return;
     }
     if (row.kind === "draft") {
-      const stray = !first || this.drafts.has(base) || row.familyId !== this.scope.familyId;
+      const stray = !first || base.startsWith(FORMER) || this.drafts.has(base) || row.familyId !== this.scope.familyId;
       const key = keyFor(stray);
       const kept = await claim("draft", key);
       if (kept) this.drafts.set(key, { key, familyId: kept.familyId, text: kept.data, stray });
@@ -306,6 +308,13 @@ export class OfflineSession {
       if (this.scope.familyId === "") return;
       if (row.familyId !== this.scope.familyId) {
         if (!first) return;
+        const text = this.codec.ownText(edit);
+        if (text !== "") {
+          const key = `${FORMER}${keyFor(true)}`;
+          const kept = await claim("draft", key, text);
+          if (kept) this.drafts.set(key, { key, familyId: kept.familyId, text, stray: true });
+          return;
+        }
         const key = keyFor(true);
         if (await claim("notice", key, "")) this.notices.push(key);
         return;
