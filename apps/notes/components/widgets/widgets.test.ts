@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { SnapshotJson, WidgetSnapshot } from "@fm/widgets";
 
 import { TICK_ACTION, tileContent, tileTitle, withoutText, type WidgetTranslate } from "./content.ts";
-import { loadOwned, ownerOf, snapshotFor, unlessClosed } from "./owned.ts";
+import { loadOwned, ownerOf, snapshotFor, unlessClosed, withoutRefused } from "./owned.ts";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key) as unknown as WidgetTranslate;
@@ -79,4 +79,14 @@ test("after the person left the family its widgets show and load nothing, and an
   const moved = ownerOf({ userId: "ann", familyId: "two" });
   assert.equal(unlessClosed(moved, ann), moved);
   assert.equal(unlessClosed(ann, ""), ann);
+});
+
+test("a refused note is taken out of the stored widgets and the others stay", () => {
+  const recent = ok({ owner: ann, data: { notes: [{ id: "n1", title: "Lost" }, { id: "n2", title: "Kept" }] } });
+  assert.deepEqual(withoutRefused(recent, ["n1"])?.data, { owner: ann, data: { notes: [{ id: "n2", title: "Kept" }] } });
+  const checklist = ok({ owner: ann, data: lists });
+  assert.deepEqual(withoutRefused(checklist, ["n1"])?.data, { owner: ann, data: { list: null } });
+  assert.equal(withoutRefused(checklist, ["n2"]), null);
+  assert.equal(withoutRefused(recent, ["n3"]), null);
+  assert.equal(withoutRefused(null, ["n1"]), null);
 });

@@ -19,6 +19,7 @@ export class NoteAccess {
   private refusedAt = new Map<string, number>();
   private fetched = new Map<string, Note>();
   private listeners = new Set<() => void>();
+  private refusalListeners = new Set<(ids: readonly string[]) => void>();
   private changes = 0;
   private viewOnlyAt = new Map<string, number>();
   private shut = false;
@@ -89,6 +90,21 @@ export class NoteAccess {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+
+  readonly onRefused = (listener: (ids: readonly string[]) => void): (() => void) => {
+    this.refusalListeners.add(listener);
+    return () => this.refusalListeners.delete(listener);
+  };
+
+  announceRefused(ids: readonly string[]): void {
+    for (const listener of this.refusalListeners) {
+      try {
+        listener(ids);
+      } catch (error) {
+        console.warn("[notes] a listener failed on a refused note", error);
+      }
+    }
+  }
 
   readonly version = (): number => this.changes;
 }
@@ -202,6 +218,7 @@ export async function refuseNotes(host: AccessHost, ids: readonly string[]): Pro
   if (ids.length === 0) return;
   const refused = new Set(ids);
   const fresh = ids.filter((id) => host.access.refuse(id));
+  host.access.announceRefused(ids);
   purge(host.client, (id) => refused.has(id));
   for (const id of ids) {
     const { live, idle } = editsOf(host, id);

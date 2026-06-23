@@ -338,3 +338,15 @@ test("the text shown for a refused note is what the person typed, not the rest o
   assert.equal(ownPlainText(edit("1")), "shared and mine\nnew");
   assert.equal(ownPlainText({ ...edit("1"), draft: edit("1").base }), "");
 });
+
+test("every refusal of a note is announced, also one of a note that is already refused", async () => {
+  const { host } = setUp([note("1")]);
+  const heard: string[][] = [];
+  const stop = host.access.onRefused((ids) => heard.push([...ids]));
+  await refuseNotes(host, ["1"]);
+  await refuseNotes(host, ["1"]);
+  await refuseNotes(host, []);
+  stop();
+  await refuseNotes(host, ["1"]);
+  assert.deepEqual(heard, [["1"], ["1"]]);
+});
