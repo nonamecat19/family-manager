@@ -111,6 +111,7 @@ type Options struct {
 	PersistTimeout    time.Duration
 	MaxPoisonAttempts int64
 	RetryDelay        func(attempts int64) time.Duration
+	StopOnShutdown    bool
 
 	Unavailable        error
 	UnsupportedSubject func(subject events.Subject) error
@@ -399,6 +400,9 @@ func (r *Relay) deliverTx(ctx context.Context, s Store, row Row) (bool, error) {
 	}
 	if err == nil {
 		err = r.publish(ctx, row, msg)
+		if err != nil && r.o.StopOnShutdown && ctx.Err() != nil {
+			return false, nil
+		}
 	}
 	if err != nil {
 		if saveErr := s.RecordFailure(ctx, row.ID, err, r.o.RetryDelay(row.Attempts)); saveErr != nil {
