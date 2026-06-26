@@ -318,3 +318,41 @@ func TestTxBatchStopsAtTheFirstUnpublishedRow(t *testing.T) {
 		t.Fatalf("message = %v", pub.got[0].msg)
 	}
 }
+
+type cancelingPublisher struct {
+	cancel context.CancelFunc
+	calls  int
+}
+
+func (p *cancelingPublisher) PublishWithID(ctx context.Context, _ events.Subject, _ string, _ proto.Message) error {
+	p.calls++
+	if p.calls == 2 {
+		p.cancel()
+		return ctx.Err()
+	}
+	return nil
+}
+
+func TestTxStopOnShutdownKeepsTheBatchWithoutRecordingTheCanceledRow(t *testing.T) {
+	for _, stop := range []bool{false, true} {
+		tx := &memTx{rows: memRows(t, 3)}
+		ctx, cancel := context.WithCancel(context.Background())
+		pub := &cancelingPublisher{cancel: cancel}
+		r := New(Options{Service: "notes", Tx: tx, Publisher: pub, Registry: familyRegistry, Batch: 50,
+			Worker: uniqueWorker("test_tx_shutdown"), Log: discard(), StopOnShutdown: stop})
+		worked, err := r.ProcessOne(ctx)
+		if !worked || err != nil {
+			t.Fatalf("stop=%v: ProcessOne = %v, %v", stop, worked, err)
+		}
+		if !tx.rows[0].published || tx.rows[1].published || tx.rows[2].published || tx.commits != 1 {
+			t.Fatalf("stop=%v: rows=%+v commits=%d", stop, tx.rows, tx.commits)
+		}
+		wantAttempts := int64(1)
+		if stop {
+			wantAttempts = 0
+		}
+		if tx.rows[1].Attempts != wantAttempts {
+			t.Fatalf("stop=%v: canceled row attempts = %d, want %d", stop, tx.rows[1].Attempts, wantAttempts)
+		}
+	}
+}
