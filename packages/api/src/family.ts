@@ -1,3 +1,4 @@
+import { Code } from "@connectrpc/connect";
 import type { Member, Role } from "@fm/sdk/family/v1/family_pb";
 
 const ROLE_ADMIN: Role = 1;
@@ -61,4 +62,16 @@ export function familyGateView({
   if (hasLocalFamily && (status === "pending" || unreachable)) return "navigator";
   if (status === "error") return "blocked";
   return mountedFor === memberId ? "navigator" : "loading";
+}
+
+export type FamilyGateState = "loading" | "noFamily" | "error" | "ready";
+
+export function isNoFamily(error: unknown): boolean {
+  return (error as { code?: Code } | null | undefined)?.code === Code.FailedPrecondition;
+}
+
+export function familyGateState(view: FamilyGateView, error: unknown): FamilyGateState {
+  if (view === "navigator") return "ready";
+  if (view === "loading") return "loading";
+  return isNoFamily(error) ? "noFamily" : "error";
 }

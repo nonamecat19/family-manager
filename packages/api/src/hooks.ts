@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import {
   Role as FamilyMemberRole,
@@ -9,7 +9,15 @@ import {
   type Member as FamilyMember,
 } from "@fm/sdk/family/v1/family_pb";
 
-import { familyGateView, type FamilyGateInput, type FamilyGateView } from "./family.ts";
+import { toDisplayError, type DisplayError } from "./errors.ts";
+import {
+  familyGateState,
+  familyGateView,
+  isNoFamily,
+  type FamilyGateInput,
+  type FamilyGateState,
+  type FamilyGateView,
+} from "./family.ts";
 import { useClients, useSessionScope } from "./provider.tsx";
 import { queryKeys, sessionScopedKey } from "./queryKeys.ts";
 import { sessionQuery } from "./sessionQuery.ts";
@@ -64,6 +72,34 @@ export function useFamilyGateView(
   const nextMountedFor = view === "navigator" ? memberId : null;
   if (mountedFor !== nextMountedFor) setMountedFor(nextMountedFor);
   return view;
+}
+
+export interface FamilyGateOptions {
+  isOnboarding: boolean;
+  loadFailed: string;
+  offline?: { hasLocalFamily?: boolean; unreachable?: boolean };
+}
+
+export interface FamilyGate {
+  view: FamilyGateState;
+  error: DisplayError | null;
+  noFamily: boolean;
+  retry: () => void;
+  family: ReturnType<typeof useFamily>;
+}
+
+export function useFamilyGate({ isOnboarding, loadFailed, offline }: FamilyGateOptions): FamilyGate {
+  const family = useFamily();
+  const view = familyGateState(useFamilyGateView(family.status, isOnboarding, offline), family.error);
+  const { refetch } = family;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  return {
+    view,
+    error: view === "error" ? toDisplayError(family.error, loadFailed) : null,
+    noFamily: isNoFamily(family.error),
+    retry,
+    family,
+  };
 }
 
 export function useMembers(familyId: string) {
