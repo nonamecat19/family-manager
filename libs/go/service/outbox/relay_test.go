@@ -282,11 +282,11 @@ func TestRetryLadder(t *testing.T) {
 		64 * time.Second, 128 * time.Second, 256 * time.Second, 5 * time.Minute, 5 * time.Minute,
 	}
 	for attempts, delay := range want {
-		if got := RetryDelay(int64(attempts)); got != delay {
-			t.Fatalf("RetryDelay(%d) = %v, want %v", attempts, got, delay)
+		if got := Backoff(int64(attempts)); got != delay {
+			t.Fatalf("Backoff(%d) = %v, want %v", attempts, got, delay)
 		}
 	}
-	if RetryDelay(1000) != 5*time.Minute || RetryDelay(-1) != time.Second {
+	if Backoff(1000) != 5*time.Minute || Backoff(-1) != time.Second {
 		t.Fatal("the ladder must stay within 1 s and 5 min")
 	}
 

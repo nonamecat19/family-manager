@@ -145,7 +145,7 @@ func New(o Options) *Relay {
 		o.MaxPoisonAttempts = DefaultMaxPoisonAttempts
 	}
 	if o.RetryDelay == nil {
-		o.RetryDelay = RetryDelay
+		o.RetryDelay = Backoff
 	}
 	service := o.Service
 	if o.Unavailable == nil {
@@ -168,7 +168,7 @@ func New(o Options) *Relay {
 	return &Relay{o: o, logs: logs}
 }
 
-func RetryDelay(attempts int64) time.Duration {
+func Backoff(attempts int64) time.Duration {
 	d := time.Second
 	for i := int64(0); i < attempts && d < maxRetryDelay; i++ {
 		d *= 2
