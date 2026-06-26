@@ -12,6 +12,8 @@ import (
 	"github.com/nnc/family-manager/libs/go/rpc"
 )
 
+var ErrNoChecker = errors.New("caller: membership check configured without a checker")
+
 type Refusal struct {
 	Code    connect.Code
 	Reason  string
@@ -122,13 +124,18 @@ func FromClaims(ctx context.Context, r Refusals) (Caller, error) {
 	}
 
 	m := r.Membership
-	if m == nil || m.Checker == nil || !subjectOK || !familyOK || !c.Family.Valid {
+	if m == nil || !subjectOK || !familyOK || !c.Family.Valid {
 		return c, nil
+	}
+	if m.Checker == nil {
+		return Caller{}, ErrNoChecker
 	}
 	ended, err := m.Checker.Ended(ctx, c.Family, c.User, claims.MembershipGeneration)
 	if err != nil {
 		if m.LookupFailed != nil {
-			return Caller{}, m.LookupFailed(ctx, err)
+			if failed := m.LookupFailed(ctx, err); failed != nil {
+				return Caller{}, failed
+			}
 		}
 		return Caller{}, err
 	}
