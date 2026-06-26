@@ -157,3 +157,4 @@ export {
   type SignInFormOptions,
   type SignInMode,
 } from "./accountScreens.ts";
+export { appExtra, authUrlOf, type AppExtra, type RawAppExtra } from "./appExtra.ts";
