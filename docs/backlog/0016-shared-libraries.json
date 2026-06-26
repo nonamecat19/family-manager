@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T20:07:04.842Z",
+  "updated_at": "2026-12-09T20:38:31.852Z",
   "units": [
     {
       "nodes": [
@@ -149,9 +149,9 @@
         "s02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "de494388",
       "blocked_reason": null,
       "id": "s08",
       "title": "Create libs/go/service with the shared env config",
@@ -171,9 +171,9 @@
         "s08"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ac7c45de",
       "blocked_reason": null,
       "id": "s09",
       "title": "Add service/serve: listeners, h2c, probe flag and ordered shutdown",
@@ -199,9 +199,9 @@
         "s05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6e7af8c9",
       "blocked_reason": null,
       "id": "s10",
       "title": "Add service/caller, service/membership and service/servicetest",
@@ -222,9 +222,9 @@
         "s08"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2aecf824",
       "blocked_reason": null,
       "id": "s11",
       "title": "Add service/outbox: one relay for every outbox table",
@@ -246,9 +246,9 @@
         "s02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "35a4130e",
       "blocked_reason": null,
       "id": "s13",
       "title": "Create libs/go/seal: the versioned AES-GCM box from capture and tasks",
@@ -270,9 +270,9 @@
         "s13"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "683b5c24",
       "blocked_reason": null,
       "id": "s07",
       "title": "Register libs/go/service and libs/go/seal in go.work",
