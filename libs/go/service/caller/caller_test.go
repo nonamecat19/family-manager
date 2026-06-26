@@ -360,6 +360,23 @@ func TestLookupErrorWithoutAHandlerIsReturned(t *testing.T) {
 	}
 }
 
+func TestMembershipFailsClosed(t *testing.T) {
+	r := &revisions{err: errLookup}
+	refusals := finance(r)
+	refusals.Membership.LookupFailed = func(context.Context, error) error { return nil }
+	if got, err := caller.FromClaims(ctxWith(member(1)), refusals); !errors.Is(err, errLookup) || got != (caller.Caller{}) {
+		t.Fatalf("a lookup handler returning nil must not accept the caller: %+v %v", got, err)
+	}
+	refusals.Membership = &caller.Membership{Stale: staleFinance}
+	if got, err := caller.FromClaims(ctxWith(member(1)), refusals); !errors.Is(err, caller.ErrNoChecker) || got != (caller.Caller{}) {
+		t.Fatalf("a membership check without a checker must refuse: %+v %v", got, err)
+	}
+	refusals.Membership = &caller.Membership{Checker: &ended{ended: true}}
+	if _, err := caller.FromClaims(ctxWith(member(1)), refusals); err == nil {
+		t.Fatal("a zero stale refusal must still refuse")
+	}
+}
+
 func TestRefusalErr(t *testing.T) {
 	plain := caller.Refusal{Code: connect.CodeUnauthenticated, Message: "token has no subject"}.Err()
 	if reason, _, ok := rpc.ReasonOf(plain); ok || reason != "" || len(plain.Details()) != 0 {
