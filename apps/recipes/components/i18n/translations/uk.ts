@@ -3,7 +3,6 @@ import type { PluralForms } from "@fm/i18n";
 
 export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? string : PluralForms } = {
   "common.keep": "Залишити",
-  "common.loadingEllipsis": "…",
 
   "tabs.home": "Дім",
   "tabs.recipes": "Рецепти",
@@ -239,7 +238,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
 
   "onboarding.title": "Почніть свою\nкулінарну книгу",
   "onboarding.body": "Назвіть свою родину. Усе, що ви запишете відтепер, належатиме їй і кожному, кого ви запросите.",
-  "onboarding.familyName": "Назва родини",
   "onboarding.familyNamePlaceholder": "Родина Ковальських",
   "onboarding.creating": "Створюємо…",
   "onboarding.create": "Створити",
@@ -299,19 +297,14 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "widgets.todaysMeals": "Сьогоднішнє меню",
   "widgets.basket": "Кошик",
   "widgets.tickOff": "Позначити",
-  "widgets.signIn": "Відкрийте застосунок, щоб увійти",
   "widgets.errorTitle": "Віджет не завантажився",
-  "widgets.retry": "Повторити",
   "widgets.emptyTitle": "Поки нічого не заплановано",
   "widgets.emptyBody": "Заплануйте страву в застосунку — і вона з’явиться тут.",
   "widgets.updatedAt": "Оновлено {time}",
   "common.loadFailed": "Не вдалося завантажити. Перевірте зв’язок і спробуйте ще раз.",
-  "auth.name": "Ім’я",
   "titles.app": "Родинні рецепти",
   "titles.home": "Головна",
   "titles.basket": "Список покупок",
-  "titles.approveDevice": "Підтвердження пристрою",
-  "titles.connectedAccounts": "Підключені акаунти",
   "titles.cook": "Приготування",
   "titles.favorites": "Улюблені",
   "titles.mealPlan": "План",
@@ -321,6 +314,4 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "titles.recipe": "Рецепт",
   "titles.recipes": "Рецепти",
   "titles.search": "Пошук",
-  "titles.settings": "Налаштування",
-  "titles.login": "Вхід",
 };
