@@ -52,6 +52,7 @@ test("the session uses the extra's base URL and service table", () => {
     load,
     defaultBaseUrl: "http://localhost:8083",
     extra: { apiBaseUrl: "https://api.test", serviceUrls },
+    subscribeLocale: locale().subscribe,
   });
   assert.equal(providers.length, 1);
   assert.equal(providers[0]!.baseUrl, "https://api.test");
@@ -60,8 +61,8 @@ test("the session uses the extra's base URL and service table", () => {
 
 test("without an extra the app's localhost default is used", () => {
   const { createAppWidgetRuntime, providers } = deps();
-  createAppWidgetRuntime({ widgetIds: ["a"], load, defaultBaseUrl: "http://localhost:8084", extra: undefined });
-  createAppWidgetRuntime({ widgetIds: ["a"], load, defaultBaseUrl: "http://localhost:8088", extra: {} });
+  createAppWidgetRuntime({ widgetIds: ["a"], load, defaultBaseUrl: "http://localhost:8084", extra: undefined, subscribeLocale: locale().subscribe });
+  createAppWidgetRuntime({ widgetIds: ["a"], load, defaultBaseUrl: "http://localhost:8088", extra: {}, subscribeLocale: locale().subscribe });
   assert.deepEqual(
     providers.map((p) => [p.baseUrl, p.serviceUrls]),
     [
@@ -79,7 +80,7 @@ async function publishedBy(controller: ReturnType<typeof createWidgetController>
 
 test("the runtime controller behaves like the one the app runtimes build by hand", async () => {
   const made = deps();
-  const runtime = made.createAppWidgetRuntime({ widgetIds: ["a", "b"], load, defaultBaseUrl: "http://x" });
+  const runtime = made.createAppWidgetRuntime({ widgetIds: ["a", "b"], load, defaultBaseUrl: "http://x", subscribeLocale: locale().subscribe });
 
   const handPublished: WidgetSnapshot[] = [];
   const getClients: ClientsProvider = async () => clients;

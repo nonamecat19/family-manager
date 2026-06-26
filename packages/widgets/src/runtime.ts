@@ -12,7 +12,7 @@ export interface AppWidgetRuntimeOptions {
   load: WidgetLoader;
   defaultBaseUrl: string;
   extra?: AppWidgetExtra | null;
-  subscribeLocale?: (listener: () => void) => unknown;
+  subscribeLocale: (listener: () => void) => unknown;
 }
 
 export interface AppWidgetRuntimeDeps {
@@ -39,7 +39,7 @@ export function appWidgetRuntimeFactory(deps: AppWidgetRuntimeDeps) {
       publish: deps.publish,
     });
 
-    subscribeLocale?.(() => {
+    subscribeLocale(() => {
       void deps.redraw(widgetIds).catch(() => undefined);
     });
 
