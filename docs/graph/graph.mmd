@@ -35,6 +35,8 @@ graph LR
     golib_go["golib:go"]
     golib_logger["golib:logger"]
     golib_rpc["golib:rpc"]
+    golib_seal["golib:seal"]
+    golib_service["golib:service"]
     golib_storage["golib:storage"]
   end
   subgraph contracts
@@ -217,6 +219,11 @@ graph LR
   golib_auth -->|DEPENDS_ON| golib_logger
   golib_events -->|DEPENDS_ON| golib_logger
   golib_rpc -->|DEPENDS_ON| golib_logger
+  golib_service -->|DEPENDS_ON| golib_auth
+  golib_service -->|DEPENDS_ON| golib_database
+  golib_service -->|DEPENDS_ON| golib_events
+  golib_service -->|DEPENDS_ON| golib_go
+  golib_service -->|DEPENDS_ON| golib_rpc
   pkg__fm_api -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   pkg__fm_api -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   pkg__fm_api -->|CONSUMES| proto_libs_proto_common_v1_errors_proto
