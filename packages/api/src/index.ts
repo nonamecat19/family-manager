@@ -87,9 +87,12 @@ export {
 export { bumpTemplateUsage, removeById, type UsageCounted } from "./optimistic.ts";
 export {
   familyGateView,
+  familyGateState,
+  isNoFamily,
   tokenStanding,
   familyStanding,
   type FamilyGateInput,
+  type FamilyGateState,
   type FamilyGateView,
   type FamilyStanding,
 } from "./family.ts";
