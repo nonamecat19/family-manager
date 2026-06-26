@@ -14,7 +14,7 @@ export interface SessionRefresher {
   revoke(refreshToken: string): Promise<void>;
 }
 
-export function createSessionRefresher({ authUrl, fetch, now = Date.now }: SessionRefresherOptions): SessionRefresher {
+export function createSessionRefresher({ authUrl, fetch, now = () => Date.now() }: SessionRefresherOptions): SessionRefresher {
   const client = createClient(
     AuthService,
     createConnectTransport({
