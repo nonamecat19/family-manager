@@ -1,6 +1,5 @@
 export const en = {
   "common.keep": "Keep",
-  "common.loadingEllipsis": "…",
 
   "tabs.home": "Home",
   "tabs.recipes": "Recipes",
@@ -235,7 +234,6 @@ export const en = {
 
   "onboarding.title": "Start your\ncookbook",
   "onboarding.body": "Name your family. Everything you write down from here on belongs to it, and to everyone you invite.",
-  "onboarding.familyName": "Family name",
   "onboarding.familyNamePlaceholder": "The Kowalskis",
   "onboarding.creating": "Creating…",
   "onboarding.create": "Create",
@@ -295,19 +293,14 @@ export const en = {
   "widgets.todaysMeals": "Today’s meals",
   "widgets.basket": "Basket",
   "widgets.tickOff": "Tick off",
-  "widgets.signIn": "Open app to sign in",
   "widgets.errorTitle": "Couldn’t load this widget",
-  "widgets.retry": "Retry",
   "widgets.emptyTitle": "Nothing planned yet",
   "widgets.emptyBody": "Plan a meal in the app and it will show up here.",
   "widgets.updatedAt": "Updated {time}",
   "common.loadFailed": "Could not load this. Check your connection and try again.",
-  "auth.name": "Name",
   "titles.app": "Family Recipes",
   "titles.home": "Home",
   "titles.basket": "Shopping list",
-  "titles.approveDevice": "Approve a device",
-  "titles.connectedAccounts": "Connected accounts",
   "titles.cook": "Cooking",
   "titles.favorites": "Favourites",
   "titles.mealPlan": "Plan",
@@ -317,6 +310,4 @@ export const en = {
   "titles.recipe": "Recipe",
   "titles.recipes": "Recipes",
   "titles.search": "Search",
-  "titles.settings": "Settings",
-  "titles.login": "Sign in",
 } as const;

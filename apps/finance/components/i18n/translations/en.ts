@@ -1,7 +1,6 @@
 export const en = {
   "money.compact.thousand": "{value}K",
   "money.compact.million": "{value}M",
-  "common.loadingEllipsis": "…",
   "common.saveError": "Could not save. Try again.",
 
   "common.expenses": "EXPENSES",
@@ -458,18 +457,15 @@ export const en = {
   "installments.saveError": "Could not save the installment.",
 
   "common.loadFailed": "Could not load this. Check your connection and try again.",
-  "auth.name": "Name",
   "auth.email": "Email",
   "titles.app": "Family Money",
   "titles.home": "Home",
   "titles.accounts": "Accounts",
   "titles.add": "Transaction",
-  "titles.approveDevice": "Approve a device",
   "titles.captured": "Captured notifications",
   "titles.captureSettings": "Capture settings",
   "titles.categories": "Categories",
   "titles.charts": "Charts",
-  "titles.connectedAccounts": "Connected accounts",
   "titles.household": "Family",
   "titles.inbox": "Inbox",
   "titles.installments": "Installments",
@@ -478,10 +474,8 @@ export const en = {
   "titles.onboarding": "Create a family",
   "titles.recurring": "Recurring payments",
   "titles.reminders": "Reminders",
-  "titles.settings": "Settings",
   "titles.subscriptions": "Subscriptions",
   "titles.templates": "Templates",
   "titles.transactions": "Transactions",
   "titles.widgets": "Widgets",
-  "titles.login": "Sign in",
 } as const;
