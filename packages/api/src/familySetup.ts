@@ -6,38 +6,48 @@ export interface FamilySetupActions {
   invite: (familyId: string, email: string) => Promise<void>;
 }
 
-export interface FamilySetupResult {
+export interface FamilySetupProgress {
   familyId: string;
-  failed: { step: FamilySetupStep; error: unknown } | null;
+  timezoneSet: boolean;
+}
+
+export interface FamilySetupResult extends FamilySetupProgress {
+  failed: { step: FamilySetupStep; error: unknown; email?: string } | null;
   invited: string[];
 }
+
+export const NO_FAMILY_SETUP: FamilySetupProgress = { familyId: "", timezoneSet: false };
 
 export async function setUpFamily(
   actions: FamilySetupActions,
   invites: readonly string[],
-  createdFamilyId = "",
+  progress: FamilySetupProgress = NO_FAMILY_SETUP,
 ): Promise<FamilySetupResult> {
   const invited: string[] = [];
-  let familyId = createdFamilyId;
+  let { familyId, timezoneSet } = progress;
   if (familyId === "") {
     try {
       familyId = await actions.create();
+      if (familyId === "") throw new Error("the created family has no id");
     } catch (error) {
-      return { familyId: "", failed: { step: "create", error }, invited };
+      return { familyId: "", timezoneSet: false, failed: { step: "create", error }, invited };
     }
   }
-  try {
-    await actions.setTimezone();
-  } catch (error) {
-    return { familyId, failed: { step: "timezone", error }, invited };
+  if (!timezoneSet) {
+    try {
+      await actions.setTimezone();
+    } catch (error) {
+      return { familyId, timezoneSet, failed: { step: "timezone", error }, invited };
+    }
+    timezoneSet = true;
   }
   for (const email of invites) {
     try {
       await actions.invite(familyId, email);
     } catch (error) {
-      return { familyId, failed: { step: "invite", error }, invited };
+      return { familyId, timezoneSet, failed: { step: "invite", error, email }, invited };
     }
     invited.push(email);
   }
-  return { familyId, failed: null, invited };
+  return { familyId, timezoneSet, failed: null, invited };
 }
