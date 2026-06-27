@@ -1,5 +1,5 @@
 import { toDisplayError, toErrorText, useCreateFamily, useFamily, useInviteMember } from "@fm/api";
-import { setUpFamily, useSetFamilySettings, type FamilySetupStep } from "@fm/api/tasks";
+import { NO_FAMILY_SETUP, setUpFamily, useSetFamilySettings, type FamilySetupStep } from "@fm/api/tasks";
 import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
 import { getCalendars } from "expo-localization";
@@ -38,7 +38,7 @@ export default function OnboardingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [errorRef, setErrorRef] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [unfinishedFamilyId, setUnfinishedFamilyId] = useState("");
+  const [progress, setProgress] = useState(NO_FAMILY_SETUP);
   const [sent, setSent] = useState<string[]>([]);
 
   const busy = createFamily.isPending || inviteMember.isPending || setFamilySettings.isPending;
@@ -72,7 +72,7 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (!existing || unfinishedFamilyId !== "") {
+    if (!existing || progress.familyId !== "") {
       const result = await setUpFamily(
         {
           create: async () => (await createFamily.mutateAsync(typedName)).family?.id ?? "",
@@ -85,17 +85,19 @@ export default function OnboardingScreen() {
           },
         },
         invites.filter((email) => !sent.includes(email)),
-        unfinishedFamilyId,
+        progress,
       );
       setSent((current) => [...current, ...result.invited]);
       if (result.failed) {
-        setUnfinishedFamilyId(result.familyId);
-        const shown = toDisplayError(result.failed.error, t(SETUP_ERRORS[result.failed.step]));
+        const failed = result.failed;
+        setProgress({ familyId: result.familyId, timezoneSet: result.timezoneSet });
+        if (failed.email) setInvites((current) => current.filter((email) => email !== failed.email));
+        const shown = toDisplayError(failed.error, t(SETUP_ERRORS[failed.step], { email: failed.email ?? "" }));
         setError(shown.message);
         setErrorRef(shown.reference ?? null);
         return;
       }
-      setUnfinishedFamilyId("");
+      setProgress(NO_FAMILY_SETUP);
     }
 
     await family.refetch();
