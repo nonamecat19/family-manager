@@ -206,9 +206,9 @@ test-android app flow="" lang=env("TEST_LANG", "en"):
     email="e2e-$(date +%s)@example.test"
     partner_email="${email%@*}+partner@${email#*@}"
     if [ -z "{{flow}}" ]; then
-      maestro test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/"
+      maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/"
     else
-      maestro test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/{{flow}}.yaml"
+      maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test -e APP_LANG="{{lang}}" -e TEST_EMAIL="$email" -e TEST_PARTNER_EMAIL="$partner_email" ".maestro/flows/{{app}}/{{flow}}.yaml"
     fi
 
 
