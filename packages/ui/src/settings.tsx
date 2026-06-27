@@ -63,7 +63,7 @@ export function SettingsLinkRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={meta ? undefined : label}
       onPress={onPress}
       className={`flex-row items-center gap-3.5 rounded-2xl px-lg py-3.5 ${className}`}
       style={{ backgroundColor: t.neutral[100] }}
@@ -72,13 +72,12 @@ export function SettingsLinkRow({
         <Icon name={icon} size={18} color={iconTone === "accent" ? t.accent[600] : t.neutral[600]} />
       ) : null}
       <View className="flex-1">
-        <Text className="text-15.5" numberOfLines={1} style={{ color: t.text, fontFamily: t.fonts?.bold }}>
+        <Text className="text-15.5" style={{ color: t.text, fontFamily: t.fonts?.bold }}>
           {label}
         </Text>
         {meta ? (
           <Text
             className="mt-0.5 text-12"
-            numberOfLines={1}
             style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
           >
             {meta}
@@ -157,7 +156,6 @@ export function SettingsToggleRow({
     >
       <Text
         className="flex-1 text-15"
-        numberOfLines={1}
         style={{ color: t.text, fontFamily: t.fonts?.bold }}
       >
         {label}
