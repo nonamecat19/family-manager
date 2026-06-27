@@ -5,7 +5,7 @@ import { SyncState } from "./SyncState.tsx";
 const meta = {
   title: "Notes/SyncState",
   component: SyncState,
-  args: { label: "Saved" },
+  args: { label: "Saved", testID: "sync-note.saved" },
 } satisfies Meta<typeof SyncState>;
 
 export default meta;
