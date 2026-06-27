@@ -18,7 +18,7 @@ export interface LanguageChipsProps {
 export function LanguageChips({ value, onChange }: LanguageChipsProps) {
   const tLabel = useUiTranslate();
   return (
-    <View className="flex-row justify-center gap-sm pt-sm">
+    <View className="flex-row flex-wrap justify-center gap-sm pt-sm">
       {LANGUAGES.map((option) => (
         <Chip
           key={option.value}
