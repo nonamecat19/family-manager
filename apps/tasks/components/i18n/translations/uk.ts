@@ -32,7 +32,7 @@ export const uk = {
   "onboarding.nameRequired": "Назва родини обов’язкова",
   "onboarding.createError": "Не вдалося створити родину",
   "onboarding.timezoneError": "Родину створено, але не вдалося зберегти її часовий пояс. Спробуйте ще раз.",
-  "onboarding.inviteError": "Родину створено, але не вдалося надіслати запрошення на {email}. Продовжте або додайте його знову.",
+  "onboarding.inviteError": "Родину створено, але не вдалося надіслати запрошення на {email}.",
   "onboarding.members": "Учасники",
 
   "household.inviteError": "Не вдалося надіслати запрошення",
