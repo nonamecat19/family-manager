@@ -6,7 +6,7 @@ import { Button } from "./primitives.tsx";
 const meta = {
   title: "Components/Button",
   component: Button,
-  args: { title: "Save", onPress: fn() },
+  args: { title: "Save", onPress: fn(), testID: "save" },
   argTypes: { tone: { control: "inline-radio", options: ["primary", "danger", "quiet"] } },
 } satisfies Meta<typeof Button>;
 
