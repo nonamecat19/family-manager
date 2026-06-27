@@ -91,9 +91,10 @@ export default function OnboardingScreen() {
       if (result.failed) {
         const failed = result.failed;
         setProgress({ familyId: result.familyId, timezoneSet: result.timezoneSet });
-        if (failed.email) setInvites((current) => current.filter((email) => email !== failed.email));
-        const shown = toDisplayError(failed.error, t(SETUP_ERRORS[failed.step], { email: failed.email ?? "" }));
-        setError(shown.message);
+        const stepText = t(SETUP_ERRORS[failed.step], { email: failed.email ?? "" });
+        const shown = toDisplayError(failed.error, stepText);
+        if (failed.email && !shown.retryable) setInvites((current) => current.filter((email) => email !== failed.email));
+        setError(shown.message === stepText ? stepText : `${stepText}\n${shown.message}`);
         setErrorRef(shown.reference ?? null);
         return;
       }
