@@ -30,6 +30,8 @@ export const en = {
   "onboarding.next": "Continue",
   "onboarding.nameRequired": "Family name is required",
   "onboarding.createError": "Failed to create family",
+  "onboarding.timezoneError": "Your family was created, but its time zone could not be saved. Try again.",
+  "onboarding.inviteError": "Your family was created, but an invitation could not be sent. Try again.",
   "onboarding.members": "Members",
 
   "household.inviteError": "Failed to send invitation",

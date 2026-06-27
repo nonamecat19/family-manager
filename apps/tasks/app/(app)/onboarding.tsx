@@ -1,5 +1,5 @@
 import { toDisplayError, toErrorText, useCreateFamily, useFamily, useInviteMember } from "@fm/api";
-import { useSetFamilySettings } from "@fm/api/tasks";
+import { setUpFamily, useSetFamilySettings, type FamilySetupStep } from "@fm/api/tasks";
 import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
 import { getCalendars } from "expo-localization";
@@ -10,6 +10,12 @@ import { useI18n } from "../../components/i18n/index.tsx";
 import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection } from "@fm/ui";
 
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
+
+const SETUP_ERRORS = {
+  create: "onboarding.createError",
+  timezone: "onboarding.timezoneError",
+  invite: "onboarding.inviteError",
+} as const satisfies Record<FamilySetupStep, string>;
 
 export default function OnboardingScreen() {
   const { t, locale, setLocale } = useI18n();
@@ -32,6 +38,8 @@ export default function OnboardingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [errorRef, setErrorRef] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [unfinishedFamilyId, setUnfinishedFamilyId] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
 
   const busy = createFamily.isPending || inviteMember.isPending || setFamilySettings.isPending;
   const typedName = name.trim();
@@ -43,6 +51,7 @@ export default function OnboardingScreen() {
     if (existing) {
       try {
         await inviteMember.mutateAsync({ familyId: existing.id, email });
+        setSent((current) => [...current, email]);
       } catch (e) {
         setInviteError(toErrorText(e, t("household.inviteError")));
         return;
@@ -63,25 +72,34 @@ export default function OnboardingScreen() {
       return;
     }
 
-    try {
-      let familyId = existing?.id ?? "";
-      if (!existing) {
-        const created = await createFamily.mutateAsync(typedName);
-        familyId = created.family?.id ?? "";
-        await refreshNow();
-        await setFamilySettings.mutateAsync(getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE);
-        for (const email of invites) {
-          await inviteMember.mutateAsync({ familyId, email });
-        }
+    if (!existing || unfinishedFamilyId !== "") {
+      const result = await setUpFamily(
+        {
+          create: async () => (await createFamily.mutateAsync(typedName)).family?.id ?? "",
+          setTimezone: async () => {
+            await refreshNow();
+            await setFamilySettings.mutateAsync(getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE);
+          },
+          invite: async (familyId, email) => {
+            await inviteMember.mutateAsync({ familyId, email });
+          },
+        },
+        invites.filter((email) => !sent.includes(email)),
+        unfinishedFamilyId,
+      );
+      setSent((current) => [...current, ...result.invited]);
+      if (result.failed) {
+        setUnfinishedFamilyId(result.familyId);
+        const shown = toDisplayError(result.failed.error, t(SETUP_ERRORS[result.failed.step]));
+        setError(shown.message);
+        setErrorRef(shown.reference ?? null);
+        return;
       }
-
-      await family.refetch();
-      router.replace("/(app)");
-    } catch (e) {
-      const shown = toDisplayError(e, t("onboarding.createError"));
-      setError(shown.message);
-      setErrorRef(shown.reference ?? null);
+      setUnfinishedFamilyId("");
     }
+
+    await family.refetch();
+    router.replace("/(app)");
   };
 
   return (
