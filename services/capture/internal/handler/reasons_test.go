@@ -29,3 +29,7 @@ func TestSuggestionRefusalsCarryReasons(t *testing.T) {
 	wantReason(t, dismiss(testSuggestionAID), connect.CodeFailedPrecondition, rpc.ReasonSuggestionNotPending)
 	wantReason(t, dismiss(testSuggestionBID), connect.CodeNotFound, "suggestion_not_found")
 }
+
+func TestPackageLimitCarriesAReason(t *testing.T) {
+	wantReason(t, validateAllowedPackages(make([]string, 65)), connect.CodeInvalidArgument, rpc.ReasonTooManyPackages)
+}

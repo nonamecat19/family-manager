@@ -82,6 +82,8 @@ const (
 	ReasonPushTokenTaken                = "push_token_taken"
 	ReasonSuggestionNotPending          = "suggestion_not_pending"
 	ReasonSuggestionChanged             = "suggestion_changed"
+	ReasonMatchValueRequired            = "match_value_required"
+	ReasonTooManyPackages               = "too_many_packages"
 	reasonNotFoundSuffix                = "_not_found"
 	ParamField                          = "field"
 	ParamMax                            = "max"
