@@ -16,6 +16,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/family"
@@ -73,7 +74,7 @@ func (h *Handler) CreateBirthday(
 	}
 	now, loc := h.now(), hh.loc
 	if err := schedule.ValidateBirthday(day, month, year, remindDays, now.In(loc)); err != nil {
-		return nil, invalid("%v", err)
+		return nil, reject(rpc.ReasonInvalidBirthday, nil, "%v", err)
 	}
 
 	members := h.fetchMembers(ctx, c, req.Header())
@@ -171,7 +172,7 @@ func (h *Handler) UpdateBirthday(
 			}
 
 			if err := schedule.ValidateBirthday(day, month, year, remindDays, now.In(loc)); err != nil {
-				return invalid("%v", err)
+				return reject(rpc.ReasonInvalidBirthday, nil, "%v", err)
 			}
 
 			birthday, innerErr = q.UpdateBirthday(ctx, db.UpdateBirthdayParams{
@@ -340,7 +341,7 @@ func birthdayOccurrence(occ schedule.Occurrence, remindAt time.Time, loc *time.L
 func birthdayName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" {
-		return "", invalid("name is required")
+		return "", reject(rpc.ReasonNameRequired, nil, "name is required")
 	}
 	if err := checkText("name", name, maxTitleRunes); err != nil {
 		return "", err

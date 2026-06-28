@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/schedule"
@@ -282,11 +283,11 @@ func (h *Handler) MarkDigestSent(
 
 	dateStr := req.Msg.GetDate()
 	if dateStr == "" {
-		return nil, invalid("date is required")
+		return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "date"}, "date is required")
 	}
 	date, err := time.Parse(schedule.DateLayout, dateStr)
 	if err != nil {
-		return nil, invalid("invalid date format: %v", err)
+		return nil, reject(rpc.ReasonInvalidDate, map[string]string{rpc.ParamField: "date"}, "invalid date format: %v", err)
 	}
 
 	if err := h.membershipTx(ctx, c, func(q db.Querier) error {

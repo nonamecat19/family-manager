@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 )
@@ -67,10 +68,10 @@ func (h *Handler) SetFamilySettings(
 
 	tz := req.Msg.GetTimezone()
 	if tz == "" {
-		return nil, invalid("timezone is required")
+		return nil, reject(rpc.ReasonInvalidTimezone, nil, "timezone is required")
 	}
 	if _, err := time.LoadLocation(tz); err != nil {
-		return nil, invalid("invalid timezone: %v", err)
+		return nil, reject(rpc.ReasonInvalidTimezone, nil, "invalid timezone: %v", err)
 	}
 
 	var row db.FamilySetting
