@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -29,4 +31,20 @@ func TestAccessRefusalsCarryReasons(t *testing.T) {
 	_, err = h.GetRecipe(withClaims(context.Background(), testUser, testFamily),
 		connect.NewRequest(&recipesv1.GetRecipeRequest{RecipeId: testUser}))
 	wantReason(t, err, connect.CodeNotFound, "recipe_not_found")
+}
+
+func TestInputRefusalsCarryReasons(t *testing.T) {
+	h, _, _ := newTestHandler()
+	ctx := withClaims(context.Background(), testUser, testFamily)
+	create := func(title string) error {
+		_, err := h.CreateRecipe(ctx, connect.NewRequest(&recipesv1.CreateRecipeRequest{Title: title}))
+		return err
+	}
+
+	wantReason(t, create(" "), connect.CodeInvalidArgument, rpc.ReasonTitleRequired)
+	params := wantReason(t, create(strings.Repeat("я", maxTitleRunes+1)),
+		connect.CodeInvalidArgument, rpc.ReasonTextTooLong)
+	if params[rpc.ParamField] != "title" || params[rpc.ParamMax] != strconv.Itoa(maxTitleRunes) {
+		t.Errorf("params = %v", params)
+	}
 }
