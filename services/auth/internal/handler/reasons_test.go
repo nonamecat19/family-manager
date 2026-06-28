@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -73,4 +74,31 @@ func TestDeadRefreshTokenReadsAsAnExpiredSession(t *testing.T) {
 	_, err := f.h.Refresh(context.Background(),
 		connect.NewRequest(&authv1.RefreshRequest{RefreshToken: "unknown"}))
 	wantReason(t, err, connect.CodeUnauthenticated, rpc.ReasonSessionExpired)
+}
+
+func TestRegistrationRefusalsCarryReasons(t *testing.T) {
+	f := newFixture(t)
+	f.register(t, "ada@example.test", "correct horse")
+	register := func(email, pw, name string) error {
+		_, err := f.h.Register(context.Background(),
+			connect.NewRequest(&authv1.RegisterRequest{Email: email, Password: pw, Name: name}))
+		return err
+	}
+
+	wantReason(t, register("nobody", "correct horse", ""), connect.CodeInvalidArgument, rpc.ReasonInvalidEmail)
+	params := wantReason(t, register("bob@example.test", "short", ""),
+		connect.CodeInvalidArgument, rpc.ReasonPasswordTooShort)
+	if params["min"] != strconv.Itoa(minPasswordLength) {
+		t.Errorf("params = %v", params)
+	}
+	wantReason(t, register("bob@example.test", strings.Repeat("p", maxPasswordBytes+1), ""),
+		connect.CodeInvalidArgument, rpc.ReasonPasswordTooLong)
+	wantReason(t, register("bob@example.test", "correct horse", strings.Repeat("я", maxNameLength+1)),
+		connect.CodeInvalidArgument, rpc.ReasonTextTooLong)
+
+	params = wantReason(t, register("ada@example.test", "correct horse", ""),
+		connect.CodeAlreadyExists, rpc.ReasonRegistrationFailed)
+	if len(params) != 0 {
+		t.Errorf("params = %v, want none", params)
+	}
 }
