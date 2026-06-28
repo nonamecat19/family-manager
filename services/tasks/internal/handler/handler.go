@@ -186,6 +186,10 @@ func invalid(format string, args ...any) error {
 	return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(format, args...))
 }
 
+func reject(reason string, params map[string]string, format string, args ...any) error {
+	return rpc.NewError(connect.CodeInvalidArgument, reason, fmt.Errorf(format, args...), params)
+}
+
 func notFound(what string) error {
 	return rpc.NotFound(what)
 }
@@ -221,7 +225,7 @@ const (
 
 func checkText(field, value string, max int) error {
 	if len([]rune(value)) > max {
-		return invalid("%s must be at most %d characters", field, max)
+		return rpc.TooLong(field, max, fmt.Errorf("%s must be at most %d characters", field, max))
 	}
 	return nil
 }

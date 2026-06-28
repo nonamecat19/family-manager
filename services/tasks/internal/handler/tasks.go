@@ -270,7 +270,7 @@ func (h *Handler) CreateTask(
 	}
 	dl, err := schedule.ParseDeadline(msg.GetDueOn(), msg.GetDueTime())
 	if err != nil {
-		return nil, invalid("%v", err)
+		return nil, reject(rpc.ReasonInvalidDeadline, nil, "%v", err)
 	}
 	assignees, err := uuidList("assignee_user_ids", msg.GetAssigneeUserIds())
 	if err != nil {
@@ -675,7 +675,7 @@ func (h *Handler) requireMembers(ctx context.Context, q db.Querier, c caller, us
 	}
 	for _, u := range users {
 		if !members[id(u)] {
-			return invalid("assignee %s is not a member of the family", id(u))
+			return reject(rpc.ReasonAssigneeNotMember, nil, "assignee %s is not a member of the family", id(u))
 		}
 		if _, err := membershipGeneration(ctx, q, c.familyID, u); err != nil {
 			return err
@@ -693,7 +693,7 @@ func membershipGeneration(ctx context.Context, q db.Querier, familyID, userID pg
 		return 0, fmt.Errorf("lock assignee membership: %w", err)
 	}
 	if !state.Active {
-		return 0, invalid("assignee %s is not an active family member", id(userID))
+		return 0, reject(rpc.ReasonAssigneeNotMember, nil, "assignee %s is not an active family member", id(userID))
 	}
 	return state.Generation, nil
 }
@@ -768,11 +768,11 @@ func mergeDeadline(current schedule.Deadline, dueOn, dueTime *string) (schedule.
 		clock = *dueTime
 	}
 	if on == "" && clock != "" {
-		return schedule.Deadline{}, invalid("due_time needs a due_on date")
+		return schedule.Deadline{}, reject(rpc.ReasonDueTimeWithoutDate, nil, "due_time needs a due_on date")
 	}
 	dl, err := schedule.ParseDeadline(on, clock)
 	if err != nil {
-		return schedule.Deadline{}, invalid("%v", err)
+		return schedule.Deadline{}, reject(rpc.ReasonInvalidDeadline, nil, "%v", err)
 	}
 	return dl, nil
 }
