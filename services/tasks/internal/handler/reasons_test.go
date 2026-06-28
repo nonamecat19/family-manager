@@ -6,6 +6,8 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/nnc/family-manager/libs/go/rpc"
+	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
+	"github.com/nnc/family-manager/services/tasks/internal/gcal"
 )
 
 func wantReason(t *testing.T, err error, code connect.Code, reason string) map[string]string {
@@ -21,4 +23,24 @@ func TestAccessRefusalsCarryReasons(t *testing.T) {
 	wantReason(t, notFound("task"), connect.CodeNotFound, "task_not_found")
 	wantReason(t, notFound("Google calendar"), connect.CodeNotFound, "google_calendar_not_found")
 	wantReason(t, staleMembership(), connect.CodeFailedPrecondition, rpc.ReasonMembershipStale)
+}
+
+func TestGoogleRefusalsCarryReasons(t *testing.T) {
+	connectWith := func(stub *googleSyncStub) error {
+		h := newGoogleTestHandler(t, newGoogleStore(), stub, nil)
+		_, err := h.ConnectGoogle(ctxOf(sergiy),
+			connect.NewRequest(&tasksv1.ConnectGoogleRequest{Code: "server-auth-code"}))
+		return err
+	}
+	wantReason(t, connectWith(&googleSyncStub{}), connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured)
+
+	for want, failure := range map[string]error{
+		rpc.ReasonGoogleScopeMissing:         gcal.ErrInsufficientScope,
+		rpc.ReasonGoogleOfflineAccessMissing: gcal.ErrMissingRefresh,
+	} {
+		google := gcal.NewFake()
+		google.FailNext = failure
+		wantReason(t, connectWith(&googleSyncStub{client: google, box: configuredTestBox(t)}),
+			connect.CodeFailedPrecondition, want)
+	}
 }

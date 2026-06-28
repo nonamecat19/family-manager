@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
@@ -60,33 +61,33 @@ func (h *Handler) ConnectGoogle(
 	}
 
 	if h.calendar == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google Calendar integration is not configured on server"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured,
+			errors.New("the Google Calendar integration is not configured on server"), nil)
 	}
 
 	gcalClient := h.calendar.GoogleClient()
 	if gcalClient == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google Calendar integration is not configured on server"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured,
+			errors.New("the Google Calendar integration is not configured on server"), nil)
 	}
 
 	token, err := gcalClient.Exchange(ctx, code, "", "")
 	if err != nil {
 		if errors.Is(err, gcal.ErrInsufficientScope) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("the Google authorization did not grant the required Calendar and email access"))
+			return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleScopeMissing,
+				errors.New("the Google authorization did not grant the required Calendar and email access"), nil)
 		}
 		if errors.Is(err, gcal.ErrMissingRefresh) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("the Google authorization did not provide a refresh token; reconnect and grant offline access"))
+			return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleOfflineAccessMissing,
+				errors.New("the Google authorization did not provide a refresh token; reconnect and grant offline access"), nil)
 		}
 		return nil, h.internal(ctx, errors.New("the Google OAuth exchange failed"), "exchange Google authorization code")
 	}
 
 	box := h.calendar.Box()
 	if box == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("crypto box not configured"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured,
+			errors.New("crypto box not configured"), nil)
 	}
 	sealed, err := box.Seal(token.RefreshToken, crypto.Owner(pgconv.UUIDString(c.familyID), pgconv.UUIDString(c.userID)))
 	if err != nil {
@@ -174,8 +175,8 @@ func (h *Handler) ListGoogleCalendars(
 		FamilyID: c.familyID, UserID: c.userID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google account is not connected"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConnected,
+			errors.New("the Google account is not connected"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "get google connection")
@@ -218,8 +219,8 @@ func (h *Handler) SetGoogleCalendar(
 		FamilyID: c.familyID, UserID: c.userID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google account is not connected"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConnected,
+			errors.New("the Google account is not connected"), nil)
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "get google connection")
@@ -264,14 +265,14 @@ func (h *Handler) SetGoogleCalendar(
 
 func (h *Handler) googleCalendars(ctx context.Context, c caller, conn db.GoogleConnection) ([]gcal.Calendar, error) {
 	if h.calendar == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google Calendar integration is not configured on server"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured,
+			errors.New("the Google Calendar integration is not configured on server"), nil)
 	}
 	client := h.calendar.GoogleClient()
 	box := h.calendar.Box()
 	if client == nil || box == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("the Google Calendar integration is not configured on server"))
+		return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleNotConfigured,
+			errors.New("the Google Calendar integration is not configured on server"), nil)
 	}
 	refresh, err := box.Open(conn.RefreshToken, crypto.Owner(pgconv.UUIDString(c.familyID), pgconv.UUIDString(c.userID)))
 	if err != nil {
@@ -280,8 +281,8 @@ func (h *Handler) googleCalendars(ctx context.Context, c caller, conn db.GoogleC
 	token, err := client.Refresh(ctx, refresh)
 	if err != nil {
 		if errors.Is(err, gcal.ErrUnauthorized) || errors.Is(err, gcal.ErrInsufficientScope) || errors.Is(err, gcal.ErrMissingRefresh) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition,
-				errors.New("the Google authorization is no longer valid; reconnect the account"))
+			return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonGoogleReauthorizationRequired,
+				errors.New("the Google authorization is no longer valid; reconnect the account"), nil)
 		}
 		return nil, h.internal(ctx, errors.New("the Google token refresh failed"), "refresh Google authorization")
 	}
