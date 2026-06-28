@@ -80,6 +80,8 @@ const (
 	ReasonInvalidDeadline               = "invalid_deadline"
 	ReasonDueTimeWithoutDate            = "due_time_without_date"
 	ReasonPushTokenTaken                = "push_token_taken"
+	ReasonSuggestionNotPending          = "suggestion_not_pending"
+	ReasonSuggestionChanged             = "suggestion_changed"
 	reasonNotFoundSuffix                = "_not_found"
 	ParamField                          = "field"
 	ParamMax                            = "max"
