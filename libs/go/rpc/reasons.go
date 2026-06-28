@@ -79,6 +79,7 @@ const (
 	ReasonInvalidBirthday               = "invalid_birthday"
 	ReasonInvalidDeadline               = "invalid_deadline"
 	ReasonDueTimeWithoutDate            = "due_time_without_date"
+	ReasonPushTokenTaken                = "push_token_taken"
 	reasonNotFoundSuffix                = "_not_found"
 	ParamField                          = "field"
 	ParamMax                            = "max"

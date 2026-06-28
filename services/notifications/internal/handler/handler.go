@@ -94,8 +94,8 @@ func (h *Handler) RegisterPushToken(
 		return nil, rpc.Internal(ctx, h.log, err, "upsert push token")
 	}
 	if rows == 0 {
-		return nil, connect.NewError(connect.CodePermissionDenied,
-			errors.New("this push token is registered to another account on a different device"))
+		return nil, rpc.NewError(connect.CodePermissionDenied, rpc.ReasonPushTokenTaken,
+			errors.New("this push token is registered to another account on a different device"), nil)
 	}
 	return connect.NewResponse(&notificationsv1.RegisterPushTokenResponse{}), nil
 }
