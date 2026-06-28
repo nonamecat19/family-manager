@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -101,4 +102,13 @@ func TestRegistrationRefusalsCarryReasons(t *testing.T) {
 	if len(params) != 0 {
 		t.Errorf("params = %v, want none", params)
 	}
+}
+
+func TestDeviceLoginRefusalsCarryReasons(t *testing.T) {
+	f := newFixture(t)
+	userID := f.register(t, "ada@example.test", "correct horse")
+	wantReason(t, f.approve(userID, "BCDF-GHJK"), connect.CodeNotFound, rpc.ReasonInvalidCode)
+
+	_, err := f.h.callerChain(context.Background(), http.Header{})
+	wantReason(t, err, connect.CodeUnauthenticated, rpc.ReasonSessionExpired)
 }

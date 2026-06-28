@@ -20,6 +20,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	authv1 "github.com/nnc/family-manager/sdk/go/auth/v1"
 	"github.com/nnc/family-manager/services/auth/db"
 	"github.com/nnc/family-manager/services/auth/internal/ratelimit"
@@ -97,8 +98,8 @@ func (h *Handler) StartDeviceLogin(
 		return nil, err
 	}
 	if wait > 0 {
-		return nil, connect.NewError(connect.CodeResourceExhausted,
-			fmt.Errorf("too many sign-in requests; try again in %s", wait.Round(time.Second)))
+		return nil, rpc.NewError(connect.CodeResourceExhausted, rpc.ReasonTooManyRequests,
+			fmt.Errorf("too many sign-in requests; try again in %s", wait.Round(time.Second)), nil)
 	}
 	if err := h.checkPendingPressure(ctx, network); err != nil {
 		return nil, err
@@ -383,15 +384,16 @@ func decisionThrottleKey(userID pgtype.UUID) string {
 func (h *Handler) callerChain(ctx context.Context, header http.Header) (pgtype.UUID, error) {
 	sid, err := h.signer.ChainOf(ctx, fmauth.BearerToken(header.Get("Authorization")))
 	if err != nil {
-		return pgtype.UUID{}, connect.NewError(connect.CodeUnauthenticated, err)
+		return pgtype.UUID{}, rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonSessionExpired, err, nil)
 	}
 	if sid == "" {
-		return pgtype.UUID{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("this session is out of date; try again in a few minutes"))
+		return pgtype.UUID{}, rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonSessionOutOfDate,
+			errors.New("this session is out of date; try again in a few minutes"), nil)
 	}
 	chainID, err := pgconv.UUID(sid)
 	if err != nil {
-		return pgtype.UUID{}, connect.NewError(connect.CodeUnauthenticated, errors.New("malformed session"))
+		return pgtype.UUID{}, rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonSessionExpired,
+			errors.New("malformed session"), nil)
 	}
 	return chainID, nil
 }
@@ -473,8 +475,8 @@ func (h *Handler) checkPendingPressure(ctx context.Context, network string) erro
 			slog.Int64("pending", pending), slog.Int64("ceiling", h.maxPending))
 	}
 	if h.networks.Count(network) > crowdedNetwork {
-		return connect.NewError(connect.CodeResourceExhausted,
-			errors.New("too many sign-ins in progress from your network; try again shortly"))
+		return rpc.NewError(connect.CodeResourceExhausted, rpc.ReasonTooManyRequests,
+			errors.New("too many sign-ins in progress from your network; try again shortly"), nil)
 	}
 	return nil
 }
@@ -546,5 +548,5 @@ func overflowKey(a netip.Addr) string {
 }
 
 func errInvalidUserCode() error {
-	return connect.NewError(connect.CodeNotFound, errors.New("invalid or expired code"))
+	return rpc.NewError(connect.CodeNotFound, rpc.ReasonInvalidCode, errors.New("invalid or expired code"), nil)
 }
