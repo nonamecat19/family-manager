@@ -86,8 +86,8 @@ func (h *Handler) familyOf(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if claims.FamilyID == "" {
-		return "", connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("caller belongs to no family"))
+		return "", rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
+			errors.New("caller belongs to no family"), nil)
 	}
 	return claims.FamilyID, nil
 }
@@ -295,12 +295,12 @@ func (h *Handler) GetRecipe(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	ingredients, steps, err := h.loadIngredientsAndSteps(ctx, r.ID)
@@ -408,12 +408,12 @@ func (h *Handler) RateRecipe(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	if err := h.inTx(ctx, func(q db.Querier) error {
@@ -461,12 +461,12 @@ func (h *Handler) UpdateRecipe(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	catID, subID, err := taxonomyIDs(req.Msg.GetCategoryId(), req.Msg.GetSubcategoryId())
@@ -541,12 +541,12 @@ func (h *Handler) DeleteRecipe(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	if err := h.inTx(ctx, func(q db.Querier) error {
@@ -555,7 +555,7 @@ func (h *Handler) DeleteRecipe(
 			return h.internal(ctx, err, "delete recipe")
 		}
 		if rows == 0 {
-			return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return rpc.NotFound("recipe")
 		}
 		return enqueueEvent(ctx, q, familyID, events.SubjectRecipesRecipeDeleted, &recipesv1.RecipeDeletedEvent{
 			FamilyId: familyID, RecipeId: pgconv.UUIDString(r.ID), OccurredAt: h.timestamp(),
@@ -597,12 +597,12 @@ func (h *Handler) UploadRecipeImage(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	key := fmt.Sprintf("%s/%s%s", familyID, pgconv.UUIDString(recipeID), ext)
@@ -662,12 +662,12 @@ func (h *Handler) ToggleFavorite(
 		r, err := q.GetRecipeForUpdate(ctx, recipeID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+				return rpc.NotFound("recipe")
 			}
 			return h.internal(ctx, err, "lock recipe")
 		}
 		if pgconv.UUIDString(r.FamilyID) != familyID {
-			return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return rpc.NotFound("recipe")
 		}
 		isFav, err := q.IsFavorite(ctx, db.IsFavoriteParams{RecipeID: recipeID, UserID: userUUID})
 		if err != nil {
@@ -745,12 +745,12 @@ func (h *Handler) AddComment(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	userUUID := pgconv.MustUUID(userID)
@@ -789,12 +789,12 @@ func (h *Handler) ListComments(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	rows, err := h.q.ListComments(ctx, recipeID)
@@ -827,12 +827,12 @@ func (h *Handler) PlanMeal(
 	r, err := h.q.GetRecipe(ctx, recipeID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			return nil, rpc.NotFound("recipe")
 		}
 		return nil, h.internal(ctx, err, "get recipe")
 	}
 	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+		return nil, rpc.NotFound("recipe")
 	}
 
 	famUUID := pgconv.MustUUID(familyID)
@@ -911,7 +911,7 @@ func (h *Handler) RemoveMealPlanEntry(
 		return nil, h.internal(ctx, err, "remove meal plan entry")
 	}
 	if rows == 0 {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("entry not found"))
+		return nil, rpc.NotFound("entry")
 	}
 	return connect.NewResponse(&recipesv1.RemoveMealPlanEntryResponse{}), nil
 }
@@ -1149,25 +1149,25 @@ func (h *Handler) validateTaxonomy(ctx context.Context, q db.Querier, familyID s
 	if categoryID.Valid {
 		category, err := q.GetCategory(ctx, categoryID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return connect.NewError(connect.CodeNotFound, errors.New("category not found"))
+			return rpc.NotFound("category")
 		}
 		if err != nil {
 			return h.internal(ctx, err, "get category")
 		}
 		if pgconv.UUIDString(category.FamilyID) != familyID {
-			return connect.NewError(connect.CodeNotFound, errors.New("category not found"))
+			return rpc.NotFound("category")
 		}
 	}
 	if subcategoryID.Valid {
 		subcategory, err := q.GetSubcategory(ctx, subcategoryID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return connect.NewError(connect.CodeNotFound, errors.New("subcategory not found"))
+			return rpc.NotFound("subcategory")
 		}
 		if err != nil {
 			return h.internal(ctx, err, "get subcategory")
 		}
 		if pgconv.UUIDString(subcategory.FamilyID) != familyID {
-			return connect.NewError(connect.CodeNotFound, errors.New("subcategory not found"))
+			return rpc.NotFound("subcategory")
 		}
 		if !categoryID.Valid || subcategory.CategoryID != categoryID {
 			return connect.NewError(connect.CodeInvalidArgument, errors.New("subcategory must belong to the selected category"))
