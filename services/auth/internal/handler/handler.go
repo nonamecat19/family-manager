@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -142,18 +143,23 @@ func (h *Handler) Register(
 ) (*connect.Response[authv1.RegisterResponse], error) {
 	email := fmauth.NormalizeEmail(req.Msg.GetEmail())
 	if !fmauth.LooksLikeEmail(email) {
-		return nil, invalid("a valid email is required")
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidEmail,
+			errors.New("a valid email is required"), nil)
 	}
 	if len([]rune(req.Msg.GetPassword())) < minPasswordLength {
-		return nil, invalid(fmt.Sprintf("password must be at least %d characters", minPasswordLength))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonPasswordTooShort,
+			fmt.Errorf("password must be at least %d characters", minPasswordLength),
+			map[string]string{"min": strconv.Itoa(minPasswordLength)})
 	}
 	if len(req.Msg.GetPassword()) > maxPasswordBytes {
-		return nil, invalid(fmt.Sprintf("password must be at most %d bytes", maxPasswordBytes))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonPasswordTooLong,
+			fmt.Errorf("password must be at most %d bytes", maxPasswordBytes), nil)
 	}
 
 	name := strings.TrimSpace(req.Msg.GetName())
 	if len([]rune(name)) > maxNameLength {
-		return nil, invalid(fmt.Sprintf("name must be at most %d characters", maxNameLength))
+		return nil, rpc.TooLong("name", maxNameLength,
+			fmt.Errorf("name must be at most %d characters", maxNameLength))
 	}
 
 	var hash string
@@ -174,8 +180,8 @@ func (h *Handler) Register(
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, connect.NewError(connect.CodeAlreadyExists,
-				errors.New("that email is already registered"))
+			return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonRegistrationFailed,
+				errors.New("that email is already registered"), nil)
 		}
 		return nil, h.internal(ctx, err, "create user")
 	}
