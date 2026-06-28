@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -112,7 +113,7 @@ func (h *Handler) CreateCategory(
 	}
 	name := trimmed(req.Msg.GetName())
 	if name == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("name is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonNameRequired, errors.New("name is required"), nil)
 	}
 
 	famUUID, err := pgconv.UUID(familyID)
@@ -154,11 +155,11 @@ func (h *Handler) CreateSubcategory(
 	}
 	name := trimmed(req.Msg.GetName())
 	if name == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("name is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonNameRequired, errors.New("name is required"), nil)
 	}
 	catID, err := pgconv.UUID(req.Msg.GetCategoryId())
 	if err != nil || !catID.Valid {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("category_id is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonCategoryRequired, errors.New("category_id is required"), nil)
 	}
 	famUUID, err := pgconv.UUID(familyID)
 	if err != nil {
@@ -187,7 +188,7 @@ func (h *Handler) ListSubcategories(
 	}
 	catID, err := pgconv.UUID(req.Msg.GetCategoryId())
 	if err != nil || !catID.Valid {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("category_id is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonCategoryRequired, errors.New("category_id is required"), nil)
 	}
 	rows, err := h.q.ListSubcategories(ctx, db.ListSubcategoriesParams{CategoryID: catID, FamilyID: pgconv.MustUUID(familyID)})
 	if err != nil {
@@ -213,7 +214,7 @@ func (h *Handler) CreateRecipe(
 	}
 	title := trimmed(req.Msg.GetTitle())
 	if title == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTitleRequired, errors.New("title is required"), nil)
 	}
 	if err := checkRecipeSize(title, req.Msg.GetDescription(), req.Msg.GetNotes(),
 		len(req.Msg.GetIngredients()), len(req.Msg.GetSteps())); err != nil {
@@ -402,7 +403,7 @@ func (h *Handler) RateRecipe(
 	}
 	rating := req.Msg.GetRating()
 	if rating < 0 || rating > 5 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("rating must be 0..5"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonRatingOutOfRange, errors.New("rating must be 0..5"), nil)
 	}
 
 	r, err := h.q.GetRecipe(ctx, recipeID)
@@ -451,7 +452,7 @@ func (h *Handler) UpdateRecipe(
 	}
 	title := trimmed(req.Msg.GetTitle())
 	if title == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTitleRequired, errors.New("title is required"), nil)
 	}
 	if err := checkRecipeSize(title, req.Msg.GetDescription(), req.Msg.GetNotes(),
 		len(req.Msg.GetIngredients()), len(req.Msg.GetSteps())); err != nil {
@@ -583,15 +584,15 @@ func (h *Handler) UploadRecipeImage(
 	contentType := req.Msg.GetContentType()
 	ext, ok := imageExtensions[contentType]
 	if !ok {
-		return nil, connect.NewError(connect.CodeInvalidArgument,
-			fmt.Errorf("unsupported content_type %q", contentType))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonUnsupportedImageType,
+			fmt.Errorf("unsupported content_type %q", contentType), nil)
 	}
 	data := req.Msg.GetImageData()
 	if len(data) == 0 {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("image_data is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonImageRequired, errors.New("image_data is required"), nil)
 	}
 	if len(data) > maxImageBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("image exceeds 8MB limit"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonImageTooLarge, errors.New("image exceeds 8MB limit"), nil)
 	}
 
 	r, err := h.q.GetRecipe(ctx, recipeID)
@@ -735,10 +736,10 @@ func (h *Handler) AddComment(
 	}
 	body := trimmed(req.Msg.GetBody())
 	if body == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("body is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonCommentRequired, errors.New("body is required"), nil)
 	}
 	if len([]rune(body)) > maxCommentRunes {
-		return nil, connect.NewError(connect.CodeInvalidArgument,
+		return nil, rpc.TooLong("comment", maxCommentRunes,
 			fmt.Errorf("a comment may be at most %d characters", maxCommentRunes))
 	}
 
@@ -821,7 +822,8 @@ func (h *Handler) PlanMeal(
 	}
 	date, err := pgconv.Date(req.Msg.GetDate())
 	if err != nil || !date.Valid {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("date is required (YYYY-MM-DD)"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidDate, errors.New("date is required (YYYY-MM-DD)"),
+			map[string]string{rpc.ParamField: "date"})
 	}
 
 	r, err := h.q.GetRecipe(ctx, recipeID)
@@ -867,14 +869,16 @@ func (h *Handler) ListMealPlan(
 
 	fromDate, err := pgconv.Date(req.Msg.GetFromDate())
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("from_date is invalid"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidDate, errors.New("from_date is invalid"),
+			map[string]string{rpc.ParamField: "from_date"})
 	}
 	if !fromDate.Valid {
 		fromDate = pgconv.DateFromToday()
 	}
 	toDate, err := pgconv.Date(req.Msg.GetToDate())
 	if err != nil || !toDate.Valid {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("to_date is required (YYYY-MM-DD)"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidDate, errors.New("to_date is required (YYYY-MM-DD)"),
+			map[string]string{rpc.ParamField: "to_date"})
 	}
 
 	rows, err := h.q.ListMealPlan(ctx, db.ListMealPlanParams{
@@ -926,14 +930,16 @@ func (h *Handler) TotalIngredients(
 
 	fromDate, err := pgconv.Date(req.Msg.GetFromDate())
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("from_date is invalid"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidDate, errors.New("from_date is invalid"),
+			map[string]string{rpc.ParamField: "from_date"})
 	}
 	if !fromDate.Valid {
 		fromDate = pgconv.DateFromToday()
 	}
 	toDate, err := pgconv.Date(req.Msg.GetToDate())
 	if err != nil || !toDate.Valid {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("to_date is required (YYYY-MM-DD)"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidDate, errors.New("to_date is required (YYYY-MM-DD)"),
+			map[string]string{rpc.ParamField: "to_date"})
 	}
 
 	rows, err := h.q.TotalIngredients(ctx, db.TotalIngredientsParams{
@@ -965,8 +971,8 @@ func (h *Handler) SumIngredients(
 		return connect.NewResponse(&recipesv1.SumIngredientsResponse{}), nil
 	}
 	if len(items) > maxBasketItems {
-		return nil, connect.NewError(connect.CodeInvalidArgument,
-			fmt.Errorf("at most %d basket items", maxBasketItems))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTooManyBasketItems,
+			fmt.Errorf("at most %d basket items", maxBasketItems), map[string]string{rpc.ParamMax: strconv.Itoa(maxBasketItems)})
 	}
 
 	ids := make([]pgtype.UUID, 0, len(items))
@@ -1009,7 +1015,7 @@ func checkRecipeSize(title, description, notes string, ingredients, steps int) e
 		if len([]rune(value)) <= limit {
 			return nil
 		}
-		return connect.NewError(connect.CodeInvalidArgument,
+		return rpc.TooLong(field, limit,
 			fmt.Errorf("%s must be at most %d characters", field, limit))
 	}
 	if err := tooLong("title", title, maxTitleRunes); err != nil {
@@ -1022,12 +1028,12 @@ func checkRecipeSize(title, description, notes string, ingredients, steps int) e
 		return err
 	}
 	if ingredients > maxIngredients {
-		return connect.NewError(connect.CodeInvalidArgument,
-			fmt.Errorf("a recipe may have at most %d ingredients", maxIngredients))
+		return rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTooManyIngredients,
+			fmt.Errorf("a recipe may have at most %d ingredients", maxIngredients), map[string]string{rpc.ParamMax: strconv.Itoa(maxIngredients)})
 	}
 	if steps > maxSteps {
-		return connect.NewError(connect.CodeInvalidArgument,
-			fmt.Errorf("a recipe may have at most %d steps", maxSteps))
+		return rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTooManySteps,
+			fmt.Errorf("a recipe may have at most %d steps", maxSteps), map[string]string{rpc.ParamMax: strconv.Itoa(maxSteps)})
 	}
 	return nil
 }
@@ -1170,7 +1176,7 @@ func (h *Handler) validateTaxonomy(ctx context.Context, q db.Querier, familyID s
 			return rpc.NotFound("subcategory")
 		}
 		if !categoryID.Valid || subcategory.CategoryID != categoryID {
-			return connect.NewError(connect.CodeInvalidArgument, errors.New("subcategory must belong to the selected category"))
+			return rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonSubcategoryMismatch, errors.New("subcategory must belong to the selected category"), nil)
 		}
 	}
 	return nil
