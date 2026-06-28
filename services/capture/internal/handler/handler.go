@@ -232,7 +232,7 @@ func (h *Handler) ConfirmSuggestion(
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+				return rpc.NotFound("suggestion")
 			}
 			return h.internal(ctx, err, "get suggestion")
 		}
@@ -241,7 +241,7 @@ func (h *Handler) ConfirmSuggestion(
 			return nil
 		}
 		if suggestion.Status != "pending" {
-			return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSuggestionNotPending, errors.New("suggestion is not pending"), nil)
 		}
 		updated, err = q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
 			ID:                   suggestionID,
@@ -261,7 +261,7 @@ func (h *Handler) ConfirmSuggestion(
 					updated = current
 					return nil
 				}
-				return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion changed before confirmation"))
+				return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSuggestionChanged, errors.New("suggestion changed before confirmation"), nil)
 			}
 			return h.internal(ctx, err, "update suggestion status")
 		}
@@ -314,7 +314,7 @@ func (h *Handler) getSuggestionAfterLostTransition(ctx context.Context, q db.Que
 	suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{ID: id, FamilyID: familyID, UserID: userID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return db.Suggestion{}, connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+			return db.Suggestion{}, rpc.NotFound("suggestion")
 		}
 		return db.Suggestion{}, h.internal(ctx, err, "reload suggestion after transition conflict")
 	}
@@ -401,7 +401,7 @@ func (h *Handler) DismissSuggestion(
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return connect.NewError(connect.CodeNotFound, errors.New("suggestion not found"))
+				return rpc.NotFound("suggestion")
 			}
 			return h.internal(ctx, err, "get suggestion")
 		}
@@ -410,7 +410,7 @@ func (h *Handler) DismissSuggestion(
 			return nil
 		}
 		if suggestion.Status != "pending" {
-			return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion is not pending"))
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSuggestionNotPending, errors.New("suggestion is not pending"), nil)
 		}
 
 		updated, err = q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
@@ -430,7 +430,7 @@ func (h *Handler) DismissSuggestion(
 					updated = current
 					return nil
 				}
-				return connect.NewError(connect.CodeFailedPrecondition, errors.New("suggestion changed before dismissal"))
+				return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonSuggestionChanged, errors.New("suggestion changed before dismissal"), nil)
 			}
 			return h.internal(ctx, err, "update suggestion status")
 		}
@@ -568,7 +568,7 @@ func (h *Handler) DeleteCapturedNotification(
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return connect.NewError(connect.CodeNotFound, errors.New("notification not found"))
+				return rpc.NotFound("notification")
 			}
 			return h.internal(ctx, err, "get notification")
 		}
@@ -584,7 +584,7 @@ func (h *Handler) DeleteCapturedNotification(
 			return h.internal(ctx, err, "delete notification")
 		}
 		if deleted == 0 {
-			return connect.NewError(connect.CodeNotFound, errors.New("notification not found"))
+			return rpc.NotFound("notification")
 		}
 		return nil
 	})
@@ -693,7 +693,7 @@ func (h *Handler) ensureMembership(ctx context.Context, q db.Querier, familyID, 
 		FamilyID: familyID, UserID: userID, MembershipGeneration: generation,
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!state.Active || state.MembershipGeneration != generation)) {
-		return connect.NewError(connect.CodePermissionDenied, errors.New("caller membership is no longer active"))
+		return rpc.NewError(connect.CodePermissionDenied, rpc.ReasonMembershipStale, errors.New("caller membership is no longer active"), nil)
 	}
 	if err != nil {
 		return h.internal(ctx, err, "lock capture membership")
@@ -708,7 +708,7 @@ func (h *Handler) membershipOf(ctx context.Context, _ string) (familyID, userIDO
 	}
 
 	if claims.UserID == "" || claims.FamilyID == "" {
-		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has no family membership"))
+		return "", "", rpc.NewError(connect.CodePermissionDenied, rpc.ReasonNoFamily, errors.New("caller has no family membership"), nil)
 	}
 	if _, err := pgconv.UUID(claims.UserID); err != nil {
 		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has an invalid user id"))
