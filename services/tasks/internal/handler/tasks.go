@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 	taskevents "github.com/nnc/family-manager/services/tasks/internal/events"
@@ -912,8 +913,8 @@ type household struct {
 func (h *Handler) household(ctx context.Context, c caller) (household, error) {
 	row, err := h.q.GetFamilySettings(ctx, c.familyID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return household{}, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("family settings not initialized"))
+		return household{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonTasksNotSetUp,
+			errors.New("family settings not initialized"), nil)
 	}
 	if err != nil {
 		return household{}, h.internal(ctx, err, "load family settings")
