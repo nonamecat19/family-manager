@@ -1,0 +1,76 @@
+package handler
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/nnc/family-manager/libs/go/rpc"
+	authv1 "github.com/nnc/family-manager/sdk/go/auth/v1"
+	"github.com/nnc/family-manager/services/auth/internal/throttle"
+)
+
+func wantReason(t *testing.T, err error, code connect.Code, reason string) map[string]string {
+	t.Helper()
+	got, params, ok := rpc.ReasonOf(err)
+	if !ok || connect.CodeOf(err) != code || got != reason {
+		t.Fatalf("error = %v with reason %q, want %v %q", err, got, code, reason)
+	}
+	return params
+}
+
+func (f *fixture) loginError(email, pw string) error {
+	_, err := f.h.Login(context.Background(),
+		connect.NewRequest(&authv1.LoginRequest{Email: email, Password: pw}))
+	return err
+}
+
+func TestEveryBadCredentialLooksTheSame(t *testing.T) {
+	f := newFixture(t)
+	f.register(t, "ada@example.test", "correct horse")
+
+	var messages []string
+	for _, attempt := range []struct{ email, password string }{
+		{"ada@example.test", "wrong password"},
+		{"nobody@example.test", "wrong password"},
+		{strings.Repeat("a", 400) + "@example.test", "wrong password"},
+		{"ada@example.test", strings.Repeat("p", maxPasswordBytes+1)},
+	} {
+		err := f.loginError(attempt.email, attempt.password)
+		params := wantReason(t, err, connect.CodeUnauthenticated, rpc.ReasonInvalidCredentials)
+		if len(params) != 0 {
+			t.Fatalf("params = %v, want none", params)
+		}
+		messages = append(messages, err.Error())
+	}
+	for _, message := range messages[1:] {
+		if message != messages[0] {
+			t.Fatalf("messages differ: %q", messages)
+		}
+	}
+}
+
+func TestLockoutReasonCarriesNoTimingOrCounts(t *testing.T) {
+	f := newFixture(t)
+	f.h.throttle = throttle.New(throttle.Params{Threshold: 1, Base: time.Minute, Max: time.Minute, Forget: time.Hour}, nil)
+	f.register(t, "ada@example.test", "correct horse")
+
+	for _, email := range []string{"ada@example.test", "nobody@example.test"} {
+		wantReason(t, f.loginError(email, "wrong password"), connect.CodeUnauthenticated, rpc.ReasonInvalidCredentials)
+		params := wantReason(t, f.loginError(email, "wrong password"),
+			connect.CodeResourceExhausted, rpc.ReasonTooManyAttempts)
+		if len(params) != 0 {
+			t.Fatalf("%s: params = %v, want none", email, params)
+		}
+	}
+}
+
+func TestDeadRefreshTokenReadsAsAnExpiredSession(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.h.Refresh(context.Background(),
+		connect.NewRequest(&authv1.RefreshRequest{RefreshToken: "unknown"}))
+	wantReason(t, err, connect.CodeUnauthenticated, rpc.ReasonSessionExpired)
+}

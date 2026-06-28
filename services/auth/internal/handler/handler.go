@@ -443,21 +443,23 @@ func newChainID() (pgtype.UUID, error) {
 }
 
 func errInvalidCredentials() error {
-	return connect.NewError(connect.CodeUnauthenticated, errors.New("invalid email or password"))
+	return rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonInvalidCredentials,
+		errors.New("invalid email or password"), nil)
 }
 
 func errTooManyAttempts(wait time.Duration) error {
-	return connect.NewError(connect.CodeResourceExhausted,
-		fmt.Errorf("too many failed sign-in attempts; try again in %s", wait.Round(time.Second)))
+	return rpc.NewError(connect.CodeResourceExhausted, rpc.ReasonTooManyAttempts,
+		fmt.Errorf("too many failed sign-in attempts; try again in %s", wait.Round(time.Second)), nil)
 }
 
 func errBusy() error {
-	return connect.NewError(connect.CodeUnavailable,
-		errors.New("too many sign-in attempts in flight; try again"))
+	return rpc.NewError(connect.CodeUnavailable, rpc.ReasonSignInBusy,
+		errors.New("too many sign-in attempts in flight; try again"), nil)
 }
 
 func errInvalidRefresh() error {
-	return connect.NewError(connect.CodeUnauthenticated, errors.New("invalid refresh token"))
+	return rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonSessionExpired,
+		errors.New("invalid refresh token"), nil)
 }
 
 func invalid(msg string) error {
