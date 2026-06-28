@@ -724,7 +724,8 @@ var androidPackageName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_]
 
 func validateAllowedPackages(packages []string) error {
 	if len(packages) > 64 {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("at most 64 packages are allowed"))
+		return rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonTooManyPackages, errors.New("at most 64 packages are allowed"),
+			map[string]string{rpc.ParamMax: "64"})
 	}
 	for _, pkg := range packages {
 		if len([]rune(pkg)) > 255 || !androidPackageName.MatchString(pkg) {

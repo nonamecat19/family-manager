@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	capturev1 "github.com/nnc/family-manager/sdk/go/capture/v1"
 	"github.com/nnc/family-manager/services/capture/db"
 )
@@ -56,7 +57,7 @@ func (h *Handler) DeletePrefillRule(
 		return nil, err
 	}
 	if req.Msg.GetMatchValue() == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("match value is required"))
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonMatchValueRequired, errors.New("match value is required"), nil)
 	}
 	familyUUID, userUUID := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
