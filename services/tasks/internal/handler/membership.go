@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/tasks/db"
 )
 
@@ -19,7 +20,7 @@ var (
 )
 
 func staleMembership() error {
-	return connect.NewError(connect.CodeFailedPrecondition, errStaleMembership)
+	return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale, errStaleMembership, nil)
 }
 
 func (h *Handler) touchKnownMember(ctx context.Context, c caller) error {
@@ -115,7 +116,7 @@ func requireActiveUserMembership(ctx context.Context, q db.Querier, familyID, us
 		return fmt.Errorf("lock membership state: %w", err)
 	}
 	if generation > state.Generation {
-		return connect.NewError(connect.CodeFailedPrecondition, errMembershipBehind)
+		return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale, errMembershipBehind, nil)
 	}
 	if !state.Active || state.Generation != generation {
 		return staleMembership()

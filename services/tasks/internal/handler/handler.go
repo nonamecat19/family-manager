@@ -162,8 +162,8 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 			errors.New("token has no subject"))
 	}
 	if claims.FamilyID == "" {
-		return caller{}, connect.NewError(connect.CodeFailedPrecondition,
-			errors.New("caller belongs to no family"))
+		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonNoFamily,
+			errors.New("caller belongs to no family"), nil)
 	}
 	familyID, err := pgconv.UUID(claims.FamilyID)
 	if err != nil {
@@ -187,7 +187,7 @@ func invalid(format string, args ...any) error {
 }
 
 func notFound(what string) error {
-	return connect.NewError(connect.CodeNotFound, errors.New(what+" not found"))
+	return rpc.NotFound(what)
 }
 
 func requireUUID(field, s string) (pgtype.UUID, error) {

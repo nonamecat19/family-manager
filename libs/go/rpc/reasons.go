@@ -68,6 +68,8 @@ const (
 	ReasonTooManyBasketItems         = "too_many_basket_items"
 	ReasonTooManyIngredients         = "too_many_ingredients"
 	ReasonTooManySteps               = "too_many_steps"
+	ReasonTasksNotSetUp              = "tasks_not_set_up"
+	ReasonMembershipStale            = "membership_stale"
 	reasonNotFoundSuffix             = "_not_found"
 	ParamField                       = "field"
 	ParamMax                         = "max"
