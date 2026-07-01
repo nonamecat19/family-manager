@@ -61,7 +61,7 @@ public class Attachments {
     }
 
     public String uploadUrl(AttachmentStore store, Attachment attachment) {
-        return store.uploadUrl(attachment.uploadKey(), UPLOAD_VALID);
+        return store.uploadUrl(attachment.uploadKey(), UPLOAD_VALID, attachment.sizeBytes());
     }
 
     public boolean uploaded(AttachmentStore store, Attachment attachment) {
