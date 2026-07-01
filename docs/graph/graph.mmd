@@ -100,6 +100,7 @@ graph LR
     table_note_tombstones["table:note_tombstones"]
     table_note_versions["table:note_versions"]
     table_notes["table:notes"]
+    table_notes_member_revisions["table:notes_member_revisions"]
     table_notification_mutes["table:notification_mutes"]
     table_prefill_rules["table:prefill_rules"]
     table_processed_events["table:processed_events"]
@@ -379,6 +380,7 @@ graph LR
   service_notes -->|PERSISTS_TO| table_note_tombstones
   service_notes -->|PERSISTS_TO| table_note_versions
   service_notes -->|PERSISTS_TO| table_notes
+  service_notes -->|PERSISTS_TO| table_notes_member_revisions
   service_notes -->|PERSISTS_TO| table_shares
   service_notes -->|RUNS_ON| infra_postgres
   service_notes -->|RUNS_ON| infra_seaweedfs
@@ -531,6 +533,7 @@ graph LR
   table_note_stars -->|OWNED_BY| service_notes
   table_note_tombstones -->|OWNED_BY| service_notes
   table_note_versions -->|OWNED_BY| service_notes
+  table_notes_member_revisions -->|OWNED_BY| service_notes
   table_notes -->|OWNED_BY| service_notes
   table_notification_mutes -->|OWNED_BY| service_notifications
   table_prefill_rules -->|OWNED_BY| service_capture
