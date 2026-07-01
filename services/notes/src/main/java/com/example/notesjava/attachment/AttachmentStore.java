@@ -12,14 +12,22 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.Signer;
 import io.minio.SourceObject;
 import io.minio.StatObjectArgs;
+import io.minio.Time;
+import io.minio.Utils;
 import io.minio.errors.ErrorResponseException;
+import okhttp3.HttpUrl;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -33,6 +41,9 @@ public class AttachmentStore {
 
     private final MinioClient client;
     private final MinioClient signer;
+    private final HttpUrl signingBase;
+    private final String accessKey;
+    private final String secretKey;
     private final String bucket;
     private final boolean r2;
     private volatile boolean bucketReady;
@@ -57,6 +68,9 @@ public class AttachmentStore {
         }
         this.client = client(properties, endpointUrl(properties.endpoint(), properties.useSsl()));
         this.signer = client(properties, signingUrl(properties));
+        this.signingBase = HttpUrl.get(signingUrl(properties));
+        this.accessKey = properties.accessKey();
+        this.secretKey = properties.secretKey();
         this.bucketReady = r2;
     }
 
@@ -64,8 +78,12 @@ public class AttachmentStore {
         return MinioClient.builder()
                 .endpoint(endpoint)
                 .credentials(properties.accessKey(), properties.secretKey())
-                .region(r2 ? "auto" : "us-east-1")
+                .region(region())
                 .build();
+    }
+
+    private String region() {
+        return r2 ? "auto" : "us-east-1";
     }
 
     static String signingUrl(StorageProperties properties) {
@@ -89,8 +107,22 @@ public class AttachmentStore {
         return (useSsl ? "https://" : "http://") + trimmed;
     }
 
-    public String uploadUrl(String key, Duration validity) {
-        return presigned(Http.Method.PUT, key, validity, Map.of());
+    public String uploadUrl(String key, Duration validity, long size) {
+        try {
+            ensureBucket();
+            HttpUrl url = signingBase.newBuilder().addPathSegment(bucket).addPathSegments(key).build();
+            Request request = new Request.Builder()
+                    .url(url)
+                    .method("PUT", RequestBody.create(new byte[0]))
+                    .header("Host", Utils.getHostHeader(url))
+                    .header("X-Amz-Date", ZonedDateTime.now(ZoneOffset.UTC).format(Time.AMZ_DATE_FORMAT))
+                    .header("Content-Length", Long.toString(size))
+                    .build();
+            return Signer.presignV4(request, region(), accessKey, secretKey,
+                    Math.toIntExact(validity.toSeconds())).toString();
+        } catch (Exception ex) {
+            throw failure("sign", ex);
+        }
     }
 
     public String downloadUrl(String key, String contentType, String disposition, Duration validity) {
