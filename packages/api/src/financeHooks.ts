@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   AccountKind,
@@ -27,6 +27,12 @@ import {
 
 import { toWire } from "./convert.ts";
 import type { Money } from "./money.ts";
+import {
+  invalidateFinanceBudgets,
+  invalidateFinanceCategories,
+  invalidateFinanceLedger,
+  invalidateFinanceQueries,
+} from "./financeInvalidation.ts";
 import { bumpTemplateUsage } from "./optimistic.ts";
 import { useClients } from "./provider.tsx";
 import {
@@ -41,23 +47,6 @@ import "./services/finance.ts";
 
 export { toWire } from "./convert.ts";
 export { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
-
-function invalidateFinanceQueries(qc: QueryClient, keys: readonly (readonly unknown[])[]) {
-  for (const queryKey of keys) void qc.invalidateQueries({ queryKey });
-}
-
-function invalidateFinanceLedger(qc: QueryClient) {
-  invalidateFinanceQueries(qc, [
-    queryKeys.financeAccounts,
-    queryKeys.financeTransactions,
-    queryKeys.financeAnalytics,
-    queryKeys.financeOverviewRoot,
-  ]);
-}
-
-function invalidateFinanceCategories(qc: QueryClient) {
-  invalidateFinanceQueries(qc, [queryKeys.financeCategories, queryKeys.financeBudgets, queryKeys.financeAnalytics]);
-}
 
 export interface BootstrapHouseholdInput {
   baseCurrencyCode: string;
@@ -696,7 +685,7 @@ export function useCreateBudget() {
       });
       return res.budget ?? null;
     },
-    onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeBudgets]),
+    onSuccess: () => invalidateFinanceBudgets(qc),
   });
 }
 
@@ -716,7 +705,7 @@ export function useUpdateBudget() {
     mutationFn: async ({ limit, ...rest }: UpdateBudgetInput) =>
       (await finance.updateBudget({ ...rest, limit: limit ? toWire(limit) : undefined })).budget ??
       null,
-    onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeBudgets]),
+    onSuccess: () => invalidateFinanceBudgets(qc),
   });
 }
 
@@ -725,7 +714,7 @@ export function useDeleteBudget() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (budgetId: string) => finance.deleteBudget({ budgetId }),
-    onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeBudgets]),
+    onSuccess: () => invalidateFinanceBudgets(qc),
   });
 }
 
