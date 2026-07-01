@@ -20,6 +20,7 @@ function harness() {
     ({ service }) => {
       service(FinanceService, {
         archiveAccount: (request) => record(request.idempotencyKey),
+        createBudget: (request) => record(request.idempotencyKey),
         deleteTransaction: (request) => record(request.idempotencyKey),
         reorderCategoryGroups: (request) => record(request.idempotencyKey),
         setOverspendNotifications: (request) => record(request.idempotencyKey),
@@ -135,4 +136,18 @@ test("a create-style upsert never discards an unresolved key", async () => {
   await finance.upsertReminder({ reminderId: "r1", title: "water" });
 
   assert.deepEqual(keys.slice(4), [keys[0], keys[1]]);
+});
+
+test("a request whose first field is a oneof member still gets a key", async () => {
+  const { finance, keys, failures } = harness();
+  failures.push(Code.Unavailable);
+
+  await assert.rejects(finance.createBudget({ target: { case: "groupId", value: "g1" } }));
+  await finance.createBudget({ target: { case: "groupId", value: "g1" } });
+  await finance.createBudget({ target: { case: "categoryId", value: "c1" } });
+  await finance.createBudget({});
+
+  assert.equal(keys.length, 4);
+  assert.equal(keys[1], keys[0]);
+  assert.equal(new Set(keys.slice(1)).size, 3);
 });
