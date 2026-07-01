@@ -21,12 +21,20 @@ export function newIdempotencyKey(): string {
   return `${Date.now().toString(36)}-${random()}-${random()}`;
 }
 
+function firstField(fields: DescField[], message: object): { name: string; value: unknown } {
+  const field = fields[0];
+  if (!field) return { name: "", value: undefined };
+  const values = message as Record<string, unknown>;
+  if (!field.oneof) return { name: field.localName, value: values[field.localName] };
+  const chosen = values[field.oneof.localName] as { case?: string; value?: unknown } | undefined;
+  return { name: chosen?.case ?? "", value: chosen?.value };
+}
+
 function targetsOf(fields: DescField[], message: object): string[] {
-  const name = fields[0]?.localName ?? "";
-  const value = (message as Record<string, unknown>)[name];
-  if (name.endsWith("IdsInOrder")) return value as string[];
-  if (!name.endsWith("Id")) return [""];
-  const id = (value as string).trim();
+  const { name, value } = firstField(fields, message);
+  if (name.endsWith("IdsInOrder")) return Array.isArray(value) ? (value as string[]) : [];
+  if (!name.endsWith("Id") || typeof value !== "string") return [""];
+  const id = value.trim();
   return id ? [id] : [];
 }
 
