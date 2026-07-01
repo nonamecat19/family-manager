@@ -49,7 +49,7 @@ public class MemberProjection {
         if (joined) {
             revisions.joined(familyId, userId, event.revision());
         } else {
-            revisions.removed(familyId, userId, event.revision());
+            revisions.removed(familyId, userId, event.revision(), event.occurredAt());
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.example.notesjava.share.service;
 
+import com.example.notesjava.common.connect.ConnectException;
+import com.example.notesjava.common.error.ErrorReasons;
+import com.example.notesjava.member.MemberRevisions;
 import com.example.notesjava.share.domain.Share;
 import com.example.notesjava.share.repository.ShareRepository;
 import jakarta.persistence.EntityManager;
@@ -18,11 +21,14 @@ public class ShareService {
     private final ShareRepository shares;
     private final NamedParameterJdbcTemplate jdbc;
     private final EntityManager entities;
+    private final MemberRevisions members;
 
-    public ShareService(ShareRepository shares, NamedParameterJdbcTemplate jdbc, EntityManager entities) {
+    public ShareService(ShareRepository shares, NamedParameterJdbcTemplate jdbc, EntityManager entities,
+                        MemberRevisions members) {
         this.shares = shares;
         this.jdbc = jdbc;
         this.entities = entities;
+        this.members = members;
     }
 
     public Share shareNote(UUID familyId, Long noteId, UUID memberUserId, short permission, UUID grantedBy) {
@@ -55,6 +61,10 @@ public class ShareService {
     private Share upsert(String target, UUID familyId, Long targetId, UUID memberUserId, short permission,
                          UUID grantedBy) {
         boolean member = memberUserId != null;
+        if (member && members.recordedRemoved(familyId, memberUserId)) {
+            throw ConnectException.failedPrecondition("this person is not in your family")
+                    .because(ErrorReasons.MEMBER_NOT_IN_FAMILY);
+        }
         String conflict = member
                 ? "(" + target + ", member_user_id) WHERE " + target + " IS NOT NULL AND subject = " + Share.MEMBER
                 : "(" + target + ") WHERE " + target + " IS NOT NULL AND subject = " + Share.FAMILY;
