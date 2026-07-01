@@ -6,6 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,13 +30,40 @@ public class MemberRevisions {
     }
 
     @Transactional
+    public boolean recordedRemoved(UUID familyId, UUID userId) {
+        lock(familyId, userId);
+        List<Boolean> rows = jdbc.query("SELECT removed FROM notes_member_revisions"
+                        + " WHERE family_id = :family AND user_id = :user",
+                member(familyId, userId),
+                (row, index) -> row.getBoolean(1));
+        return !rows.isEmpty() && rows.getFirst();
+    }
+
+    @Transactional
     public boolean joined(UUID familyId, UUID userId, long revision) {
+        lock(familyId, userId);
         return apply(familyId, userId, revision, false);
     }
 
     @Transactional
-    public boolean removed(UUID familyId, UUID userId, long revision) {
-        return apply(familyId, userId, revision, true);
+    public boolean removed(UUID familyId, UUID userId, long revision, Instant occurredAt) {
+        lock(familyId, userId);
+        boolean applied = apply(familyId, userId, revision, true);
+        if (applied) {
+            jdbc.update("DELETE FROM shares WHERE family_id = :family AND subject = 1 AND member_user_id = :user",
+                    member(familyId, userId));
+        } else if (occurredAt != null) {
+            jdbc.update("DELETE FROM shares WHERE family_id = :family AND subject = 1 AND member_user_id = :user"
+                            + " AND updated_at <= :occurredAt",
+                    member(familyId, userId).addValue("occurredAt", OffsetDateTime.ofInstant(occurredAt, ZoneOffset.UTC)));
+        }
+        return applied;
+    }
+
+    private void lock(UUID familyId, UUID userId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(:family::text || '/' || :user::text, 0))",
+                member(familyId, userId), row -> {
+                });
     }
 
     private boolean apply(UUID familyId, UUID userId, long revision, boolean removed) {
