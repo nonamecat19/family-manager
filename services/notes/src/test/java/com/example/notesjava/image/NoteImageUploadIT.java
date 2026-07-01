@@ -214,7 +214,7 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
         assertThat(send(HttpRequest.newBuilder(URI.create(url)).GET()).body()).isEqualTo(pdf);
         assertThat(send(HttpRequest.newBuilder(URI.create(unsigned(url))).GET()).statusCode()).isEqualTo(403);
         assertThat(put(upload.getUploadUrl(), "%PDF-1.7 replaced afterwards".getBytes(StandardCharsets.US_ASCII)))
-                .isEqualTo(200);
+                .isEqualTo(403);
         assertThat(send(HttpRequest.newBuilder(URI.create(link(id))).GET()).body()).isEqualTo(pdf);
 
         actAs(OTHER);
@@ -228,8 +228,8 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
         byte[] pdf = "%PDF-1.7 receipt".getBytes(StandardCharsets.US_ASCII);
 
         CreateAttachmentUploadResponse bigger = begin(noteId, "a.pdf", "application/pdf", 4);
-        put(bigger.getUploadUrl(), pdf);
-        assertThat(code(() -> confirm(bigger.getAttachment().getId()))).isEqualTo(ConnectCode.INVALID_ARGUMENT);
+        assertThat(put(bigger.getUploadUrl(), pdf)).isEqualTo(403);
+        assertThat(code(() -> confirm(bigger.getAttachment().getId()))).isEqualTo(ConnectCode.FAILED_PRECONDITION);
         CreateAttachmentUploadResponse disguised = begin(noteId, "a.png", "image/png", pdf.length);
         put(disguised.getUploadUrl(), pdf);
         assertThat(code(() -> confirm(disguised.getAttachment().getId()))).isEqualTo(ConnectCode.INVALID_ARGUMENT);
