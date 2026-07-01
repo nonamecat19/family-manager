@@ -8,7 +8,7 @@ import {
   useUpdateCategoryGroup,
   type GroupNode,
 } from "@fm/api/finance";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
@@ -65,15 +65,18 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
   const updateBudget = useUpdateBudget();
   const deleteBudget = useDeleteBudget();
 
-  useEffect(() => {
-    if (!group) return;
-    setName(group.name);
-    setIcon(group.icon);
-    setColorStep(group.colorStep);
-    setLimitText(budget?.limit ? amountInput(fromWire(budget.limit, currency)) : "");
-    setTargetGroupId("");
-    setError(null);
-  }, [group, budget, currency]);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  if ((group?.id ?? null) !== loadedId) {
+    setLoadedId(group?.id ?? null);
+    if (group) {
+      setName(group.name);
+      setIcon(group.icon);
+      setColorStep(group.colorStep);
+      setLimitText(budget?.limit ? amountInput(fromWire(budget.limit, currency)) : "");
+      setTargetGroupId("");
+      setError(null);
+    }
+  }
 
   const busy =
     updateGroup.isPending ||
