@@ -5,6 +5,7 @@ import type { Theme } from "@fm/theme";
 import { InlineAction } from "../actions/deprecated.tsx";
 import { EmptyState } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
+import { pressA11y } from "../actions/pressA11y.ts";
 
 export interface TrashEntry {
   id: string;
@@ -74,8 +75,7 @@ export function VersionList({
         return (
           <Pressable
             key={entry.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            {...pressA11y("button", { selected })}
             onPress={() => onSelect(entry.id)}
             className="gap-0.5 rounded-xl px-3 py-sm"
             style={{ backgroundColor: selected ? t.accentSoft : t.surface }}

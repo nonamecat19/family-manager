@@ -4,6 +4,7 @@ import { Platform, Pressable, Switch, Text, View } from "react-native";
 import { Icon, type IconName } from "./icons.tsx";
 import { Kicker } from "./text/deprecated.tsx";
 import { useTheme } from "./theme.tsx";
+import { pressA11y } from "./actions/pressA11y.ts";
 
 export function SettingsSection({
   title,
@@ -106,9 +107,8 @@ export function SettingsChoiceRow({
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
+      {...pressA11y("button", { selected })}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
       onPress={onPress}
       className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b" : ""}`}
       style={{ borderColor: t.divider }}

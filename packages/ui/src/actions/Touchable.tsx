@@ -12,6 +12,7 @@ import {
 import { alpha, STATE_LAYER, type Theme } from "@fm/theme";
 
 import { useTheme } from "../theme.tsx";
+import { ariaFor, spaceKeyDown } from "./pressA11y.ts";
 
 export const MIN_TARGET = 44;
 
@@ -50,8 +51,6 @@ const CoarsePointer = createContext<boolean | null>(null);
 export function TouchTargets({ coarse, children }: { coarse: boolean; children: ReactNode }) {
   return <CoarsePointer.Provider value={coarse}>{children}</CoarsePointer.Provider>;
 }
-
-const SPACE_ROLES = new Set(["checkbox", "radio", "tab", "menuitem", "option", "switch"]);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -176,24 +175,12 @@ export function Touchable({
   if (pressed !== undefined) state.selected = pressed;
   if (checked !== undefined) state.checked = checked;
   if (expanded !== undefined) state.expanded = expanded;
-  const keyDown = (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
-    if (event.nativeEvent.key === " " && SPACE_ROLES.has(String(role)) && !disabled && onPress) {
-      event.preventDefault?.();
-      if ((event.nativeEvent as { repeat?: boolean }).repeat) return;
-      onPress();
-      return;
-    }
-    onKeyDown?.(event);
-  };
   const webProps = web
     ? {
-        onKeyDown: keyDown,
+        onKeyDown: spaceKeyDown(String(role), onPress, disabled, onKeyDown),
         tabIndex: focusable === false ? (-1 as const) : undefined,
-        "aria-busy": busy,
-        "aria-selected": selected,
-        "aria-pressed": pressed,
-        "aria-checked": checked,
-        "aria-expanded": expanded,
+        ...ariaFor(String(role), { selected, checked, expanded, busy }),
+        ...(pressed !== undefined ? { "aria-pressed": pressed } : null),
         "aria-describedby": describedBy,
         "aria-haspopup": popup,
         "aria-invalid": invalid || undefined,

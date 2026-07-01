@@ -1,5 +1,6 @@
 export { ErrorBoundary } from "./ErrorBoundary.tsx";
 export { Chip } from "./actions/Chip.tsx";
+export { pressA11y } from "./actions/pressA11y.ts";
 export { appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
 export { Button } from "./actions/Button.tsx";
 export { DangerLink, PrimaryButton } from "./actions/deprecated.tsx";
