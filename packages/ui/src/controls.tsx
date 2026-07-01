@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { useUiTranslate } from "./labels.tsx";
 import { StarIcon } from "./icons.tsx";
 import { useTheme } from "./theme.tsx";
+import { pressA11y } from "./actions/pressA11y.ts";
 
 export function Tag({ label, tone = "accent" }: { label: string; tone?: "accent" | "accent2" }) {
   const t = useTheme();
@@ -54,9 +55,8 @@ export function StarPicker({
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable
           key={n}
-          accessibilityRole="button"
+          {...pressA11y("button", { selected: n <= rating })}
           accessibilityLabel={tLabel("ui.stars", { count: n })}
-          accessibilityState={{ selected: n <= rating }}
           onPress={() => onChange(n === rating ? 0 : n)}
         >
           <StarIcon size={size} filled={n <= rating} />

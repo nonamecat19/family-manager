@@ -3,6 +3,7 @@ export { Screen } from "./layout/Screen.tsx";
 export { LanguageChips } from "./languages.tsx";
 export { Button } from "./actions/Button.tsx";
 export { InlineAction } from "./actions/deprecated.tsx";
+export { pressA11y } from "./actions/pressA11y.ts";
 export { Field } from "./forms/TextField.tsx";
 export { Badge, Card, Display, Loading } from "./primitives.tsx";
 export { Body, Title } from "./text/deprecated.tsx";
