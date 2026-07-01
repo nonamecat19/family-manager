@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { Card, type CategoryGridItem, CategoryIconGrid, IconCircle, tintFor } from "@/components/kit";
-import { Icon, IconButton, organic } from "@fm/ui";
+import { Icon, IconButton, organic, pressA11y } from "@fm/ui";
 
 export interface GroupCardProps {
   name: string;
@@ -37,9 +37,8 @@ export function GroupCard({
   return (
     <Card padded={false} className="overflow-hidden border border-border">
       <Pressable
-        accessibilityRole="button"
+        {...pressA11y("button", { expanded })}
         accessibilityLabel={name}
-        accessibilityState={{ expanded }}
         onPress={onToggle}
         className="flex-row items-center gap-2.8 px-2.8 py-2.8"
         style={({ pressed }) => (pressed ? { opacity: 0.82 } : null)}

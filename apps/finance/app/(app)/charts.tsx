@@ -15,7 +15,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { type BarPoint, type BarSeries, BudgetBar, Card, ChartLegend, memberColor, monthNameInline, SegmentedTabs, StackedBarSeries } from "@/components/kit";
-import { EmptyState, IconButton, organic, Screen, ScreenHeader } from "@fm/ui";
+import { EmptyState, IconButton, organic, Screen, ScreenHeader, pressA11y } from "@fm/ui";
 
 const GRANULARITIES = ["year", "month", "week", "day"] as const;
 type Granularity = (typeof GRANULARITIES)[number];
@@ -184,13 +184,13 @@ function GranularityStrip({
     <View className="flex-row justify-center gap-4.2">
       {GRANULARITIES.map((option) => {
         const active = option === value;
+        const choose = () => onChange(option);
         return (
           <Pressable
             key={option}
-            accessibilityRole="tab"
+            {...pressA11y("tab", { selected: active }, choose)}
             accessibilityLabel={labels[option]}
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange(option)}
+            onPress={choose}
             hitSlop={6}
             className="items-center"
           >

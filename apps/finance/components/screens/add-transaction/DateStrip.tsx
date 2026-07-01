@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { relativeDay, shortDate, type Translate } from "@/components/kit";
-import { Icon, organic } from "@fm/ui";
+import { Icon, organic, pressA11y } from "@fm/ui";
 
 export interface DateStripProps {
   value: string;
@@ -30,9 +30,8 @@ export function DateStrip({
         return (
           <Pressable
             key={iso}
-            accessibilityRole="button"
+            {...pressA11y("button", { selected })}
             accessibilityLabel={`${shortDate(iso)} ${word}`}
-            accessibilityState={{ selected }}
             onPress={() => onChange(iso)}
             className={`items-center rounded-md px-2.1 py-1.4 ${selected ? "bg-accent" : ""}`}
           >

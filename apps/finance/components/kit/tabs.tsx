@@ -1,5 +1,5 @@
 import type { Money } from "@fm/api";
-import { Avatar, Icon, SegTabs } from "@fm/ui";
+import { Avatar, Icon, SegTabs, pressA11y } from "@fm/ui";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../i18n/index.tsx";
@@ -63,13 +63,13 @@ export function PeriodTabs({ value, onChange, options = PERIOD_TABS, className =
     <View className={`flex-row items-center justify-between ${className}`}>
       {options.map((option) => {
         const active = option === value;
+        const choose = () => onChange(option);
         return (
           <Pressable
             key={option}
-            accessibilityRole="tab"
+            {...pressA11y("tab", { selected: active }, choose)}
             accessibilityLabel={LABELS[option]}
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange(option)}
+            onPress={choose}
             className="items-center px-0.5 py-1.4"
           >
             <Text className={`text-12.5 ${active ? "font-fig-bold text-fg" : "font-fig text-neutral-600"}`}>
@@ -254,9 +254,8 @@ function ScopePill({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { selected })}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
       onPress={onPress}
       className={`flex-none flex-row items-center gap-1.4 rounded-full py-1.25 pl-1.25 pr-2.8 ${
         selected ? "bg-accent" : "bg-surface shadow-card"

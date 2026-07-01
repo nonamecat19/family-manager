@@ -11,7 +11,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { IconCircle, ScrollSheet, tintFor } from "@/components/kit";
-import { Button, Chip, Field, Kicker, showAlert } from "@fm/ui";
+import { Button, Chip, Field, Kicker, showAlert, pressA11y } from "@fm/ui";
 
 import { GROUP_ICONS } from "./GroupEditSheet.tsx";
 
@@ -95,9 +95,8 @@ export function CategoryEditSheet({ category, groups, onClose }: CategoryEditShe
             {GROUP_ICONS.map((option) => (
               <Pressable
                 key={option}
-                accessibilityRole="button"
+                {...pressA11y("button", { selected: icon === option })}
                 accessibilityLabel={option}
-                accessibilityState={{ selected: icon === option }}
                 onPress={() => setIcon(option)}
                 style={{ opacity: icon === option ? 1 : 0.45 }}
               >

@@ -14,7 +14,7 @@ import { Pressable, Text, View } from "react-native";
 import { useI18n } from "@/components/i18n";
 import { amountInput, IconCircle, ScrollSheet, tintFor } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { Button, Chip, Field, Kicker, type IconName, showAlert } from "@fm/ui";
+import { Button, Chip, Field, Kicker, type IconName, showAlert, pressA11y } from "@fm/ui";
 
 export const GROUP_ICONS: readonly IconName[] = [
   "fork-knife",
@@ -153,9 +153,8 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
             {GROUP_ICONS.map((option) => (
               <Pressable
                 key={option}
-                accessibilityRole="button"
+                {...pressA11y("button", { selected: icon === option })}
                 accessibilityLabel={option}
-                accessibilityState={{ selected: icon === option }}
                 onPress={() => setIcon(option)}
                 style={{ opacity: icon === option ? 1 : 0.45 }}
               >
@@ -171,9 +170,8 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
             {COLOR_STEPS.map((step) => (
               <Pressable
                 key={step}
-                accessibilityRole="button"
+                {...pressA11y("button", { selected: colorStep === step })}
                 accessibilityLabel={t("categories.colorN", { n: step + 1 })}
-                accessibilityState={{ selected: colorStep === step }}
                 onPress={() => setColorStep(step)}
                 className="h-[30px] w-[30px] rounded-full"
                 style={{

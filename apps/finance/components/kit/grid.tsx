@@ -1,4 +1,4 @@
-import { Icon } from "@fm/ui";
+import { Icon, pressA11y } from "@fm/ui";
 import { Pressable, Text, View } from "react-native";
 
 import { organic, tintFor } from "./tokens.ts";
@@ -39,9 +39,8 @@ export function CategoryIconGrid({
         return (
           <Pressable
             key={item.id}
-            accessibilityRole="button"
+            {...pressA11y("button", { selected })}
             accessibilityLabel={item.label}
-            accessibilityState={{ selected }}
             onPress={() => onSelect(item)}
             onLongPress={onLongPress ? () => onLongPress(item) : undefined}
             className="items-center py-2.1"

@@ -1,5 +1,5 @@
 import type { Money } from "@fm/api";
-import { Icon, iconOr, Kicker, Sheet as UiSheet, type IconName } from "@fm/ui";
+import { Icon, iconOr, Kicker, Sheet as UiSheet, type IconName, pressA11y } from "@fm/ui";
 import type { ReactNode } from "react";
 import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -201,9 +201,8 @@ export function AmountChip({
   const shell = variant === "outline" ? "border border-dashed border-neutral-400" : filled ? "bg-accent" : "bg-surface shadow-card";
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { selected })}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onLongPress}
       className={`flex-none flex-row items-center gap-1.4 rounded-full px-2.8 py-2.1 ${shell} ${className}`}

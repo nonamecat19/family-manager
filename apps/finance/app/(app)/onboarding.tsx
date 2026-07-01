@@ -8,7 +8,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-n
 
 import { useI18n } from "@/components/i18n";
 import { Card, Row } from "@/components/kit";
-import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection } from "@fm/ui";
+import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection, pressA11y } from "@fm/ui";
 
 const BASE_CURRENCY = "UAH";
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
@@ -207,9 +207,8 @@ export default function OnboardingScreen() {
 function InviteAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { disabled })}
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       className="mt-2.8 flex-row items-center justify-center gap-1.4 rounded-md border border-dashed border-neutral-400 px-4.2 py-2.8"
