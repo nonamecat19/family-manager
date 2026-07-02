@@ -18,7 +18,7 @@ import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useI18n } from "@/components/i18n";
 import { Card, formatMoney, type Translate } from "@/components/kit";
 import { Badge, Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
-import { suggestionConfirmationStore } from "./confirmationStore.ts";
+import { suggestionConfirmationStore } from "../../../components/capture/confirmationStore.ts";
 
 export default function CaptureInboxScreen() {
   const { t } = useI18n();
