@@ -294,6 +294,9 @@ importers:
       expo:
         specifier: ~57.0.16
         version: 57.0.18(c11cea1468ae6f8c07ae1af406559f51)
+      expo-asset:
+        specifier: ~57.0.14
+        version: 57.0.15(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(typescript@6.0.3)
       expo-background-task:
         specifier: ~57.0.24
         version: 57.0.24(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))
@@ -400,6 +403,15 @@ importers:
       expo:
         specifier: ~57.0.16
         version: 57.0.18(c11cea1468ae6f8c07ae1af406559f51)
+      expo-asset:
+        specifier: ~57.0.14
+        version: 57.0.15(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(typescript@6.0.3)
+      expo-constants:
+        specifier: ~57.0.14
+        version: 57.0.16(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)
+      expo-crypto:
+        specifier: ~57.0.3
+        version: 57.0.3(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)
       expo-font:
         specifier: ~57.0.1
         version: 57.0.2(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
@@ -506,6 +518,9 @@ importers:
       expo:
         specifier: ~57.0.16
         version: 57.0.18(c11cea1468ae6f8c07ae1af406559f51)
+      expo-asset:
+        specifier: ~57.0.14
+        version: 57.0.15(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(typescript@6.0.3)
       expo-background-task:
         specifier: ~57.0.24
         version: 57.0.24(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))
@@ -636,6 +651,9 @@ importers:
       expo:
         specifier: ~57.0.16
         version: 57.0.18(c11cea1468ae6f8c07ae1af406559f51)
+      expo-asset:
+        specifier: ~57.0.14
+        version: 57.0.15(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(typescript@6.0.3)
       expo-background-task:
         specifier: ~57.0.24
         version: 57.0.24(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))
@@ -775,12 +793,18 @@ importers:
       expo:
         specifier: ~57.0.16
         version: 57.0.18(c11cea1468ae6f8c07ae1af406559f51)
+      expo-asset:
+        specifier: ~57.0.14
+        version: 57.0.15(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(typescript@6.0.3)
       expo-background-task:
         specifier: ~57.0.24
         version: 57.0.24(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))
       expo-constants:
         specifier: ~57.0.14
         version: 57.0.16(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)
+      expo-crypto:
+        specifier: ~57.0.3
+        version: 57.0.3(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-font@57.0.2)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)
       expo-font:
         specifier: ~57.0.1
         version: 57.0.2(@expo/dom-webview@57.0.1)(@expo/log-box@57.0.4)(@expo/metro-runtime@57.0.14)(expo-constants@57.0.16)(expo-linking@57.0.8)(expo-router@57.0.17)(expo@57.0.18)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
