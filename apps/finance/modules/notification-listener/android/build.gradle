@@ -3,6 +3,8 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
+version = '0.1.0'
+
 android {
   namespace 'dev.familymanager.capture'
 
