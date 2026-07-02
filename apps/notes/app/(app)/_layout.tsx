@@ -28,6 +28,7 @@ import {
 
 import { bucket, I18nProvider, useDates, useI18n, type Translate, type TranslationKey } from "../../components/i18n/index.ts";
 import {
+  hiddenTabOptions,
   Avatar,
   BootSplash,
   Chip,
@@ -1175,15 +1176,15 @@ function MobileTabs() {
         name="settings"
         options={{ title: t("tabs.settings"), tabBarIcon: tabIcon("gear-six") }}
       />
-      <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
-      <Tabs.Screen name="connected-accounts" options={{ href: null }} />
-      <Tabs.Screen name="approve-device" options={{ href: null }} />
-      <Tabs.Screen name="notebook/[id]" options={{ href: null }} />
+      <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
+      <Tabs.Screen name="approve-device" options={hiddenTabOptions} />
+      <Tabs.Screen name="notebook/[id]" options={hiddenTabOptions} />
       {
 }
-      <Tabs.Screen name="archive" options={{ href: null }} />
+      <Tabs.Screen name="archive" options={hiddenTabOptions} />
       {}
-      <Tabs.Screen name="note/[id]" options={{ href: null, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="note/[id]" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
 }

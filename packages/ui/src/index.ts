@@ -110,6 +110,7 @@ export {
   DangerLink,
   ErrorText,
   GateMessage,
+  hiddenTabOptions,
   PillButton,
   ScreenHeader,
   ScrollBody,

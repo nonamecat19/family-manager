@@ -5,7 +5,7 @@ import Constants from "expo-constants";
 import { AppState } from "react-native";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
+import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
 
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
 import { flushNativeCaptureQueue } from "../../components/capture/uploader.ts";
@@ -100,21 +100,23 @@ function Gate() {
         options={{ title: t("tabs.accounts"), tabBarIcon: tabIcon("wallet") }}
       />
       <Tabs.Screen name="settings" options={{ title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
-      <Tabs.Screen name="charts" options={{ href: null }} />
-      <Tabs.Screen name="categories" options={{ href: null }} />
-      <Tabs.Screen name="household" options={{ href: null }} />
-      <Tabs.Screen name="templates" options={{ href: null }} />
-      <Tabs.Screen name="recurring" options={{ href: null }} />
-      <Tabs.Screen name="investments" options={{ href: null }} />
-      <Tabs.Screen name="installments" options={{ href: null }} />
-      <Tabs.Screen name="reminders" options={{ href: null }} />
-      <Tabs.Screen name="subscriptions" options={{ href: null }} />
-      <Tabs.Screen name="widgets" options={{ href: null }} />
-      <Tabs.Screen name="connected-accounts" options={{ href: null }} />
-      <Tabs.Screen name="approve-device" options={{ href: null }} />
-      <Tabs.Screen name="members/spending" options={{ href: null }} />
-      <Tabs.Screen name="capture" options={{ href: null }} />
-      <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="charts" options={hiddenTabOptions} />
+      <Tabs.Screen name="categories" options={hiddenTabOptions} />
+      <Tabs.Screen name="household" options={hiddenTabOptions} />
+      <Tabs.Screen name="templates" options={hiddenTabOptions} />
+      <Tabs.Screen name="recurring" options={hiddenTabOptions} />
+      <Tabs.Screen name="investments" options={hiddenTabOptions} />
+      <Tabs.Screen name="installments" options={hiddenTabOptions} />
+      <Tabs.Screen name="reminders" options={hiddenTabOptions} />
+      <Tabs.Screen name="subscriptions" options={hiddenTabOptions} />
+      <Tabs.Screen name="widgets" options={hiddenTabOptions} />
+      <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
+      <Tabs.Screen name="approve-device" options={hiddenTabOptions} />
+      <Tabs.Screen name="members/spending" options={hiddenTabOptions} />
+      <Tabs.Screen name="capture/index" options={hiddenTabOptions} />
+      <Tabs.Screen name="capture/settings" options={hiddenTabOptions} />
+      <Tabs.Screen name="captured" options={hiddenTabOptions} />
+      <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
 }

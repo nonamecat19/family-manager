@@ -1,7 +1,7 @@
 import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
-import { BootSplash, GateMessage, tabIcon, useTabScreenOptions } from "@fm/ui";
+import { hiddenTabOptions, BootSplash, GateMessage, tabIcon, useTabScreenOptions } from "@fm/ui";
 
 import { BasketProvider } from "../../components/basket.tsx";
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
@@ -57,15 +57,15 @@ function Gate() {
         <Tabs.Screen name="meal-plan" options={{ title: t("tabs.plan"), tabBarIcon: tabIcon("plan") }} />
         <Tabs.Screen name="basket" options={{ title: t("tabs.list"), tabBarIcon: tabIcon("cart") }} />
         <Tabs.Screen name="settings" options={{ title: t("tabs.you"), tabBarIcon: tabIcon("user") }} />
-        <Tabs.Screen name="favorites" options={{ href: null }} />
-        <Tabs.Screen name="preferences" options={{ href: null }} />
-        <Tabs.Screen name="connected-accounts" options={{ href: null }} />
-        <Tabs.Screen name="approve-device" options={{ href: null }} />
-        <Tabs.Screen name="search" options={{ href: null }} />
-        <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
-        <Tabs.Screen name="recipe/[id]" options={{ href: null }} />
-        <Tabs.Screen name="recipe-edit/[id]" options={{ href: null }} />
-        <Tabs.Screen name="cook/[id]" options={{ href: null, tabBarStyle: { display: "none" } }} />
+        <Tabs.Screen name="favorites" options={hiddenTabOptions} />
+        <Tabs.Screen name="preferences" options={hiddenTabOptions} />
+        <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
+        <Tabs.Screen name="approve-device" options={hiddenTabOptions} />
+        <Tabs.Screen name="search" options={hiddenTabOptions} />
+        <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
+        <Tabs.Screen name="recipe/[id]" options={hiddenTabOptions} />
+        <Tabs.Screen name="recipe-edit/[id]" options={hiddenTabOptions} />
+        <Tabs.Screen name="cook/[id]" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
       </Tabs>
     </BasketProvider>
   );
