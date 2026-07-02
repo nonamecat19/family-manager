@@ -29,7 +29,7 @@
     "@fm/widgets": "workspace:*",
     "@react-native-community/datetimepicker": "8.4.1",
     "@react-native-community/netinfo": "^12.0.1",
-    "@react-native-google-signin/google-signin": "^15.0.0",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@tanstack/react-query": "^5.108.6",
     "expo": "~57.0.16",
     "expo-asset": "~57.0.14",
