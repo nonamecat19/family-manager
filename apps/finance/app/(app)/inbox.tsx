@@ -16,7 +16,7 @@ import { useI18n } from "@/components/i18n";
 import { ConfirmSheet } from "@/components/capture/ConfirmSheet";
 import { SuggestionRow } from "@/components/capture/SuggestionRow";
 import { Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
-import { suggestionConfirmationStore } from "./capture/confirmationStore.ts";
+import { suggestionConfirmationStore } from "../../components/capture/confirmationStore.ts";
 
 export default function CaptureInboxScreen() {
   const { t, locale } = useI18n();
