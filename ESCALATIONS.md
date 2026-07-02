@@ -703,3 +703,9 @@ Owner to do: create the monitoring login (infra/README.md, "Collecting from the 
 both alerts; create the bot and off-site bucket and test delivery and one real restore; before
 applying cluster monitoring, review that Alloy may reach the `:9090` listeners and several ports on
 any address (`policy.yaml`).
+
+E37 outcome (2026-12-08): every listed command passed on the landed commit (check-java 233 tests).
+The verifier passed k14 and failed o22: the drill ran on k3d rather than Compose, and no real
+off-site restore was done. o22 stays blocked until the owner runs those or accepts the gap. Also
+open: without `monitoring-secret` the cluster Postgres alerts can never fire and nothing says so,
+and a cluster backup CronJob that never succeeds raises no alert.
