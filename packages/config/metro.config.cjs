@@ -13,9 +13,6 @@ function createMetroConfig(projectRoot, cssEntry = "./global.css") {
     path.resolve(workspaceRoot, "node_modules"),
   ];
 
-  config.resolver.unstable_enableSymlinks = true;
-  config.resolver.disableHierarchicalLookup = true;
-
   config.resolver.unstable_enablePackageExports = true;
 
   return withNativeWind(config, { input: cssEntry });
