@@ -175,6 +175,12 @@ export default function SettingsScreen() {
             label={t("nav.reminders")}
             onPress={() => router.push("/(app)/reminders")}
           />
+          <SettingsLinkRow
+            icon="tray"
+            iconTone="accent"
+            label={t("capture.settingsTitle")}
+            onPress={() => router.push("/(app)/capture/settings")}
+          />
         </View>
 
         <View className="flex-row gap-2.5">

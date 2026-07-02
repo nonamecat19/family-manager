@@ -36,6 +36,11 @@ export function useTabScreenOptions() {
   };
 }
 
+export const hiddenTabOptions = {
+  tabBarButton: () => null,
+  tabBarItemStyle: { display: "none" as const },
+};
+
 export function tabIcon(name: IconName) {
   return function TabIcon({ color }: { color: ColorValue }) {
     return <Icon name={name} size={25} color={color as string} width={2.4} />;

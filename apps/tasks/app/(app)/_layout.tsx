@@ -1,7 +1,7 @@
 import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
-import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
+import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
 
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
 
@@ -63,10 +63,10 @@ function Gate() {
       <Tabs.Screen name="index" options={{ title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
       <Tabs.Screen name="birthdays" options={{ title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
       <Tabs.Screen name="settings" options={{ title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
-      <Tabs.Screen name="tasks/new" options={{ href: null }} />
-      <Tabs.Screen name="tasks/[id]" options={{ href: null }} />
-      <Tabs.Screen name="birthdays/new" options={{ href: null }} />
-      <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
+      <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
+      <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
+      <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />
+      <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
 }
