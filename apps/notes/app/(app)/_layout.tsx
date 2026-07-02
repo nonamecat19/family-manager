@@ -1183,6 +1183,9 @@ function MobileTabs() {
       {
 }
       <Tabs.Screen name="archive" options={hiddenTabOptions} />
+      <Tabs.Screen name="trash" options={hiddenTabOptions} />
+      <Tabs.Screen name="templates" options={hiddenTabOptions} />
+      <Tabs.Screen name="history/[id]" options={hiddenTabOptions} />
       {}
       <Tabs.Screen name="note/[id]" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
     </Tabs>
