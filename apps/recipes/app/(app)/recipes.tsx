@@ -183,9 +183,9 @@ export default function RecipeListScreen() {
           <Text className="py-4 text-center font-fig text-14 text-neutral-600">
             {t("common.loadingEllipsis")}
           </Text>
-        ) : null}
+        ) : undefined}
         ListEmptyComponent={
-          list.isPending ? null : (
+          list.isPending ? undefined : (
             <View className="gap-sm pt-10">
               <Display size={20}>{t("recipesList.nothingHereYet")}</Display>
               <Text className="font-fig text-15 text-neutral-600">
