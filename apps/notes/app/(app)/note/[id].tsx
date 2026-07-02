@@ -25,7 +25,7 @@ import {
   type Note,
 } from "@fm/sdk/notes/v1/notes_pb";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -696,7 +696,7 @@ function StackedComments({
   const comments = useNoteComments(noteId, true);
   const add = useAddNoteComment();
   const [body, setBody] = useState("");
-  const input = useRef<TextInput>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const rows = comments.data ?? [];
 
   useEffect(() => {

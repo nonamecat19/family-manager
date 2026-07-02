@@ -1,6 +1,6 @@
 import { TITLE_LIMIT } from "@fm/api";
 import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { ConflictChoice, Divider, Icon, organic, type IconName } from "@fm/ui";
@@ -237,7 +237,7 @@ function BlockRow({
   onMoveDown,
 }: BlockRowProps) {
   const { t } = useI18n();
-  const input = useRef<TextInput>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const caret = useRef({ start: 0, end: 0 });
   const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
 

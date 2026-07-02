@@ -128,7 +128,7 @@ export default function TaskListScreen() {
             <Text className="text-27 font-fig-med text-fg">{t("tasks.empty")}</Text>
           </View>
         }
-        ListFooterComponent={tasksQuery.isFetchingNextPage ? <ActivityIndicator /> : null}
+        ListFooterComponent={tasksQuery.isFetchingNextPage ? <ActivityIndicator /> : undefined}
       />
     </Screen>
   );

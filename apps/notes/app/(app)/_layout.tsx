@@ -1004,7 +1004,7 @@ export function NoteListBody({
           <View className="items-center py-4">
             <ActivityIndicator color={organic.accent.DEFAULT} />
           </View>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item: row }) => {
         if (row.kind === "queued") {

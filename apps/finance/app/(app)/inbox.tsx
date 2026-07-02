@@ -160,7 +160,7 @@ export default function CaptureInboxScreen() {
           />
         ) : suggestions.isFetchingNextPage ? (
           <Text className="py-3.5 text-center text-12.5 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        ) : null}
+        ) : undefined}
       />
       <ConfirmSheet
         suggestion={selectedSuggestion}

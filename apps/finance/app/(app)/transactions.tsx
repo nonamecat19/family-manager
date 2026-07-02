@@ -422,7 +422,7 @@ function Feed({ days, pending, empty, error, onRetry, fetchingMore, onEndReached
           <Text className="pb-4.2 text-center text-13 text-neutral-600">
             {t("common.loadingEllipsis")}
           </Text>
-        ) : null
+        ) : undefined
       }
     />
   );
