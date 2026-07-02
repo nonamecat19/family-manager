@@ -38,5 +38,10 @@
     "typescript": "~6.0.3",
     "@types/node": "^26.4.0"
   },
-  "type": "module"
+  "type": "module",
+  "peerDependenciesMeta": {
+    "expo-notifications": {
+      "optional": true
+    }
+  }
 }
