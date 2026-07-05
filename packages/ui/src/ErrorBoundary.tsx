@@ -1,6 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { crashColors } from "@fm/theme";
+
 export interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: (error: Error, reset: () => void) => ReactNode;
@@ -49,19 +51,19 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
         justifyContent: "center",
         gap: 14,
         padding: 24,
-        backgroundColor: "#1a1a1a",
+        backgroundColor: crashColors.bg,
       }}
     >
-      <Text style={{ color: "#f2f2f2", fontSize: 15, textAlign: "center", lineHeight: 22 }}>
+      <Text style={{ color: crashColors.fg, fontSize: 15, textAlign: "center", lineHeight: 22 }}>
         {message}
       </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Try again"
         onPress={onRetry}
-        style={{ borderWidth: 1, borderColor: "#6c6c6c", borderRadius: 8, paddingHorizontal: 18, paddingVertical: 10 }}
+        style={{ borderWidth: 1, borderColor: crashColors.border, borderRadius: 8, paddingHorizontal: 18, paddingVertical: 10 }}
       >
-        <Text style={{ color: "#f2f2f2", fontSize: 14, fontWeight: "600" }}>Try again</Text>
+        <Text style={{ color: crashColors.fg, fontSize: 14, fontWeight: "600" }}>Try again</Text>
       </Pressable>
     </View>
   );

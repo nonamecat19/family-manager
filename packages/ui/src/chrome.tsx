@@ -1,21 +1,14 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, type ColorValue } from "react-native";
 
-import { organicTheme, type Theme } from "@fm/theme";
+import { fontFaces, organicTheme, type Theme } from "@fm/theme";
 
 import { Icon, type IconName } from "./icons.tsx";
 import { Display } from "./primitives.tsx";
 import { PrimaryButton, RoundButton } from "./controls.tsx";
 import { useTheme } from "./theme.tsx";
 
-export const APP_FONT_FACES = {
-  body: "NunitoSans_400Regular",
-  medium: "NunitoSans_500Medium",
-  semibold: "NunitoSans_600SemiBold",
-  bold: "NunitoSans_700Bold",
-  heavy: "NunitoSans_800ExtraBold",
-  display: "Alegreya_800ExtraBold",
-} as const;
+export const APP_FONT_FACES = fontFaces;
 
 export const appTheme: Theme = { ...organicTheme, fonts: { ...APP_FONT_FACES } };
 

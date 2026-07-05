@@ -9,6 +9,19 @@ export {
 } from "./tokens.ts";
 
 export {
+  chartSeries,
+  crashColors,
+  fontFaces,
+  typography,
+  surfaceRadius,
+  elevation,
+  motion,
+  size,
+  breakpoint,
+  zIndex,
+} from "./roles.ts";
+
+export {
   lightScheme,
   darkScheme,
   schemeFor,

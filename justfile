@@ -348,3 +348,6 @@ obs-smoke:
 
 obs-down:
     docker compose -f docker-compose.observability.yml down --remove-orphans
+
+theme-presets:
+    node packages/theme/src/generate.ts
