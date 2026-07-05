@@ -69,6 +69,7 @@ export default function RootLayout() {
   return (
     <ErrorBoundary
       message={bootT("gate.renderError")}
+      retryLabel={bootT("common.tryAgain")}
       onError={(error) => console.error("[tasks] unhandled render error", error)}
     >
       <ThemeProvider theme={theme}>
