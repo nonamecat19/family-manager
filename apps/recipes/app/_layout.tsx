@@ -70,6 +70,7 @@ export default function RootLayout() {
   return (
     <ErrorBoundary
       message={bootT("kitchen.somethingBurned")}
+      retryLabel={bootT("common.tryAgain")}
       onError={(error) => console.error("[recipes] unhandled render error", error)}
     >
       <ThemeProvider theme={appTheme}>

@@ -21,14 +21,14 @@ export default function PreferencesScreen() {
   const { t, locale, setLocale } = useI18n();
   const telegram = useTelegramLink({ bot: telegramBot, open: Linking.openURL });
   const telegramError = telegram.error
-    ? toDisplayError(telegram.error, t("preferences.telegramFailed")).message
+    ? toDisplayError(telegram.error, t("settings.telegramFailed")).message
     : null;
   const notificationPrefs = useNotificationPreferences();
   const setNotificationPrefs = useSetNotificationPreferences();
 
   const options: { value: Locale; label: string }[] = [
-    { value: "en", label: t("preferences.english") },
-    { value: "uk", label: t("preferences.ukrainian") },
+    { value: "en", label: t("settings.english") },
+    { value: "uk", label: t("settings.ukrainian") },
   ];
 
   return (
@@ -37,7 +37,7 @@ export default function PreferencesScreen() {
         <ScreenHeader title={t("preferences.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         <LanguageSection
-          title={t("preferences.language")}
+          title={t("settings.language")}
           hint={t("preferences.languageHint")}
           options={options}
           value={locale}
@@ -46,27 +46,27 @@ export default function PreferencesScreen() {
 
         <TelegramSection
           strings={{
-            title: t("preferences.telegram"),
-            hint: t("preferences.telegramHint"),
-            waiting: t("preferences.telegramWaiting"),
-            connected: t("preferences.telegramConnected"),
-            notConnected: t("preferences.telegramNotConnected"),
-            connect: t("preferences.telegramConnect"),
-            disconnect: t("preferences.telegramDisconnect"),
+            title: t("settings.telegram"),
+            hint: t("settings.telegramHint"),
+            waiting: t("settings.telegramWaiting"),
+            connected: t("settings.telegramConnected"),
+            notConnected: t("settings.telegramNotConnected"),
+            connect: t("settings.telegramConnect"),
+            disconnect: t("settings.telegramDisconnect"),
           }}
           telegram={telegram}
           error={telegramError}
         />
 
         <LinkSection
-          title={t("preferences.connectedAccounts")}
-          label={t("preferences.connectedAccounts")}
+          title={t("settings.connectedAccounts")}
+          label={t("settings.connectedAccounts")}
           onPress={() => router.push("/(app)/connected-accounts")}
         />
 
         <NotificationsSection
-          title={t("preferences.notifications")}
-          failedText={t("preferences.notificationsFailed")}
+          title={t("settings.notifications")}
+          failedText={t("settings.notificationsFailed")}
           isError={notificationPrefs.isError}
           topics={notificationPrefs.data?.topics ?? []}
           muted={notificationPrefs.data?.muted ?? []}
@@ -74,8 +74,8 @@ export default function PreferencesScreen() {
         />
 
         <LinkSection
-          title={t("preferences.approveDevice")}
-          label={t("preferences.approveDevice")}
+          title={t("settings.approveDevice")}
+          label={t("settings.approveDevice")}
           onPress={() => router.push("/(app)/approve-device")}
         />
       </ScrollBody>

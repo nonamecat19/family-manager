@@ -86,7 +86,7 @@ export default function ProfileScreen() {
         <PillButton title={t("profile.preferences")} onPress={() => router.push("/(app)/preferences")} />
 
         <DangerLink
-          title={status === "authenticated" ? t("profile.signOut") : t("profile.signIn")}
+          title={status === "authenticated" ? t("settings.signOut") : t("auth.signIn")}
           onPress={() => {
             void signOut();
             router.replace("/(auth)/login");
