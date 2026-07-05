@@ -3,11 +3,14 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 export type UiTranslate = (key: string, vars?: Record<string, string | number>) => string;
 
 const DEFAULT_LABELS: Record<string, string> = {
+  "common.back": "Back",
   "common.close": "Close",
+  "common.tryAgain": "Try again",
   "ui.decrease": "Decrease {label}",
   "ui.increase": "Increase {label}",
   "ui.stars": "{count} stars",
   "ui.ratedOutOf5": "Rated {rating} out of 5",
+  "ui.errorBoundary": "The app hit an unexpected problem.",
   "nutrition.kcal": "kcal",
   "nutrition.protein": "protein",
   "nutrition.fat": "fat",

@@ -6,6 +6,7 @@ import { fontFaces, organicTheme, type Theme } from "@fm/theme";
 import { Icon, type IconName } from "./icons.tsx";
 import { Display } from "./primitives.tsx";
 import { PrimaryButton, RoundButton } from "./controls.tsx";
+import { useUiTranslate } from "./labels.tsx";
 import { useTheme } from "./theme.tsx";
 
 export const APP_FONT_FACES = fontFaces;
@@ -44,7 +45,7 @@ export function tabIcon(name: IconName) {
 export function ScreenHeader({
   title,
   onBack,
-  backLabel = "Back",
+  backLabel,
   size = 28,
   kicker,
   actions,
@@ -57,9 +58,10 @@ export function ScreenHeader({
   actions?: ReactNode;
 }) {
   const t = useTheme();
+  const tLabel = useUiTranslate();
   return (
     <View className="flex-row items-center gap-3">
-      {onBack ? <RoundButton icon="back" label={backLabel} onPress={onBack} /> : null}
+      {onBack ? <RoundButton icon="back" label={backLabel ?? tLabel("common.back")} onPress={onBack} /> : null}
       <View className="flex-1">
         {kicker ? (
           <Text className="mb-0.5 text-13 text-neutral-600" style={{ fontFamily: t.fonts?.bold }}>
