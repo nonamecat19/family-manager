@@ -1,24 +1,6 @@
-export const colors = {
-  primary: "#2F855A",
-  primaryFg: "#FFFFFF",
-  primaryMuted: "#C6F6D5",
+import { chartSeries, colors, typography } from "./roles.ts";
 
-  income: "#2F855A",
-  expense: "#C53030",
-  transfer: "#2B6CB0",
-
-  bg: "#F7FAFC",
-  surface: "#FFFFFF",
-  border: "#E2E8F0",
-  fg: "#1A202C",
-  muted: "#718096",
-
-  bgDark: "#12161C",
-  surfaceDark: "#1A202C",
-  borderDark: "#2D3748",
-  fgDark: "#F7FAFC",
-  mutedDark: "#A0AEC0",
-} as const;
+export { colors };
 
 export const spacing = {
   xs: 4,
@@ -37,25 +19,14 @@ export const radius = {
 } as const;
 
 export const fontSize = {
-  caption: 12,
-  body: 15,
-  title: 20,
-  display: 32,
-  amount: 28,
+  caption: typography.caption.size,
+  body: typography.body.size,
+  title: typography.title.size,
+  display: typography.display.size,
+  amount: typography.amount.size,
 } as const;
 
-export const categoryPalette = [
-  "#2F855A",
-  "#C53030",
-  "#2B6CB0",
-  "#B7791F",
-  "#6B46C1",
-  "#00A3C4",
-  "#DD6B20",
-  "#319795",
-  "#D53F8C",
-  "#4A5568",
-] as const;
+export const categoryPalette = chartSeries;
 
 export type ColorToken = keyof typeof colors;
 export type SpacingToken = keyof typeof spacing;
