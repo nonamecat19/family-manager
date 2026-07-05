@@ -15,7 +15,7 @@ require (
 	github.com/nnc/family-manager/libs/go/database v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/libs/go/logger v0.0.0
 	github.com/nnc/family-manager/libs/go/rpc v0.0.0-00010101000000-000000000000
-	github.com/nnc/family-manager/sdk/go v0.0.0-00010101000000-000000000000
+	github.com/nnc/family-manager/sdk/go v0.0.0
 	github.com/spf13/viper v1.21.0
 	google.golang.org/protobuf v1.36.12
 )
