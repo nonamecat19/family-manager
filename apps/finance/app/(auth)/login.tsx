@@ -116,7 +116,7 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
           {telegram.userCode}
         </Text>
         <Caption>{t("auth.telegramPendingHint")}</Caption>
-        <TextLink label={t("auth.telegramCancel")} onPress={telegram.cancel} />
+        <TextLink label={t("common.cancel")} onPress={telegram.cancel} />
       </View>
     );
   }
@@ -134,7 +134,7 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
     return (
       <View className="items-center gap-2.5">
         <Caption>{failure}</Caption>
-        <Button title={t("auth.telegramRetry")} onPress={() => void telegram.start()} />
+        <Button title={t("common.tryAgain")} onPress={() => void telegram.start()} />
       </View>
     );
   }
