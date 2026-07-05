@@ -10,7 +10,6 @@
     "typed-text apps/finance/components/capture/ConfirmSheet.tsx YYYY-MM-DD",
     "unused-key apps/finance/components/i18n/translations/en.ts add.logged",
     "unused-key apps/finance/components/i18n/translations/en.ts add.note",
-    "unused-key apps/finance/components/i18n/translations/en.ts auth.oneMoment",
     "unused-key apps/finance/components/i18n/translations/en.ts capture.allowListTitle",
     "unused-key apps/finance/components/i18n/translations/en.ts capture.pendingCount",
     "unused-key apps/finance/components/i18n/translations/en.ts capture.purgedSummary",
@@ -29,7 +28,6 @@
     "unused-key apps/finance/components/i18n/translations/en.ts recurring.subtitle",
     "unused-key apps/finance/components/i18n/translations/en.ts reminders.subtitle",
     "unused-key apps/finance/components/i18n/translations/en.ts settings.appearance",
-    "unused-key apps/finance/components/i18n/translations/en.ts settings.telegramFailed",
     "unused-key apps/finance/components/i18n/translations/en.ts subscriptions.frequencyMonthly",
     "unused-key apps/finance/components/i18n/translations/en.ts subscriptions.frequencyWeekly",
     "unused-key apps/finance/components/i18n/translations/en.ts subscriptions.frequencyYearly",
@@ -81,14 +79,11 @@
   ],
   "recipes": [
     "unused-key apps/recipes/components/i18n/translations/en.ts common.any",
-    "unused-key apps/recipes/components/i18n/translations/en.ts login.oneMoment",
     "unused-key apps/recipes/components/i18n/translations/en.ts profile.favorites",
-    "unused-key apps/recipes/components/i18n/translations/en.ts profile.language",
     "unused-key apps/recipes/components/i18n/translations/en.ts widgets.basketDescription",
     "unused-key apps/recipes/components/i18n/translations/en.ts widgets.todaysMealsDescription"
   ],
   "tasks": [
-    "english-in-uk apps/tasks/components/i18n/translations/uk.ts auth.email",
     "english-in-uk apps/tasks/components/i18n/translations/uk.ts common.month.1",
     "english-in-uk apps/tasks/components/i18n/translations/uk.ts common.month.10",
     "english-in-uk apps/tasks/components/i18n/translations/uk.ts common.month.11",
@@ -111,10 +106,7 @@
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.noAccount",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.passwordRequired",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.passwordTooShort",
-    "unused-key apps/tasks/components/i18n/translations/en.ts auth.register",
     "unused-key apps/tasks/components/i18n/translations/en.ts auth.subtitle",
-    "unused-key apps/tasks/components/i18n/translations/en.ts common.all",
-    "unused-key apps/tasks/components/i18n/translations/en.ts common.back",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.daysAgo",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.month.1",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.month.10",
@@ -153,8 +145,6 @@
     "unused-key apps/tasks/components/i18n/translations/en.ts common.monthShort.8",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.monthShort.9",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.more",
-    "unused-key apps/tasks/components/i18n/translations/en.ts common.next",
-    "unused-key apps/tasks/components/i18n/translations/en.ts common.remove",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.today",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.weekdayShort.1",
     "unused-key apps/tasks/components/i18n/translations/en.ts common.weekdayShort.2",
@@ -178,11 +168,6 @@
     "unused-key apps/tasks/components/i18n/translations/en.ts widgets.birthdaysDescription",
     "unused-key apps/tasks/components/i18n/translations/en.ts widgets.moreTasks",
     "unused-key apps/tasks/components/i18n/translations/en.ts widgets.todayDescription"
-  ],
-  "ui": [
-    "typed-text packages/ui/src/ErrorBoundary.tsx The app hit an unexpected problem.",
-    "typed-text packages/ui/src/ErrorBoundary.tsx Try again",
-    "typed-text packages/ui/src/ErrorBoundary.tsx Try again"
   ],
   "widgets": [
     "widget-text apps/finance/components/widgets/widgets.json FinanceAccounts.description",
