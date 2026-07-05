@@ -29,6 +29,15 @@
       ],
       "outputs": ["coverage/**"]
     },
+    "@fm/i18n#test": {
+      "dependsOn": ["^build", "transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/api/src/money.ts",
+        "$TURBO_ROOT$/packages/ui/src/labels.tsx"
+      ],
+      "outputs": ["coverage/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true
