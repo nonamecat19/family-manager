@@ -541,4 +541,7 @@ export const en = {
   "installments.emptyBody": "Bought something in monthly parts? Add it and payments record themselves.",
   "installments.saveError": "Could not save the installment.",
 
+  "common.loadFailed": "Could not load this. Check your connection and try again.",
+  "auth.name": "Name",
+  "auth.email": "Email",
 } as const;

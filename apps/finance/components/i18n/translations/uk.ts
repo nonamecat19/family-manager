@@ -617,4 +617,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "installments.emptyTitle": "Розстрочок немає",
   "installments.emptyBody": "Купили щось частинами? Додайте — і платежі записуватимуться самі.",
   "installments.saveError": "Не вдалося зберегти розстрочку.",
+  "common.loadFailed": "Не вдалося завантажити. Перевірте зв'язок і спробуйте ще раз.",
+  "auth.name": "Ім'я",
+  "auth.email": "Пошта",
 };
