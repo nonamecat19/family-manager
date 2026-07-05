@@ -74,9 +74,9 @@
         "d01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "01f59dd",
       "blocked_reason": null,
       "id": "d04",
       "title": "Make @fm/theme the only token source",
@@ -833,5 +833,5 @@
       "notes": "Drop packages/ui from each app's Tailwind content if apps no longer need Tailwind themselves; NativeWind still has to compile library classes. Fresh-context review of the final rule set. Unblocks 0008/v19."
     }
   ],
-  "updated_at": "2026-12-08T08:43:47.185Z"
+  "updated_at": "2026-12-08T08:43:47.237Z"
 }
