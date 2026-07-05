@@ -16,6 +16,7 @@ import { deviceLocale, deviceTimeZone } from "./locale.ts";
 import { interpolate, selectPlural } from "./plural.ts";
 import { savedLocale, saveLocale } from "./savedLocale.ts";
 import type { Leaf, StaticKey, Translations } from "./schema.ts";
+import { withShared, type WithShared } from "./shared.ts";
 
 export type TranslateParams = Record<string, string | number>;
 
@@ -54,10 +55,12 @@ export interface I18nContextValue<D extends Translations> {
   format: Formatters;
 }
 
-export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>): AppI18n<D> {
-  const { app, dictionaries, bootBackground, account, labels } = config;
+export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>): AppI18n<WithShared<D>> {
+  const { app, bootBackground, account, labels } = config;
+  const dictionaries = withShared(config.dictionaries);
+  type M = WithShared<D>;
 
-  const I18nContext = createContext<I18nContextValue<D> | null>(null);
+  const I18nContext = createContext<I18nContextValue<M> | null>(null);
 
   function I18nProvider({ children }: { children: ReactNode }) {
     const authenticated = account.useAuth().status === "authenticated";
@@ -102,7 +105,7 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     );
 
     const t = useCallback(
-      (key: keyof D, params?: TranslateParams): string => {
+      (key: keyof M, params?: TranslateParams): string => {
         const leaf = dictionaries[locale][key];
         if (typeof leaf === "string") return interpolate(leaf, params);
         if (leaf === undefined) return String(key);
@@ -119,14 +122,14 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
 
     const translateLabel = useCallback(
       (key: string, params?: TranslateParams): string =>
-        Object.hasOwn(dictionaries.en, key) ? t(key as keyof D, params) : labels.fallback(key, params),
+        Object.hasOwn(dictionaries.en, key) ? t(key as keyof M, params) : labels.fallback(key, params),
       [t],
     );
 
     const timeZone = deviceTimeZone();
     const format = useMemo(() => createFormatters(locale, timeZone), [locale, timeZone]);
 
-    const value = useMemo<I18nContextValue<D>>(
+    const value = useMemo<I18nContextValue<M>>(
       () => ({ locale, setLocale, t, format }),
       [locale, setLocale, t, format],
     );
@@ -140,13 +143,13 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     );
   }
 
-  function useI18n(): I18nContextValue<D> {
+  function useI18n(): I18nContextValue<M> {
     const ctx = useContext(I18nContext);
     if (!ctx) throw new Error("useI18n must be used inside an I18nProvider");
     return ctx;
   }
 
-  function bootT(key: StaticKey<D>): string {
+  function bootT(key: StaticKey<M>): string {
     const leaf = dictionaries[deviceLocale()][key];
     return typeof leaf === "string" ? leaf : String(key);
   }

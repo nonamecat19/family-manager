@@ -33,3 +33,4 @@ export {
   type PluralRule,
 } from "./plural.ts";
 export type { Leaf, StaticKey, Translations } from "./schema.ts";
+export { withShared, type SharedCatalog, type SharedKey, type WithShared } from "./shared.ts";
