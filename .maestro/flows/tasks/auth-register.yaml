@@ -9,9 +9,9 @@ tags:
     visible: "Sign in to Family Tasks|Увійдіть у Сімейні завдання"
     timeout: 20000
 - tapOn: 'New here\? Create an account|Ще не маєте акаунту\? Створіть його'
-- tapOn: "Name|Ім'я"
+- tapOn: "Name|Ім.я"
 - inputText: "Task Tester"
-- tapOn: "Email"
+- tapOn: "Email|Електронна пошта"
 - inputText: ${TEST_EMAIL || 'tasks-tester@example.com'}
 - tapOn: "Password|Пароль"
 - inputText: "testpass123"
