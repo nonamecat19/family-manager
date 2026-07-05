@@ -3,11 +3,14 @@ import { Pressable, Text, View } from "react-native";
 
 import { crashColors } from "@fm/theme";
 
+import { useUiTranslate } from "./labels.tsx";
+
 export interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: (error: Error, reset: () => void) => ReactNode;
   onError?: (error: Error, info: ErrorInfo) => void;
   message?: string;
+  retryLabel?: string;
 }
 
 interface State {
@@ -34,15 +37,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     if (this.props.fallback) return this.props.fallback(error, this.reset);
 
     return (
-      <ErrorState
-        message={this.props.message ?? "The app hit an unexpected problem."}
-        onRetry={this.reset}
-      />
+      <ErrorState message={this.props.message} retryLabel={this.props.retryLabel} onRetry={this.reset} />
     );
   }
 }
 
-function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorState({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message?: string;
+  retryLabel?: string;
+  onRetry: () => void;
+}) {
+  const tLabel = useUiTranslate();
+  const retry = retryLabel ?? tLabel("common.tryAgain");
   return (
     <View
       style={{
@@ -55,15 +65,15 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
       }}
     >
       <Text style={{ color: crashColors.fg, fontSize: 15, textAlign: "center", lineHeight: 22 }}>
-        {message}
+        {message ?? tLabel("ui.errorBoundary")}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Try again"
+        accessibilityLabel={retry}
         onPress={onRetry}
         style={{ borderWidth: 1, borderColor: crashColors.border, borderRadius: 8, paddingHorizontal: 18, paddingVertical: 10 }}
       >
-        <Text style={{ color: crashColors.fg, fontSize: 14, fontWeight: "600" }}>Try again</Text>
+        <Text style={{ color: crashColors.fg, fontSize: 14, fontWeight: "600" }}>{retry}</Text>
       </Pressable>
     </View>
   );
