@@ -62,11 +62,11 @@ export default function LoginScreen() {
         </View>
 
         {mode === "register" ? (
-          <Field label={t("login.name")} value={name} onChangeText={setName} autoComplete="name" />
+          <Field label={t("auth.name")} value={name} onChangeText={setName} autoComplete="name" />
         ) : null}
 
         <Field
-          label={t("login.email")}
+          label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -74,7 +74,7 @@ export default function LoginScreen() {
           autoComplete="email"
         />
         <Field
-          label={t("login.password")}
+          label={t("auth.password")}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -85,14 +85,14 @@ export default function LoginScreen() {
         {errorRef ? <Caption>{t("common.errorReference", { ref: errorRef })}</Caption> : null}
 
         <Button
-          title={mode === "login" ? t("login.signIn") : t("login.createAccount")}
+          title={mode === "login" ? t("auth.signIn") : t("auth.createAccount")}
           disabled={!canSubmit}
           busy={busy}
           onPress={() => void submit()}
         />
 
         <TextLink
-          label={mode === "login" ? t("login.switchToRegister") : t("login.switchToLogin")}
+          label={mode === "login" ? t("login.switchToRegister") : t("auth.switchToLogin")}
           onPress={() => {
             setMode(mode === "login" ? "register" : "login");
             setError(null);
@@ -114,26 +114,26 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
         <Text className="font-fig-x text-22 text-fg" style={{ letterSpacing: 3 }}>
           {telegram.userCode}
         </Text>
-        <Caption>{t("login.telegramPendingHint")}</Caption>
-        <TextLink label={t("login.telegramCancel")} onPress={telegram.cancel} />
+        <Caption>{t("auth.telegramPendingHint")}</Caption>
+        <TextLink label={t("common.cancel")} onPress={telegram.cancel} />
       </View>
     );
   }
 
   const failure =
     telegram.phase === "denied"
-      ? t("login.telegramDenied")
+      ? t("auth.telegramDenied")
       : telegram.phase === "expired"
-        ? t("login.telegramExpired")
+        ? t("auth.telegramExpired")
         : telegram.phase === "error"
-          ? toDisplayError(telegram.error, t("login.telegramError")).message
+          ? toDisplayError(telegram.error, t("auth.telegramError")).message
           : null;
 
   if (failure) {
     return (
       <View className="items-center gap-2.5">
         <Caption>{failure}</Caption>
-        <Button title={t("login.telegramRetry")} onPress={() => void telegram.start()} />
+        <Button title={t("common.tryAgain")} onPress={() => void telegram.start()} />
       </View>
     );
   }
@@ -141,7 +141,7 @@ function TelegramLogin({ telegram }: { telegram: ReturnType<typeof useTelegramLo
   const busy = telegram.phase === "starting" || telegram.phase === "approved";
   return (
     <Button
-      title={busy ? t("login.telegramSigningIn") : t("login.telegramButton")}
+      title={busy ? t("auth.telegramSigningIn") : t("auth.telegramButton")}
       disabled={busy}
       busy={busy}
       onPress={() => void telegram.start()}
