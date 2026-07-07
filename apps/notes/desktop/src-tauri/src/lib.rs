@@ -1,7 +1,7 @@
-use tauri::{Manager, WebviewWindow};
+use tauri::{Emitter, Manager, WebviewWindow};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
-const CAPTURE_ROUTE: &str = "capture";
+const CAPTURE_EVENT: &str = "quick-capture";
 
 fn quick_capture_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
@@ -32,15 +32,5 @@ fn open_capture(window: &WebviewWindow) {
     let _ = window.show();
     let _ = window.unminimize();
     let _ = window.set_focus();
-
-    if let Ok(mut url) = window.url() {
-        let path = if cfg!(debug_assertions) {
-            format!("/{CAPTURE_ROUTE}")
-        } else {
-            format!("/{CAPTURE_ROUTE}.html")
-        };
-        url.set_path(&path);
-
-        let _ = window.navigate(url);
-    }
+    let _ = window.emit_to(window.label(), CAPTURE_EVENT, ());
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Deliberately empty. The bundled frontend is the plain Expo web export — it imports no @tauri-apps/api and calls no command, so the webview needs no permission at all. The only native behaviour in this shell (the quick-capture shortcut) is driven entirely from Rust. Granting anything here would be granting it to a bundle that cannot use it.",
+  "description": "Listening only. The bundled frontend is the plain Expo web export: it imports no @tauri-apps/api and calls no command. When the window.__TAURI__ global is present it listens for the quick-capture event that the Rust shortcut handler emits, and opens /capture with client-side navigation so the in-memory session survives. It may listen and unlisten, nothing else: no emit, no command, no plugin.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

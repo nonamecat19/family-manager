@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 import { desktopCommand } from "../shortcuts.ts";
+import { listenForCapture } from "./captureShortcut.ts";
 
 export interface DesktopShortcutHandlers {
   onPalette: () => void;
@@ -49,5 +50,16 @@ export function useDesktopShortcuts(handlers: DesktopShortcutHandlers) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}
+
+export function useCaptureShortcut(onCapture: () => void) {
+  const latest = useRef(onCapture);
+  useEffect(() => {
+    latest.current = onCapture;
+  });
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    return listenForCapture(globalThis, () => latest.current());
   }, []);
 }

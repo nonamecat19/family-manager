@@ -14,9 +14,12 @@ navigates it to the capture route from wherever you are. That is the whole reaso
 directory exists — a commonplace book is only useful if catching a thought costs less
 attention than the thought is worth, and hunting for a browser window costs more.
 
-The shortcut lives in `src-tauri/src/lib.rs`. It navigates rather than emitting an event,
-which keeps the web bundle free of `@tauri-apps/api` — the same `apps/notes/dist` still runs
-in a plain browser with no shell at all.
+The shortcut lives in `src-tauri/src/lib.rs`. It emits a `quick-capture` event to the window
+instead of navigating it: a navigation reloads the page, and web sessions live in memory only,
+so a reload signed the user out. The web app listens through the `window.__TAURI__` global
+(`app.withGlobalTauri`) when it is there and opens `/capture` with client-side navigation. It
+still imports no `@tauri-apps/api`, so the same `apps/notes/dist` runs in a plain browser with
+no shell at all, where the global is absent and nothing listens.
 
 The route it lands on is `/capture`, and it must exist in `apps/notes/app/`. The shell owns
 the key binding; the app owns the screen.
@@ -83,8 +86,8 @@ the `.desktop` file — a mismatch shows up as a duplicate, iconless entry in th
 
 ## What is deliberately not here
 
-- **No Tauri commands.** `src-tauri/capabilities/default.json` grants the webview nothing,
-  because the webview asks for nothing. Adding a command means adding `@tauri-apps/api` to
+- **No Tauri commands.** `src-tauri/capabilities/default.json` grants the webview only
+  `core:event:allow-listen` and `core:event:allow-unlisten`, for the capture event. Adding a command means adding `@tauri-apps/api` to
   `apps/notes`, which ends the "the same bundle runs in a browser" property. Weigh that first.
 - **No auto-updater.** One machine, one `makepkg -si`.
 - **No tray icon, no notifications, no deep links.** Each would be a new native surface to keep
