@@ -4,6 +4,15 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { CommentSection, CommentsPanel, NoteDetailsPanel, type CommentView } from "./Comments.tsx";
 
+const words = {
+  w0: "In this note",
+  w1: "Activity",
+  w2: "Shared with",
+  w3: "Share",
+  w4: "Versions",
+  w5: "Comments",
+};
+
 const comments: CommentView[] = [
   { id: "c1", author: "Olena Koval", authorLabel: "Olena", when: "5 min ago", body: "Book the 7:40 train.", resolved: false },
   { id: "c2", author: "Андрій", authorLabel: "Андрій", when: "вчора", body: "Квитки вже є.", resolved: true },
@@ -29,20 +38,20 @@ const meta = {
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start" }}>
       <CommentsPanel {...args} />
       <NoteDetailsPanel
-        outlineTitle="In this note"
+        outlineTitle={words.w0}
         outline={[{ id: "h1", text: "Packing", level: 1 }]}
-        activityTitle="Activity"
+        activityTitle={words.w1}
         activity={[{ id: "a1", actor: "Olena", text: "Olena ticked Tickets · 5 min" }]}
         activityEmpty="Nothing yet"
-        sharedTitle="Shared with"
+        sharedTitle={words.w2}
         people={[{ id: "family", name: "Whole family", role: "Can view", family: true }]}
-        shareLabel="Share"
+        shareLabel={words.w3}
         onShare={fn()}
-        versionsLabel="Versions"
+        versionsLabel={words.w4}
         onVersions={fn()}
       />
       <View style={{ width: 280, paddingHorizontal: 10 }}>
-        <CommentSection title="Comments" comments={[]} labels={labels} composer={{ value: "", onChange: fn(), onSubmit: fn(), busy: false }} onResolve={fn()} />
+        <CommentSection title={words.w5} comments={[]} labels={labels} composer={{ value: "", onChange: fn(), onSubmit: fn(), busy: false }} onResolve={fn()} />
       </View>
     </View>
   ),

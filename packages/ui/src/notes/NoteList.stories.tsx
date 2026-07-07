@@ -5,6 +5,27 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { AvatarStack, KeyHint, NoteList, type NoteListRow } from "./NoteList.tsx";
 import { NameDialog, NoteListPanel, NotesRail } from "./NotesRail.tsx";
 
+const words = {
+  w0: "Search",
+  w1: "Notebooks",
+  w2: "New notebook",
+  w3: "Notebook actions",
+  w4: "Trash",
+  w5: "4 in the family",
+  w6: "Settings",
+  w7: "Notebook name",
+  w8: "Garden",
+  w9: "Create",
+  w10: "Cancel",
+  w11: "All notes",
+  w12: "2 notes",
+  w13: "Sort",
+  w14: "Density",
+  w15: "Filter",
+  w16: "Offline",
+  w17: "Ctrl+K",
+};
+
 const rows: NoteListRow[] = [
   { kind: "queued", key: "queued:a", title: "Call the plumber" },
   {
@@ -43,30 +64,30 @@ export const PanesAndRail: Story = {
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
       <View style={{ width: 236 }}>
         <NotesRail
-          searchLabel="Search"
+          searchLabel={words.w0}
           searchShortcut="Ctrl+K"
           onSearch={fn()}
-          notebooksLabel="Notebooks"
-          newNotebookLabel="New notebook"
-          notebookMenuLabel="Notebook actions"
+          notebooksLabel={words.w1}
+          newNotebookLabel={words.w2}
+          notebookMenuLabel={words.w3}
           notebooks={[{ id: "home", name: "Home", count: 12, active: true, children: [{ id: "garden", name: "Garden", count: 3, active: false }] }]}
           onNewNotebook={fn()}
           onOpenNotebook={fn()}
           onNotebookMenu={fn()}
-          links={[{ key: "trash", icon: "trash", label: "Trash", onPress: fn(), active: false }]}
+          links={[{ key: "trash", icon: "trash", label: words.w4, onPress: fn(), active: false }]}
           familyNames={["Olena", "Andrii", "Marta", "Ivan"]}
-          familyLabel="4 in the family"
-          settingsLabel="Settings"
+          familyLabel={words.w5}
+          settingsLabel={words.w6}
           onSettings={fn()}
           failure="The notebook was not changed."
         />
         <NameDialog
           visible={false}
-          title="New notebook"
-          label="Notebook name"
-          placeholder="Garden"
-          confirmLabel="Create"
-          cancelLabel="Cancel"
+          title={words.w2}
+          label={words.w7}
+          placeholder={words.w8}
+          confirmLabel={words.w9}
+          cancelLabel={words.w10}
           initialName=""
           busy={false}
           onClose={fn()}
@@ -75,16 +96,16 @@ export const PanesAndRail: Story = {
       </View>
       <View style={{ width: 322, height: 300 }}>
         <NoteListPanel
-          title="All notes"
-          countLabel="2 notes"
-          sortLabel="Sort"
-          densityLabel="Density"
-          filterLabel="Filter"
+          title={words.w11}
+          countLabel={words.w12}
+          sortLabel={words.w13}
+          densityLabel={words.w14}
+          filterLabel={words.w15}
           density={args.density}
           onSort={fn()}
           onDensity={fn()}
           onFilter={fn()}
-          status={{ label: "Offline", tone: "offline" }}
+          status={{ label: words.w16, tone: "offline" }}
         >
           <NoteList {...args} />
         </NoteListPanel>
@@ -94,7 +115,7 @@ export const PanesAndRail: Story = {
         <NoteList {...args} rows={[]} />
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <AvatarStack names={["Olena", "Andrii", "Marta", "Ivan"]} size={22} max={2} />
-          <KeyHint hidden={false}>Ctrl+K</KeyHint>
+          <KeyHint hidden={false}>{words.w17}</KeyHint>
         </View>
       </View>
     </View>
