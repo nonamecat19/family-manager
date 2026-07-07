@@ -131,6 +131,7 @@ export function RichBlockInput({
 
   useLayoutEffect(() => {
     if (composing.current) return;
+    if (rendered.current && sameRich(rendered.current, value) && sameRich(model.current, value)) return;
     if (!sameRich(model.current, value) && !(emitted.current && sameRich(emitted.current, value))) {
       history.current.clear();
     }
