@@ -51,11 +51,20 @@ export function useShellState(bare: boolean): ShellState {
     setShowArchivedNotebooks((current) => next === "archive" || (next === "notebook" && current));
   }, []);
 
+  const [freshNoteId, setFreshNoteId] = useState("");
+  const settleFreshNote = useCallback(() => setFreshNoteId(""), []);
+
   const newNote = useCallback(
     (title = "") => {
       createNote.mutate(
         { notebookId, title: newNoteTitle(title, t("common.untitled")), blocks: [makeBlock()] },
-        { onSuccess: (note) => note && router.push(`/(app)/note/${note.id}`) },
+        {
+          onSuccess: (note) => {
+            if (!note) return;
+            setFreshNoteId(note.id);
+            router.push(`/(app)/note/${note.id}`);
+          },
+        },
       );
     },
     [createNote, notebookId, router, t],
@@ -124,8 +133,10 @@ export function useShellState(bare: boolean): ShellState {
       panel,
       setPanel,
       openShortcuts,
+      freshNoteId,
+      settleFreshNote,
     }),
-    [view, notebookId, select, openPalette, openCapture, closeCapture, captureVisible, newNote, density, sort, notebooks.data, inFocus, panel, openShortcuts],
+    [view, notebookId, select, openPalette, openCapture, closeCapture, captureVisible, newNote, density, sort, notebooks.data, inFocus, panel, openShortcuts, freshNoteId, settleFreshNote],
   );
 
   return {
