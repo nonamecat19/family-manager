@@ -235,6 +235,18 @@ describe(`RichBlockInput on ${server.browser}`, () => {
     expect(harness.editor.querySelector("strong")?.textContent).toBe("abc");
   });
 
+  it("keeps a backwards selection when the same text arrives again as a new value", async () => {
+    const harness = mount({ text: "Hello brave world", marks: [] });
+    await select(harness, 17, 17);
+    for (let i = 0; i < 3; i++) await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    await settle();
+    harness.set({ text: "Hello brave world", marks: [] });
+    await settle();
+    for (let i = 0; i < 2; i++) await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    await settle();
+    expect(window.getSelection()?.toString()).toBe("world");
+  });
+
   it("asks the editor to split on Enter and to join on Backspace at the start", async () => {
     const harness = mount({ text: "head tail", marks: [bold(2, 7)] });
     await select(harness, 4, 4);
