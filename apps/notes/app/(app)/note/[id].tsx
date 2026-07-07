@@ -136,7 +136,7 @@ export default function NoteScreen() {
   };
 
   const home = shell.notebooks.find((n) => n.id === note?.notebookId);
-  const comments = useComments(noteId, desktop ? panes.panel === "comments" : true, nameOf, closeComposer);
+  const comments = useComments(noteId, note !== null && (desktop ? panes.panel === "comments" : true), nameOf, closeComposer);
   const details = useNoteDetails(
     desktop && panes.panel === "history",
     note,
@@ -148,7 +148,7 @@ export default function NoteScreen() {
   const share = useShareSheet({
     visible: shareOpen,
     onClose: () => setShareOpen(false),
-    noteId,
+    noteId: note ? noteId : "",
     ownerUserId: note?.ownerUserId,
     inside: note?.notebookId ? { notebookId: note.notebookId, name: home?.name ?? "…" } : undefined,
   });
