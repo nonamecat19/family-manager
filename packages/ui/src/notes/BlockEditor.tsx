@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { pressA11y } from "../actions/pressA11y.ts";
@@ -67,6 +67,16 @@ export interface BlockEditorProps {
   titleLimit?: number;
   size?: "compact" | "roomy";
   rich?: boolean;
+  titleFocus?: boolean;
+  onTitleFocused?: () => void;
+}
+
+type TitleInput = ComponentRef<typeof TextInput> & { select?: () => void };
+
+function focusTitle(input: TitleInput, length: number) {
+  input.focus();
+  if (typeof input.select === "function") input.select();
+  else input.setSelection(0, length);
 }
 
 export function BlockEditor({
@@ -87,13 +97,26 @@ export function BlockEditor({
   titleLimit,
   size = "roomy",
   rich = false,
+  titleFocus = false,
+  onTitleFocused,
 }: BlockEditorProps) {
   const t = useTheme();
   const lane = editable && size === "roomy";
+  const titleRef = useRef<TitleInput>(null);
+  const titleNow = useRef({ length: title.length, onTitleFocused });
+  titleNow.current = { length: title.length, onTitleFocused };
+
+  useEffect(() => {
+    const input = titleRef.current;
+    if (!titleFocus || !editable || !input) return;
+    focusTitle(input, titleNow.current.length);
+    titleNow.current.onTitleFocused?.();
+  }, [titleFocus, editable]);
 
   return (
     <View className={`gap-0.5 ${lane ? "pl-13" : ""}`}>
       <TextInput
+        ref={titleRef}
         value={title}
         onChangeText={onChangeTitle}
         editable={editable}
