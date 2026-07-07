@@ -541,9 +541,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0893ad43",
       "blocked_reason": null,
       "id": "d27",
       "title": "Add notes blocks: editor, list, comments and sharing",
@@ -560,9 +560,9 @@
         "d27"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "355013ab",
       "blocked_reason": null,
       "id": "d28",
       "title": "Migrate notes to the shared shell and blocks",
@@ -581,9 +581,9 @@
         "d37"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ea54f321",
       "blocked_reason": null,
       "id": "d29",
       "title": "Delete notes UI components and check the desktop app",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T14:48:48.896Z"
+  "updated_at": "2026-12-10T15:02:02.038Z"
 }
