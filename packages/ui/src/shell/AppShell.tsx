@@ -246,43 +246,37 @@ export function AppShell({
   }
 
   const compact = layout === "rail";
-  if (bare) {
-    return (
-      <View testID={testID} style={{ flex: 1, backgroundColor: t.bg }}>
-        {children}
-        {paletteView}
-      </View>
-    );
-  }
   return (
     <View testID={testID} style={{ flex: 1, flexDirection: "row", backgroundColor: t.bg }}>
-      <View
-        role="navigation"
-        aria-label={title}
-        style={{
-          width: compact ? SHELL_PANE.rail : SHELL_PANE.sidebar,
-          gap: 12,
-          paddingHorizontal: compact ? 8 : 14,
-          paddingVertical: 16,
-          borderRightWidth: 1,
-          borderColor: t.neutral[300],
-          backgroundColor: t.neutral[200],
-        }}
-      >
-        {compact ? null : (
-          <View style={{ paddingHorizontal: 8 }}>
-            <Heading level={2}>{title}</Heading>
+      {bare ? null : (
+        <View
+          role="navigation"
+          aria-label={title}
+          style={{
+            width: compact ? SHELL_PANE.rail : SHELL_PANE.sidebar,
+            gap: 12,
+            paddingHorizontal: compact ? 8 : 14,
+            paddingVertical: 16,
+            borderRightWidth: 1,
+            borderColor: t.neutral[300],
+            backgroundColor: t.neutral[200],
+          }}
+        >
+          {compact ? null : (
+            <View style={{ paddingHorizontal: 8 }}>
+              <Heading level={2}>{title}</Heading>
+            </View>
+          )}
+          {action ? <ActionButton action={action} compact={compact} /> : null}
+          {hasPalette ? <SearchButton compact={compact} onPress={() => setPalette(true)} /> : null}
+          <View style={{ gap: 2 }}>
+            {items.map((item) => (
+              <NavRow key={item.key} item={item} on={item.key === current} compact={compact} onPress={() => onSelect(item.key)} />
+            ))}
           </View>
-        )}
-        {action ? <ActionButton action={action} compact={compact} /> : null}
-        {hasPalette ? <SearchButton compact={compact} onPress={() => setPalette(true)} /> : null}
-        <View style={{ gap: 2 }}>
-          {items.map((item) => (
-            <NavRow key={item.key} item={item} on={item.key === current} compact={compact} onPress={() => onSelect(item.key)} />
-          ))}
+          {!compact && sidebar ? <ScrollView style={{ flex: 1 }}>{sidebar}</ScrollView> : null}
         </View>
-        {!compact && sidebar ? <ScrollView style={{ flex: 1 }}>{sidebar}</ScrollView> : null}
-      </View>
+      )}
       {showList ? (
         <View testID="shell-list" style={{ width: SHELL_PANE.list, borderRightWidth: 1, borderColor: t.neutral[300], backgroundColor: t.surface }}>
           {list}
