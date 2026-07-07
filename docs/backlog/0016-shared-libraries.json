@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-10T14:44:36.804Z",
+  "updated_at": "2026-12-10T15:02:02.119Z",
   "units": [
     {
       "nodes": [
@@ -1272,9 +1272,9 @@
         "s02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "09dd9d82",
       "blocked_reason": null,
       "id": "s49",
       "title": "Check that 0011 has migrated the notes screens",
@@ -1304,9 +1304,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "09dd9d82",
       "blocked_reason": null,
       "id": "s50",
       "title": "Move the notes app's session, gate and account screens onto the shared hooks",
