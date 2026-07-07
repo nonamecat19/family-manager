@@ -480,7 +480,7 @@ export default function NoteScreen() {
         }
         notice={notice}
         meta={panes.focus ? undefined : [t("note.created", { when: longDate(note.createdAt) }), t("note.version", { version: Number(note.version) })]}
-        editor={<BlockEditor {...editor} />}
+        editor={<BlockEditor {...editor} titleFocus={canEdit && shell.freshNoteId === noteId} onTitleFocused={shell.settleFreshNote} />}
         files={files}
         footnote={!canEdit && !panes.focus ? t("note.readOnly") : undefined}
         bar={

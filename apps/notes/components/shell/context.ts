@@ -41,6 +41,8 @@ export interface ShellValue {
   panel: SidePanel;
   setPanel: (panel: SidePanel) => void;
   openShortcuts: () => void;
+  freshNoteId: string;
+  settleFreshNote: () => void;
 }
 
 export const ShellContext = createContext<ShellValue | null>(null);
