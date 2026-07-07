@@ -26,3 +26,13 @@ export function fitPanes(width: number, onNote: boolean, focus: boolean, panel: 
   if (shown !== "none") spare -= PANE.panel;
   return { desktop: true, rail: true, list: spare >= PANE.list, panel: shown, focus: false };
 }
+
+export const FULL_TOOLBAR_MIN = 640;
+
+export function noteColumn(width: number, fit: PaneFit): number {
+  return width - (fit.rail ? PANE.rail : 0) - (fit.list ? PANE.list : 0) - (fit.panel === "none" ? 0 : PANE.panel);
+}
+
+export function compactToolbar(width: number, fit: PaneFit): boolean {
+  return fit.desktop && !fit.focus && noteColumn(width, fit) < FULL_TOOLBAR_MIN;
+}

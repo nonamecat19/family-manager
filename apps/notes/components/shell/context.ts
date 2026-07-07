@@ -5,18 +5,19 @@ import { createContext, useContext } from "react";
 import { useWindowDimensions } from "react-native";
 
 import type { TranslationKey } from "../i18n/index.ts";
-import { DESKTOP_MIN_WIDTH, fitPanes, type PaneFit, type SidePanel } from "../panes.ts";
+import { compactToolbar, DESKTOP_MIN_WIDTH, fitPanes, type PaneFit, type SidePanel } from "../panes.ts";
 
 export function useIsDesktop(): boolean {
   const { width } = useWindowDimensions();
   return width >= DESKTOP_MIN_WIDTH;
 }
 
-export function usePaneFit(): PaneFit {
+export function usePaneFit(): PaneFit & { compactToolbar: boolean } {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const shell = useContext(ShellContext);
-  return fitPanes(width, pathname.startsWith("/note/"), shell?.focus ?? false, shell?.panel ?? "none");
+  const fit = fitPanes(width, pathname.startsWith("/note/"), shell?.focus ?? false, shell?.panel ?? "none");
+  return { ...fit, compactToolbar: compactToolbar(width, fit) };
 }
 
 export type ListView = "all" | "shared" | "recent" | "starred" | "archive" | "notebook";

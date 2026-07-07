@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fitPanes } from "./panes.ts";
+import { compactToolbar, fitPanes, noteColumn } from "./panes.ts";
 
 test("below 1024 there are no panes", () => {
   assert.deepEqual(fitPanes(1023, true, false, "comments"), { desktop: false, rail: false, list: false, panel: "none", focus: false });
@@ -19,4 +19,17 @@ test("a note shows the list until a side panel is opened, and the panel wins at 
 
 test("focus mode leaves only the note", () => {
   assert.deepEqual(fitPanes(1600, true, true, "comments"), { desktop: true, rail: false, list: false, panel: "none", focus: true });
+});
+
+test("at 1024 with the list shown the note column is too narrow for the full toolbar", () => {
+  const fit = fitPanes(1024, true, false, "none");
+  assert.equal(noteColumn(1024, fit), 466);
+  assert.equal(compactToolbar(1024, fit), true);
+  assert.equal(compactToolbar(1024, fitPanes(1024, true, false, "comments")), true);
+});
+
+test("a wide window and focus mode keep the full toolbar", () => {
+  assert.equal(compactToolbar(1240, fitPanes(1240, true, false, "none")), false);
+  assert.equal(compactToolbar(1600, fitPanes(1600, true, false, "history")), false);
+  assert.equal(compactToolbar(1024, fitPanes(1024, true, true, "none")), false);
 });
