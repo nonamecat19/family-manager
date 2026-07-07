@@ -87,9 +87,9 @@ function shiftMarks(rich: RichText, from: number, by: number): RichText["marks"]
     .map((mark) => ({ ...mark, start: Math.max(0, mark.start - from) + by, end: mark.end - from + by }));
 }
 
-function mount(initial: Row[], options: { editable?: boolean; size?: "compact" | "roomy" } = {}): Harness {
+function mount(initial: Row[], options: { editable?: boolean; size?: "compact" | "roomy"; title?: string; titleFocus?: boolean; onTitleFocused?: () => void } = {}): Harness {
   let rows = initial;
-  let title = "";
+  let title = options.title ?? "";
   const focused: number[] = [];
   const resolved: { index: number; answer: ConflictAnswer }[] = [];
   let setTitleOutside: (title: string) => void = () => undefined;
@@ -97,7 +97,7 @@ function mount(initial: Row[], options: { editable?: boolean; size?: "compact" |
 
   function Host() {
     const [state, setState] = useState(initial);
-    const [heading, setHeading] = useState("");
+    const [heading, setHeading] = useState(options.title ?? "");
     const [request, setRequest] = useState<BlockFocusRequest | null>(null);
     setTitleOutside = (next) => {
       title = next;
@@ -125,6 +125,8 @@ function mount(initial: Row[], options: { editable?: boolean; size?: "compact" |
         labels,
         focusRequest: request,
         onPlaced: () => setRequest(null),
+        titleFocus: options.titleFocus,
+        onTitleFocused: options.onTitleFocused,
         onFocus: (index: number) => focused.push(index),
         onChangeText: (index: number, next: RichText, selection: { start: number; end: number }) => {
           const current = rows[index]!;
@@ -387,6 +389,37 @@ describe(`BlockEditor on ${server.browser}`, () => {
     await userEvent.keyboard("x");
     await settle();
     expect(harness.rows()[1]!.value.text).toBe("x");
+  });
+
+  it("moves focus into a new note's title with its text selected, so typing replaces it", async () => {
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
+    let placed = 0;
+    const harness = mount([row("")], { title: "Untitled note", titleFocus: true, onTitleFocused: () => (placed += 1) });
+    await settle();
+    const title = host!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!;
+    expect(document.activeElement).toBe(title);
+    expect([title.selectionStart, title.selectionEnd]).toEqual([0, "Untitled note".length]);
+    expect(placed).toBe(1);
+    await userEvent.keyboard("Groceries ");
+    await settle();
+    expect(harness.title()).toBe("Groceries ");
+    button.remove();
+  });
+
+  it("leaves focus alone when the title is not asked for or the note is read-only", async () => {
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
+    mount([row("")], { title: "Untitled note", titleFocus: true, editable: false });
+    await settle();
+    expect(document.activeElement).toBe(button);
+    root?.unmount();
+    mount([row("")], { title: "Untitled note" });
+    await settle();
+    expect(document.activeElement).toBe(button);
+    button.remove();
   });
 
   it("numbers consecutive numbered blocks and restarts after another kind", async () => {
