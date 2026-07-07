@@ -27,18 +27,22 @@ export interface NoteToolbarProps {
   share: NoteAction;
   more: NoteAction;
   people?: { names: readonly string[]; text: string };
+  compact?: boolean;
 }
 
-export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, focusToggle, star, share, more, people }: NoteToolbarProps) {
+export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, focusToggle, star, share, more, people, compact = false }: NoteToolbarProps) {
   const t = useTheme();
+  const full = !focus && !compact;
   return (
     <View className="flex-row items-center gap-3 border-b px-5.5 py-3" style={{ borderColor: t.neutral[300] }}>
       {focus ? null : (
         <>
           <IconButton icon="arrow-left" label={back.label} size={16} color={t.neutral[700]} onPress={back.onPress} />
-          <Text className="font-fig text-12.5" style={{ color: t.neutral[700] }}>
-            {breadcrumb}
-          </Text>
+          {compact ? null : (
+            <Text className="font-fig text-12.5" style={{ color: t.neutral[700] }}>
+              {breadcrumb}
+            </Text>
+          )}
           <Text numberOfLines={1} className="shrink font-fig text-12.5" style={{ color: t.text }}>
             {title}
           </Text>
@@ -57,34 +61,34 @@ export function NoteToolbar({ focus, back, breadcrumb, title, status, panes, foc
 
         {status}
 
-        {focus ? null : panes.map((pane) => <PaneToggle key={pane.testID ?? pane.label} {...pane} />)}
+        {full ? panes.map((pane) => <PaneToggle key={pane.testID ?? pane.label} {...pane} />) : null}
         <PaneToggle {...focusToggle} />
 
-        {focus ? null : (
-          <>
-            <IconButton
-              icon="star"
-              label={star.label}
-              size={16}
-              weight={star.active ? "fill" : "regular"}
-              color={star.active ? t.accent.DEFAULT : t.neutral[700]}
-              onPress={star.onPress}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={share.label}
-              onPress={share.onPress}
-              className="h-[30px] shrink-0 flex-row items-center gap-1.5 rounded-xl border px-3"
-              style={{ borderColor: t.accent.DEFAULT }}
-            >
-              <Icon name="user-plus" size={14} color={t.accent.DEFAULT} />
-              <Text className="font-fig-med text-13" style={{ color: t.accent[700] }}>
-                {share.label}
-              </Text>
-            </Pressable>
-            <IconButton icon="dots-three" label={more.label} size={18} color={t.neutral[700]} onPress={more.onPress} />
-          </>
-        )}
+        {full ? (
+          <IconButton
+            icon="star"
+            label={star.label}
+            size={16}
+            weight={star.active ? "fill" : "regular"}
+            color={star.active ? t.accent.DEFAULT : t.neutral[700]}
+            onPress={star.onPress}
+          />
+        ) : null}
+        {full ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={share.label}
+            onPress={share.onPress}
+            className="h-[30px] shrink-0 flex-row items-center gap-1.5 rounded-xl border px-3"
+            style={{ borderColor: t.accent.DEFAULT }}
+          >
+            <Icon name="user-plus" size={14} color={t.accent.DEFAULT} />
+            <Text className="font-fig-med text-13" style={{ color: t.accent[700] }}>
+              {share.label}
+            </Text>
+          </Pressable>
+        ) : null}
+        {focus ? null : <IconButton icon="dots-three" testID="note-more" label={more.label} size={18} color={t.neutral[700]} onPress={more.onPress} />}
       </View>
     </View>
   );
