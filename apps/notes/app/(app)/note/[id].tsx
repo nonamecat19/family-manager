@@ -296,7 +296,29 @@ export default function NoteScreen() {
       { onSuccess: (copy) => copy && router.push(`/(app)/note/${copy.id}`) },
     );
 
+  const folded: ActionSheetItem[] =
+    desktop && panes.compactToolbar
+      ? [
+          { key: "share", label: t("note.share"), icon: "user-plus", onPress: () => setShareOpen(true) },
+          {
+            key: "comments",
+            label: t("pane.comments"),
+            icon: "chat-teardrop-text",
+            selected: panes.panel === "comments",
+            onPress: () => togglePanel("comments"),
+          },
+          {
+            key: "activity",
+            label: t("pane.history"),
+            icon: "clock-counter-clockwise",
+            selected: panes.panel === "history",
+            onPress: () => togglePanel("history"),
+          },
+        ]
+      : [];
+
   const overflow: ActionSheetItem[] = [
+    ...folded,
     { key: "duplicate", label: t("note.duplicate"), icon: "file-text", onPress: duplicate },
     {
       key: "star",
@@ -411,6 +433,7 @@ export default function NoteScreen() {
         toolbar={
           <NoteToolbar
             focus={panes.focus}
+            compact={panes.compactToolbar}
             back={{ label: t("common.back"), onPress: () => router.back() }}
             breadcrumb={home?.name ? `${home.name} /` : ""}
             title={note.title || t("common.untitled")}
