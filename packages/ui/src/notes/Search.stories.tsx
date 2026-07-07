@@ -4,6 +4,13 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { FacetPills, NotesPalette, SearchPanel } from "./Search.tsx";
 
+const words = {
+  w0: "Пошук",
+  w1: "Шукати",
+  w2: "Купити квитки",
+  w3: "Почніть вводити",
+};
+
 const facets = [
   { key: "all", label: "All" },
   { key: "notes", label: "Notes" },
@@ -46,16 +53,16 @@ export const Palette: Story = {
   render: (args) => (
     <View style={{ height: 320 }}>
       <SearchPanel
-        title="Пошук"
+        title={words.w0}
         query="квит"
         onQueryChange={fn()}
-        placeholder="Шукати"
+        placeholder={words.w1}
         facets={facets}
         facet="tasks"
         onFacet={fn()}
-        hits={[{ key: "t1", kind: "task", title: "Купити квитки" }]}
+        hits={[{ key: "t1", kind: "task", title: words.w2 }]}
         onOpen={fn()}
-        hint="Почніть вводити"
+        hint={words.w3}
         empty="Нічого не знайдено"
         searching={false}
         footer="48 нотаток, 12 мс"

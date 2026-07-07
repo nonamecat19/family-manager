@@ -7,7 +7,29 @@ import { MemberRows, NoteDesktop, NotePhone, NotePhoneBar, NoteToolbar, SharedWi
 import { ShareSheet } from "./SharePanel.tsx";
 import { SyncState } from "./SyncState.tsx";
 
-const body = <Text>Bring the warm jackets.</Text>;
+const words = {
+  w0: "Bring the warm jackets.",
+  w1: "Back",
+  w2: "Trip",
+  w3: "Saved",
+  w4: "Comments",
+  w5: "Focus",
+  w6: "Ctrl+.",
+  w7: "Star",
+  w8: "Share",
+  w9: "More",
+  w10: "Назад",
+  w11: "Поділитися",
+  w12: "Ще",
+  w13: "На пристрої",
+  w14: "Shared with me",
+  w15: "Nothing shared yet",
+  w16: "Shared notes appear here.",
+  w17: "Share the note",
+  w18: "Stop sharing",
+};
+
+const body = <Text>{words.w0}</Text>;
 
 const meta = {
   title: "Notes/NoteView",
@@ -40,15 +62,15 @@ export const Views: Story = {
           toolbar={
             <NoteToolbar
               focus={false}
-              back={{ label: "Back", onPress: fn() }}
+              back={{ label: words.w1, onPress: fn() }}
               breadcrumb="Home /"
-              title="Trip"
-              status={<SyncState testID="sync-note.saved" label="Saved" failed={false} />}
-              panes={[{ icon: "chat-teardrop-text", label: "Comments", active: true, onPress: fn(), testID: "pane-comments" }]}
-              focusToggle={{ icon: "arrows-out-line-vertical", label: "Focus", hint: "Ctrl+.", active: false, onPress: fn(), testID: "pane-focus" }}
-              star={{ label: "Star", active: true, onPress: fn() }}
-              share={{ label: "Share", onPress: fn() }}
-              more={{ label: "More", onPress: fn() }}
+              title={words.w2}
+              status={<SyncState testID="sync-note.saved" label={words.w3} failed={false} />}
+              panes={[{ icon: "chat-teardrop-text", label: words.w4, active: true, onPress: fn(), testID: "pane-comments" }]}
+              focusToggle={{ icon: "arrows-out-line-vertical", label: words.w5, hint: words.w6, active: false, onPress: fn(), testID: "pane-focus" }}
+              star={{ label: words.w7, active: true, onPress: fn() }}
+              share={{ label: words.w8, onPress: fn() }}
+              more={{ label: words.w9, onPress: fn() }}
               people={{ names: ["Olena", "Andrii"], text: "Olena · 5 min" }}
             />
           }
@@ -56,9 +78,9 @@ export const Views: Story = {
       </View>
       <View style={{ height: 200 }}>
         <NotePhone
-          header={<NotePhoneBar back={{ label: "Назад", onPress: fn() }} place="Дім" names={["Олена"]} share={{ label: "Поділитися", onPress: fn() }} more={{ label: "Ще", onPress: fn() }} />}
+          header={<NotePhoneBar back={{ label: words.w10, onPress: fn() }} place="Дім" names={["Олена"]} share={{ label: words.w11, onPress: fn() }} more={{ label: words.w12, onPress: fn() }} />}
           notice={undefined}
-          status={<SyncState testID="sync-note.savedOnDevice" label="На пристрої" failed={false} />}
+          status={<SyncState testID="sync-note.savedOnDevice" label={words.w13} failed={false} />}
           edited="Олена · 5 хв"
           editor={body}
           files={null}
@@ -68,27 +90,27 @@ export const Views: Story = {
         />
       </View>
       <SharedWithMe
-        title="Shared with me"
+        title={words.w14}
         wide={false}
         count="1"
         notebooks={[{ id: "b1", name: "Home", count: "12 notes" }]}
         onOpenNotebook={fn()}
         notes={[]}
         onOpenNote={fn()}
-        empty={{ title: "Nothing shared yet", body: "Shared notes appear here." }}
+        empty={{ title: words.w15, body: words.w16 }}
       >
         <MemberRows members={[{ id: "u1", name: "Olena", email: "olena@example.com" }]} />
       </SharedWithMe>
       <ShareSheet
         visible={false}
-        title="Share the note"
+        title={words.w17}
         onClose={fn()}
         failure={undefined}
         intro="Notes are private until you share them."
         audience="me"
         audienceLabels={{ me: "Only me", family: "Everyone", people: "Chosen people" }}
         accessLabels={{ view: "View", edit: "Edit" }}
-        removeLabel="Stop sharing"
+        removeLabel={words.w18}
         familyAccess={undefined}
         people={[]}
         inheritedTitle={undefined}
