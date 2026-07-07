@@ -10,7 +10,7 @@ import { newNoteTitle, splitTitle } from "../newNote.ts";
 import { useCaptureQueue, useOffline } from "../offline/index.ts";
 import type { SidePanel } from "../panes.ts";
 import { useIsDesktop, type ListView, type ShellValue } from "./context.ts";
-import { useDesktopShortcuts } from "./useDesktopShortcuts.ts";
+import { useCaptureShortcut, useDesktopShortcuts } from "./useDesktopShortcuts.ts";
 
 function dialogOpen(): boolean {
   return typeof document !== "undefined" && document.querySelector('[aria-modal="true"]') !== null;
@@ -111,6 +111,7 @@ export function useShellState(bare: boolean): ShellState {
       return true;
     },
   });
+  useCaptureShortcut(() => router.push("/(app)/capture"));
   const inFocus = focus && desktop && onNote;
 
   const value = useMemo<ShellValue>(

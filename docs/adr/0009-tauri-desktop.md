@@ -85,3 +85,19 @@ emitting an event the web side would have to listen for.
   decorated desktop window rendered the mobile navigation — so the window's floor is the
   layout's breakpoint, and the two are one number by construction rather than by coincidence.
   Changing `DESKTOP_MIN_WIDTH` means changing this too.
+
+## Amendment, 2026-12-10: the shortcut emits an event
+
+Navigating the window to `/capture.html` was a full page load. Web sessions are held in memory
+only (E39), so every Ctrl+Shift+Space signed the user out and left them on the sign-in screen.
+
+The shortcut now emits a `quick-capture` event to the `main` window and the web app opens
+`/capture` with client-side navigation, so nothing reloads. To receive it the shell sets
+`app.withGlobalTauri` and the capability grants exactly `core:event:allow-listen` and
+`core:event:allow-unlisten`: no emit, no command, no plugin. The CSP is unchanged, since
+`ipc:` and `http://ipc.localhost` were already in `connect-src`.
+
+The escape hatch holds. The app still imports no `@tauri-apps/api`; it reads `window.__TAURI__`
+when present (`apps/notes/components/shell/captureShortcut.ts`), and in a plain browser that
+global is absent and nothing listens. `captureShortcut.test.ts` pins the event name on both
+sides, the absence of `navigate`, the global and the two permissions.
