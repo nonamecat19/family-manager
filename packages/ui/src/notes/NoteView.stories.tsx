@@ -27,6 +27,12 @@ const words = {
   w16: "Shared notes appear here.",
   w17: "Share the note",
   w18: "Stop sharing",
+  w19: "Коментарі",
+  w20: "Історія та дії",
+  w21: "Режим зосередження",
+  w22: "Позначити зірочкою",
+  w23: "Збережено на пристрої",
+  w24: "Список покупок на вихідні",
 };
 
 const body = <Text>{words.w0}</Text>;
@@ -128,5 +134,48 @@ export const Views: Story = {
     await expect(canvas.getByTestId("pane-comments")).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByTestId("note-back")).toBeVisible();
     await expect(canvas.getByText("olena@example.com")).toBeVisible();
+  },
+};
+
+const NOTE_COLUMN_AT_1024 = 466;
+
+function ukrainianToolbar(compact: boolean) {
+  return (
+    <NoteToolbar
+      compact={compact}
+      focus={false}
+      back={{ label: words.w10, onPress: fn() }}
+      breadcrumb="Дім /"
+      title={words.w24}
+      status={<SyncState testID="sync-note.savedOnDevice" label={words.w23} failed={false} />}
+      panes={[
+        { icon: "chat-teardrop-text", label: words.w19, active: false, onPress: fn(), testID: "pane-comments" },
+        { icon: "clock-counter-clockwise", label: words.w20, active: false, onPress: fn(), testID: "pane-history" },
+      ]}
+      focusToggle={{ icon: "arrows-out-line-vertical", label: words.w21, hint: words.w6, active: false, onPress: fn(), testID: "pane-focus" }}
+      star={{ label: words.w22, active: false, onPress: fn() }}
+      share={{ label: words.w11, onPress: fn() }}
+      more={{ label: words.w12, onPress: fn() }}
+      people={{ names: ["Олена", "Андрій"], text: "Олена · 5 хв" }}
+    />
+  );
+}
+
+export const CompactToolbar: Story = {
+  tags: ["visual-only-light", "visual-only-desktop"],
+  render: () => (
+    <View testID="note-column" style={{ width: NOTE_COLUMN_AT_1024 }}>
+      {ukrainianToolbar(true)}
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const column = canvas.getByTestId("note-column").getBoundingClientRect();
+    const more = canvas.getByTestId("note-more").getBoundingClientRect();
+    await expect(more.width).toBeGreaterThan(0);
+    await expect(more.right).toBeLessThanOrEqual(column.right);
+    await expect(canvas.getByTestId("pane-focus")).toBeVisible();
+    await expect(canvas.queryByTestId("pane-comments")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: words.w11 })).toBeNull();
   },
 };
