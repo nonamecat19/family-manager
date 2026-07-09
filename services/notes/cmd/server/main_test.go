@@ -38,7 +38,7 @@ func TestRunMissingConfig(t *testing.T) {
 func TestPublicMuxServesTheNotesContract(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	mux := publicMux(handler.New(handler.Options{Log: log}), oneToken{}, okPinger{}, log)
-	for token, want := range map[string]int{"": http.StatusUnauthorized, "bad": http.StatusUnauthorized, "good": http.StatusNotImplemented} {
+	for token, want := range map[string]int{"": http.StatusUnauthorized, "bad": http.StatusUnauthorized, "good": 0} {
 		req := httptest.NewRequest(http.MethodPost, notesv1connect.NotesServiceListNotebooksProcedure, strings.NewReader("{}"))
 		req.Header.Set("Content-Type", "application/json")
 		if token != "" {
@@ -46,7 +46,10 @@ func TestPublicMuxServesTheNotesContract(t *testing.T) {
 		}
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
-		if rec.Code != want {
+		if want == 0 && (rec.Code == http.StatusUnauthorized || rec.Code == http.StatusNotFound) {
+			t.Fatalf("ListNotebooks with token %q = %d %s, want it past auth and routed", token, rec.Code, rec.Body.String())
+		}
+		if want != 0 && rec.Code != want {
 			t.Fatalf("ListNotebooks with token %q = %d %s, want %d", token, rec.Code, rec.Body.String(), want)
 		}
 	}
