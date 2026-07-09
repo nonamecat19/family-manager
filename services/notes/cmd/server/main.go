@@ -21,6 +21,7 @@ import (
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/config"
+	"github.com/nnc/family-manager/services/notes/internal/convert"
 	dbfs "github.com/nnc/family-manager/services/notes/internal/db"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
@@ -130,7 +131,7 @@ func publicMux(
 	notes notesv1connect.NotesServiceHandler, verifier fmauth.TokenVerifier, pool database.Pinger, log *slog.Logger,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
-	path, svc := notesv1connect.NewNotesServiceHandler(notes, handler.HandlerOptions(log, verifier)...)
+	path, svc := notesv1connect.NewNotesServiceHandler(notes, append(handler.HandlerOptions(log, verifier), convert.CodecOptions()...)...)
 	mux.Handle(path, svc)
 	database.RegisterProbes(mux, pool)
 	return mux
