@@ -431,7 +431,7 @@ func (h *Handler) listNotes(ctx context.Context, tx pgx.Tx, c Caller, req *notes
 	switch {
 	case !trashed && req.GetArchivedOnly():
 		where = append(where, "n.archived")
-	case !(trashed || req.GetIncludeArchived()):
+	case !trashed && !req.GetIncludeArchived():
 		where = append(where, "NOT n.archived")
 	}
 	if req.GetStarredOnly() {
