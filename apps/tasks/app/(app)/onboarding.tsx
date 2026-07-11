@@ -13,12 +13,12 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.tsx";
-import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic } from "@fm/ui";
+import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection } from "@fm/ui";
 
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
 
 export default function OnboardingScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const { refreshNow } = useAuth();
 
@@ -186,6 +186,8 @@ export default function OnboardingScreen() {
               />
             ))}
           </View>
+
+          <LanguageSection compact value={locale} onChange={setLocale} />
         </ScrollView>
       </KeyboardAvoidingView>
 
