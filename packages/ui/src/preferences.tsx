@@ -35,7 +35,7 @@ export function LanguageSection({
   const tLabel = useUiTranslate();
   if (compact) {
     return (
-      <View className="flex-row justify-center gap-sm">
+      <View className="flex-row justify-center gap-sm pt-sm">
         {LANGUAGES.map((option) => (
           <Chip
             key={option.value}
