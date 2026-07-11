@@ -2,11 +2,13 @@ import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileConte
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
+import { headlessI18n } from "../i18n/index.tsx";
 import { loadBasket } from "../basketState.ts";
 import { nativeBasketStore } from "../basketStorage.ts";
 import { recipeLink, recipesWidgets } from "./declarations.ts";
 import type { BasketTileData, MealPlanTileData } from "./snapshot.ts";
-import { widgetTranslator, type WidgetTranslate } from "./strings.ts";
+
+type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
 
 export const TICK_ACTION = "FM_TICK_INGREDIENT";
 
@@ -38,7 +40,7 @@ function basketContent(data: BasketTileData, t: WidgetTranslate): TileContent {
 }
 
 export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
-  const t = await widgetTranslator();
+  const { t } = await headlessI18n();
   const basket = widgetId === "RecipesBasket";
   const model = buildTile({
     title: t(basket ? "widgets.basket" : "widgets.todaysMeals"),

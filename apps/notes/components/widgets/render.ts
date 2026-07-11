@@ -2,9 +2,12 @@ import { buildTile, readSnapshot, type SnapshotJson, type TileButton, type TileC
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
+import { headlessI18n } from "../i18n/index.ts";
 import { noteLink, notesWidgets } from "./declarations.ts";
 import type { NotesTileData } from "./snapshot.ts";
-import { widgetTranslator, type WidgetKey, type WidgetTranslate } from "./strings.ts";
+
+type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
+type WidgetKey = Parameters<WidgetTranslate>[0];
 
 export const NEW_NOTE_ACTION = "FM_NEW_NOTE";
 
@@ -29,7 +32,7 @@ function content(widgetId: string, data: NotesTileData, t: WidgetTranslate): Til
 }
 
 export async function renderNotesWidget(widgetId: string, info: WidgetInfo) {
-  const t = await widgetTranslator();
+  const { t } = await headlessI18n();
   const titleKey = TITLES[widgetId];
   const buttons: TileButton[] =
     widgetId === "NotesNew"

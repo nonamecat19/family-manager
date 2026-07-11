@@ -3,8 +3,10 @@ import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileConte
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
+import { headlessI18n } from "../i18n/index.tsx";
 import { taskLink, tasksWidgets } from "./declarations.ts";
-import { widgetTranslator, type WidgetTranslate } from "./strings.ts";
+
+type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
 
 export const COMPLETE_TASK_ACTION = "FM_COMPLETE_TASK";
 
@@ -42,7 +44,7 @@ function birthdaysContent(data: BirthdaysWidgetSnapshot, t: WidgetTranslate): Ti
 }
 
 export async function renderTasksWidget(widgetId: string, info: WidgetInfo) {
-  const t = await widgetTranslator();
+  const { t } = await headlessI18n();
   const birthdays = widgetId === "TasksBirthdays";
   const model = buildTile({
     title: t(birthdays ? "widgets.birthdaysTitle" : "widgets.todayTitle"),

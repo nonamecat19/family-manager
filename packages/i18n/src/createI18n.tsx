@@ -15,10 +15,10 @@ import { createFormatters, type Formatters } from "./format.ts";
 import type { Locale } from "./languages.ts";
 import { deviceLocale, deviceTimeZone } from "./locale.ts";
 import { lookup } from "./lookup.ts";
-import { interpolate, selectPlural } from "./plural.ts";
 import { pendingChoice, savedLocale, saveLocale } from "./savedLocale.ts";
 import type { Leaf, StaticKey, Translations } from "./schema.ts";
 import { withShared, type WithShared } from "./shared.ts";
+import { translate } from "./translate.ts";
 
 export type TranslateParams = Record<string, string | number>;
 
@@ -54,8 +54,10 @@ export interface AppI18n<D extends Translations> {
   useI18n: () => I18nContextValue<D>;
   bootT: (key: StaticKey<D>) => string;
   deviceLocale: () => Locale;
-  savedLocale: () => Promise<Locale | null>;
+  headlessI18n: () => Promise<HeadlessI18n<D>>;
 }
+
+export type HeadlessI18n<D extends Translations> = Pick<I18nContextValue<D>, "locale" | "t" | "format">;
 
 export interface I18nContextValue<D extends Translations> {
   locale: Locale;
@@ -163,18 +165,8 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     );
 
     const t = useCallback(
-      (key: keyof M, params?: TranslateParams): string => {
-        const leaf = dictionaries[locale][key];
-        if (typeof leaf === "string") return interpolate(leaf, params);
-        if (leaf === undefined) return String(key);
-        const count = params?.count;
-        if (typeof count !== "number") {
-          throw new Error(
-            `i18n: "${String(key)}" is a pluralized key and needs a numeric "count" param`,
-          );
-        }
-        return selectPlural(locale, count, leaf, params);
-      },
+      (key: keyof M, params?: TranslateParams): string =>
+        translate(dictionaries[locale], locale, String(key), params),
       [locale],
     );
 
@@ -219,5 +211,14 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     return typeof leaf === "string" ? leaf : String(key);
   }
 
-  return { I18nProvider, useI18n, bootT, deviceLocale, savedLocale: () => savedLocale(app) };
+  async function headlessI18n(): Promise<HeadlessI18n<M>> {
+    const locale = (await savedLocale(app).catch(() => null)) ?? deviceLocale();
+    return {
+      locale,
+      t: (key, params) => translate(dictionaries[locale], locale, String(key), params),
+      format: createFormatters(locale, deviceTimeZone()),
+    };
+  }
+
+  return { I18nProvider, useI18n, bootT, deviceLocale, headlessI18n };
 }

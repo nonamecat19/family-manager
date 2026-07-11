@@ -2,6 +2,7 @@ export {
   createAppI18n,
   type AppI18n,
   type AppI18nConfig,
+  type HeadlessI18n,
   type I18nContextValue,
   type TranslateParams,
 } from "./createI18n.tsx";
