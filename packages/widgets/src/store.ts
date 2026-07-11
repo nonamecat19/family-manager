@@ -66,6 +66,16 @@ export async function publishSnapshot(
   store.reload();
 }
 
+export async function redrawWidgets(widgetIds: readonly string[]): Promise<void> {
+  const store = nativeStore();
+  if (!store) return;
+  if (Platform.OS === "android") {
+    for (const widgetId of widgetIds) await androidRefresh?.(widgetId);
+    return;
+  }
+  store.reload();
+}
+
 export function clearSnapshots(): void {
   nativeStore()?.removeByPrefix(SNAPSHOT_KEY_PREFIX);
   nativeStore()?.reload();

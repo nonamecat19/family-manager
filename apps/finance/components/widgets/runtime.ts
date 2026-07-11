@@ -1,7 +1,9 @@
+import { subscribeSavedLocale } from "@fm/i18n";
 import {
   createWidgetClientsProvider,
   createWidgetController,
   publishSnapshot,
+  redrawWidgets,
 } from "@fm/widgets";
 import Constants from "expo-constants";
 
@@ -20,4 +22,8 @@ export const financeWidgetController = createWidgetController({
   }),
   load: loadFinanceWidgets,
   publish: publishSnapshot,
+});
+
+subscribeSavedLocale(() => {
+  void redrawWidgets(financeWidgetIds).catch(() => undefined);
 });

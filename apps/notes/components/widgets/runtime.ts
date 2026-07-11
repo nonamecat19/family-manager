@@ -1,7 +1,9 @@
+import { subscribeSavedLocale } from "@fm/i18n";
 import {
   createWidgetClientsProvider,
   createWidgetController,
   publishSnapshot,
+  redrawWidgets,
 } from "@fm/widgets";
 import Constants from "expo-constants";
 
@@ -20,4 +22,8 @@ export const notesWidgetController = createWidgetController({
   }),
   load: loadNotesWidgets,
   publish: publishSnapshot,
+});
+
+subscribeSavedLocale(() => {
+  void redrawWidgets(notesWidgetIds).catch(() => undefined);
 });
