@@ -38,8 +38,8 @@ SELECT
     unit,
     COALESCE(
         SUM(CASE
-            WHEN amount ~ '^[0-9]+(\.[0-9]+)?$'
-            THEN amount::numeric * scale
+            WHEN amount ~ '^[0-9]+([.,][0-9]+)?$'
+            THEN replace(amount, ',', '.')::numeric * scale
             ELSE 1
         END),
         0
@@ -76,8 +76,8 @@ SELECT
     unit,
     COALESCE(
         SUM(CASE
-            WHEN amount ~ '^[0-9]+(\.[0-9]+)?$'
-            THEN amount::numeric * scale
+            WHEN amount ~ '^[0-9]+([.,][0-9]+)?$'
+            THEN replace(amount, ',', '.')::numeric * scale
             ELSE 1
         END),
         0
