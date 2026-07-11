@@ -46,8 +46,8 @@ export default function TaskListScreen() {
         <Screen>
           <ScreenHeader title={t("tasks.title")} />
           <View className="flex-1 justify-center gap-4.5 px-5.5">
-            <View className="text-30 font-fig-bold text-fg">{t("gate.noHouseholdTitle")}</View>
-            <View className="text-15.5 leading-[23px] text-neutral-700">{t("gate.noHouseholdBody")}</View>
+            <Text className="text-30 font-fig-bold text-fg">{t("gate.noHouseholdTitle")}</Text>
+            <Text className="text-15.5 leading-[23px] text-neutral-700">{t("gate.noHouseholdBody")}</Text>
             <View className="items-center">
               <Pressable testID="tasks-create-household" accessibilityRole="button" onPress={() => router.push("/(app)/onboarding")} className="items-center rounded-full bg-accent py-3.75 px-6">
                 <Text className="text-15.5 text-white font-fig-heavy">{t("gate.createHousehold")}</Text>
