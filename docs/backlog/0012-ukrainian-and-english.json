@@ -253,9 +253,9 @@
         "l08"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4be86f39",
       "blocked_reason": null,
       "id": "l13",
       "title": "Localize widget content and refresh it on language change",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:57:55.668Z"
+  "updated_at": "2026-12-08T10:11:23.597Z"
 }
