@@ -4,15 +4,13 @@ import {
   useFamilySettings,
   useNotificationPreferences,
   useSetNotificationPreferences,
-  useUserSettings,
-  useUpdateUserSettings,
 } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { Text, View } from "react-native";
 
-import { useI18n, type Locale } from "../../components/i18n/index.tsx";
+import { useI18n } from "../../components/i18n/index.tsx";
 import { GoogleCalendarSection } from "../../components/settings/GoogleCalendarSection.tsx";
 import {
   Avatar,
@@ -20,26 +18,24 @@ import {
   Display,
   GateMessage,
   initialOf,
+  LanguageSection,
   NotificationsSection,
   Screen,
   ScreenHeader,
   ScrollBody,
-  SettingsChoiceRow,
   SettingsGroup,
   SettingsLinkRow,
   SettingsSection,
 } from "@fm/ui";
 
 export default function SettingsScreen() {
-  const { t, locale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { signOut } = useAuth();
   const family = useFamily();
   const familySettings = useFamilySettings();
-  const userSettings = useUserSettings({ enabled: true });
-  const updateUserSettings = useUpdateUserSettings();
   const notificationPreferences = useNotificationPreferences();
   const setNotificationPreferences = useSetNotificationPreferences();
-  const queries = [family, familySettings, userSettings];
+  const queries = [family, familySettings];
   const pending = queries.some((query) => query.isPending);
   const failed = queries.find((query) => query.isError);
 
@@ -71,10 +67,6 @@ export default function SettingsScreen() {
   const memberCount = family.data?.members.length ?? 0;
   const timezone = familySettings.data?.timezone;
   const version = Constants.expoConfig?.version ?? "";
-  const languageOptions: { value: Locale; label: string }[] = [
-    { value: "uk", label: t("settings.ukrainian") },
-    { value: "en", label: t("settings.english") },
-  ];
 
   return (
     <Screen>
@@ -91,19 +83,7 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <SettingsSection title={t("settings.language")} hint={t("settings.languageHint")}>
-          <SettingsGroup className="py-xs">
-            {languageOptions.map((option, index) => (
-              <SettingsChoiceRow
-                key={option.value}
-                label={option.label}
-                selected={option.value === locale}
-                divider={index < languageOptions.length - 1}
-                onPress={() => updateUserSettings.mutate({ locale: option.value })}
-              />
-            ))}
-          </SettingsGroup>
-        </SettingsSection>
+        <LanguageSection hint={t("settings.languageHint")} value={locale} onChange={setLocale} />
 
         <NotificationsSection
           title={t("settings.notifications")}

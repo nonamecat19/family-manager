@@ -25,7 +25,7 @@
     "visual-import": 5
   },
   "app/(app)/settings.tsx": {
-    "class-name": 8,
+    "class-name": 7,
     "visual-import": 2
   },
   "app/(app)/tasks/[id].tsx": {

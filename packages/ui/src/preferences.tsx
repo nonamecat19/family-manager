@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { ErrorText } from "./chrome.tsx";
 import { useUiTranslate } from "./labels.tsx";
-import { OutlineButton, PrimaryButton } from "./controls.tsx";
+import { Chip, OutlineButton, PrimaryButton } from "./controls.tsx";
 import { Field } from "./primitives.tsx";
 import {
   SettingsChoiceRow,
@@ -14,33 +14,48 @@ import {
 } from "./settings.tsx";
 import { useTheme } from "./theme.tsx";
 
-export interface LanguageOption<L extends string> {
-  value: L;
-  label: string;
-}
+const LANGUAGES = [
+  { value: "uk", labelKey: "settings.ukrainian" },
+  { value: "en", labelKey: "settings.english" },
+] as const;
 
-export function LanguageSection<L extends string>({
-  title,
-  hint,
-  options,
+export type LanguageValue = (typeof LANGUAGES)[number]["value"];
+
+export function LanguageSection({
   value,
   onChange,
+  hint,
+  compact = false,
 }: {
-  title: string;
+  value: LanguageValue;
+  onChange: (next: LanguageValue) => void;
   hint?: string;
-  options: readonly LanguageOption<L>[];
-  value: L;
-  onChange: (next: L) => void;
+  compact?: boolean;
 }) {
+  const tLabel = useUiTranslate();
+  if (compact) {
+    return (
+      <View className="flex-row justify-center gap-sm">
+        {LANGUAGES.map((option) => (
+          <Chip
+            key={option.value}
+            label={tLabel(option.labelKey)}
+            active={option.value === value}
+            onPress={() => onChange(option.value)}
+          />
+        ))}
+      </View>
+    );
+  }
   return (
-    <SettingsSection title={title} hint={hint}>
+    <SettingsSection title={tLabel("settings.language")} hint={hint}>
       <SettingsGroup className="py-xs">
-        {options.map((option, i) => (
+        {LANGUAGES.map((option, i) => (
           <SettingsChoiceRow
             key={option.value}
-            label={option.label}
+            label={tLabel(option.labelKey)}
             selected={option.value === value}
-            divider={i < options.length - 1}
+            divider={i < LANGUAGES.length - 1}
             onPress={() => onChange(option.value)}
           />
         ))}

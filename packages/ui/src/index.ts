@@ -126,7 +126,7 @@ export {
   NotificationsSection,
   TelegramSection,
   type ApproveDeviceStrings,
-  type LanguageOption,
+  type LanguageValue,
   type NotificationTopic,
   type TelegramLinkState,
   type TelegramSectionStrings,

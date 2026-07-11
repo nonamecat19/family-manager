@@ -43,7 +43,7 @@ export const en = {
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.english": "English",
-  "settings.ukrainian": "Ukrainian",
+  "settings.ukrainian": "Українська",
   "settings.signOut": "Sign out",
   "settings.notifications": "Notifications",
   "settings.notificationsFailed": "Notification settings did not load.",

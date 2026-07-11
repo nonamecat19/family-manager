@@ -23,7 +23,6 @@ import { clockTime, currentMember } from "@/components/screens/settings/currentM
 import { AdvancedSheet, DataSheet, PinSheet, PrivacySheet } from "@/components/screens/settings/sheets.tsx";
 import { Avatar, DangerLink, Display, GateMessage, initialOf, LanguageSection, LinkSection, NotificationsSection, PillButton, Screen, ScreenHeader, ScrollBody, StatTile, TelegramSection, SettingsLinkRow } from "@fm/ui";
 
-import type { Locale } from "@/components/i18n";
 
 type SheetName = "privacy" | "pin" | "data" | "advanced";
 
@@ -85,10 +84,6 @@ export default function SettingsScreen() {
   const accountCount =
     (accounts.data?.shared.length ?? 0) + (accounts.data?.privateOwn.length ?? 0);
 
-  const languageOptions: { value: Locale; label: string }[] = [
-    { value: "uk", label: t("settings.ukrainian") },
-    { value: "en", label: t("settings.english") },
-  ];
 
   return (
     <Screen>
@@ -192,9 +187,7 @@ export default function SettingsScreen() {
         </View>
 
         <LanguageSection
-          title={t("settings.language")}
           hint={t("settings.languageHint")}
-          options={languageOptions}
           value={locale}
           onChange={setLocale}
         />

@@ -306,8 +306,6 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "widgets.emptyTitle": "Поки нічого не заплановано",
   "widgets.emptyBody": "Заплануйте страву в застосунку — і вона з’явиться тут.",
   "widgets.updatedAt": "Оновлено {time}",
-  "settings.english": "English",
-  "settings.ukrainian": "Українська",
   "common.loadFailed": "Не вдалося завантажити. Перевірте зв’язок і спробуйте ще раз.",
   "auth.name": "Ім’я",
 };

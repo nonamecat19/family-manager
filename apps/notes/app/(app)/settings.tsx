@@ -20,7 +20,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useI18n, type Locale } from "../../components/i18n/index.ts";
+import { useI18n } from "../../components/i18n/index.ts";
 import { refusalText, useCaptureQueue } from "../../components/offline/index.ts";
 
 const SIGN_OUT_FLUSH_MS = 4_000;
@@ -62,10 +62,6 @@ export default function SettingsScreen() {
   };
 
   const unsynced = queue.queued.length;
-  const languages: { value: Locale; label: string }[] = [
-    { value: "en", label: t("settings.english") },
-    { value: "uk", label: t("settings.ukrainian") },
-  ];
 
   return (
     <Screen>
@@ -142,9 +138,7 @@ export default function SettingsScreen() {
         ) : null}
 
         <LanguageSection
-          title={t("settings.language")}
           hint={t("settings.languageHint")}
-          options={languages}
           value={locale}
           onChange={setLocale}
         />

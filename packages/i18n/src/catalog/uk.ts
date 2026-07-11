@@ -45,7 +45,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "auth.telegramError": "Не вдалося увійти через Telegram.",
   "settings.title": "Налаштування",
   "settings.language": "Мова",
-  "settings.english": "Англійська",
+  "settings.english": "English",
   "settings.ukrainian": "Українська",
   "settings.signOut": "Вийти",
   "settings.notifications": "Сповіщення",
