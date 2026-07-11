@@ -5,6 +5,7 @@ import type { WidgetInfo } from "react-native-android-widget";
 import { headlessI18n } from "../i18n/index.tsx";
 import { loadBasket } from "../basketState.ts";
 import { nativeBasketStore } from "../basketStorage.ts";
+import { localizeAmount } from "../organic/scale.ts";
 import { recipeLink, recipesWidgets } from "./declarations.ts";
 import type { BasketTileData, MealPlanTileData } from "./snapshot.ts";
 
@@ -22,14 +23,18 @@ function mealPlanContent(data: MealPlanTileData): TileContent {
   };
 }
 
-function basketContent(data: BasketTileData, t: WidgetTranslate): TileContent {
+function basketContent(
+  data: BasketTileData,
+  t: WidgetTranslate,
+  formatNumber: Awaited<ReturnType<typeof headlessI18n>>["format"]["number"],
+): TileContent {
   const checked = loadBasket(nativeBasketStore, data.basketKey)?.checked ?? {};
   const ordered = [...data.items].sort((a, b) => Number(checked[a.key] ?? false) - Number(checked[b.key] ?? false));
   return {
     rows: ordered.map((item) => ({
       key: item.key,
       title: checked[item.key] ? `✓ ${item.name}` : item.name,
-      detail: item.amount || undefined,
+      detail: localizeAmount(item.amount, formatNumber) || undefined,
       button: {
         label: checked[item.key] ? "↺" : t("widgets.tickOff"),
         action: TICK_ACTION,
@@ -40,7 +45,7 @@ function basketContent(data: BasketTileData, t: WidgetTranslate): TileContent {
 }
 
 export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
-  const { t } = await headlessI18n();
+  const { t, format } = await headlessI18n();
   const basket = widgetId === "RecipesBasket";
   const model = buildTile({
     title: t(basket ? "widgets.basket" : "widgets.todaysMeals"),
@@ -56,7 +61,7 @@ export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
     },
     content: (data: SnapshotJson) =>
       basket
-        ? basketContent(data as unknown as BasketTileData, t)
+        ? basketContent(data as unknown as BasketTileData, t, format.number)
         : mealPlanContent(data as unknown as MealPlanTileData),
   });
   return renderTile(model, info);

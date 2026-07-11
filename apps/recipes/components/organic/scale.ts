@@ -9,3 +9,9 @@ export function scaleAmount(amount: string, factor: number, formatNumber: Format
   const scaled = formatNumber(value, { maximumFractionDigits: 2, useGrouping: false });
   return `${scaled}${rest === "" ? "" : ` ${rest}`}`;
 }
+
+export function localizeAmount(amount: string, formatNumber: FormatNumber): string {
+  return amount.replace(/^\d+(\.\d+)?(?=\s|$)/, (value) =>
+    formatNumber(Number(value), { maximumFractionDigits: 2, useGrouping: false }),
+  );
+}
