@@ -3,14 +3,14 @@ import { tokensFromResponse, useAuth } from "@fm/auth";
 import { useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic } from "@fm/ui";
+import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 
 export default function LoginScreen() {
   const { auth } = useClients();
   const { signIn } = useAuth();
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -91,6 +91,8 @@ export default function LoginScreen() {
             setError(null);
           }}
         />
+
+        <LanguageSection compact value={locale} onChange={setLocale} />
       </KeyboardAvoidingView>
     </Screen>
   );
