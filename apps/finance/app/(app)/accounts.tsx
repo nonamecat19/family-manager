@@ -108,7 +108,7 @@ export default function AccountsScreen() {
 
           {privateOwn.length > 0 ? (
             <View className="mb-0.7 mt-2.8 flex-row items-center justify-between px-0.7">
-              <Kicker>{t("accounts.privateSection", { name: selfName }).trim()}</Kicker>
+              <Kicker>{selfName ? t("accounts.privateSection", { name: selfName }) : t("accounts.privateOwnSection")}</Kicker>
               <Icon name="eye-slash" size={14} color={organic.neutral[600]} />
             </View>
           ) : null}
