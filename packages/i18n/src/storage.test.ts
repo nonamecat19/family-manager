@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { matchLocale } from "./languages.ts";
 import {
+  createLocaleSaver,
   createPendingChoice,
   legacyLocaleKey,
   LOCALE_KEY,
@@ -96,4 +97,27 @@ test("a choice made before sign-in survives a device without secure storage", as
   assert.equal(await pending.read(), "en");
   await pending.clear();
   assert.equal(await pending.read(), null);
+});
+
+test("listeners hear a language once it is stored and only when it changes", async () => {
+  const { api, data } = store({});
+  const saver = createLocaleSaver(api);
+  const heard: (string | undefined)[] = [];
+  const stop = saver.subscribe(() => heard.push(data.get(LOCALE_KEY)));
+  await saver.save("en");
+  await saver.save("en");
+  await saver.save("uk");
+  stop();
+  await saver.save("en");
+  assert.deepEqual(heard, ["en", "uk"]);
+});
+
+test("a language that could not be stored is not announced", async () => {
+  const saver = createLocaleSaver(store({}, true).api);
+  let heard = 0;
+  saver.subscribe(() => {
+    heard += 1;
+  });
+  await saver.save("en");
+  assert.equal(heard, 0);
 });

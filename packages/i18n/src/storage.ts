@@ -60,3 +60,26 @@ export function createPendingChoice(store: LocaleStore) {
     },
   };
 }
+
+export function createLocaleSaver(store: LocaleStore) {
+  const listeners = new Set<(locale: Locale) => void>();
+  let announced: Locale | null = null;
+  return {
+    async save(locale: Locale): Promise<void> {
+      try {
+        await store.setItemAsync(LOCALE_KEY, locale);
+      } catch {
+        return;
+      }
+      if (locale === announced) return;
+      announced = locale;
+      for (const listener of listeners) listener(locale);
+    },
+    subscribe(listener: (locale: Locale) => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

@@ -24,6 +24,7 @@ export {
 } from "./languages.ts";
 export { deviceLocale, deviceTimeZone } from "./locale.ts";
 export { localeFromTag } from "./resolve.ts";
+export { subscribeSavedLocale } from "./savedLocale.ts";
 export {
   interpolate,
   pluralCategory,
