@@ -103,8 +103,8 @@ export default function OnboardingScreen() {
           </View>
 
           <View className="mb-5.6">
-            <View className="text-27 font-fig-med leading-[31px] text-fg">{t("onboarding.title")}</View>
-            <View className="mt-2.1 text-13.5 leading-[21px] text-neutral-600">{t("onboarding.subtitle")}</View>
+            <Text className="text-27 font-fig-med leading-[31px] text-fg">{t("onboarding.title")}</Text>
+            <Text className="mt-2.1 text-13.5 leading-[21px] text-neutral-600">{t("onboarding.subtitle")}</Text>
           </View>
 
           <Field
@@ -128,7 +128,7 @@ export default function OnboardingScreen() {
                   <Text className="text-15.5 font-fig-bold text-fg">
                     {member.displayName}
                   </Text>
-                  <View className="mt-0.5 text-12 text-neutral-600">{member.email}</View>
+                  <Text className="mt-0.5 text-12 text-neutral-600">{member.email}</Text>
                 </View>
                 {existing && member.userId === existing.ownerUserId ? (
                   <Badge label={t("onboarding.owner")} tone="accent" />
@@ -143,7 +143,7 @@ export default function OnboardingScreen() {
                   <Text className="text-15.5 font-fig-bold text-fg">
                     {email}
                   </Text>
-                  <View className="mt-0.5 text-12 text-neutral-600">{t("onboarding.pending")}</View>
+                  <Text className="mt-0.5 text-12 text-neutral-600">{t("onboarding.pending")}</Text>
                 </View>
                 <Icon name="clock" size={15} color={organic.neutral[600]} />
               </View>
@@ -160,7 +160,7 @@ export default function OnboardingScreen() {
             style={({ pressed }) => (pressed ? { opacity: 0.75 } : null)}
           >
             <Icon name="user-plus" size={17} color={organic.neutral[600]} />
-            <View className="text-13 font-fig-med text-neutral-600">{t("onboarding.inviteByLink")}</View>
+            <Text className="text-13 font-fig-med text-neutral-600">{t("onboarding.inviteByLink")}</Text>
           </Pressable>
 
           <View className="flex-1" />
