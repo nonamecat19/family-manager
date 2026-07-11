@@ -4,13 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Display, Field, PrimaryButton, Screen } from "@fm/ui";
+import { Display, Field, PrimaryButton, Screen, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { refreshNow } = useAuth();
   const createFamily = useCreateFamily();
   const queryClient = useQueryClient();
@@ -47,6 +47,7 @@ export default function OnboardingScreen() {
           disabled={name.trim() === "" || createFamily.isPending}
           onPress={() => void create()}
         />
+        <LanguageSection compact value={locale} onChange={setLocale} />
       </View>
     </Screen>
   );
