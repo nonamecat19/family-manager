@@ -6,10 +6,10 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { Display, Field, PrimaryButton, Screen } from "@fm/ui";
+import { Display, Field, PrimaryButton, Screen, LanguageSection } from "@fm/ui";
 
 export default function OnboardingScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const { refreshNow } = useAuth();
   const createFamily = useCreateFamily();
@@ -47,6 +47,7 @@ export default function OnboardingScreen() {
           disabled={name.trim() === "" || createFamily.isPending}
           onPress={() => void create()}
         />
+        <LanguageSection compact value={locale} onChange={setLocale} />
       </View>
     </Screen>
   );

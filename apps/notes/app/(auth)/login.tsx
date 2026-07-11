@@ -5,14 +5,14 @@ import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardAvoidingView, Text, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink } from "@fm/ui";
+import { Body, Button, Caption, Display, Field, Screen, TextLink, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.ts";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
 export default function LoginScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { auth } = useClients();
   const { signIn } = useAuth();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });
@@ -99,6 +99,8 @@ export default function LoginScreen() {
         />
 
         {telegram.available ? <TelegramLogin telegram={telegram} /> : null}
+
+        <LanguageSection compact value={locale} onChange={setLocale} />
       </KeyboardAvoidingView>
     </Screen>
   );
