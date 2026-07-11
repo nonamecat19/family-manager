@@ -14,13 +14,13 @@ import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-n
 
 import { useI18n } from "@/components/i18n";
 import { Card, Row } from "@/components/kit";
-import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic } from "@fm/ui";
+import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection } from "@fm/ui";
 
 const BASE_CURRENCY = "UAH";
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
 
 export default function OnboardingScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const { refreshNow } = useAuth();
 
@@ -176,6 +176,8 @@ export default function OnboardingScreen() {
           />
 
           <StepDots count={3} active={0} />
+
+          <LanguageSection compact value={locale} onChange={setLocale} />
         </ScrollView>
       </KeyboardAvoidingView>
 
