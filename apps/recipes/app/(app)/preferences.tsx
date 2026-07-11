@@ -12,7 +12,7 @@ import {
   TelegramSection,
 } from "@fm/ui";
 
-import { useI18n, type Locale } from "../../components/i18n/index.tsx";
+import { useI18n } from "../../components/i18n/index.tsx";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
@@ -26,10 +26,6 @@ export default function PreferencesScreen() {
   const notificationPrefs = useNotificationPreferences();
   const setNotificationPrefs = useSetNotificationPreferences();
 
-  const options: { value: Locale; label: string }[] = [
-    { value: "en", label: t("settings.english") },
-    { value: "uk", label: t("settings.ukrainian") },
-  ];
 
   return (
     <Screen>
@@ -37,9 +33,7 @@ export default function PreferencesScreen() {
         <ScreenHeader title={t("preferences.title")} onBack={() => router.back()} backLabel={t("common.back")} />
 
         <LanguageSection
-          title={t("settings.language")}
           hint={t("preferences.languageHint")}
-          options={options}
           value={locale}
           onChange={setLocale}
         />

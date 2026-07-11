@@ -302,8 +302,6 @@ export const en = {
   "widgets.emptyTitle": "Nothing planned yet",
   "widgets.emptyBody": "Plan a meal in the app and it will show up here.",
   "widgets.updatedAt": "Updated {time}",
-  "settings.english": "English",
-  "settings.ukrainian": "Українська",
   "common.loadFailed": "Could not load this. Check your connection and try again.",
   "auth.name": "Name",
 } as const;
