@@ -33,22 +33,31 @@ export async function readStoredLocale(store: LocaleStore, app: string): Promise
 }
 
 export function createPendingChoice(store: LocaleStore) {
-  let memory: Locale | null = null;
+  let memory: string | null = null;
+
+  async function put(value: string): Promise<void> {
+    memory = value;
+    try {
+      await store.setItemAsync(PENDING_LOCALE_KEY, value);
+    } catch {
+      return;
+    }
+  }
+
   return {
-    async read(): Promise<Locale | null> {
+    write: (locale: Locale): Promise<void> => put(locale),
+    async claim(account: string): Promise<Locale | null> {
+      let value: string | null;
       try {
-        return matchLocale(await store.getItemAsync(PENDING_LOCALE_KEY)) ?? memory;
+        value = (await store.getItemAsync(PENDING_LOCALE_KEY)) ?? memory;
       } catch {
-        return memory;
+        value = memory;
       }
-    },
-    async write(locale: Locale): Promise<void> {
-      memory = locale;
-      try {
-        await store.setItemAsync(PENDING_LOCALE_KEY, locale);
-      } catch {
-        return;
-      }
+      const [tag, owner] = value?.split("|") ?? [];
+      const locale = matchLocale(tag);
+      if (!locale || (owner && owner !== account)) return null;
+      await put(`${locale}|${account}`);
+      return locale;
     },
     async clear(): Promise<void> {
       memory = null;

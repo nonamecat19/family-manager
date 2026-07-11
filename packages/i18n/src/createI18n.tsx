@@ -27,7 +27,7 @@ export interface AppI18nConfig<D extends Translations> {
   dictionaries: { en: D; uk: Record<keyof D, Leaf> };
   bootBackground: string;
   account: {
-    useAuth: () => { status: string };
+    useAuth: () => { status: string; claims?: { userId?: string } | null };
     useUserSettings: (options: { enabled: boolean }) => {
       data?: { settings?: AccountSettings };
       refetch: () => unknown;
@@ -74,7 +74,9 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
   const I18nContext = createContext<I18nContextValue<M> | null>(null);
 
   function I18nProvider({ children }: { children: ReactNode }) {
-    const authenticated = account.useAuth().status === "authenticated";
+    const auth = account.useAuth();
+    const authenticated = auth.status === "authenticated";
+    const userId = auth.claims?.userId ?? "";
     const settings = account.useUserSettings({ enabled: authenticated });
     const update = account.useUpdateUserSettings();
     const accountSettings = settings.data?.settings;
@@ -117,10 +119,10 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     }, [hasSetting]);
 
     useEffect(() => {
-      if (!newAccount) return;
+      if (!newAccount || !userId) return;
       let cancelled = false;
       pendingChoice
-        .read()
+        .claim(userId)
         .then(async (pending) => {
           if (cancelled || !pending) return;
           setLocaleState(pending);
@@ -132,7 +134,7 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
       return () => {
         cancelled = true;
       };
-    }, [newAccount]);
+    }, [newAccount, userId]);
 
     useEffect(() => {
       let cancelled = false;

@@ -75,13 +75,23 @@ test("a tag matches on its language subtag only", () => {
 test("a choice made before sign-in is kept apart from the saved one until cleared", async () => {
   const { api, data } = store({});
   const pending = createPendingChoice(api);
-  assert.equal(await pending.read(), null);
+  assert.equal(await pending.claim("ann"), null);
   await pending.write("en");
   assert.deepEqual([...data], [[PENDING_LOCALE_KEY, "en"]]);
-  assert.equal(await createPendingChoice(api).read(), "en");
+  assert.equal(await createPendingChoice(api).claim("ann"), "en");
   await pending.clear();
-  assert.equal(await pending.read(), null);
+  assert.equal(await pending.claim("ann"), null);
   assert.equal(data.size, 0);
+});
+
+test("a choice that could not be saved stays with the account that first took it", async () => {
+  const pending = createPendingChoice(store({}).api);
+  await pending.write("en");
+  assert.equal(await pending.claim("ann"), "en");
+  assert.equal(await pending.claim("bob"), null);
+  assert.equal(await pending.claim("ann"), "en");
+  await pending.write("uk");
+  assert.equal(await pending.claim("bob"), "uk");
 });
 
 test("a choice made before sign-in survives a device without secure storage", async () => {
@@ -94,9 +104,10 @@ test("a choice made before sign-in survives a device without secure storage", as
     deleteItemAsync: unavailable,
   });
   await pending.write("en");
-  assert.equal(await pending.read(), "en");
+  assert.equal(await pending.claim("ann"), "en");
+  assert.equal(await pending.claim("bob"), null);
   await pending.clear();
-  assert.equal(await pending.read(), null);
+  assert.equal(await pending.claim("ann"), null);
 });
 
 test("listeners hear a language once it is stored and only when it changes", async () => {
