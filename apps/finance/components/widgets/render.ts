@@ -1,10 +1,11 @@
 import { minorUnits, type Money } from "@fm/api";
-import type { Locale } from "@fm/i18n";
+import { createFormatters, type Locale } from "@fm/i18n";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileButton, type TileContent } from "@fm/widgets";
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { headlessI18n } from "../i18n/index.tsx";
+import { parseISO } from "../kit/format.ts";
 import { formatMoney } from "../kit/money.ts";
 import { financeWidgets } from "./declarations.ts";
 import type { FinanceTileData } from "./snapshot.ts";
@@ -25,6 +26,17 @@ const TITLES = {
 function content(data: FinanceTileData, t: WidgetTranslate, locale: Locale): TileContent | null {
   const amount = (value: Money): string =>
     formatMoney(value, { decimals: minorUnits(value.currencyCode) > 0, locale });
+  const calendar = createFormatters(locale, "UTC");
+  const day = (iso: string): string => {
+    const { year, month, day: date } = parseISO(iso);
+    return calendar.shortDate(Date.UTC(year, month - 1, date));
+  };
+  const monthHeading = (label: string): string => {
+    const { year, month } = parseISO(label);
+    if (!(year > 0 && month >= 1 && month <= 12)) return label;
+    const name = calendar.monthName(month);
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  };
 
   switch (data.kind) {
     case "quickAdd":
@@ -46,7 +58,7 @@ function content(data: FinanceTileData, t: WidgetTranslate, locale: Locale): Til
         rows: [
           {
             key: "budgets",
-            title: data.label,
+            title: monthHeading(data.label),
             detail: data.budgetCount > 0 ? `${data.budgetsWithinLimit}/${data.budgetCount}` : undefined,
           },
         ],
@@ -75,8 +87,8 @@ function content(data: FinanceTileData, t: WidgetTranslate, locale: Locale): Til
       return {
         rows: data.transactions.map((transaction) => ({
           key: transaction.id,
-          title: transaction.merchant || transaction.occurredOn,
-          detail: `${amount(transaction.amount)} · ${transaction.occurredOn}`,
+          title: transaction.merchant || day(transaction.occurredOn),
+          detail: `${amount(transaction.amount)} · ${day(transaction.occurredOn)}`,
         })),
       };
     case "accounts":
