@@ -21,7 +21,7 @@ const i18n = createAppI18n<typeof en>({
   errors: setErrorTranslator,
 });
 
-export const { I18nProvider, bootT, deviceLocale, savedLocale } = i18n;
+export const { I18nProvider, bootT, deviceLocale, headlessI18n } = i18n;
 
 export function useI18n() {
   const value = i18n.useI18n();

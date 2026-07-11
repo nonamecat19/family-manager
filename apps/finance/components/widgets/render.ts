@@ -4,10 +4,12 @@ import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileButto
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
+import { headlessI18n } from "../i18n/index.tsx";
 import { formatMoney } from "../kit/money.ts";
 import { financeWidgets } from "./declarations.ts";
 import type { FinanceTileData } from "./snapshot.ts";
-import { widgetLocale, widgetTranslator, type WidgetTranslate } from "./strings.ts";
+
+type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
 
 export const LOG_TEMPLATE_ACTION = "FM_LOG_TEMPLATE";
 
@@ -92,7 +94,7 @@ function content(data: FinanceTileData, t: WidgetTranslate, locale: Locale): Til
 }
 
 export async function renderFinanceWidget(widgetId: string, info: WidgetInfo) {
-  const [t, locale] = await Promise.all([widgetTranslator(), widgetLocale()]);
+  const { t, locale } = await headlessI18n();
   const uri = widgetRoute(financeWidgets, widgetId) ?? `${financeWidgets.scheme}://`;
   const buttons: TileButton[] =
     widgetId === "FinanceQuickAdd"

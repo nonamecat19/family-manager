@@ -10,7 +10,7 @@ export type TranslationKey = keyof typeof en | SharedKey;
 
 export type StaticTranslationKey = StaticKey<WithShared<typeof en>>;
 
-export const { I18nProvider, useI18n, bootT, deviceLocale, savedLocale } = createAppI18n<typeof en>({
+export const { I18nProvider, useI18n, bootT, deviceLocale, headlessI18n } = createAppI18n<typeof en>({
   app: "recipes",
   dictionaries: { en, uk },
   bootBackground: organic.bg,
