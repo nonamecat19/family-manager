@@ -425,7 +425,7 @@ export default function AddTransactionScreen() {
         shared={shared}
         privateOwn={privateOwn}
         sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateSection", { name: member?.displayName ?? "" })}
+        privateLabel={t("accounts.privateOwnSection")}
         selectedId={accountId}
         onSelect={(id) => {
           setPickedAccountId(id);
