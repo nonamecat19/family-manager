@@ -1161,3 +1161,35 @@ runbook's switch step now says to recreate Alloy from `<go-sha>` and run
 Owner follow-ups, outside E54's g41 scope: the stale Spring comment over notes in
 `infra/docker-compose.prod.yml`, and `GOMEMLIMIT`/`GOGC` for notes in prod Compose (k8s sets
 `380MiB`/`50`).
+
+## E55 — 0016 gated units and the behaviour differences the pins found: delegated gate decisions
+
+AGENT DECISION, not the owner's. Local master only; nothing here permits a push (pushing master
+deploys), a deploy, a non-local DB, a credential or a relaxed gate rule. Cites E6, E31, E43, E48
+and E54.
+
+- **s07 go.work: approved.** Only `use ./libs/go/service` and `use ./libs/go/seal` plus the sum
+  delta; any version change in another module stops it.
+- **s35 services/auth: owner.** E39 and E48 still await the owner's review of the same files.
+- **s38 one Go Dockerfile: owner.** It touches `deploy.yml` and every image, and would change the
+  reviewed notes cutover range (g41).
+- **s39 CI: approved in part.** Only pinning the perf job's setup-node, pnpm action-setup and
+  setup-go to the shas the other jobs use. Composite actions, `deploy.yml`, permissions and
+  triggers are the owner's.
+- **s40 check-integration: approved as one commit**: the recipe plus `<SERVICE>_TEST_DATABASE_URL`
+  env lines and database names in `verify.yml`, no credential or new step.
+- **s55 Metro resolver, s56 endpoint table: approved** with no dependency or lockfile change and
+  no preset, babel, eslint, tsconfig or colour diff; notes must stay byte-equal or smaller.
+- **s59 currency table: approved**; the lockfile diff may only be the `@fm/api` → `@fm/i18n`
+  workspace link, with the same 19 entries.
+- **Behaviour differences recorded by the s14–s17 pins**, kept as library options by default:
+  1. Capture's public mux has no `RejectNUL`: a separate fix is approved after s27, ordering
+     Recover, Observe, auth, RejectNUL, with a security verifier; the owner reviews it before a
+     push.
+  2. Empty token subjects are handled differently; recipes and notifications accept one because
+     `pgconv.UUID("")` becomes NULL. Owner decision.
+  3. Capture refuses any generation mismatch as PermissionDenied while the others refuse only a
+     newer removal as FailedPrecondition. Owner decision (ADR 0018).
+  4. The finance and recipes outboxes retry forever on unknown JSON fields and never dead-letter,
+     so the backlog can grow without bound (s17 pin). Owner decision.
+  5. Retry ladders differ per service. Owner decision; kept as options.
