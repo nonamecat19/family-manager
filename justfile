@@ -456,3 +456,6 @@ notes-parity-go database_url='' run='.*':
 
 test-android-share lang=env("TEST_LANG", "en") cases="":
     PATH="$PATH:$HOME/.maestro/bin" bash .maestro/share-intent.sh {{lang}} {{cases}}
+
+dup-report *args="--check":
+    node tools/dup-report/report.mjs {{args}}

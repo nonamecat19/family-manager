@@ -1,0 +1,17 @@
+{
+  "go-new-server": 8,
+  "go-h1-and-unencrypted-h2": 8,
+  "go-healthcheck-probe": 9,
+  "go-pool-in-tx": 7,
+  "go-membership-stale-check": 3,
+  "go-outbox-retry-delay": 3,
+  "go-test-database-url": 18,
+  "go-want-reason": 6,
+  "go-seal-box": 2,
+  "ts-login-register": 4,
+  "ts-refresh-client": 4,
+  "ts-approve-device-error": 3,
+  "ts-endpoints-table": 4,
+  "ts-widget-runtime": 3,
+  "ts-minor-units-table": 2
+}
