@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T19:59:05.906Z",
+  "updated_at": "2026-12-09T20:07:04.842Z",
   "units": [
     {
       "nodes": [
@@ -896,10 +896,10 @@
         "s03"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "owner: E39/E48 review of services/auth pending (E55)",
       "id": "s35",
       "title": "Move services/auth onto database.InTx and the shared server lifecycle",
       "kind": "service",
@@ -1007,10 +1007,10 @@
         "s02"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "owner: deploy.yml and all images; would change the g41 cutover range (E55)",
       "id": "s38",
       "title": "Build every Go service from one Dockerfile",
       "kind": "infra",
