@@ -33,6 +33,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0024](0024-seaweedfs-dev-object-store.md) | SeaweedFS replaces the MinIO server in development and tests | accepted |
 | [0025](0025-notes-rich-text-input.md) | Rich text input in notes: `react-native-enriched-html` on Android behind a flag, own contenteditable on web | accepted |
 | [0026](0026-notes-in-go.md) | `services/notes` is a Go service; the Spring service is retired | accepted |
+| [0027](0027-shared-libraries.md) | Shared libraries: layered `libs/go` helpers, `libs/go/service` and `libs/go/seal`, pin then move | accepted |
 
 Write a new ADR when a change would displace a row in [../stack.md](../stack.md), add a
 container to `docker-compose.yml`, or alter a boundary rule in
