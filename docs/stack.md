@@ -42,7 +42,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | app data layer | TanStack Query over `packages/api` | `packages/api` | — |
 | app secrets | expo-secure-store | `packages/auth` | — |
 | terminal client | Go + Bubble Tea v2 / lipgloss v2, device-code sign-in, credentials file `0600` | `apps/tui/go.mod` | [0017](adr/0017-terminal-client.md) |
-| desktop shell | Tauri v2 wrapping the Expo web export, gated by `just check-desktop` (CI only; skips without cargo) | `apps/notes/desktop/src-tauri/tauri.conf.json`, `just check-desktop` | [0009](adr/0009-tauri-desktop.md) |
+| desktop shell | Tauri v2 wrapping the Expo web export, one shell per app (notes, tasks), gated by `just check-desktop` (CI only; skips without cargo) | `apps/*/desktop/src-tauri/tauri.conf.json`, `just check-desktop` | [0009](adr/0009-tauri-desktop.md) |
 | deployment | Docker Compose on a VPS + Caddy | `infra/` | [0004](adr/0004-compose-vps.md) |
 | second deployment target | Kubernetes: Kustomize base with k3d and k3s overlays, Caddy ingress, SOPS + age secrets (decided, not built) | `infra/` | [0020](adr/0020-kubernetes.md) |
 | notes service | Go with connect-go and sqlc on the schema Flyway left, like the other services; the Spring tree stays beside it until 0015/g48 deletes it | `services/notes/go.mod`, `services/notes/Dockerfile` | [0026](adr/0026-notes-in-go.md) |
