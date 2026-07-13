@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Nothing. The bundled frontend is the plain Expo web export: it imports no @tauri-apps/api, has no window.__TAURI__ global (app.withGlobalTauri is false), calls no command and listens for no event. The Ctrl+Alt+Space handler in Rust evaluates a keydown of the app's own N shortcut in the page, so opening a new task needs no permission: no listen, no emit, no command, no plugin.",
+  "windows": ["main"],
+  "permissions": []
+}
