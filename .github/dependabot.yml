@@ -81,6 +81,17 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: cargo
+    directory: /apps/tasks/desktop/src-tauri
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(cargo)"
+    groups:
+      cargo:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker
     directories:
       - /services/auth
