@@ -7,7 +7,9 @@ type EditableTarget = Parameters<typeof isTyping>[0];
 
 export function pressSave(): void {
   if (typeof document === "undefined") return;
-  document.querySelector<HTMLElement>('[data-testid="task-save"]')?.click();
+  const scope = document.querySelector('[role="dialog"][aria-modal="true"]') ?? document;
+  const buttons = Array.from(scope.querySelectorAll<HTMLElement>('[data-testid="task-save"]'));
+  buttons.find((button) => button.getClientRects().length > 0)?.click();
 }
 
 export function useTaskShortcuts(handlers: Partial<Record<TaskShortcut, () => void>>, enabled = true): void {

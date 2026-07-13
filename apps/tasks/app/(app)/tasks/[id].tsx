@@ -1,7 +1,7 @@
 import { toDisplayError, toErrorText } from "@fm/api";
 import { TaskStatus, useCompleteTask, useDeleteTask, useReopenTask, useTask, useUpdateTask } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { Button, Dialog, EmptyState, Loading, Screen, ScreenHeader, ScrollArea, Sheet, Stack, Text } from "@fm/ui";
@@ -62,7 +62,8 @@ export default function TaskDetailScreen() {
     else router.replace("/");
   };
 
-  useTaskShortcuts({ done: () => void handleToggle(), close, save: showEditSheet ? pressSave : undefined });
+  const focused = useIsFocused();
+  useTaskShortcuts({ done: () => void handleToggle(), close, save: showEditSheet ? pressSave : undefined }, focused);
 
   const linkValid = isTaskId(taskId);
   const pending = linkValid && (taskQuery.isPending || membersState === "loading");
