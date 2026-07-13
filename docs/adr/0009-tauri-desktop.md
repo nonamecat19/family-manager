@@ -101,3 +101,20 @@ The escape hatch holds. The app still imports no `@tauri-apps/api`; it reads `wi
 when present (`apps/notes/components/shell/captureShortcut.ts`), and in a plain browser that
 global is absent and nothing listens. `captureShortcut.test.ts` pins the event name on both
 sides, the absence of `navigate`, the global and the two permissions.
+
+## Amendment, 2026-12-11: a second shell, for tasks
+
+`apps/tasks/desktop/` wraps the tasks web export the same way (0014/k18): same Tauri crates and
+lockfile, same window floor of 1024×600, which is `tasksSideBySide`'s breakpoint, same PKGBUILD
+shape. Its shortcut is **Ctrl+Alt+Space** so it does not clash with notes' Ctrl+Shift+Space.
+
+It goes back to this ADR's original rule rather than the notes amendment: the webview gets no
+capability and `app.withGlobalTauri` stays false. The app already opens a new task on the `n`
+key, so the Rust handler evaluates a synthetic `keydown` of `n` in the page instead of emitting
+an event. The page cannot reach IPC at all, its `connect-src` drops `ipc:` and lists only the
+services tasks calls, and the web bundle carries no shell-specific code.
+`apps/tasks/components/task/desktopShortcut.test.ts` pins the key on both sides, the empty
+capability and the false global.
+
+Sessions are unchanged: memory only, as on the web and in the notes shell. Keeping the desktop
+session in the system keyring is the owner's open question (0014/k16).

@@ -9,6 +9,7 @@ apps/                Expo apps — screens + navigation only
   recipes/
   finance/
   notes/             Commonplace — Expo app + a Tauri desktop shell in desktop/
+  tasks/             Family tasks — Expo app + a Tauri desktop shell in desktop/
 packages/            shared TS, consumed via workspace:*
   ui/                design-system components
   auth/              session/token handling, hooks
