@@ -1330,3 +1330,26 @@ relaxed gate rule. Cites E31, E55 and E56, and amends E56.
   `@fm/api` -> `@fm/i18n` workspace link; any other lockfile change stops the unit.
 - **Unchanged from E56:** the 19-entry table and `currencyDigits` move unchanged into
   `packages/i18n/src/currency.ts` with no imports, exported as `"./currency"`. No catalog edits.
+
+## E62 — 0014 k10 and k19: delegated gate decisions
+
+AGENT DECISION, not the owner's. Local master only; nothing is pushed. Cites E31, E54, E55, E58
+and E60.
+
+- **k10 Android checks: approved on the emulator only.** It starts once the current Android
+  regression lane has released rec35; nothing else uses the emulator while it runs. Only
+  `.maestro/flows/tasks/task-lifecycle.yaml` and `.maestro/flows/widgets/` may change: difficulty
+  steps, and a TasksList flow that places the widget, resizes it through each shape in the brief
+  and marks a task done. App, `@fm/ui` and `@fm/widgets` code stay as they are; a bug found becomes
+  a new unit. `just test-android tasks` and `just test-android widgets` pass in en and uk, the
+  other widgets' flows stay green, and screenshots of every shape in light and dark are kept for
+  the owner. The commit message says "emulator only".
+- **Owner follow-up for k10:** check the widget by eye on a physical device (resize handles, real
+  DPI, dark mode). The brief's acceptance box stays open until then.
+- **k19 CI: approved in part, only after k18 is done.** One commit: add
+  `apps/tasks/desktop/src-tauri` to the desktop job's `Swatinem/rust-cache` `workspaces` in
+  `verify.yml`, and a cargo entry for it in `.github/dependabot.yml` matching the notes entry. No new
+  step, action, package, permission, trigger, timeout or secret; action shas unchanged; `deploy.yml`
+  and composite actions untouched. `just check-desktop` passes for both shells.
+- **Owner follow-up for k19:** review both hunks before any push. The gate-check STOP on
+  `.github/**` is covered by this entry for that commit only.
