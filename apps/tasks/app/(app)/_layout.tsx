@@ -3,9 +3,13 @@ import { useFamilySettings } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
+import { tasksSideBySide } from "@fm/ui/tasks";
+import { useWindowDimensions } from "react-native";
 
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
 import { useScreenTitle } from "../../components/screenTitle.ts";
+import { useTaskShortcuts } from "../../components/task/shortcuts.ts";
+import { TasksShell } from "../../providers/TasksShell.tsx";
 
 export default function AppLayout() {
   return (
@@ -24,6 +28,9 @@ function Gate() {
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
   const view = useFamilyGateView(family.status, isOnboarding);
+  const { width } = useWindowDimensions();
+  const creating = segments[segments.length - 1] === "new";
+  useTaskShortcuts({ new: () => router.push("/tasks/new") }, view === "navigator" && !isOnboarding && !creating);
 
   if (view === "loading") {
     return (
@@ -65,15 +72,19 @@ function Gate() {
   return (
     <>
       {family.status === "success" ? <FamilySettingsWarmup /> : null}
-      <Tabs screenOptions={tabScreenOptions} backBehavior="history">
-        <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
-        <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
-        <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
-        <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
-        <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
-        <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />
-        <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
-      </Tabs>
+      {tasksSideBySide(width) && !isOnboarding ? (
+        <TasksShell />
+      ) : (
+        <Tabs screenOptions={tabScreenOptions} backBehavior="history">
+          <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
+          <Tabs.Screen name="birthdays" options={{ tabBarButtonTestID: "tab-birthdays", title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
+          <Tabs.Screen name="settings" options={{ tabBarButtonTestID: "tab-settings", title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
+          <Tabs.Screen name="tasks/new" options={hiddenTabOptions} />
+          <Tabs.Screen name="tasks/[id]" options={hiddenTabOptions} />
+          <Tabs.Screen name="birthdays/new" options={hiddenTabOptions} />
+          <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
+        </Tabs>
+      )}
     </>
   );
 }

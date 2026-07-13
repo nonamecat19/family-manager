@@ -1,28 +1,27 @@
-import { toDisplayError, toErrorText, useFamily, useMembers } from "@fm/api";
-import { TaskStatus, useCompleteTask, useReopenTask, useTasks, type TaskListFilters } from "@fm/api/tasks";
+import { toDisplayError, toErrorText } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useWindowDimensions } from "react-native";
 
-import { Button, Display, ErrorText, Fab, List, Loading, Screen, ScreenHeader, Spacer, Stack, Text } from "@fm/ui";
-import { TaskFilters, TaskItem } from "@fm/ui/tasks";
+import { Button, Display, EmptyState, ErrorText, Fab, List, Loading, Screen, ScreenHeader, Spacer, Stack, Text } from "@fm/ui";
+import { TaskFilters, TaskItem, tasksSideBySide } from "@fm/ui/tasks";
 
-import { tintsOf, useTaskText } from "../../components/task/view.ts";
-
-type TaskFilter = NonNullable<TaskListFilters["filter"]>;
+import { useTaskList } from "../../components/task/useTaskList.ts";
+import { useTaskText } from "../../components/task/view.ts";
 
 export default function TaskListScreen() {
   const { t, view, item } = useTaskText();
   const router = useRouter();
-  const family = useFamily();
-  const members = useMembers(family.data?.family?.id ?? "");
-  const completeTask = useCompleteTask();
-  const reopenTask = useReopenTask();
-  const [filter, setFilter] = useState<TaskFilter>("mine");
+  const { tasksQuery, filter, setFilter, pending, failed, toggleError, tasks, busy, tint, toggle, loadMore } = useTaskList();
+  const { width } = useWindowDimensions();
 
-  const tasksQuery = useTasks({ filter });
-  const pending = tasksQuery.isPending || family.isPending || members.isPending;
-  const failed = tasksQuery.isError ? tasksQuery : family.isError ? family : members.isError ? members : null;
+  if (tasksSideBySide(width)) {
+    return (
+      <Stack grow justify="center">
+        <EmptyState testID="tasks-none-open" icon="check-square" title={t("tasks.noneOpen")} body={t("tasks.noneOpenBody")} />
+      </Stack>
+    );
+  }
 
   if (pending) {
     return (
@@ -71,11 +70,6 @@ export default function TaskListScreen() {
     );
   }
 
-  const toggleError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : null;
-  const tasks = tasksQuery.data?.pages.flatMap((page) => page.tasks) ?? [];
-  const busy = completeTask.isPending || reopenTask.isPending;
-  const tint = tintsOf(members.data?.members ?? []);
-
   return (
     <Screen>
       <List
@@ -86,9 +80,7 @@ export default function TaskListScreen() {
         gap="sm"
         refreshing={tasksQuery.isRefetching}
         onRefresh={() => void tasksQuery.refetch()}
-        onEndReached={() => {
-          if (tasksQuery.hasNextPage && !tasksQuery.isFetchingNextPage) void tasksQuery.fetchNextPage();
-        }}
+        onEndReached={loadMore}
         loadingMore={tasksQuery.isFetchingNextPage}
         header={
           <Stack gap="lg" paddingY="xs">
@@ -117,12 +109,7 @@ export default function TaskListScreen() {
             strings={item}
             disabled={busy}
             onPress={() => router.push(`/tasks/${task.id}`)}
-            onToggle={() => {
-              completeTask.reset();
-              reopenTask.reset();
-              if (task.status === TaskStatus.OPEN) completeTask.mutate(task.id);
-              else reopenTask.mutate(task.id);
-            }}
+            onToggle={() => toggle(task)}
           />
         )}
       />
