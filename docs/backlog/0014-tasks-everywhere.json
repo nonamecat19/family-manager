@@ -125,9 +125,9 @@
         "k05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b3d3e09b",
       "blocked_reason": null,
       "id": "k06",
       "title": "Set and show difficulty in the tasks app",
@@ -237,9 +237,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a2a2ab2d",
       "blocked_reason": null,
       "id": "k11",
       "title": "Build date and time fields for native and web",
@@ -260,9 +260,9 @@
         "k11"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f78ffca8",
       "blocked_reason": null,
       "id": "k12",
       "title": "Use the shared date and time fields in the task form",
@@ -323,9 +323,9 @@
         "k14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "7320913c",
       "blocked_reason": null,
       "id": "k15",
       "title": "Use the wide layout and keyboard shortcuts in the tasks app",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:32:46.731Z"
+  "updated_at": "2026-12-10T23:36:08.159Z"
 }
