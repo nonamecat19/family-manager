@@ -1,6 +1,6 @@
 import { toDisplayError, toErrorText } from "@fm/api";
 import { useCreateTask } from "@fm/api/tasks";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 
 import { Button, KeyboardArea, Loading, Screen, ScreenHeader, ScrollArea, Stack, Text } from "@fm/ui";
 import { TaskForm, type TaskFormValue } from "@fm/ui/tasks";
@@ -21,7 +21,8 @@ export default function NewTaskScreen() {
     if (router.canGoBack()) router.back();
     else router.replace("/");
   };
-  useTaskShortcuts({ save: pressSave, close });
+  const focused = useIsFocused();
+  useTaskShortcuts({ save: pressSave, close }, focused);
 
   if (state === "loading") {
     return (
