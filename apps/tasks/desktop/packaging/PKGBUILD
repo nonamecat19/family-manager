@@ -1,0 +1,42 @@
+# Maintainer: family-manager
+
+pkgname=family-tasks
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Family tasks — deadlines, priority, difficulty and assignees inside one family"
+arch=('x86_64')
+url="https://github.com/nnc/family-manager"
+license=('custom')
+depends=('webkit2gtk-4.1' 'gtk3' 'librsvg' 'libappindicator-gtk3')
+makedepends=('rust' 'cargo' 'nodejs' 'pnpm' 'pkgconf' 'patchelf')
+source=()
+sha256sums=()
+
+_repo="$(cd "$startdir/../../../.." && pwd)"
+
+build() {
+  cd "$_repo"
+  pnpm install --frozen-lockfile
+  pnpm --filter @fm/app-tasks exec expo export --platform web
+
+  cd "$_repo/apps/tasks/desktop/src-tauri"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$_repo/apps/tasks/desktop/src-tauri"
+
+  install -Dm755 "target/release/family-tasks" "$pkgdir/usr/bin/family-tasks"
+  install -Dm644 "$startdir/family-tasks.desktop" \
+    "$pkgdir/usr/share/applications/family-tasks.desktop"
+
+  local size
+  for size in 32 128; do
+    install -Dm644 "icons/${size}x${size}.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/family-tasks.png"
+  done
+  install -Dm644 "icons/128x128@2x.png" \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/family-tasks.png"
+  install -Dm644 "icons/icon.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/family-tasks.png"
+}

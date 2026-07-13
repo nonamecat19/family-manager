@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Family Tasks
+GenericName=Tasks
+Comment=Family tasks — deadlines, priority, difficulty and assignees
+Exec=family-tasks
+Icon=family-tasks
+Terminal=false
+Categories=Office;Utility;ProjectManagement;
+Keywords=tasks;todo;family;deadline;
+StartupWMClass=Family-tasks
