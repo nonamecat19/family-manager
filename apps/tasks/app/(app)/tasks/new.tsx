@@ -7,6 +7,7 @@ import { TaskForm, type TaskFormValue } from "@fm/ui/tasks";
 
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
 import { difficultyValue, memberViews, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { pressSave, useTaskShortcuts } from "../../../components/task/shortcuts.ts";
 import { wireTime } from "../../../components/task/wire.ts";
 
 const EMPTY: TaskFormValue = { title: "", notes: "", priority: "medium", dueOn: "", dueTime: "", assigneeIds: [], difficulty: "none" };
@@ -16,6 +17,11 @@ export default function NewTaskScreen() {
   const router = useRouter();
   const { members, state, retry } = useTaskMembers();
   const createTask = useCreateTask();
+  const close = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
+  useTaskShortcuts({ save: pressSave, close });
 
   if (state === "loading") {
     return (

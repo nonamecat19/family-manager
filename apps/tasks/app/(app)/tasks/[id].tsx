@@ -2,7 +2,7 @@ import { toDisplayError, toErrorText } from "@fm/api";
 import { TaskStatus, useCompleteTask, useDeleteTask, useReopenTask, useTask, useUpdateTask } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button, Dialog, EmptyState, Loading, Screen, ScreenHeader, ScrollArea, Sheet, Stack, Text } from "@fm/ui";
 import { TaskDetail, TaskForm, type TaskFormValue } from "@fm/ui/tasks";
@@ -11,6 +11,7 @@ import { isMissingTask, isTaskId, queryableTaskId } from "../../../components/ta
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
 import { changedDifficulty } from "../../../components/task/difficulty.ts";
 import { difficultyValue, difficultyView, memberViews, priorityChoice, tintsOf, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { pressSave, useTaskShortcuts } from "../../../components/task/shortcuts.ts";
 import { pickerTime, wireTime } from "../../../components/task/wire.ts";
 
 export default function TaskDetailScreen() {
@@ -29,6 +30,39 @@ export default function TaskDetailScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditSheet, setShowEditSheet] = useState(false);
   const [editData, setEditData] = useState<{ value: TaskFormValue; dueTime: string } | null>(null);
+
+  const clearActionErrors = () => {
+    completeTask.reset();
+    reopenTask.reset();
+    deleteTask.reset();
+  };
+
+  const handleToggle = async () => {
+    const current = taskQuery.data;
+    if (!current || completeTask.isPending || reopenTask.isPending) return;
+    clearActionErrors();
+    try {
+      if (current.status === TaskStatus.DONE) await reopenTask.mutateAsync(current.id);
+      else await completeTask.mutateAsync(current.id);
+      await taskQuery.refetch();
+    } catch {
+      return;
+    }
+  };
+
+  useEffect(() => {
+    completeTask.reset();
+    reopenTask.reset();
+    deleteTask.reset();
+    updateTask.reset();
+  }, [taskId]);
+
+  const close = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
+
+  useTaskShortcuts({ done: () => void handleToggle(), close, save: showEditSheet ? pressSave : undefined });
 
   const linkValid = isTaskId(taskId);
   const pending = linkValid && (taskQuery.isPending || membersState === "loading");
@@ -94,24 +128,6 @@ export default function TaskDetailScreen() {
   const names = new Map(memberList.map((member) => [member.userId, member.displayName]));
   const shownTask = view(task, (userId) => (names.get(userId) ?? "").slice(0, 2).toUpperCase(), tintsOf(memberList));
   const taskView = { ...shownTask, assignees: shownTask.assignees.filter((assignee) => names.has(assignee.id)) };
-  const isDone = task.status === TaskStatus.DONE;
-
-  const clearActionErrors = () => {
-    completeTask.reset();
-    reopenTask.reset();
-    deleteTask.reset();
-  };
-
-  const handleToggle = async () => {
-    clearActionErrors();
-    try {
-      if (isDone) await reopenTask.mutateAsync(task.id);
-      else await completeTask.mutateAsync(task.id);
-      await taskQuery.refetch();
-    } catch {
-      return;
-    }
-  };
 
   const handleDelete = async () => {
     clearActionErrors();
