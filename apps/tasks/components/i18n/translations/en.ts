@@ -63,7 +63,7 @@ export const en = {
   "tasks.difficultyLabel": "Difficulty",
   "tasks.difficulty.none": "Not set",
   "tasks.difficulty.easy": "Easy",
-  "tasks.difficulty.medium": "Medium",
+  "tasks.difficulty.medium": "Moderate",
   "tasks.difficulty.hard": "Hard",
   "tasks.filter.mine": "Mine",
   "tasks.filter.all": "All",
