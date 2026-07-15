@@ -1,4 +1,4 @@
-import { ColorPicker } from "./ColorPicker.tsx";
+import { ColorPicker } from "@fm/ui/pickers/color";
 import { useI18n } from "./i18n/index.ts";
 import { PICKER_WHITE, PRESET_COLORS, type ControllerSettings, type LedCommand, type LedConnection } from "../lib/index.ts";
 import { Badge, Body, Button, Card, Display, ErrorText, Field, InlineAction, Title, useTheme, pressA11y } from "@fm/ui/core";
@@ -115,7 +115,7 @@ export function ControllerCard({ settings, connection, error, busy, working, sav
                   <Button title={pickerOpen ? t("color.hidePicker") : t("color.showPicker")} tone="quiet" onPress={() => setPickerOpen((current) => !current)} disabled={busy} />
                   {pickerOpen ? (
                     <View className="gap-3">
-                      <ColorPicker color={selectedColor} onChange={setSelectedColor} />
+                      <ColorPicker color={selectedColor} onChange={setSelectedColor} hueLabel={t("color.hue")} shadeLabel={t("color.shade")} />
                       <Body>{t("color.selected", { color: selectedColor })}</Body>
                       <View className="flex-row gap-3">
                         <View className="flex-1"><Button title={t("color.apply")} onPress={() => onCommand({ kind: "set", color: selectedColor })} disabled={busy} /></View>

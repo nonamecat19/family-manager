@@ -6,12 +6,6 @@
     "class-name": 2,
     "visual-import": 2
   },
-  "components/ColorPicker.tsx": {
-    "class-name": 1,
-    "component": 1,
-    "style": 6,
-    "visual-import": 2
-  },
   "components/ControllerCard.tsx": {
     "class-name": 17,
     "component": 2,
@@ -19,6 +13,6 @@
     "visual-import": 3
   },
   "lib/colors.ts": {
-    "colour-literal": 14
+    "colour-literal": 6
   }
 }
