@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { Touchable } from "../actions/Touchable.tsx";
@@ -30,8 +30,14 @@ export interface ActionSheetProps {
 export function ActionSheet({ visible, title, actions, onClose, children, cancelLabel, testID }: ActionSheetProps) {
   const t = useTheme();
   const tLabel = useUiTranslate();
+  const pending = useRef<(() => void) | null>(null);
+  const settle = () => {
+    const run = pending.current;
+    pending.current = null;
+    run?.();
+  };
   return (
-    <Sheet visible={visible} onClose={onClose} title={title} testID={testID}>
+    <Sheet visible={visible} onClose={onClose} onDismissed={settle} title={title} testID={testID}>
       {children}
       <View style={{ gap: 2 }}>
         {actions.map((action) => {
@@ -44,8 +50,8 @@ export function ActionSheet({ visible, title, actions, onClose, children, cancel
               selected={action.selected}
               disabled={action.disabled}
               onPress={() => {
+                pending.current = action.onPress;
                 onClose();
-                action.onPress();
               }}
               radius={t.radius.sm}
               style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, opacity: action.disabled ? 0.4 : 1 }}

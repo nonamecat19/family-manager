@@ -36,7 +36,7 @@ export function Dialog({
   const tLabel = useUiTranslate();
   const window = useWindowDimensions();
   return (
-    <Overlay visible={visible} onClose={onCancel} label={title} placement="center" testID={testID}>
+    <Overlay visible={visible} onClose={busy ? () => undefined : onCancel} label={title} placement="center" testID={testID}>
       <View style={{ width: "100%", maxWidth: 420, maxHeight: window.height * 0.86, gap: 12, padding: 24, borderRadius: t.radius.lg, backgroundColor: t.bg }}>
         <Heading level={3}>{title}</Heading>
         {message ? (

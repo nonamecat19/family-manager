@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { Text, View, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
@@ -22,17 +22,21 @@ export function Toast({ message, actionLabel, onAction, onDismiss, duration, ton
   const t = useTheme();
   const tLabel = useUiTranslate();
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+  const dismissible = onDismiss !== undefined;
   useEffect(() => {
-    if (!duration || !onDismiss) return;
-    const timer = setTimeout(onDismiss, duration);
+    if (!duration || !dismissible) return;
+    const timer = setTimeout(() => dismiss.current?.(), duration);
     return () => clearTimeout(timer);
-  }, [duration, onDismiss]);
+  }, [duration, dismissible]);
+  const acting = actionLabel !== undefined && onAction !== undefined;
   const place: ViewStyle | null = floating ? { position: "absolute", left: 16, right: 16, bottom: bottom + 16 } : null;
   return (
     <View
       testID={testID}
       role={tone === "danger" ? "alert" : "status"}
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={tone === "danger" ? "assertive" : "polite"}
       style={[
         {
           flexDirection: "row",
@@ -54,8 +58,8 @@ export function Toast({ message, actionLabel, onAction, onDismiss, duration, ton
         <Text style={{ color: tone === "danger" ? t.danger : t.text, fontSize: 13, lineHeight: 19, fontFamily: t.fonts?.body }}>{message}</Text>
       </View>
       <View style={{ alignItems: "flex-end", flexShrink: 1, marginLeft: "auto", maxWidth: "100%" }}>
-        {actionLabel && onAction ? <Button title={actionLabel} tone="link" onPress={onAction} testID={testID ? `${testID}-action` : undefined} /> : null}
-        {onDismiss && !actionLabel ? <IconButton icon="close" size={16} label={tLabel("common.close")} onPress={onDismiss} /> : null}
+        {acting ? <Button title={actionLabel} tone="link" onPress={onAction} testID={testID ? `${testID}-action` : undefined} /> : null}
+        {onDismiss && !acting ? <IconButton icon="close" size={16} label={tLabel("common.close")} onPress={onDismiss} /> : null}
       </View>
     </View>
   );
