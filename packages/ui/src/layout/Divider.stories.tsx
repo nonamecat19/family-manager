@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
+import { expect, within } from "storybook/test";
 
 import { Title } from "../text/deprecated.tsx";
 import { Inline, Stack } from "./Box.tsx";
@@ -39,4 +40,19 @@ export const Vertical: Story = {
       <Title>{words.expense}</Title>
     </Inline>
   ),
+};
+
+export const HorizontalInCentredStack: Story = {
+  render: () => (
+    <Stack gap="md" align="center" testID="stack">
+      <Title>{words.milk}</Title>
+      <Divider />
+      <Title>{words.bread}</Title>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const stack = within(canvasElement).getByTestId("stack");
+    const line = stack.children[1] as HTMLElement;
+    await expect(line.getBoundingClientRect().width).toBeCloseTo(stack.getBoundingClientRect().width, 0);
+  },
 };
