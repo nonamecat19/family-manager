@@ -5,6 +5,7 @@ import { useUiTranslate } from "./labels.tsx";
 import { Display } from "./primitives.tsx";
 import { useTheme } from "./theme.tsx";
 import { dialogName } from "./dialogName.ts";
+import { ScrollOwner } from "./layout/scrollOwner.ts";
 
 function formatMacro(grams: number): string {
   return Number.isInteger(grams) ? String(grams) : grams.toFixed(1);
@@ -25,6 +26,7 @@ export function Sheet({
   const tLabel = useUiTranslate();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} {...dialogName(title)}>
+      <ScrollOwner.Provider value={null}>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         <Pressable
           accessibilityRole="button"
@@ -44,6 +46,7 @@ export function Sheet({
           {children}
         </View>
       </KeyboardAvoidingView>
+      </ScrollOwner.Provider>
     </Modal>
   );
 }

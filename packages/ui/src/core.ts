@@ -7,7 +7,7 @@ export { pressA11y } from "./actions/pressA11y.ts";
 export { Field } from "./forms/TextField.tsx";
 export { Badge } from "./data/Badge.tsx";
 export { Card } from "./data/Card.tsx";
-export { Loading } from "./data/States.tsx";
+export { Loading } from "./data/Loading.tsx";
 export { Display } from "./primitives.tsx";
 export { Body, Title } from "./text/deprecated.tsx";
 export { ThemeProvider, useTheme } from "./theme.tsx";

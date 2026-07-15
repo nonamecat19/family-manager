@@ -4,7 +4,8 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Card } from "./Card.tsx";
 import { Skeleton } from "./Skeleton.tsx";
-import { EmptyState, ErrorState, Loading } from "./States.tsx";
+import { Loading } from "./Loading.tsx";
+import { EmptyState, ErrorState } from "./States.tsx";
 
 const words = {
   emptyTitle: "No recipes yet",

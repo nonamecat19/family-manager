@@ -46,6 +46,11 @@ export function textPairs(theme: Theme): TextPair[] {
     { name: "accent2 900 on accent2 200", fg: theme.accent2[900], bg: theme.accent2[200] },
     { name: "accentFg on accent", fg: theme.accentFg, bg: theme.accent.DEFAULT },
     { name: "dangerFg on danger", fg: theme.dangerFg, bg: theme.danger },
+    { name: "muted on neutral 100", fg: theme.muted, bg: theme.neutral[100] },
+    { name: "accent 700 on neutral 100", fg: theme.accent[700], bg: theme.neutral[100] },
+    { name: "income on neutral 100", fg: theme.income, bg: theme.neutral[100] },
+    { name: "expense on neutral 100", fg: theme.expense, bg: theme.neutral[100] },
+    { name: "muted on accentSoft", fg: theme.muted, bg: theme.accentSoft },
   ];
 }
 
@@ -94,9 +99,12 @@ export function controlPairs(theme: Theme): TextPair[] {
     "switch and slider track": theme.neutral[600],
     "checked fill": theme.accent.DEFAULT,
   };
-  return Object.entries(marks).flatMap(([mark, fg]) =>
-    Object.entries(grounds).map(([ground, bg]) => ({ name: `${mark} on ${ground}`, fg, bg })),
-  );
+  return [
+    ...Object.entries(marks).flatMap(([mark, fg]) =>
+      Object.entries(grounds).map(([ground, bg]) => ({ name: `${mark} on ${ground}`, fg, bg })),
+    ),
+    { name: "progress fill on its track", fg: theme.accent[700], bg: theme.neutral[300] },
+  ];
 }
 
 export function fieldTextPairs(theme: Theme): TextPair[] {

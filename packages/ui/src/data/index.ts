@@ -7,5 +7,6 @@ export { ListRow, type ListRowProps } from "./ListRow.tsx";
 export { Progress, type ProgressProps, type ProgressTone } from "./Progress.tsx";
 export { Skeleton, type SkeletonProps } from "./Skeleton.tsx";
 export { Stat, StatGroup, StatTile, type StatGroupProps, type StatProps, type StatTone } from "./Stat.tsx";
-export { EmptyState, ErrorState, Loading, type EmptyStateProps, type ErrorStateProps, type LoadingProps } from "./States.tsx";
+export { Loading, type LoadingProps } from "./Loading.tsx";
+export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from "./States.tsx";
 export { Row } from "./deprecated.tsx";
