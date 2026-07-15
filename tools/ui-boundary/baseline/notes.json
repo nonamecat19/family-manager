@@ -1,8 +1,8 @@
 {
   "app/(app)/_layout.tsx": {
-    "class-name": 78,
+    "class-name": 74,
     "component": 17,
-    "style": 10,
+    "style": 9,
     "visual-import": 8
   },
   "app/(app)/archive.tsx": {
