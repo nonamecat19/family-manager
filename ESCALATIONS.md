@@ -1256,3 +1256,28 @@ is parsed from the stripped text. Other notes from that verifier still stand:
 Owner decisions left open: dropping a permanently refused notification deletes it from the phone
 without a user-visible notice (only the `dropped` count records it); and a retryable failure of
 one half of a split batch still stops the flush until the next retry, as before.
+
+## E58 — 0011 d08 and d16, and the 0014 overlap: delegated gate decisions
+
+AGENT DECISION, not the owner's. Local master only. Cites E31, E42, E43 and E55.
+
+- **d08 apps/storybook: approved with conditions.** New dependencies only in
+  `apps/storybook/package.json`. `@storybook/react-native` pinned exactly to a stable release
+  supporting Storybook 11 and RN 0.88; if none exists, stop (owner). Bottom-sheet and slider are
+  stable, exactly pinned, MIT and at least 14 days old. No new override, no hoist change, and no
+  install scripts. The lockfile only adds packages. The five product apps' autolinking output and
+  native libraries in their release APKs must be identical before and after, and the budgets must
+  pass. Verified on the emulator only, not on a real device.
+- **d16 pickers: approved now; it absorbs 0014/k11.** `@fm/ui/pickers`, with the colour picker on
+  its own import. Values are `YYYY-MM-DD` plus an optional `HH:mm`, matching tasks.proto. The web
+  picker is our own keyboard component, and uk weeks start on Monday.
+  `@react-native-community/datetimepicker` stays at exactly 9.2.1, as an optional peer and dev
+  dependency of `@fm/ui`; the lockfile only adds the importer link. TaskForm is not touched, and
+  the 0014 backlog is not edited.
+- **d32** may proceed after d16 and d21, with today's task fields only. Difficulty is left as a
+  future optional prop. k05 and k14 are not built. This session is the only writer in
+  `packages/ui/src/tasks/` while d32 runs.
+- **d33** may proceed after d32 and d37 with no behaviour change; TaskForm uses the d16 fields,
+  which covers 0014/k12's date and time swap. The Maestro tasks flows must pass.
+- **d34** may proceed after d16 and d21. The BLE check cannot run on an emulator and is an owner
+  follow-up.
