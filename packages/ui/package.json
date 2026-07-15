@@ -12,7 +12,8 @@
     "./marks": "./src/notes/marks.ts",
     "./core": "./src/core.ts",
     "./notes-app": "./src/notesApp.ts",
-    "./fonts": "./src/fonts.ts"
+    "./fonts": "./src/fonts.ts",
+    "./pickers/color": "./src/pickers/color.ts"
   },
   "scripts": {
     "lint": "eslint src .storybook vitest.config.ts",
