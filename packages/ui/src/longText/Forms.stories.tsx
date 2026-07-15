@@ -8,13 +8,11 @@ import { Stepper } from "../forms/Stepper.tsx";
 import { Field } from "../forms/TextField.tsx";
 import {
   fits,
-  KnownLowContrast,
   largeEnglish,
   largeUkrainian,
   LongTextFrame,
   narrowPseudo,
   narrowUkrainian,
-  skipKnownLowContrast,
   textsFor,
 } from "./frame.tsx";
 
@@ -27,14 +25,12 @@ const meta = {
     const s = textsFor(globals);
     return (
       <LongTextFrame narrow={narrow}>
-        <KnownLowContrast finding="headerKicker">
-          <ScreenHeader
-            title={s.recurringTitle}
-            kicker={s.signInTitle}
-            onBack={press}
-            actions={<IconButton icon="plus" label={s.post} onPress={press} />}
-          />
-        </KnownLowContrast>
+        <ScreenHeader
+          title={s.recurringTitle}
+          kicker={s.signInTitle}
+          onBack={press}
+          actions={<IconButton icon="plus" label={s.post} onPress={press} />}
+        />
         <ScreenHeader title={s.installedBankApps} size={22} />
         <Field label={s.email} placeholder={s.templateHint} error={s.settingsSaveError} />
         <Field label={s.maxTime} placeholder={s.dayOfMonthHint} multiline />
@@ -45,7 +41,6 @@ const meta = {
       </LongTextFrame>
     );
   },
-  parameters: skipKnownLowContrast,
   play: fits(),
 } satisfies Meta<{ narrow: boolean }>;
 
@@ -55,13 +50,7 @@ type Story = StoryObj<typeof meta>;
 
 export const UkrainianNarrowPhone: Story = narrowUkrainian;
 
-export const PseudoNarrowPhone: Story = {
-  ...narrowPseudo,
-  play: fits({
-    recurringTitle:
-      "ScreenHeader sets the title at 28 px beside a back button and an action, so a word 40% longer than English breaks on a 320 px phone. Reported to the design lane (0011).",
-  }),
-};
+export const PseudoNarrowPhone: Story = narrowPseudo;
 
 export const UkrainianLargeText: Story = largeUkrainian;
 
