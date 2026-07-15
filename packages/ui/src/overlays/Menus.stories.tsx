@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { View } from "react-native";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { Button } from "../actions/Button.tsx";
 
 import { Text } from "../text/Text.tsx";
-import { ActionSheet } from "./ActionSheet.tsx";
+import { ActionSheet, type ActionSheetProps } from "./ActionSheet.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { PickerSheet } from "./PickerSheet.tsx";
 
@@ -53,15 +57,30 @@ function page(canvasElement: HTMLElement) {
   return within(canvasElement.ownerDocument.body);
 }
 
+function Closing(props: ActionSheetProps) {
+  const [open, setOpen] = useState(props.visible);
+  return (
+    <ActionSheet
+      {...props}
+      visible={open}
+      onClose={() => {
+        props.onClose();
+        setOpen(false);
+      }}
+    />
+  );
+}
+
 export const Actions: Story = {
+  render: (args) => <Closing {...args} />,
   play: async ({ args, canvasElement }) => {
     const body = page(canvasElement);
     await body.findByRole("dialog", { name: words.note });
     await expect(body.getByTestId("actions-pin")).toHaveAttribute("aria-pressed", "true");
     await expect(body.getByTestId("actions-share")).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(body.getByRole("button", { name: words.move }));
-    await expect(args.actions[1]!.onPress).toHaveBeenCalledOnce();
     await expect(args.onClose).toHaveBeenCalledOnce();
+    await waitFor(() => expect(args.actions[1]!.onPress).toHaveBeenCalledOnce());
   },
 };
 
@@ -122,5 +141,50 @@ export const Confirm: Story = {
     await body.findByRole("dialog", { name: words.deleteTitle });
     await userEvent.click(body.getByRole("button", { name: words.delete }));
     await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+
+function ActionThenConfirm({ onConfirm }: { onConfirm: () => void }) {
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <View>
+      <Button title={words.note} onPress={() => setMenu(true)} testID="trigger" />
+      <ActionSheet
+        visible={menu}
+        title={words.note}
+        onClose={() => setMenu(false)}
+        actions={[{ key: "trash", label: words.remove, icon: "trash", tone: "danger", onPress: () => setConfirm(true) }]}
+      />
+      <Dialog
+        visible={confirm}
+        title={words.deleteTitle}
+        confirmLabel={words.delete}
+        tone="danger"
+        onConfirm={() => {
+          onConfirm();
+          setConfirm(false);
+        }}
+        onCancel={() => setConfirm(false)}
+      />
+    </View>
+  );
+}
+
+export const ActionOpensConfirm: Story = {
+  render: (args) => <ActionThenConfirm onConfirm={args.onClose} />,
+  play: async ({ args, canvasElement }) => {
+    const body = page(canvasElement);
+    const trigger = within(canvasElement).getByTestId("trigger");
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await body.findByRole("dialog", { name: words.note });
+    await userEvent.click(body.getByRole("button", { name: words.remove }));
+    const confirm = await body.findByRole("dialog", { name: words.deleteTitle });
+    await waitFor(() => expect(confirm.contains(document.activeElement)).toBe(true));
+    await userEvent.click(within(confirm).getByRole("button", { name: words.delete }));
+    await expect(args.onClose).toHaveBeenCalledOnce();
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };

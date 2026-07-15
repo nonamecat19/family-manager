@@ -11,6 +11,7 @@ import { Overlay, type Placement } from "./Overlay.tsx";
 export interface SheetProps {
   visible: boolean;
   onClose: () => void;
+  onDismissed?: () => void;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -28,7 +29,7 @@ export function usePlacement(side: boolean): Placement {
   return side && at === "desktop" ? "side" : "center";
 }
 
-export function Sheet({ visible, onClose, title, children, footer, scroll = false, side = false, testID }: SheetProps) {
+export function Sheet({ visible, onClose, onDismissed, title, children, footer, scroll = false, side = false, testID }: SheetProps) {
   const t = useTheme();
   const tLabel = useUiTranslate();
   const window = useWindowDimensions();
@@ -51,7 +52,7 @@ export function Sheet({ visible, onClose, title, children, footer, scroll = fals
     children
   );
   return (
-    <Overlay visible={visible} onClose={onClose} label={title} placement={placement} testID={testID}>
+    <Overlay visible={visible} onClose={onClose} onDismissed={onDismissed} label={title} placement={placement} testID={testID}>
       <View style={[{ backgroundColor: t.bg }, card]}>
         {placement === "bottom" ? (
           <View style={{ width: 44, height: 5, borderRadius: 999, alignSelf: "center", marginBottom: 18, backgroundColor: t.neutral[400] }} />

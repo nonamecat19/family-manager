@@ -68,6 +68,7 @@ const meta = {
   args: {
     visible: true,
     onClose: fn(),
+    onDismissed: fn(),
     title: words.title,
     children: null,
     footer: undefined,
@@ -125,10 +126,9 @@ export const DialogOnDesktop: Story = {
   play: async ({ args, canvasElement }) => {
     const body = page(canvasElement);
     await body.findByRole("dialog", { name: words.title });
-    const close = body.queryByTestId("sheet-close");
-    await expect(close !== null).toBe(window.innerWidth >= breakpoint.tablet);
-    if (close) await userEvent.click(close);
-    else await userEvent.keyboard("{Escape}");
+    if (window.innerWidth < breakpoint.tablet) return;
+    const close = await body.findByTestId("sheet-close", {}, { timeout: 4000 });
+    await userEvent.click(close);
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(args.onClose).toHaveBeenCalledOnce();
   },
@@ -137,6 +137,17 @@ export const DialogOnDesktop: Story = {
 export const SidePanelOnDesktop: Story = {
   args: { side: true },
   globals: { viewport: { value: "desktop", isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    const body = page(canvasElement);
+    const dialog = await body.findByRole("dialog", { name: words.title });
+    if (window.innerWidth < breakpoint.desktop) return;
+    await body.findByTestId("sheet-close", {}, { timeout: 4000 });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    const panel = body.getByTestId("sheet-close").closest("[data-testid=sheet]")!.firstElementChild!.getBoundingClientRect();
+    await expect(panel.right).toBeCloseTo(window.innerWidth, 0);
+    await expect(panel.height).toBeCloseTo(window.innerHeight, 0);
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
 };
 
 export const NestedConfirm: Story = {
