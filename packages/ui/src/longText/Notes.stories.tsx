@@ -14,9 +14,6 @@ const clamped = {
   noteTitle: "NoteRow clamps the title to one line by design; the whole title is in the row's accessible name and the note opens on tap.",
   notePreview: "NoteRow clamps the preview to two lines by design; the whole preview is in the row's accessible name and the note opens on tap.",
 };
-const undoAction =
-  "UndoBar keeps its action on the same line as the message, so at 200% text a long action runs to or past the bar's edge. Reported to the design lane (0011 d14).";
-
 async function notesFit(
   context: { canvasElement: HTMLElement; globals: Record<string, unknown> },
   extra: Exemptions = {},
@@ -78,6 +75,6 @@ export const UkrainianNarrowPhone: Story = {
 
 export const PseudoNarrowPhone: Story = narrowPseudo;
 
-export const UkrainianLargeText: Story = { ...largeUkrainian, play: (context) => notesFit(context, { reopenTask: undoAction }) };
+export const UkrainianLargeText: Story = largeUkrainian;
 
-export const EnglishLargeText: Story = { ...largeEnglish, play: (context) => notesFit(context, { reopenTask: undoAction }) };
+export const EnglishLargeText: Story = largeEnglish;

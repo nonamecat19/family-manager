@@ -1,54 +1,10 @@
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Pressable, Text, View, type ViewProps } from "react-native";
+import { Text, View, type ViewProps } from "react-native";
 
 import { useUiTranslate } from "./labels.tsx";
-import { Display } from "./primitives.tsx";
 import { useTheme } from "./theme.tsx";
-import { dialogName } from "./dialogName.ts";
-import { ScrollOwner } from "./layout/scrollOwner.ts";
 
 function formatMacro(grams: number): string {
   return Number.isInteger(grams) ? String(grams) : grams.toFixed(1);
-}
-
-export function Sheet({
-  visible,
-  onClose,
-  title,
-  children,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-}) {
-  const t = useTheme();
-  const tLabel = useUiTranslate();
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} {...dialogName(title)}>
-      <ScrollOwner.Provider value={null}>
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tLabel("common.close")}
-          onPress={onClose}
-          className="absolute inset-0"
-          style={{ backgroundColor: t.scrim }}
-        />
-        <View className="rounded-t-3xl px-5.5 pb-8.5 pt-5" style={{ backgroundColor: t.bg }}>
-          <View
-            className="mb-4.5 h-1.25 w-[44px] self-center rounded-full"
-            style={{ backgroundColor: t.neutral[400] }}
-          />
-          <Display size={22} className="mb-lg">
-            {title}
-          </Display>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-      </ScrollOwner.Provider>
-    </Modal>
-  );
 }
 
 export function Panel({ className = "", style, ...props }: ViewProps & { className?: string }) {
