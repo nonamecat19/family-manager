@@ -16,7 +16,7 @@ export function Divider({ vertical = false, inset = "none" }: DividerProps) {
       style={
         vertical
           ? { width: 1, alignSelf: "stretch", marginVertical: margin, backgroundColor: t.divider }
-          : { height: 1, marginHorizontal: margin, backgroundColor: t.divider }
+          : { height: 1, alignSelf: "stretch", marginHorizontal: margin, backgroundColor: t.divider }
       }
     />
   );
