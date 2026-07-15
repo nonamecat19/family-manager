@@ -46,6 +46,8 @@ export { NutritionStrip, Panel } from "./surfaces.tsx";
 
 export * from "./overlays/index.ts";
 
+export * from "./shell/index.ts";
+
 export {
   SettingsChoiceRow,
   SettingsGroup,
