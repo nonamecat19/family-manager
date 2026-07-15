@@ -341,9 +341,9 @@
         "d14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d3ee5eb6",
       "blocked_reason": null,
       "id": "d17",
       "title": "Unify sheets, dialogs, menus and toasts",
@@ -361,9 +361,9 @@
         "d13"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "cb5c7e71",
       "blocked_reason": null,
       "id": "d18",
       "title": "Unify lists, rows, cards and states",
@@ -381,9 +381,9 @@
         "d18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d806e454",
       "blocked_reason": null,
       "id": "d19",
       "title": "Build one adaptive app shell",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T07:52:48.370Z"
+  "updated_at": "2026-12-10T07:36:09.177Z"
 }
