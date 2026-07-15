@@ -112,6 +112,7 @@ export interface TouchableProps {
   pressed?: boolean;
   checked?: boolean;
   expanded?: boolean;
+  current?: boolean;
   describedBy?: string;
   hint?: string;
   popup?: "listbox" | "menu";
@@ -140,6 +141,7 @@ export function Touchable({
   pressed,
   checked,
   expanded,
+  current,
   describedBy,
   hint,
   popup,
@@ -175,11 +177,12 @@ export function Touchable({
   if (pressed !== undefined) state.selected = pressed;
   if (checked !== undefined) state.checked = checked;
   if (expanded !== undefined) state.expanded = expanded;
+  if (current !== undefined) state.selected = current;
   const webProps = web
     ? {
         onKeyDown: spaceKeyDown(String(role), onPress, disabled, onKeyDown),
         tabIndex: focusable === false ? (-1 as const) : undefined,
-        ...ariaFor(String(role), { selected, checked, expanded, busy }),
+        ...ariaFor(String(role), { selected, checked, expanded, busy, current }),
         ...(pressed !== undefined ? { "aria-pressed": pressed } : null),
         "aria-describedby": describedBy,
         "aria-haspopup": popup,
