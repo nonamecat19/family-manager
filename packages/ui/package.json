@@ -13,6 +13,7 @@
     "./core": "./src/core.ts",
     "./notes-app": "./src/notesApp.ts",
     "./fonts": "./src/fonts.ts",
+    "./pickers": "./src/pickers/index.ts",
     "./pickers/color": "./src/pickers/color.ts"
   },
   "scripts": {
@@ -29,6 +30,7 @@
     "@fm/theme": "workspace:*"
   },
   "peerDependencies": {
+    "@react-native-community/datetimepicker": "9.2.1",
     "expo-font": "*",
     "nativewind": "*",
     "react": "*",
@@ -38,6 +40,9 @@
     "react-native-svg": "*"
   },
   "peerDependenciesMeta": {
+    "@react-native-community/datetimepicker": {
+      "optional": true
+    },
     "react-native-enriched-html": {
       "optional": true
     }
@@ -45,6 +50,7 @@
   "devDependencies": {
     "@fm/i18n": "workspace:*",
     "@playwright/test": "1.65.2",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@storybook/addon-a11y": "^11.0.3",
     "@storybook/addon-docs": "^11.0.3",
     "@storybook/addon-vitest": "^11.0.3",
