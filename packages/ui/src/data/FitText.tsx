@@ -31,14 +31,20 @@ function useFontsReady(): number {
   return loaded;
 }
 
+function scaled(font: TextStyle, ratio: number, size: number): TextStyle {
+  return { fontSize: size * ratio, ...(font.lineHeight ? { lineHeight: font.lineHeight * ratio } : null) };
+}
+
 export interface FitTextProps {
   children: string;
   size: number;
   font: TextStyle;
   align?: "left" | "right";
+  wrap?: boolean;
+  minScale?: number;
 }
 
-export function FitText({ children, size, font, align }: FitTextProps) {
+export function FitText({ children, size, font, align, wrap = false, minScale = MIN_SCALE }: FitTextProps) {
   const host = useRef<unknown>(null);
   const [fitted, setFitted] = useState(size);
   const fonts = useFontsReady();
@@ -48,23 +54,24 @@ export function FitText({ children, size, font, align }: FitTextProps) {
     if (!node || typeof ResizeObserver === "undefined") return;
     const fit = () => {
       const room = node.clientWidth;
-      const wide = naturalWidth(children, size, font);
+      const pieces = wrap ? children.split(/\s+/).flatMap((word) => word.split(/(?<=[-‐–])/)) : [children];
+      const wide = Math.max(0, ...pieces.map((piece) => naturalWidth(piece, size, font)));
       if (room <= 0 || wide <= 0) return;
-      const scale = Math.min(1, Math.max(MIN_SCALE, room / wide));
+      const scale = Math.min(1, Math.max(minScale, room / wide));
       setFitted(Math.floor(size * scale * 2) / 2);
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [children, size, font.fontFamily, font.fontWeight, fonts]);
+  }, [children, size, wrap, minScale, font.fontFamily, font.fontWeight, fonts]);
   return (
     <View ref={host as never}>
       <Text
-        numberOfLines={Platform.OS === "web" ? undefined : 1}
-        adjustsFontSizeToFit={Platform.OS !== "web"}
-        minimumFontScale={MIN_SCALE}
-        style={[font, { fontSize: Platform.OS === "web" ? fitted : size }, align ? { textAlign: align } : null]}
+        numberOfLines={Platform.OS === "web" || wrap ? undefined : 1}
+        adjustsFontSizeToFit={Platform.OS !== "web" && !wrap}
+        minimumFontScale={minScale}
+        style={[font, scaled(font, Platform.OS === "web" ? fitted / size : 1, size), align ? { textAlign: align } : null]}
       >
         {children}
       </Text>

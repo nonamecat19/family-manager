@@ -17,20 +17,6 @@ export function LongTextFrame({ narrow, children }: { narrow: boolean; children:
   );
 }
 
-export const CONTRAST_FINDINGS = {
-  headerKicker: "ScreenHeader draws its kicker in neutral[600] on the page, 3.6:1 in light. Reported to the design lane (0011).",
-} as const;
-
-export type ContrastFinding = keyof typeof CONTRAST_FINDINGS;
-
-export function KnownLowContrast({ finding, children }: { finding: ContrastFinding; children: ReactNode }) {
-  return <View testID={`contrast-finding-${finding}`}>{children}</View>;
-}
-
-export const skipKnownLowContrast = {
-  a11y: { context: { exclude: ['[data-testid^="contrast-finding-"]'] } },
-};
-
 export function textsFor(globals: Record<string, unknown>): Record<LongTextKey, string> {
   const locale: LongTextLocale = globals.locale === "uk" ? "uk" : globals.locale === "pseudo" ? "pseudo" : "en";
   return longTextFor(locale);

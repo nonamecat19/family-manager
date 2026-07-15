@@ -3,6 +3,7 @@ import { Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "./icons.tsx";
+import { FitText } from "./data/FitText.tsx";
 import { useFontScale } from "./fontScale.tsx";
 import { Display } from "./primitives.tsx";
 import { PrimaryButton } from "./actions/deprecated.tsx";
@@ -84,13 +85,15 @@ export function ScreenHeader({
   return (
     <View className="flex-row items-center gap-3">
       {onBack ? <RoundButton icon="back" label={backLabel ?? tLabel("common.back")} onPress={onBack} /> : null}
-      <View className="flex-1">
+      <View className="min-w-0 flex-1">
         {kicker ? (
-          <Text className="mb-0.5 text-13" style={{ color: t.neutral[600], fontFamily: t.fonts?.bold }}>
+          <Text className="mb-0.5 text-13" style={{ color: t.muted, fontFamily: t.fonts?.bold }}>
             {kicker}
           </Text>
         ) : null}
-        <Display size={size}>{title}</Display>
+        <FitText wrap minScale={0.7} size={size} font={{ color: t.text, fontFamily: t.fonts?.display, lineHeight: size * 1.12 }}>
+          {title}
+        </FitText>
       </View>
       {actions ? <View className="flex-row items-center gap-sm">{actions}</View> : null}
     </View>
