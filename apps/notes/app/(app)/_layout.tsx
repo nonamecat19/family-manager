@@ -41,6 +41,7 @@ import {
   GateMessage,
   Icon,
   IconButton,
+  ListHeader,
   PrimaryButton,
   Screen,
   organic,
@@ -1245,35 +1246,33 @@ export function MobileListHeader({
   const sortKey =
     SORT_OPTIONS.find((option) => option.sort === shell.sort)?.labelKey ?? "list.sortUpdated";
   return (
-    <View className="flex-row items-end gap-sm px-5 pb-2.5 pt-1.5">
-      <Text
-        numberOfLines={1}
-        className="flex-1 font-cap text-26 text-fg"
-        style={{ letterSpacing: -0.5 }}
-      >
-        {title}
-      </Text>
-      <Text className="pb-xs font-fig text-12 text-neutral-600">{count}</Text>
-      <View className="ml-auto flex-row items-center gap-1.5">
-        <Chip label={t(sortKey)} onPress={() => setSorting(true)} active tone="accent2" />
-        <Chip
-          label={shell.density === "dense" ? t("list.dense") : t("list.cards")}
-          onPress={() => shell.setDensity(shell.density === "dense" ? "cards" : "dense")}
-          active
-          tone="accent2"
-        />
-        {archiveLink ? (
-          <IconButton
-            icon="archive"
-            label={t("rail.archive")}
-            size={17}
-            color={organic.neutral[700]}
-            onPress={() => router.push("/(app)/archive")}
-          />
-        ) : null}
-      </View>
+    <>
+      <ListHeader
+        title={title}
+        count={count}
+        actions={
+          <>
+            <Chip label={t(sortKey)} onPress={() => setSorting(true)} active tone="accent2" />
+            <Chip
+              label={shell.density === "dense" ? t("list.dense") : t("list.cards")}
+              onPress={() => shell.setDensity(shell.density === "dense" ? "cards" : "dense")}
+              active
+              tone="accent2"
+            />
+            {archiveLink ? (
+              <IconButton
+                icon="archive"
+                label={t("rail.archive")}
+                size={17}
+                color={organic.neutral[700]}
+                onPress={() => router.push("/(app)/archive")}
+              />
+            ) : null}
+          </>
+        }
+      />
       <SortSheet visible={sorting} onClose={() => setSorting(false)} />
-    </View>
+    </>
   );
 }
 
