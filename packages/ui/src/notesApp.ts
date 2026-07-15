@@ -26,7 +26,7 @@ export { Loading } from "./data/Loading.tsx";
 export { ListHeader } from "./data/ListHeader.tsx";
 export { Display, TextLink } from "./primitives.tsx";
 export { SettingsGroup, SettingsLinkRow, SettingsSection, SettingsToggleRow } from "./settings.tsx";
-export { Sheet } from "./surfaces.tsx";
+export { Sheet } from "./overlays/Sheet.tsx";
 export { Heading } from "./text/Heading.tsx";
 export { Body, Caption } from "./text/deprecated.tsx";
 export { ThemeProvider } from "./theme.tsx";

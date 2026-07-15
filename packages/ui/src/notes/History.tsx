@@ -4,6 +4,7 @@ import type { Theme } from "@fm/theme";
 
 import { InlineAction } from "../actions/deprecated.tsx";
 import { EmptyState } from "../data/States.tsx";
+import { Toast } from "../overlays/Toast.tsx";
 import { useTheme } from "../theme.tsx";
 import { pressA11y } from "../actions/pressA11y.ts";
 
@@ -149,17 +150,5 @@ export function UndoBar({
   actionLabel: string;
   onAction: () => void;
 }) {
-  const t = useTheme();
-  return (
-    <View
-      accessibilityRole="alert"
-      className="flex-row items-center gap-3 rounded-2xl border px-3.5 py-3"
-      style={{ borderColor: t.neutral[300], backgroundColor: t.surface }}
-    >
-      <Text className="flex-1 text-13" style={{ color: t.text, fontFamily: t.fonts?.body }}>
-        {message}
-      </Text>
-      <InlineAction label={actionLabel} onPress={onAction} />
-    </View>
-  );
+  return <Toast message={message} actionLabel={actionLabel} onAction={onAction} />;
 }

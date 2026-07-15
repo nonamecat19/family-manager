@@ -8,7 +8,7 @@ import { organicTheme } from "@fm/theme";
 
 import { ScrollArea } from "../layout/ScrollArea.tsx";
 import { NESTED_LIST } from "../layout/scrollOwner.ts";
-import { Sheet } from "../surfaces.tsx";
+import { Overlay } from "../overlays/Overlay.tsx";
 import { ThemeProvider } from "../theme.tsx";
 import { List } from "./List.tsx";
 
@@ -78,7 +78,7 @@ describe("List", () => {
   });
 
   it("renders inside a sheet opened from a ScrollArea", async () => {
-    const sheet = createElement(Sheet, { visible: true, onClose: () => undefined, title: "Pick", children: list("sheet") });
+    const sheet = createElement(Overlay, { visible: true, onClose: () => undefined, label: "Pick", placement: "bottom", children: list("sheet") });
     const errors = mount(createElement(ScrollArea, { children: sheet }));
     expect(errors).toEqual([]);
     await expect.poll(() => document.querySelector("[role=dialog]")?.textContent ?? "").toContain("b");
