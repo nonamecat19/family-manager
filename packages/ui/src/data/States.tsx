@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text as NativeText, View } from "react-native";
+import { View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
 import { Icon, type IconName } from "../icons.tsx";
@@ -60,21 +60,6 @@ export function ErrorState({ title, body, reference, onRetry, retryLabel, testID
         </Text>
       ) : null}
       {onRetry ? <Button title={retryLabel ?? tLabel("common.tryAgain")} tone="quiet" onPress={onRetry} /> : null}
-    </View>
-  );
-}
-
-export interface LoadingProps {
-  label?: string;
-}
-
-export function Loading({ label }: LoadingProps) {
-  const t = useTheme();
-  const tLabel = useUiTranslate();
-  return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: t.bg }}>
-      <ActivityIndicator size="small" color={t.accent.DEFAULT} aria-label={label ?? tLabel("ui.loading")} />
-      {label ? <NativeText style={{ color: t.muted, fontSize: 13, fontFamily: t.fonts?.body }}>{label}</NativeText> : null}
     </View>
   );
 }
