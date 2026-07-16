@@ -85,7 +85,6 @@ The app lists are every `component` finding of `just ui-boundary`. Line numbers 
 | component | file | target | becomes | unit |
 |---|---|---|---|---|
 | `Gate` | `app/(app)/_layout.tsx:27` | renderless | providers/ gate drawing GateMessage and BootSplash | d26 |
-| `CaptureSuggestionCard` | `app/(app)/capture/index.tsx:198` | domain block | @fm/ui/finance SuggestionRow | d22 |
 | `ErrorPane` | `app/(app)/categories.tsx:238` | merged | ErrorState | d18 |
 | `GranularityStrip` | `app/(app)/charts.tsx:169` | merged | SegTabs | d14 |
 | `MemberCard` | `app/(app)/household.tsx:351` | domain block | @fm/ui/finance MemberCard | d23 |
@@ -291,7 +290,6 @@ Web captures are in [before/web](before/web), at 390x844 (`phone`) and 1280x800 
 | finance | `(app)/accounts.tsx` | missing | missing |
 | finance | `(app)/add.tsx` | missing | missing |
 | finance | `(app)/approve-device.tsx` | missing | missing |
-| finance | `(app)/capture/index.tsx` | missing | missing |
 | finance | `(app)/capture/settings.tsx` | missing | missing |
 | finance | `(app)/captured.tsx` | missing | missing |
 | finance | `(app)/categories.tsx` | missing | missing |
