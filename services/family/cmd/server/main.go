@@ -144,7 +144,7 @@ func run() error {
 		rpc.SampleBacklog(workCtx, rpc.WorkerFamilyOutbox, 0, st.Queries().OldestUnpublishedFamilyOutboxAge)
 	})
 
-	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
+	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
 	errc := make(chan error, 2)
@@ -212,10 +212,10 @@ func internalMux(h *handler.Handler, pool database.Pinger, log *slog.Logger) *ht
 	return mux
 }
 
-func newServer(port string, mux *http.ServeMux) *http.Server {
+func newServer(port string, root http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           mux,
+		Handler:           root,
 		Protocols:         h1AndUnencryptedH2(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
