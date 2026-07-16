@@ -463,10 +463,10 @@
         "v20"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "audit-passes-landed-waits-for-v14-E38",
       "id": "v22",
       "title": "Resolve or document the remaining npm advisories",
       "kind": "package",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-08T18:51:25.539Z"
+  "updated_at": "2026-12-08T18:51:25.576Z"
 }
