@@ -20,7 +20,7 @@ module.exports = {
     android: {
       package: "dev.familymanager.home",
       softwareKeyboardLayoutMode: "resize",
-      adaptiveIcon: { backgroundColor: organic.accent.DEFAULT },
+      adaptiveIcon: { backgroundColor: organic.launcher },
     },
   },
 };

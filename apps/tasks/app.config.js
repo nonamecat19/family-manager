@@ -98,7 +98,7 @@ module.exports = {
       package: "dev.familymanager.tasks",
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: organic.accent.DEFAULT,
+        backgroundColor: organic.launcher,
       },
     },
     web: {
