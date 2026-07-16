@@ -709,3 +709,25 @@ The verifier passed k14 and failed o22: the drill ran on k3d rather than Compose
 off-site restore was done. o22 stays blocked until the owner runs those or accepts the gap. Also
 open: without `monitoring-secret` the cluster Postgres alerts can never fire and nothing says so,
 and a cluster backup CronJob that never succeeds raises no alert.
+
+## E38 — 0008 v13/v14/v22: delegated gate decision (landed, owner follow-ups)
+
+AGENT DECISION, 2026-12-08. Made by a delegated decision agent, not by the owner. Local `master`
+only: no push, deploy, credential creation or change to a gate-check rule or budget threshold.
+
+Landed through `818db213`: the Expo 57 preparation and navigation commits, google-signin 17.0.0 and
+ble-manager 13.0.3 ahead of v13, the v22 advisory work, five web bundle commits (including
+`ascii_only: false` in `packages/config/metro.config.cjs`), and three fixes from the landing review.
+On that head: verify parts, release APKs of five apps (debug-signed, not launched), export budgets
+and a fresh verifier passed. Re-recording the baseline is not approved. Notes web JS has 0.62 points
+of budget left.
+
+Ignored high advisories: GHSA-qr28-fpjm-wq7f (decode-uri-component) and GHSA-mrhx-c7xc-m3w5 (zod,
+build machine only). Re-check at v13.
+
+v14 and v22 stay open until v13. v13 is preserved as tag `keep/0008-v13-expo58`; its message wrongly
+says the export budgets were verified.
+
+Follow-ups: no device check of Google sign-in or BLE; Ukrainian text in the Tauri build and iOS not
+checked; home no longer includes the expo-notifications native module; 13 high dev-only advisories in
+`@xmldom/xmldom` via `@bacons/apple-targets`.
