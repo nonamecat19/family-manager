@@ -856,10 +856,10 @@
         "d41"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "owner-approval-needed-see-E33",
+      "commit": "f3e35be4",
+      "blocked_reason": null,
       "id": "d42",
       "title": "Raise light theme muted and primary tokens to WCAG AA",
       "kind": "package",
@@ -867,5 +867,5 @@
       "notes": "ESCALATIONS E33. Owner approval required: regenerates packages/config presets."
     }
   ],
-  "updated_at": "2026-12-08T09:04:08.852Z"
+  "updated_at": "2026-12-08T18:51:25.661Z"
 }
