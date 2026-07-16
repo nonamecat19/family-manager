@@ -49,8 +49,8 @@ export default function CookScreen() {
           </View>
 
           <View className="flex-1 justify-center gap-6.5 py-7.5">
-            <View className="h-[74px] w-[74px] items-center justify-center rounded-full bg-accent">
-              <Text className="font-cap text-30 text-white">{index + 1}</Text>
+            <View className="h-[74px] w-[74px] items-center justify-center rounded-full bg-accent-500">
+              <Text className="font-cap text-30 text-accent-900">{index + 1}</Text>
             </View>
             <Text className="font-cap text-30 leading-[37px] text-accent-100">
               {step?.instruction ?? t("cook.noStepsYet")}
@@ -79,9 +79,9 @@ export default function CookScreen() {
                 if (index >= steps.length - 1) router.back();
                 else setIndex((i) => i + 1);
               }}
-              className="h-[56px] flex-1 items-center justify-center rounded-full bg-accent"
+              className="h-[56px] flex-1 items-center justify-center rounded-full bg-accent-500"
             >
-              <Text className="font-fig-x text-16 text-white">
+              <Text className="font-fig-x text-16 text-accent-900">
                 {index >= steps.length - 1 ? t("cook.done") : t("cook.nextStep")}
               </Text>
             </Pressable>
@@ -130,11 +130,11 @@ function StepTimer({ seconds }: { seconds: number }) {
         });
       }}
       className={`flex-row items-center gap-2.5 self-start rounded-full px-5 py-3 ${
-        done ? "bg-accent" : "bg-white/10"
+        done ? "bg-accent-500" : "bg-white/10"
       }`}
     >
-      <Icon name="plan" size={18} color={organic.accent[100]} width={2.4} />
-      <Text className="font-fig-x text-16 text-accent-100">
+      <Icon name="plan" size={18} color={done ? organic.accent[900] : organic.accent[100]} width={2.4} />
+      <Text className={`font-fig-x text-16 ${done ? "text-accent-900" : "text-accent-100"}`}>
         {done ? t("cook.timesUp") : mmss(remaining)}
       </Text>
       {!done && (
