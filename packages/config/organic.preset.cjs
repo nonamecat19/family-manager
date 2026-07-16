@@ -47,6 +47,7 @@ module.exports = {
         "border": "#dcd3c4",
         "divider": "rgba(32,30,29,0.16)",
         "scrim": "rgba(32,30,29,0.4)",
+        "launcher": "#c67139",
         "fg": "#201e1d",
         "muted": "#645c50",
         "bg-dark": "#402310",

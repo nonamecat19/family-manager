@@ -12,6 +12,10 @@ for (const [file, build] of Object.entries(presetFiles)) {
   });
 }
 
+test("the launcher icon ground stays the terracotta of the icon artwork", () => {
+  assert.equal(colors.launcher, "#c67139");
+});
+
 test("money roles are distinct organic colours", () => {
   assert.equal(new Set([colors.income, colors.expense, colors.transfer]).size, 3);
 });
