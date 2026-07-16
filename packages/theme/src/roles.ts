@@ -4,6 +4,7 @@ export const colors = {
   primary: accent[700],
   primaryFg: white,
   primaryMuted: accent[200],
+  launcher: accent.DEFAULT,
 
   income: accent2[700],
   expense: brick,

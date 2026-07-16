@@ -96,6 +96,7 @@ export function organicPreset() {
           ...grounds(),
           divider: colors.divider,
           scrim: colors.scrim,
+          launcher: colors.launcher,
           ...inks(),
           expense: colors.expense,
           error: colors.danger,
