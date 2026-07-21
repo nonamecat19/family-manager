@@ -18,10 +18,7 @@ public final class AccessPolicy {
             return new NoteAccess(true, true, true, false, direct);
         }
 
-        Group group = note.getGroup();
-        List<Share> throughNotebook = group != null && owner.equals(group.getOwnerUserId())
-                ? notebookShares
-                : List.of();
+        List<Share> throughNotebook = throughNotebook(note.getGroup(), owner, notebookShares);
 
         boolean mine = owner.equals(userId);
         boolean visible = mine || reaches(direct, userId, false) || reaches(throughNotebook, userId, false);
@@ -31,6 +28,18 @@ public final class AccessPolicy {
         boolean canEdit = mine || reaches(direct, userId, true) || reaches(throughNotebook, userId, true);
         boolean shared = !direct.isEmpty() || !throughNotebook.isEmpty();
         return new NoteAccess(true, canEdit, mine, shared, direct);
+    }
+
+    private static List<Share> throughNotebook(Group group, UUID noteOwner, List<Share> shares) {
+        if (group == null) {
+            return List.of();
+        }
+        if (noteOwner.equals(group.getOwnerUserId())) {
+            return shares;
+        }
+        return group.isHome()
+                ? shares.stream().filter(share -> share.getSubject() == Share.FAMILY).toList()
+                : List.of();
     }
 
     public static NotebookAccess notebook(Group group, UUID userId, List<Share> shares) {

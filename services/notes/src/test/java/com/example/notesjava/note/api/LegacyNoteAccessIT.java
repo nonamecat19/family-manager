@@ -130,7 +130,7 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.canManage").value(false));
         connect(OTHER, "ListNotebooks", "{}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.notebooks[0].id").value(String.valueOf(notebook.getId())));
+                .andExpect(jsonPath("$.notebooks[?(@.id == '" + notebook.getId() + "')]").isNotEmpty());
         mockMvc.perform(put("/api/groups/{id}", notebook.getId()).with(caller(OTHER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"nope\",\"color\":\"BLUE\"}"))
@@ -247,7 +247,7 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.canManage").value(true));
         connect(OTHER, "ListNotebooks", "{}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.notebooks[0].id").value(String.valueOf(notebook.getId())));
+                .andExpect(jsonPath("$.notebooks[?(@.id == '" + notebook.getId() + "')]").isNotEmpty());
         createNote(OTHER, "filed legacy REST", notebook.getId());
         connect(OTHER, "CreateNote", "{\"notebookId\":\"" + notebook.getId()
                         + "\",\"title\":\"filed legacy Connect\"}")

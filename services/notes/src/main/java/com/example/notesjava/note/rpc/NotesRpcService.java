@@ -6,6 +6,7 @@ import com.example.notesjava.common.security.Caller;
 import com.example.notesjava.common.security.CallerContext;
 import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.group.repository.GroupRepository;
+import com.example.notesjava.group.service.HomeNotebook;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteActivity;
 import com.example.notesjava.note.domain.NoteComment;
@@ -125,13 +126,14 @@ public class NotesRpcService extends ConnectService {
     private final NoteTrash trash;
     private final NoteVersions versions;
     private final NoteStars stars;
+    private final HomeNotebook home;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
-                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars,
+                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -143,13 +145,19 @@ public class NotesRpcService extends ConnectService {
         this.trash = trash;
         this.versions = versions;
         this.stars = stars;
+        this.home = home;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
         this.read = new TransactionTemplate(transactions);
         this.read.setReadOnly(true);
 
-        register("ListNotebooks", ListNotebooksRequest.getDefaultInstance(), inTransaction(read, this::listNotebooks));
+        com.example.notesjava.common.connect.UnaryHandler<ListNotebooksRequest, ListNotebooksResponse> listNotebooks =
+                inTransaction(read, this::listNotebooks);
+        register("ListNotebooks", ListNotebooksRequest.getDefaultInstance(), request -> {
+            ensureHome();
+            return listNotebooks.handle(request);
+        });
         register("CreateNotebook", CreateNotebookRequest.getDefaultInstance(), inTransaction(write, this::createNotebook));
         register("UpdateNotebook", UpdateNotebookRequest.getDefaultInstance(), inTransaction(write, this::updateNotebook));
         register("DeleteNotebook", DeleteNotebookRequest.getDefaultInstance(), inTransaction(write, this::deleteNotebook));
@@ -199,6 +207,14 @@ public class NotesRpcService extends ConnectService {
     com.example.notesjava.common.connect.UnaryHandler<I, O> inTransaction(
             TransactionTemplate template, com.example.notesjava.common.connect.UnaryHandler<I, O> handler) {
         return request -> template.execute(status -> handler.handle(request));
+    }
+
+    private void ensureHome() {
+        Caller caller = callers.require();
+        UUID userId = userId(caller);
+        if (userId != null) {
+            write.executeWithoutResult(status -> home.ensure(caller.familyId(), userId, callers.locale()));
+        }
     }
 
     ListNotebooksResponse listNotebooks(ListNotebooksRequest request) {
