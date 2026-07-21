@@ -38,6 +38,12 @@ public interface NoteRepository extends JpaRepository<Note, Long>, JpaSpecificat
 
     List<Note> findByFamilyIdAndGroup_IdAndOwnerUserIdAndDeletedAtIsNull(UUID familyId, Long groupId, UUID ownerUserId);
 
+    Optional<Note> findByFamilyIdAndOwnerUserIdAndClientId(UUID familyId, UUID ownerUserId, String clientId);
+
+    @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS locked",
+            nativeQuery = true)
+    long lockCreation(@Param("key") String key);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Note n SET n.group = NULL WHERE n.group.id = :groupId AND n.familyId = :familyId")
     int clearGroup(@Param("groupId") Long groupId, @Param("familyId") UUID familyId);

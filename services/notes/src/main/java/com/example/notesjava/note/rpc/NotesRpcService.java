@@ -100,6 +100,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -108,6 +109,7 @@ import java.util.function.Function;
 public class NotesRpcService extends ConnectService {
 
     private static final int DEFAULT_PAGE_SIZE = 50;
+    private static final int MAX_CLIENT_ID_LENGTH = 200;
     private static final int MAX_PAGE_SIZE = 200;
     private static final int DEFAULT_SEARCH_LIMIT = 20;
     private static final int DEFAULT_ACTIVITY_LIMIT = 50;
@@ -304,6 +306,22 @@ public class NotesRpcService extends ConnectService {
         Caller caller = callers.require();
         Viewer viewer = viewer(caller);
 
+        String clientId = request.getClientId().isBlank() || viewer.userId() == null ? null : request.getClientId();
+        if (clientId != null) {
+            if (clientId.length() > MAX_CLIENT_ID_LENGTH) {
+                throw ConnectException.invalidArgument("client_id is too long");
+            }
+            notes.lockCreation(viewer.familyId() + "/" + viewer.userId() + "/" + clientId);
+            Optional<Note> existing = notes.findByFamilyIdAndOwnerUserIdAndClientId(
+                    viewer.familyId(), viewer.userId(), clientId);
+            if (existing.isPresent()) {
+                Note found = existing.get();
+                return CreateNoteResponse.newBuilder()
+                        .setNote(present(viewer, found, access.note(viewer.familyId(), viewer.userId(), found)))
+                        .build();
+            }
+        }
+
         List<Block> blocks = request.getBlocksList();
         String title = request.getTitle().trim();
         if (title.isEmpty()) {
@@ -319,6 +337,7 @@ public class NotesRpcService extends ConnectService {
 
         Note note = Note.of(viewer.familyId(), title, BlockCodec.toPlainText(blocks), group);
         note.owner(viewer.userId());
+        note.identifiedBy(clientId);
         note.editedBy(viewer.userId());
         note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
         Note saved = notes.save(note);
