@@ -72,9 +72,9 @@
         "l03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d3c52a9",
       "blocked_reason": null,
       "id": "l04",
       "title": "Translate the shared @fm/ui labels",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T08:38:19.788Z"
+  "updated_at": "2026-12-08T08:43:47.288Z"
 }
