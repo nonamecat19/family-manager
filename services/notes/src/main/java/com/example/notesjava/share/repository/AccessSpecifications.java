@@ -100,7 +100,11 @@ public final class AccessSpecifications {
         return subquery.select(share.get("id")).where(
                 builder.equal(notebook.get("id"), share.get("notebookId")),
                 builder.equal(share.get("notebookId"), note.get("group").get("id")),
-                builder.equal(notebook.get("ownerUserId"), note.get("ownerUserId")),
+                builder.or(
+                        builder.equal(notebook.get("ownerUserId"), note.get("ownerUserId")),
+                        builder.and(
+                                builder.isTrue(notebook.get("home")),
+                                builder.equal(share.get("subject"), Share.FAMILY))),
                 reaches(builder, share, userId));
     }
 

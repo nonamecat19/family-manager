@@ -40,6 +40,14 @@ public class Group extends BaseEntity {
     @Column(name = "owner_user_id")
     private UUID ownerUserId;
 
+    @Builder.Default
+    @Column(nullable = false, updatable = false)
+    private boolean home = false;
+
+    public static Group home(UUID familyId, String title, UUID ownerUserId) {
+        return Group.builder().familyId(familyId).title(title).ownerUserId(ownerUserId).home(true).build();
+    }
+
     public static Group of(UUID familyId, String title) {
         return Group.builder().familyId(familyId).title(title).build();
     }

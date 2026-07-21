@@ -96,4 +96,15 @@ class AccessPolicyTest {
         assertThat(AccessPolicy.notebook(notebook(OWNER), STRANGER, List.of(toFamily(Share.EDIT))))
                 .isEqualTo(new NotebookAccess(true, true, false));
     }
+
+    @Test
+    void theFamilyShareOfAHomeNotebookReachesNotesOfEveryOwnerButAMemberShareDoesNot() {
+        Group home = Group.home(FAMILY, "Home", OWNER);
+
+        assertThat(AccessPolicy.note(note(MEMBER, home), STRANGER, List.of(), List.of(toFamily(Share.EDIT))).canEdit())
+                .isTrue();
+        assertThat(AccessPolicy.note(note(MEMBER, home), STRANGER, List.of(),
+                List.of(Share.forNotebook(FAMILY, 1L, STRANGER, Share.EDIT, OWNER))))
+                .isEqualTo(NoteAccess.HIDDEN);
+    }
 }

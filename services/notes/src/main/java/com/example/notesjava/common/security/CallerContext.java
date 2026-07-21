@@ -25,6 +25,10 @@ public class CallerContext {
         return require().familyId();
     }
 
+    public String locale() {
+        return token().getClaimAsString("locale");
+    }
+
     private static Jwt token() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication instanceof JwtAuthenticationToken jwtAuthentication)) {
