@@ -79,7 +79,7 @@ class NoteRepositoryTest extends AbstractIntegrationTest {
         Note child = noteRepository.saveAndFlush(
                 Note.builder().familyId(FAMILY).title("child").parent(parent).group(work).build());
 
-        Note loaded = noteRepository.findWithRelationsByIdAndFamilyId(child.getId(), FAMILY).orElseThrow();
+        Note loaded = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(child.getId(), FAMILY).orElseThrow();
 
         assertThat(org.hibernate.Hibernate.isInitialized(loaded.getParent())).isTrue();
         assertThat(org.hibernate.Hibernate.isInitialized(loaded.getGroup())).isTrue();

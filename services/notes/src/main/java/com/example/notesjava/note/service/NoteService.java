@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -51,7 +52,7 @@ public class NoteService {
     public NoteResponse getById(Long id) {
         UUID familyId = familyId();
         UUID userId = userId();
-        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+        Note note = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
         NoteAccess grant = access.note(familyId, userId, note);
         if (!grant.visible()) {
@@ -83,7 +84,7 @@ public class NoteService {
     public NoteResponse update(Long id, UpdateNoteRequest request) {
         UUID familyId = familyId();
         UUID userId = userId();
-        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+        Note note = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
         NoteAccess grant = access.note(familyId, userId, note);
         if (!grant.canEdit()) {
@@ -94,7 +95,10 @@ public class NoteService {
             throw new ResourceNotFoundException("Note", id);
         }
         note.edit(request.title(), request.content(), request.status(), request.priority());
-        note.reparent(resolveParent(familyId, request.parentId(), id));
+        Long currentParentId = note.getParent() == null ? null : note.getParent().getId();
+        if (!Objects.equals(currentParentId, request.parentId())) {
+            note.reparent(resolveParent(familyId, request.parentId(), id));
+        }
         note.moveTo(resolveGroup(familyId, userId, request.groupId()));
         Note saved = noteRepository.saveAndFlush(note);
         NoteAccess updatedGrant = access.note(familyId, userId, saved);
@@ -105,13 +109,13 @@ public class NoteService {
     public void delete(Long id) {
         UUID familyId = familyId();
         UUID userId = userId();
-        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+        Note note = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
         NoteAccess grant = access.note(familyId, userId, note);
         if (!grant.canManage()) {
             throw new ResourceNotFoundException("Note", id);
         }
-        noteRepository.delete(note);
+        note.trash(Instant.now());
     }
 
     private UUID familyId() {
@@ -120,11 +124,6 @@ public class NoteService {
 
     private UUID userId() {
         return UUID.fromString(callerContext.require().userId());
-    }
-
-    private Note require(UUID familyId, Long id) {
-        return noteRepository.findByIdAndFamilyId(id, familyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Note", id));
     }
 
     private static org.springframework.data.jpa.domain.Specification<Note> filter(
@@ -150,7 +149,7 @@ public class NoteService {
         if (parentId.equals(selfId)) {
             throw new InvalidRequestException("A note cannot be its own parent.");
         }
-        Note parent = noteRepository.findByIdAndFamilyId(parentId, familyId)
+        Note parent = noteRepository.findByIdAndFamilyIdAndDeletedAtIsNull(parentId, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", parentId));
         if (selfId != null && isDescendantOf(parent, selfId)) {
             throw new InvalidRequestException(

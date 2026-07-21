@@ -40,13 +40,16 @@ public final class NotesMapper {
                 .setPreview(BlockCodec.preview(blocks))
                 .setTaskTotal(BlockCodec.taskTotal(blocks))
                 .setTaskDone(BlockCodec.taskDone(blocks))
-                .setCanEdit(access.canEdit())
+                .setCanEdit(access.canEdit() && !note.isTrashed())
                 .setShared(access.shared());
 
         for (com.example.notesjava.share.domain.Share share : access.shares()) {
             builder.addShares(toProto(share));
         }
 
+        if (note.getDeletedAt() != null) {
+            builder.setDeletedAt(timestamp(note.getDeletedAt()));
+        }
         if (group != null) {
             builder.setNotebookId(String.valueOf(group.getId()));
         }

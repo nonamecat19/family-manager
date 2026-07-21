@@ -263,6 +263,23 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(status().isNoContent());
     }
 
+    @Test
+    void legacyDeleteMovesTheNoteToTheTrashThatConnectCanRestore() throws Exception {
+        long noteId = createNote(OWNER, "legacy delete", null);
+
+        mockMvc.perform(delete("/api/notes/{id}", noteId).with(caller(OWNER)))
+                .andExpect(status().isNoContent());
+
+        org.assertj.core.api.Assertions.assertThat(notes.findById(noteId).orElseThrow().isTrashed()).isTrue();
+        mockMvc.perform(get("/api/notes/{id}", noteId).with(caller(OWNER)))
+                .andExpect(status().isNotFound());
+        updateNote(OWNER, noteId).andExpect(status().isNotFound());
+        connect(OWNER, "RestoreNote", "{\"noteId\":\"" + noteId + "\"}")
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/notes/{id}", noteId).with(caller(OWNER)))
+                .andExpect(status().isOk());
+    }
+
     private long createNote(UUID user, String title, Long groupId) throws Exception {
         var body = objectMapper.createObjectNode()
                 .put("title", title)

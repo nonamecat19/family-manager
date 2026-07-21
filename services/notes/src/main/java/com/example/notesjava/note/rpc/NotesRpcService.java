@@ -12,6 +12,7 @@ import com.example.notesjava.note.domain.NoteComment;
 import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.note.service.NoteTrash;
 import com.example.notesjava.image.ImageStore;
 import com.example.notesjava.image.ImageUpload;
 import com.example.notesjava.share.domain.Share;
@@ -50,6 +51,10 @@ import com.nnc.familymanager.notes.v1.ListSharesRequest;
 import com.nnc.familymanager.notes.v1.ListSharesResponse;
 import com.nnc.familymanager.notes.v1.MoveNoteRequest;
 import com.nnc.familymanager.notes.v1.MoveNoteResponse;
+import com.nnc.familymanager.notes.v1.PurgeNoteRequest;
+import com.nnc.familymanager.notes.v1.PurgeNoteResponse;
+import com.nnc.familymanager.notes.v1.RestoreNoteRequest;
+import com.nnc.familymanager.notes.v1.RestoreNoteResponse;
 import com.nnc.familymanager.notes.v1.ResolveCommentRequest;
 import com.nnc.familymanager.notes.v1.ResolveCommentResponse;
 import com.nnc.familymanager.notes.v1.SearchFacet;
@@ -81,6 +86,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -105,13 +111,14 @@ public class NotesRpcService extends ConnectService {
     private final NoteActivityRepository activity;
     private final AccessService access;
     private final ShareService sharing;
+    private final NoteTrash trash;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
-                           NoteActivityRepository activity, AccessService access, ShareService sharing,
+                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -120,6 +127,7 @@ public class NotesRpcService extends ConnectService {
         this.activity = activity;
         this.access = access;
         this.sharing = sharing;
+        this.trash = trash;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -139,6 +147,8 @@ public class NotesRpcService extends ConnectService {
         register("ToggleStar", ToggleStarRequest.getDefaultInstance(), inTransaction(write, this::toggleStar));
         register("ArchiveNote", ArchiveNoteRequest.getDefaultInstance(), inTransaction(write, this::archiveNote));
         register("DeleteNote", DeleteNoteRequest.getDefaultInstance(), inTransaction(write, this::deleteNote));
+        register("RestoreNote", RestoreNoteRequest.getDefaultInstance(), inTransaction(write, this::restoreNote));
+        register("PurgeNote", PurgeNoteRequest.getDefaultInstance(), inTransaction(write, this::purgeNote));
         register("Search", SearchRequest.getDefaultInstance(), inTransaction(read, this::search));
         register("UploadNoteImage", UploadNoteImageRequest.getDefaultInstance(),
                 inTransaction(read, this::uploadNoteImage));
@@ -225,10 +235,13 @@ public class NotesRpcService extends ConnectService {
         int pageSize = pageSize(request.getPageSize());
         Long notebookId = request.getNotebookId().isBlank() ? null : id(request.getNotebookId(), "notebook_id");
 
-        Specification<Note> spec = AccessSpecifications.visibleNotes(viewer.familyId(), viewer.userId())
+        boolean trashed = request.getTrashedOnly();
+        Specification<Note> spec = (trashed
+                ? AccessSpecifications.trashedNotes(viewer.familyId(), viewer.userId(), NoteTrash.cutoff())
+                : AccessSpecifications.visibleNotes(viewer.familyId(), viewer.userId()))
                 .and(filter(viewer.familyId(), notebookId, request.getStarredOnly(),
-                        request.getIncludeArchived(), request.getArchivedOnly()));
-        if (request.getSharedOnly()) {
+                        trashed || request.getIncludeArchived(), !trashed && request.getArchivedOnly()));
+        if (request.getSharedOnly() && !trashed) {
             spec = spec.and(AccessSpecifications.sharedWithMe(viewer.familyId(), viewer.userId()));
         }
 
@@ -342,8 +355,38 @@ public class NotesRpcService extends ConnectService {
     }
 
     DeleteNoteResponse deleteNote(DeleteNoteRequest request) {
-        notes.delete(managedNote(request.getNoteId(), viewer()).note());
+        managedNote(request.getNoteId(), viewer()).note().trash(Instant.now());
         return DeleteNoteResponse.getDefaultInstance();
+    }
+
+    RestoreNoteResponse restoreNote(RestoreNoteRequest request) {
+        Viewer viewer = viewer();
+        Note note = ownedNote(request.getNoteId(), viewer);
+        if (note.isTrashed()) {
+            if (!note.getDeletedAt().isAfter(NoteTrash.cutoff())) {
+                throw ConnectException.notFound("that note does not exist");
+            }
+            note.restore();
+            notes.flush();
+        }
+        return RestoreNoteResponse.newBuilder()
+                .setNote(NotesMapper.toProto(note, access.note(viewer.familyId(), viewer.userId(), note)))
+                .build();
+    }
+
+    PurgeNoteResponse purgeNote(PurgeNoteRequest request) {
+        Note note = ownedNote(request.getNoteId(), viewer());
+        if (!note.isTrashed()) {
+            throw ConnectException.failedPrecondition("move the note to the trash before deleting it for good");
+        }
+        trash.purge(note.getId());
+        return PurgeNoteResponse.getDefaultInstance();
+    }
+
+    private Note ownedNote(String noteId, Viewer viewer) {
+        return notes.findByIdAndFamilyId(id(noteId, "note_id"), viewer.familyId())
+                .filter(note -> note.getOwnerUserId() == null || note.getOwnerUserId().equals(viewer.userId()))
+                .orElseThrow(() -> ConnectException.notFound("that note does not exist"));
     }
 
     UploadNoteImageResponse uploadNoteImage(UploadNoteImageRequest request) {
@@ -444,7 +487,7 @@ public class NotesRpcService extends ConnectService {
 
         Share share = sharing.shareNotebook(caller.familyId(), group.getId(), member, permission, me);
         String detail = member == null ? "" : member.toString();
-        for (Note note : notes.findByFamilyIdAndGroup_IdAndOwnerUserId(caller.familyId(), group.getId(), me)) {
+        for (Note note : notes.findByFamilyIdAndGroup_IdAndOwnerUserIdAndDeletedAtIsNull(caller.familyId(), group.getId(), me)) {
             record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_SHARED, detail);
         }
         return ShareNotebookResponse.newBuilder().setShare(NotesMapper.toProto(share)).build();
@@ -544,7 +587,7 @@ public class NotesRpcService extends ConnectService {
 
         NoteComment comment = comments.findByIdAndFamilyId(id(request.getCommentId(), "comment_id"), caller.familyId())
                 .orElseThrow(() -> ConnectException.notFound("comment not found"));
-        Note note = notes.findByIdAndFamilyId(comment.getNoteId(), caller.familyId())
+        Note note = notes.findByIdAndFamilyIdAndDeletedAtIsNull(comment.getNoteId(), caller.familyId())
                 .orElseThrow(() -> ConnectException.notFound("comment not found"));
 
         if (!access.note(caller.familyId(), userId, note).visible()) {
@@ -609,13 +652,13 @@ public class NotesRpcService extends ConnectService {
     }
 
     private boolean canSee(Viewer viewer, Long noteId) {
-        return notes.findWithRelationsByIdAndFamilyId(noteId, viewer.familyId())
+        return notes.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(noteId, viewer.familyId())
                 .map(note -> access.note(viewer.familyId(), viewer.userId(), note).visible())
                 .orElse(false);
     }
 
     private Seen visibleNote(String noteId, Viewer viewer) {
-        Note note = notes.findWithRelationsByIdAndFamilyId(id(noteId, "note_id"), viewer.familyId())
+        Note note = notes.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id(noteId, "note_id"), viewer.familyId())
                 .orElseThrow(() -> ConnectException.notFound("that note does not exist"));
         NoteAccess grant = access.note(viewer.familyId(), viewer.userId(), note);
         if (!grant.visible()) {

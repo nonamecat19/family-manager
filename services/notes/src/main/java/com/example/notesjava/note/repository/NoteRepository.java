@@ -30,11 +30,13 @@ public interface NoteRepository extends JpaRepository<Note, Long>, JpaSpecificat
                       Pageable pageable);
 
     @EntityGraph(attributePaths = {"parent", "group"})
-    Optional<Note> findWithRelationsByIdAndFamilyId(Long id, UUID familyId);
+    Optional<Note> findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(Long id, UUID familyId);
 
     Optional<Note> findByIdAndFamilyId(Long id, UUID familyId);
 
-    List<Note> findByFamilyIdAndGroup_IdAndOwnerUserId(UUID familyId, Long groupId, UUID ownerUserId);
+    Optional<Note> findByIdAndFamilyIdAndDeletedAtIsNull(Long id, UUID familyId);
+
+    List<Note> findByFamilyIdAndGroup_IdAndOwnerUserIdAndDeletedAtIsNull(UUID familyId, Long groupId, UUID ownerUserId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Note n SET n.group = NULL WHERE n.group.id = :groupId AND n.familyId = :familyId")
