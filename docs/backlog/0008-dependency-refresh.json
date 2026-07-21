@@ -226,9 +226,9 @@
         "v10"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2d80d2e",
       "blocked_reason": null,
       "id": "v11",
       "title": "Upgrade Connect, protobuf-es and TanStack Query",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-07T18:22:03.997Z"
+  "updated_at": "2026-12-08T08:44:28.670Z"
 }
