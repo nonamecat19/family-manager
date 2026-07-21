@@ -19,6 +19,11 @@ service NotesService {
   rpc ToggleStar(ToggleStarRequest) returns (ToggleStarResponse);
   rpc ArchiveNote(ArchiveNoteRequest) returns (ArchiveNoteResponse);
   rpc DeleteNote(DeleteNoteRequest) returns (DeleteNoteResponse);
+  rpc RestoreNote(RestoreNoteRequest) returns (RestoreNoteResponse);
+  rpc PurgeNote(PurgeNoteRequest) returns (PurgeNoteResponse);
+  rpc ListNoteVersions(ListNoteVersionsRequest) returns (ListNoteVersionsResponse);
+  rpc GetNoteVersion(GetNoteVersionRequest) returns (GetNoteVersionResponse);
+  rpc RestoreNoteVersion(RestoreNoteVersionRequest) returns (RestoreNoteVersionResponse);
   rpc UploadNoteImage(UploadNoteImageRequest) returns (UploadNoteImageResponse);
 
   rpc Search(SearchRequest) returns (SearchResponse);
@@ -136,6 +141,17 @@ message Note {
   int32 task_done = 16;
   string preview = 17;
   bool can_edit = 18;
+  google.protobuf.Timestamp deleted_at = 19;
+}
+
+message NoteVersion {
+  string id = 1;
+  string note_id = 2;
+  string author_user_id = 3;
+  string title = 4;
+  repeated Block blocks = 5;
+  string preview = 6;
+  google.protobuf.Timestamp created_at = 7;
 }
 
 message Comment {
@@ -214,6 +230,8 @@ message ListNotesRequest {
   int32 page_size = 6;
   bool archived_only = 7;
   string page_token = 8;
+  bool trashed_only = 9;
+  bool inbox_only = 10;
 }
 message ListNotesResponse {
   repeated Note notes = 1;
@@ -258,6 +276,44 @@ message DeleteNoteRequest {
   string note_id = 1;
 }
 message DeleteNoteResponse {}
+
+message RestoreNoteRequest {
+  string note_id = 1;
+}
+message RestoreNoteResponse {
+  Note note = 1;
+}
+
+message PurgeNoteRequest {
+  string note_id = 1;
+}
+message PurgeNoteResponse {}
+
+message ListNoteVersionsRequest {
+  string note_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListNoteVersionsResponse {
+  repeated NoteVersion versions = 1;
+  string next_page_token = 2;
+}
+
+message GetNoteVersionRequest {
+  string note_id = 1;
+  string version_id = 2;
+}
+message GetNoteVersionResponse {
+  NoteVersion version = 1;
+}
+
+message RestoreNoteVersionRequest {
+  string note_id = 1;
+  string version_id = 2;
+}
+message RestoreNoteVersionResponse {
+  Note note = 1;
+}
 
 message UploadNoteImageRequest {
   string note_id = 1;

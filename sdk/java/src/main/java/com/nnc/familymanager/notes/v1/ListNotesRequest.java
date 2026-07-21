@@ -202,6 +202,28 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int TRASHED_ONLY_FIELD_NUMBER = 9;
+  private boolean trashedOnly_ = false;
+  /**
+   * <code>bool trashed_only = 9 [json_name = "trashedOnly"];</code>
+   * @return The trashedOnly.
+   */
+  @java.lang.Override
+  public boolean getTrashedOnly() {
+    return trashedOnly_;
+  }
+
+  public static final int INBOX_ONLY_FIELD_NUMBER = 10;
+  private boolean inboxOnly_ = false;
+  /**
+   * <code>bool inbox_only = 10 [json_name = "inboxOnly"];</code>
+   * @return The inboxOnly.
+   */
+  @java.lang.Override
+  public boolean getInboxOnly() {
+    return inboxOnly_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -240,6 +262,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pageToken_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, pageToken_);
     }
+    if (trashedOnly_ != false) {
+      output.writeBool(9, trashedOnly_);
+    }
+    if (inboxOnly_ != false) {
+      output.writeBool(10, inboxOnly_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -273,6 +301,14 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pageToken_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, pageToken_);
+    }
+    if (trashedOnly_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, trashedOnly_);
+    }
+    if (inboxOnly_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(10, inboxOnly_);
     }
     return size;
   }
@@ -313,6 +349,10 @@ private static final long serialVersionUID = 0L;
         != other.getArchivedOnly()) return false;
     if (!getPageToken()
         .equals(other.getPageToken())) return false;
+    if (getTrashedOnly()
+        != other.getTrashedOnly()) return false;
+    if (getInboxOnly()
+        != other.getInboxOnly()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -344,6 +384,12 @@ private static final long serialVersionUID = 0L;
         getArchivedOnly());
     hash = (37 * hash) + PAGE_TOKEN_FIELD_NUMBER;
     hash = (53 * hash) + getPageToken().hashCode();
+    hash = (37 * hash) + TRASHED_ONLY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getTrashedOnly());
+    hash = (37 * hash) + INBOX_ONLY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getInboxOnly());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -483,6 +529,8 @@ private static final long serialVersionUID = 0L;
       pageSize_ = 0;
       archivedOnly_ = false;
       pageToken_ = "";
+      trashedOnly_ = false;
+      inboxOnly_ = false;
       return this;
     }
 
@@ -540,6 +588,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.pageToken_ = pageToken_;
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.trashedOnly_ = trashedOnly_;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.inboxOnly_ = inboxOnly_;
+      }
     }
 
     @java.lang.Override
@@ -581,6 +635,12 @@ private static final long serialVersionUID = 0L;
         pageToken_ = other.pageToken_;
         bitField0_ |= 0x00000080;
         onChanged();
+      }
+      if (other.getTrashedOnly() != false) {
+        setTrashedOnly(other.getTrashedOnly());
+      }
+      if (other.getInboxOnly() != false) {
+        setInboxOnly(other.getInboxOnly());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -646,6 +706,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 66
+            case 72: {
+              trashedOnly_ = input.readBool();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
+            case 80: {
+              inboxOnly_ = input.readBool();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1015,6 +1085,70 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       pageToken_ = value;
       bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+
+    private boolean trashedOnly_ ;
+    /**
+     * <code>bool trashed_only = 9 [json_name = "trashedOnly"];</code>
+     * @return The trashedOnly.
+     */
+    @java.lang.Override
+    public boolean getTrashedOnly() {
+      return trashedOnly_;
+    }
+    /**
+     * <code>bool trashed_only = 9 [json_name = "trashedOnly"];</code>
+     * @param value The trashedOnly to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrashedOnly(boolean value) {
+
+      trashedOnly_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool trashed_only = 9 [json_name = "trashedOnly"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrashedOnly() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      trashedOnly_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean inboxOnly_ ;
+    /**
+     * <code>bool inbox_only = 10 [json_name = "inboxOnly"];</code>
+     * @return The inboxOnly.
+     */
+    @java.lang.Override
+    public boolean getInboxOnly() {
+      return inboxOnly_;
+    }
+    /**
+     * <code>bool inbox_only = 10 [json_name = "inboxOnly"];</code>
+     * @param value The inboxOnly to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInboxOnly(boolean value) {
+
+      inboxOnly_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool inbox_only = 10 [json_name = "inboxOnly"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInboxOnly() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      inboxOnly_ = false;
       onChanged();
       return this;
     }

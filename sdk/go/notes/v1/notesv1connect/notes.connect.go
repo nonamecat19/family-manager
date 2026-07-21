@@ -62,6 +62,20 @@ const (
 	NotesServiceArchiveNoteProcedure = "/notes.v1.NotesService/ArchiveNote"
 	// NotesServiceDeleteNoteProcedure is the fully-qualified name of the NotesService's DeleteNote RPC.
 	NotesServiceDeleteNoteProcedure = "/notes.v1.NotesService/DeleteNote"
+	// NotesServiceRestoreNoteProcedure is the fully-qualified name of the NotesService's RestoreNote
+	// RPC.
+	NotesServiceRestoreNoteProcedure = "/notes.v1.NotesService/RestoreNote"
+	// NotesServicePurgeNoteProcedure is the fully-qualified name of the NotesService's PurgeNote RPC.
+	NotesServicePurgeNoteProcedure = "/notes.v1.NotesService/PurgeNote"
+	// NotesServiceListNoteVersionsProcedure is the fully-qualified name of the NotesService's
+	// ListNoteVersions RPC.
+	NotesServiceListNoteVersionsProcedure = "/notes.v1.NotesService/ListNoteVersions"
+	// NotesServiceGetNoteVersionProcedure is the fully-qualified name of the NotesService's
+	// GetNoteVersion RPC.
+	NotesServiceGetNoteVersionProcedure = "/notes.v1.NotesService/GetNoteVersion"
+	// NotesServiceRestoreNoteVersionProcedure is the fully-qualified name of the NotesService's
+	// RestoreNoteVersion RPC.
+	NotesServiceRestoreNoteVersionProcedure = "/notes.v1.NotesService/RestoreNoteVersion"
 	// NotesServiceUploadNoteImageProcedure is the fully-qualified name of the NotesService's
 	// UploadNoteImage RPC.
 	NotesServiceUploadNoteImageProcedure = "/notes.v1.NotesService/UploadNoteImage"
@@ -106,6 +120,11 @@ type NotesServiceClient interface {
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
 	DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error)
+	RestoreNote(context.Context, *connect.Request[v1.RestoreNoteRequest]) (*connect.Response[v1.RestoreNoteResponse], error)
+	PurgeNote(context.Context, *connect.Request[v1.PurgeNoteRequest]) (*connect.Response[v1.PurgeNoteResponse], error)
+	ListNoteVersions(context.Context, *connect.Request[v1.ListNoteVersionsRequest]) (*connect.Response[v1.ListNoteVersionsResponse], error)
+	GetNoteVersion(context.Context, *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error)
+	RestoreNoteVersion(context.Context, *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error)
 	UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error)
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 	ShareNote(context.Context, *connect.Request[v1.ShareNoteRequest]) (*connect.Response[v1.ShareNoteResponse], error)
@@ -202,6 +221,36 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(notesServiceMethods.ByName("DeleteNote")),
 			connect.WithClientOptions(opts...),
 		),
+		restoreNote: connect.NewClient[v1.RestoreNoteRequest, v1.RestoreNoteResponse](
+			httpClient,
+			baseURL+NotesServiceRestoreNoteProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("RestoreNote")),
+			connect.WithClientOptions(opts...),
+		),
+		purgeNote: connect.NewClient[v1.PurgeNoteRequest, v1.PurgeNoteResponse](
+			httpClient,
+			baseURL+NotesServicePurgeNoteProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("PurgeNote")),
+			connect.WithClientOptions(opts...),
+		),
+		listNoteVersions: connect.NewClient[v1.ListNoteVersionsRequest, v1.ListNoteVersionsResponse](
+			httpClient,
+			baseURL+NotesServiceListNoteVersionsProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("ListNoteVersions")),
+			connect.WithClientOptions(opts...),
+		),
+		getNoteVersion: connect.NewClient[v1.GetNoteVersionRequest, v1.GetNoteVersionResponse](
+			httpClient,
+			baseURL+NotesServiceGetNoteVersionProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("GetNoteVersion")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreNoteVersion: connect.NewClient[v1.RestoreNoteVersionRequest, v1.RestoreNoteVersionResponse](
+			httpClient,
+			baseURL+NotesServiceRestoreNoteVersionProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("RestoreNoteVersion")),
+			connect.WithClientOptions(opts...),
+		),
 		uploadNoteImage: connect.NewClient[v1.UploadNoteImageRequest, v1.UploadNoteImageResponse](
 			httpClient,
 			baseURL+NotesServiceUploadNoteImageProcedure,
@@ -273,29 +322,34 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // notesServiceClient implements NotesServiceClient.
 type notesServiceClient struct {
-	createNotebook   *connect.Client[v1.CreateNotebookRequest, v1.CreateNotebookResponse]
-	listNotebooks    *connect.Client[v1.ListNotebooksRequest, v1.ListNotebooksResponse]
-	updateNotebook   *connect.Client[v1.UpdateNotebookRequest, v1.UpdateNotebookResponse]
-	deleteNotebook   *connect.Client[v1.DeleteNotebookRequest, v1.DeleteNotebookResponse]
-	createNote       *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
-	getNote          *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
-	listNotes        *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
-	updateNote       *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
-	moveNote         *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
-	toggleStar       *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
-	archiveNote      *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
-	deleteNote       *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
-	uploadNoteImage  *connect.Client[v1.UploadNoteImageRequest, v1.UploadNoteImageResponse]
-	search           *connect.Client[v1.SearchRequest, v1.SearchResponse]
-	shareNote        *connect.Client[v1.ShareNoteRequest, v1.ShareNoteResponse]
-	shareNotebook    *connect.Client[v1.ShareNotebookRequest, v1.ShareNotebookResponse]
-	unshare          *connect.Client[v1.UnshareRequest, v1.UnshareResponse]
-	listShares       *connect.Client[v1.ListSharesRequest, v1.ListSharesResponse]
-	listSharedWithMe *connect.Client[v1.ListSharedWithMeRequest, v1.ListSharedWithMeResponse]
-	addComment       *connect.Client[v1.AddCommentRequest, v1.AddCommentResponse]
-	listComments     *connect.Client[v1.ListCommentsRequest, v1.ListCommentsResponse]
-	resolveComment   *connect.Client[v1.ResolveCommentRequest, v1.ResolveCommentResponse]
-	listActivity     *connect.Client[v1.ListActivityRequest, v1.ListActivityResponse]
+	createNotebook     *connect.Client[v1.CreateNotebookRequest, v1.CreateNotebookResponse]
+	listNotebooks      *connect.Client[v1.ListNotebooksRequest, v1.ListNotebooksResponse]
+	updateNotebook     *connect.Client[v1.UpdateNotebookRequest, v1.UpdateNotebookResponse]
+	deleteNotebook     *connect.Client[v1.DeleteNotebookRequest, v1.DeleteNotebookResponse]
+	createNote         *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
+	getNote            *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
+	listNotes          *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
+	updateNote         *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
+	moveNote           *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
+	toggleStar         *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
+	archiveNote        *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
+	deleteNote         *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
+	restoreNote        *connect.Client[v1.RestoreNoteRequest, v1.RestoreNoteResponse]
+	purgeNote          *connect.Client[v1.PurgeNoteRequest, v1.PurgeNoteResponse]
+	listNoteVersions   *connect.Client[v1.ListNoteVersionsRequest, v1.ListNoteVersionsResponse]
+	getNoteVersion     *connect.Client[v1.GetNoteVersionRequest, v1.GetNoteVersionResponse]
+	restoreNoteVersion *connect.Client[v1.RestoreNoteVersionRequest, v1.RestoreNoteVersionResponse]
+	uploadNoteImage    *connect.Client[v1.UploadNoteImageRequest, v1.UploadNoteImageResponse]
+	search             *connect.Client[v1.SearchRequest, v1.SearchResponse]
+	shareNote          *connect.Client[v1.ShareNoteRequest, v1.ShareNoteResponse]
+	shareNotebook      *connect.Client[v1.ShareNotebookRequest, v1.ShareNotebookResponse]
+	unshare            *connect.Client[v1.UnshareRequest, v1.UnshareResponse]
+	listShares         *connect.Client[v1.ListSharesRequest, v1.ListSharesResponse]
+	listSharedWithMe   *connect.Client[v1.ListSharedWithMeRequest, v1.ListSharedWithMeResponse]
+	addComment         *connect.Client[v1.AddCommentRequest, v1.AddCommentResponse]
+	listComments       *connect.Client[v1.ListCommentsRequest, v1.ListCommentsResponse]
+	resolveComment     *connect.Client[v1.ResolveCommentRequest, v1.ResolveCommentResponse]
+	listActivity       *connect.Client[v1.ListActivityRequest, v1.ListActivityResponse]
 }
 
 // CreateNotebook calls notes.v1.NotesService.CreateNotebook.
@@ -356,6 +410,31 @@ func (c *notesServiceClient) ArchiveNote(ctx context.Context, req *connect.Reque
 // DeleteNote calls notes.v1.NotesService.DeleteNote.
 func (c *notesServiceClient) DeleteNote(ctx context.Context, req *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error) {
 	return c.deleteNote.CallUnary(ctx, req)
+}
+
+// RestoreNote calls notes.v1.NotesService.RestoreNote.
+func (c *notesServiceClient) RestoreNote(ctx context.Context, req *connect.Request[v1.RestoreNoteRequest]) (*connect.Response[v1.RestoreNoteResponse], error) {
+	return c.restoreNote.CallUnary(ctx, req)
+}
+
+// PurgeNote calls notes.v1.NotesService.PurgeNote.
+func (c *notesServiceClient) PurgeNote(ctx context.Context, req *connect.Request[v1.PurgeNoteRequest]) (*connect.Response[v1.PurgeNoteResponse], error) {
+	return c.purgeNote.CallUnary(ctx, req)
+}
+
+// ListNoteVersions calls notes.v1.NotesService.ListNoteVersions.
+func (c *notesServiceClient) ListNoteVersions(ctx context.Context, req *connect.Request[v1.ListNoteVersionsRequest]) (*connect.Response[v1.ListNoteVersionsResponse], error) {
+	return c.listNoteVersions.CallUnary(ctx, req)
+}
+
+// GetNoteVersion calls notes.v1.NotesService.GetNoteVersion.
+func (c *notesServiceClient) GetNoteVersion(ctx context.Context, req *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error) {
+	return c.getNoteVersion.CallUnary(ctx, req)
+}
+
+// RestoreNoteVersion calls notes.v1.NotesService.RestoreNoteVersion.
+func (c *notesServiceClient) RestoreNoteVersion(ctx context.Context, req *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error) {
+	return c.restoreNoteVersion.CallUnary(ctx, req)
 }
 
 // UploadNoteImage calls notes.v1.NotesService.UploadNoteImage.
@@ -427,6 +506,11 @@ type NotesServiceHandler interface {
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
 	DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error)
+	RestoreNote(context.Context, *connect.Request[v1.RestoreNoteRequest]) (*connect.Response[v1.RestoreNoteResponse], error)
+	PurgeNote(context.Context, *connect.Request[v1.PurgeNoteRequest]) (*connect.Response[v1.PurgeNoteResponse], error)
+	ListNoteVersions(context.Context, *connect.Request[v1.ListNoteVersionsRequest]) (*connect.Response[v1.ListNoteVersionsResponse], error)
+	GetNoteVersion(context.Context, *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error)
+	RestoreNoteVersion(context.Context, *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error)
 	UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error)
 	Search(context.Context, *connect.Request[v1.SearchRequest]) (*connect.Response[v1.SearchResponse], error)
 	ShareNote(context.Context, *connect.Request[v1.ShareNoteRequest]) (*connect.Response[v1.ShareNoteResponse], error)
@@ -517,6 +601,36 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 		NotesServiceDeleteNoteProcedure,
 		svc.DeleteNote,
 		connect.WithSchema(notesServiceMethods.ByName("DeleteNote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceRestoreNoteHandler := connect.NewUnaryHandler(
+		NotesServiceRestoreNoteProcedure,
+		svc.RestoreNote,
+		connect.WithSchema(notesServiceMethods.ByName("RestoreNote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServicePurgeNoteHandler := connect.NewUnaryHandler(
+		NotesServicePurgeNoteProcedure,
+		svc.PurgeNote,
+		connect.WithSchema(notesServiceMethods.ByName("PurgeNote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceListNoteVersionsHandler := connect.NewUnaryHandler(
+		NotesServiceListNoteVersionsProcedure,
+		svc.ListNoteVersions,
+		connect.WithSchema(notesServiceMethods.ByName("ListNoteVersions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceGetNoteVersionHandler := connect.NewUnaryHandler(
+		NotesServiceGetNoteVersionProcedure,
+		svc.GetNoteVersion,
+		connect.WithSchema(notesServiceMethods.ByName("GetNoteVersion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceRestoreNoteVersionHandler := connect.NewUnaryHandler(
+		NotesServiceRestoreNoteVersionProcedure,
+		svc.RestoreNoteVersion,
+		connect.WithSchema(notesServiceMethods.ByName("RestoreNoteVersion")),
 		connect.WithHandlerOptions(opts...),
 	)
 	notesServiceUploadNoteImageHandler := connect.NewUnaryHandler(
@@ -611,6 +725,16 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 			notesServiceArchiveNoteHandler.ServeHTTP(w, r)
 		case NotesServiceDeleteNoteProcedure:
 			notesServiceDeleteNoteHandler.ServeHTTP(w, r)
+		case NotesServiceRestoreNoteProcedure:
+			notesServiceRestoreNoteHandler.ServeHTTP(w, r)
+		case NotesServicePurgeNoteProcedure:
+			notesServicePurgeNoteHandler.ServeHTTP(w, r)
+		case NotesServiceListNoteVersionsProcedure:
+			notesServiceListNoteVersionsHandler.ServeHTTP(w, r)
+		case NotesServiceGetNoteVersionProcedure:
+			notesServiceGetNoteVersionHandler.ServeHTTP(w, r)
+		case NotesServiceRestoreNoteVersionProcedure:
+			notesServiceRestoreNoteVersionHandler.ServeHTTP(w, r)
 		case NotesServiceUploadNoteImageProcedure:
 			notesServiceUploadNoteImageHandler.ServeHTTP(w, r)
 		case NotesServiceSearchProcedure:
@@ -688,6 +812,26 @@ func (UnimplementedNotesServiceHandler) ArchiveNote(context.Context, *connect.Re
 
 func (UnimplementedNotesServiceHandler) DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.DeleteNote is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) RestoreNote(context.Context, *connect.Request[v1.RestoreNoteRequest]) (*connect.Response[v1.RestoreNoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.RestoreNote is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) PurgeNote(context.Context, *connect.Request[v1.PurgeNoteRequest]) (*connect.Response[v1.PurgeNoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.PurgeNote is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) ListNoteVersions(context.Context, *connect.Request[v1.ListNoteVersionsRequest]) (*connect.Response[v1.ListNoteVersionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ListNoteVersions is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) GetNoteVersion(context.Context, *connect.Request[v1.GetNoteVersionRequest]) (*connect.Response[v1.GetNoteVersionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.GetNoteVersion is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) RestoreNoteVersion(context.Context, *connect.Request[v1.RestoreNoteVersionRequest]) (*connect.Response[v1.RestoreNoteVersionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.RestoreNoteVersion is not implemented"))
 }
 
 func (UnimplementedNotesServiceHandler) UploadNoteImage(context.Context, *connect.Request[v1.UploadNoteImageRequest]) (*connect.Response[v1.UploadNoteImageResponse], error) {
