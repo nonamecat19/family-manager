@@ -30,7 +30,7 @@
     "react-native-android-widget": "*"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.102.8",
+    "@tanstack/react-query": "^5.108.6",
     "@types/node": "^26.4.0",
     "@types/react": "~19.2.18",
     "expo": "~57.0.16",

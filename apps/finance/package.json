@@ -13,9 +13,9 @@
     "test": "echo \"no unit tests in the app shell; logic lives in @fm/api\""
   },
   "dependencies": {
-    "@bufbuild/protobuf": "^2.14.0",
-    "@connectrpc/connect": "^2.0.0",
-    "@connectrpc/connect-web": "^2.0.0",
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.3.0",
+    "@connectrpc/connect-web": "^2.3.0",
     "@expo-google-fonts/alegreya": "^0.4.2",
     "@expo-google-fonts/nunito-sans": "^0.4.2",
     "@expo/metro-runtime": "~57.0.14",
@@ -27,7 +27,7 @@
     "@fm/theme": "workspace:*",
     "@fm/ui": "workspace:*",
     "@fm/widgets": "workspace:*",
-    "@tanstack/react-query": "^5.102.8",
+    "@tanstack/react-query": "^5.108.6",
     "expo": "~57.0.16",
     "expo-background-task": "~57.0.24",
     "expo-constants": "~57.0.14",
