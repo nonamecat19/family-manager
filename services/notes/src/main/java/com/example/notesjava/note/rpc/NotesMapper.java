@@ -26,7 +26,7 @@ public final class NotesMapper {
     private NotesMapper() {
     }
 
-    public static com.nnc.familymanager.notes.v1.Note toProto(Note note, NoteAccess access) {
+    public static com.nnc.familymanager.notes.v1.Note toProto(Note note, NoteAccess access, boolean starred) {
         List<Block> blocks = BlockCodec.decode(note.getBlocks(), note.getContent());
         Group group = note.getGroup();
 
@@ -37,7 +37,7 @@ public final class NotesMapper {
                 .setTitle(note.getTitle())
                 .setLastEditedByUserId(text(note.getLastEditedByUserId()))
                 .addAllBlocks(blocks)
-                .setStarred(note.isStarred())
+                .setStarred(starred)
                 .setArchived(note.isArchived())
                 .setVersion(note.getVersion() == null ? 0 : note.getVersion())
                 .setPreview(BlockCodec.preview(blocks))

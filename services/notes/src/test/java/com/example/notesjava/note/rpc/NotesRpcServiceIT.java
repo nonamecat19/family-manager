@@ -138,9 +138,12 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
     void starringANoteIsWrittenToTheDatabase() {
         String noteId = createNote("starred");
 
-        rpc.procedure("ToggleStar").invoke(ToggleStarRequest.newBuilder().setNoteId(noteId).build());
+        rpc.procedure("ToggleStar").invoke(
+                ToggleStarRequest.newBuilder().setNoteId(noteId).setStarred(true).build());
 
-        assertThat(notes.findById(Long.valueOf(noteId)).orElseThrow().isStarred())
+        var read = (GetNoteResponse) rpc.procedure("GetNote")
+                .invoke(GetNoteRequest.newBuilder().setNoteId(noteId).build());
+        assertThat(read.getNote().getStarred())
                 .as("dispatch runs outside Spring's transactional proxy, so the write must be committed here")
                 .isTrue();
     }
@@ -168,7 +171,8 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
         String starred = createNote("keep");
         String plain = createNote("ignore");
 
-        rpc.procedure("ToggleStar").invoke(ToggleStarRequest.newBuilder().setNoteId(starred).build());
+        rpc.procedure("ToggleStar").invoke(
+                ToggleStarRequest.newBuilder().setNoteId(starred).setStarred(true).build());
 
         var listed = (com.nnc.familymanager.notes.v1.ListNotesResponse) rpc.procedure("ListNotes")
                 .invoke(ListNotesRequest.newBuilder().setStarredOnly(true).build());
@@ -433,8 +437,8 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
         assertThat(refusal(() -> rpc.procedure("UpdateNote").invoke(
                 UpdateNoteRequest.newBuilder().setNoteId(noteId).setTitle("mine now").build())))
                 .isEqualTo(ConnectCode.PERMISSION_DENIED);
-        assertThat(refusal(() -> rpc.procedure("ToggleStar").invoke(
-                ToggleStarRequest.newBuilder().setNoteId(noteId).build())))
+        assertThat(refusal(() -> rpc.procedure("ArchiveNote").invoke(
+                ArchiveNoteRequest.newBuilder().setNoteId(noteId).build())))
                 .isEqualTo(ConnectCode.PERMISSION_DENIED);
         assertThat(comment(noteId, "looks good").getAuthorUserId()).isEqualTo(OTHER);
 

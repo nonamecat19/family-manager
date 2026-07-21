@@ -2,6 +2,7 @@ package com.example.notesjava.share.repository;
 
 import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.note.domain.Note;
+import com.example.notesjava.note.domain.NoteStar;
 import com.example.notesjava.share.domain.Share;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -35,6 +36,25 @@ public final class AccessSpecifications {
         return visibleNotes(familyId, userId).and((root, query, builder) -> builder.and(
                 builder.isNotNull(root.get("ownerUserId")),
                 builder.not(owns(builder, root.get("ownerUserId"), userId))));
+    }
+
+    public static Specification<Note> inbox(UUID userId) {
+        return (root, query, builder) -> builder.and(
+                owns(builder, root.get("ownerUserId"), userId),
+                builder.isNull(root.get("group")));
+    }
+
+    public static Specification<Note> starredBy(UUID userId) {
+        return (root, query, builder) -> {
+            if (userId == null) {
+                return builder.disjunction();
+            }
+            Subquery<Long> subquery = query.subquery(Long.class);
+            Root<NoteStar> star = subquery.from(NoteStar.class);
+            return builder.exists(subquery.select(star.get("noteId")).where(
+                    builder.equal(star.get("noteId"), root.get("id")),
+                    builder.equal(star.get("userId"), userId)));
+        };
     }
 
     public static Specification<Note> trashedNotes(UUID familyId, UUID userId, Instant cutoff) {

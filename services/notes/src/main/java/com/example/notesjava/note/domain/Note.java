@@ -55,10 +55,6 @@ public class Note extends BaseEntity {
 
     @Builder.Default
     @Column(nullable = false)
-    private boolean starred = false;
-
-    @Builder.Default
-    @Column(nullable = false)
     private boolean archived = false;
 
     @Column(columnDefinition = "TEXT")
@@ -127,11 +123,6 @@ public class Note extends BaseEntity {
 
     public void owner(UUID ownerUserId) {
         this.ownerUserId = ownerUserId;
-    }
-
-    public boolean toggleStar() {
-        this.starred = !this.starred;
-        return this.starred;
     }
 
     public void archive(boolean archived) {
