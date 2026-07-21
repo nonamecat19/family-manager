@@ -310,11 +310,13 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void deletingANoteTakesItsCommentsAndActivityWithIt() {
+    void purgingANoteTakesItsCommentsAndActivityWithIt() {
         String noteId = createNote("doomed");
         comment(noteId, "bye");
 
         rpc.procedure("DeleteNote").invoke(DeleteNoteRequest.newBuilder().setNoteId(noteId).build());
+        rpc.procedure("PurgeNote").invoke(
+                com.nnc.familymanager.notes.v1.PurgeNoteRequest.newBuilder().setNoteId(noteId).build());
 
         assertThat(commentRepository.findAll()).noneMatch(c -> c.getNoteId().equals(Long.valueOf(noteId)));
         assertThat(activityRepository.findAll()).noneMatch(a -> a.getNoteId().equals(Long.valueOf(noteId)));

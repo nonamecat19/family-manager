@@ -104,7 +104,7 @@ class NoteServiceTest {
 
     @Test
     void getByIdRaisesNotFoundForAMissingNote() {
-        when(noteRepository.findWithRelationsByIdAndFamilyId(7L, FAMILY)).thenReturn(Optional.empty());
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(7L, FAMILY)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> noteService.getById(7L))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -113,7 +113,7 @@ class NoteServiceTest {
 
     @Test
     void updateRefusesToMakeANoteItsOwnParent() {
-        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(1L, FAMILY)).thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> noteService.update(1L,
                 new UpdateNoteRequest("t", null, NoteStatus.ACTIVE, NotePriority.NORMAL, 1L, null)))
@@ -127,8 +127,8 @@ class NoteServiceTest {
         root.owner(USER);
         Note child = noteWithId(2L, "child");
         child.reparent(root);
-        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
-        when(noteRepository.findByIdAndFamilyId(2L, FAMILY)).thenReturn(Optional.of(child));
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(1L, FAMILY)).thenReturn(Optional.of(root));
+        when(noteRepository.findByIdAndFamilyIdAndDeletedAtIsNull(2L, FAMILY)).thenReturn(Optional.of(child));
 
         assertThatThrownBy(() -> noteService.update(1L,
                 new UpdateNoteRequest("t", null, NoteStatus.ACTIVE, NotePriority.NORMAL, 2L, null)))
@@ -138,7 +138,7 @@ class NoteServiceTest {
 
     @Test
     void updateWritesEveryMutableField() {
-        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(existing));
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(1L, FAMILY)).thenReturn(Optional.of(existing));
 
         NoteResponse updated = noteService.update(1L,
                 new UpdateNoteRequest("new title", "new body", NoteStatus.COMPLETED, NotePriority.HIGH, null, null));
@@ -157,8 +157,8 @@ class NoteServiceTest {
         root.owner(USER);
         Note other = noteWithId(2L, "other");
         other.owner(USER);
-        when(noteRepository.findWithRelationsByIdAndFamilyId(1L, FAMILY)).thenReturn(Optional.of(root));
-        when(noteRepository.findByIdAndFamilyId(2L, FAMILY)).thenReturn(Optional.of(other));
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(1L, FAMILY)).thenReturn(Optional.of(root));
+        when(noteRepository.findByIdAndFamilyIdAndDeletedAtIsNull(2L, FAMILY)).thenReturn(Optional.of(other));
 
         assertThat(noteService.update(1L,
                 new UpdateNoteRequest("t", null, NoteStatus.ACTIVE, NotePriority.NORMAL, 2L, null)).parentId())
@@ -167,7 +167,7 @@ class NoteServiceTest {
 
     @Test
     void deleteLoadsTheNoteFirstSoAMissingIdIsA404() {
-        when(noteRepository.findWithRelationsByIdAndFamilyId(5L, FAMILY)).thenReturn(Optional.empty());
+        when(noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(5L, FAMILY)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> noteService.delete(5L))
                 .isInstanceOf(ResourceNotFoundException.class);

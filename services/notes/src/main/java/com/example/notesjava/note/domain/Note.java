@@ -19,6 +19,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -62,6 +63,9 @@ public class Note extends BaseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String blocks;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
@@ -129,6 +133,18 @@ public class Note extends BaseEntity {
 
     public void archive(boolean archived) {
         this.archived = archived;
+    }
+
+    public void trash(Instant at) {
+        this.deletedAt = at;
+    }
+
+    public void restore() {
+        this.deletedAt = null;
+    }
+
+    public boolean isTrashed() {
+        return deletedAt != null;
     }
 
     public void reparent(Note parent) {

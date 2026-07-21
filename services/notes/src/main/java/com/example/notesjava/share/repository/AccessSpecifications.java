@@ -12,6 +12,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public final class AccessSpecifications {
@@ -22,6 +23,7 @@ public final class AccessSpecifications {
     public static Specification<Note> visibleNotes(UUID familyId, UUID userId) {
         return (root, query, builder) -> builder.and(
                 builder.equal(root.get("familyId"), familyId),
+                builder.isNull(root.get("deletedAt")),
                 builder.or(
                         builder.isNull(root.get("ownerUserId")),
                         owns(builder, root.get("ownerUserId"), userId),
@@ -33,6 +35,15 @@ public final class AccessSpecifications {
         return visibleNotes(familyId, userId).and((root, query, builder) -> builder.and(
                 builder.isNotNull(root.get("ownerUserId")),
                 builder.not(owns(builder, root.get("ownerUserId"), userId))));
+    }
+
+    public static Specification<Note> trashedNotes(UUID familyId, UUID userId, Instant cutoff) {
+        return (root, query, builder) -> builder.and(
+                builder.equal(root.get("familyId"), familyId),
+                builder.greaterThan(root.<Instant>get("deletedAt"), cutoff),
+                builder.or(
+                        builder.isNull(root.get("ownerUserId")),
+                        owns(builder, root.get("ownerUserId"), userId)));
     }
 
     public static Specification<Group> visibleNotebooks(UUID familyId, UUID userId) {
