@@ -362,6 +362,7 @@ func (b *Bus) SubscribeWith(
 		return nil, fmt.Errorf("events: consumer %s: %w", durable, err)
 	}
 
+	exhaustedTotal.WithLabelValues(string(subject))
 	handlerCtx, cancelHandlers := handlerContext(ctx)
 	cc, err := cons.Consume(
 		func(m jetstream.Msg) { dispatchWith(handlerCtx, observed(subject, m, h), m, opts) },
