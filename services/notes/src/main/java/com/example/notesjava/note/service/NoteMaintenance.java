@@ -14,8 +14,11 @@ public class NoteMaintenance {
 
     private final NoteTrash trash;
 
-    public NoteMaintenance(NoteTrash trash) {
+    private final NoteVersions versions;
+
+    public NoteMaintenance(NoteTrash trash, NoteVersions versions) {
         this.trash = trash;
+        this.versions = versions;
     }
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT24H")
@@ -23,6 +26,10 @@ public class NoteMaintenance {
         int purged = trash.purgeExpired();
         if (purged > 0) {
             log.info("purged {} notes from the trash", purged);
+        }
+        int pruned = versions.prune();
+        if (pruned > 0) {
+            log.info("pruned {} note versions", pruned);
         }
     }
 }

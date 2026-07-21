@@ -4,12 +4,14 @@ import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteActivity;
 import com.example.notesjava.note.domain.NoteComment;
+import com.example.notesjava.note.service.NoteVersions;
 import com.example.notesjava.share.service.NoteAccess;
 import com.google.protobuf.Timestamp;
 import com.nnc.familymanager.notes.v1.Activity;
 import com.nnc.familymanager.notes.v1.ActivityKind;
 import com.nnc.familymanager.notes.v1.Block;
 import com.nnc.familymanager.notes.v1.Comment;
+import com.nnc.familymanager.notes.v1.NoteVersion;
 import com.nnc.familymanager.notes.v1.Notebook;
 import com.nnc.familymanager.notes.v1.Share;
 import com.nnc.familymanager.notes.v1.SharePermission;
@@ -33,6 +35,7 @@ public final class NotesMapper {
                 .setFamilyId(text(note.getFamilyId()))
                 .setOwnerUserId(text(note.getOwnerUserId()))
                 .setTitle(note.getTitle())
+                .setLastEditedByUserId(text(note.getLastEditedByUserId()))
                 .addAllBlocks(blocks)
                 .setStarred(note.isStarred())
                 .setArchived(note.isArchived())
@@ -58,6 +61,21 @@ public final class NotesMapper {
         }
         if (note.getUpdatedAt() != null) {
             builder.setUpdatedAt(timestamp(note.getUpdatedAt()));
+        }
+        return builder.build();
+    }
+
+    public static NoteVersion toProto(NoteVersions.Version version, boolean withBlocks) {
+        List<Block> blocks = BlockCodec.decode(version.blocks(), "");
+        NoteVersion.Builder builder = NoteVersion.newBuilder()
+                .setId(String.valueOf(version.id()))
+                .setNoteId(String.valueOf(version.noteId()))
+                .setAuthorUserId(text(version.authorUserId()))
+                .setTitle(version.title())
+                .setPreview(BlockCodec.preview(blocks))
+                .setCreatedAt(timestamp(version.createdAt()));
+        if (withBlocks) {
+            builder.addAllBlocks(blocks);
         }
         return builder.build();
     }

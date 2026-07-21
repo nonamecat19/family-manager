@@ -13,6 +13,7 @@ import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
 import com.example.notesjava.note.repository.NoteRepository;
 import com.example.notesjava.note.service.NoteTrash;
+import com.example.notesjava.note.service.NoteVersions;
 import com.example.notesjava.image.ImageStore;
 import com.example.notesjava.image.ImageUpload;
 import com.example.notesjava.share.domain.Share;
@@ -41,6 +42,12 @@ import com.nnc.familymanager.notes.v1.ListActivityRequest;
 import com.nnc.familymanager.notes.v1.ListActivityResponse;
 import com.nnc.familymanager.notes.v1.ListCommentsRequest;
 import com.nnc.familymanager.notes.v1.ListCommentsResponse;
+import com.nnc.familymanager.notes.v1.GetNoteVersionRequest;
+import com.nnc.familymanager.notes.v1.GetNoteVersionResponse;
+import com.nnc.familymanager.notes.v1.ListNoteVersionsRequest;
+import com.nnc.familymanager.notes.v1.ListNoteVersionsResponse;
+import com.nnc.familymanager.notes.v1.RestoreNoteVersionRequest;
+import com.nnc.familymanager.notes.v1.RestoreNoteVersionResponse;
 import com.nnc.familymanager.notes.v1.ListNotebooksRequest;
 import com.nnc.familymanager.notes.v1.ListNotebooksResponse;
 import com.nnc.familymanager.notes.v1.ListNotesRequest;
@@ -112,13 +119,14 @@ public class NotesRpcService extends ConnectService {
     private final AccessService access;
     private final ShareService sharing;
     private final NoteTrash trash;
+    private final NoteVersions versions;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
-                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash,
+                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -128,6 +136,7 @@ public class NotesRpcService extends ConnectService {
         this.access = access;
         this.sharing = sharing;
         this.trash = trash;
+        this.versions = versions;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -149,6 +158,12 @@ public class NotesRpcService extends ConnectService {
         register("DeleteNote", DeleteNoteRequest.getDefaultInstance(), inTransaction(write, this::deleteNote));
         register("RestoreNote", RestoreNoteRequest.getDefaultInstance(), inTransaction(write, this::restoreNote));
         register("PurgeNote", PurgeNoteRequest.getDefaultInstance(), inTransaction(write, this::purgeNote));
+        register("ListNoteVersions", ListNoteVersionsRequest.getDefaultInstance(),
+                inTransaction(read, this::listNoteVersions));
+        register("GetNoteVersion", GetNoteVersionRequest.getDefaultInstance(),
+                inTransaction(read, this::getNoteVersion));
+        register("RestoreNoteVersion", RestoreNoteVersionRequest.getDefaultInstance(),
+                inTransaction(write, this::restoreNoteVersion));
         register("Search", SearchRequest.getDefaultInstance(), inTransaction(read, this::search));
         register("UploadNoteImage", UploadNoteImageRequest.getDefaultInstance(),
                 inTransaction(read, this::uploadNoteImage));
@@ -293,6 +308,7 @@ public class NotesRpcService extends ConnectService {
 
         Note note = Note.of(viewer.familyId(), title, BlockCodec.toPlainText(blocks), group);
         note.owner(viewer.userId());
+        note.editedBy(viewer.userId());
         note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
         Note saved = notes.save(note);
         record(caller, saved.getId(), ActivityKind.ACTIVITY_KIND_CREATED, "");
@@ -314,17 +330,19 @@ public class NotesRpcService extends ConnectService {
                     "note version mismatch: expected %d, current %d", expectedVersion, currentVersion);
         }
 
-        String title = request.getTitle().trim();
+        String title = request.getTitle().trim().isEmpty() ? note.getTitle() : request.getTitle().trim();
         List<Block> blocks = request.getBlocksList();
-        EditKind edit = EditKind.classify(
-                note.getTitle(), BlockCodec.decode(note.getBlocks(), note.getContent()),
-                title.isEmpty() ? note.getTitle() : title, blocks);
+        List<Block> before = BlockCodec.decode(note.getBlocks(), note.getContent());
+        EditKind edit = EditKind.classify(note.getTitle(), before, title, blocks);
 
-        if (!title.isEmpty()) {
-            note.rename(title);
+        if (!note.getTitle().equals(title) || !before.equals(blocks)) {
+            versions.beforeReplace(note, userId(caller));
+            note.editedBy(userId(caller));
         }
+        note.rename(title);
         note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
         record(caller, note.getId(), edit.kind(), edit.detail());
+        notes.flush();
 
         return UpdateNoteResponse.newBuilder().setNote(NotesMapper.toProto(note, seen.access())).build();
     }
@@ -381,6 +399,55 @@ public class NotesRpcService extends ConnectService {
         }
         trash.purge(note.getId());
         return PurgeNoteResponse.getDefaultInstance();
+    }
+
+    ListNoteVersionsResponse listNoteVersions(ListNoteVersionsRequest request) {
+        Note note = editableNote(request.getNoteId(), viewer()).note();
+        int pageSize = pageSize(request.getPageSize());
+        long before = request.getPageToken().isEmpty()
+                ? Long.MAX_VALUE
+                : id(request.getPageToken(), "page_token");
+
+        List<NoteVersions.Version> fetched = versions.page(note.getId(), before, pageSize + 1);
+        List<NoteVersions.Version> page = fetched.size() > pageSize ? fetched.subList(0, pageSize) : fetched;
+
+        ListNoteVersionsResponse.Builder response = ListNoteVersionsResponse.newBuilder();
+        page.forEach(version -> response.addVersions(NotesMapper.toProto(version, false)));
+        if (fetched.size() > pageSize) {
+            response.setNextPageToken(String.valueOf(page.get(page.size() - 1).id()));
+        }
+        return response.build();
+    }
+
+    GetNoteVersionResponse getNoteVersion(GetNoteVersionRequest request) {
+        Note note = editableNote(request.getNoteId(), viewer()).note();
+        return GetNoteVersionResponse.newBuilder()
+                .setVersion(NotesMapper.toProto(version(note, request.getVersionId()), true))
+                .build();
+    }
+
+    RestoreNoteVersionResponse restoreNoteVersion(RestoreNoteVersionRequest request) {
+        Caller caller = callers.require();
+        Seen seen = editableNote(request.getNoteId(), viewer(caller));
+        Note note = seen.note();
+        NoteVersions.Version version = version(note, request.getVersionId());
+        List<Block> blocks = BlockCodec.decode(version.blocks(), "");
+
+        versions.beforeReplace(note, userId(caller));
+        note.editedBy(userId(caller));
+        note.rename(version.title());
+        note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
+        record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_EDITED, "");
+        notes.flush();
+
+        return RestoreNoteVersionResponse.newBuilder()
+                .setNote(NotesMapper.toProto(note, seen.access()))
+                .build();
+    }
+
+    private NoteVersions.Version version(Note note, String versionId) {
+        return versions.find(note.getId(), id(versionId, "version_id"))
+                .orElseThrow(() -> ConnectException.notFound("that version does not exist"));
     }
 
     private Note ownedNote(String noteId, Viewer viewer) {

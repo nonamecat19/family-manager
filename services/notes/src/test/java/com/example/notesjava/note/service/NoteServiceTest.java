@@ -51,6 +51,9 @@ class NoteServiceTest {
     @Mock
     private AccessService access;
 
+    @Mock
+    private NoteVersions versions;
+
     @InjectMocks
     private NoteService noteService;
 

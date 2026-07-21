@@ -280,6 +280,19 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void legacyUpdateKeepsAVersionAndIsVisibleToConnectClients() throws Exception {
+        long noteId = createNote(OWNER, "legacy edit", null);
+        connect(OWNER, "UpdateNote", updateNoteBody(noteId, 0)).andExpect(status().isOk());
+
+        updateNote(OWNER, noteId).andExpect(status().isOk());
+
+        connect(OWNER, "GetNote", "{\"noteId\":\"" + noteId + "\"}")
+                .andExpect(jsonPath("$.note.blocks[0].text").value("new body"));
+        connect(OWNER, "ListNoteVersions", "{\"noteId\":\"" + noteId + "\"}")
+                .andExpect(jsonPath("$.versions[0].preview").value("updated"));
+    }
+
     private long createNote(UUID user, String title, Long groupId) throws Exception {
         var body = objectMapper.createObjectNode()
                 .put("title", title)

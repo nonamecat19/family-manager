@@ -11,15 +11,18 @@ import com.example.notesjava.note.api.dto.UpdateNoteRequest;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteStatus;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.note.rpc.BlockCodec;
 import com.example.notesjava.share.repository.AccessSpecifications;
 import com.example.notesjava.share.service.AccessService;
 import com.example.notesjava.share.service.NoteAccess;
+import com.nnc.familymanager.notes.v1.Block;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -31,12 +34,14 @@ public class NoteService {
     private final GroupRepository groupRepository;
     private final CallerContext callerContext;
     private final AccessService access;
+    private final NoteVersions versions;
 
-    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext, AccessService access) {
+    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext, AccessService access, NoteVersions versions) {
         this.noteRepository = noteRepository;
         this.groupRepository = groupRepository;
         this.callerContext = callerContext;
         this.access = access;
+        this.versions = versions;
     }
 
     public Page<NoteResponse> list(Long groupId, NoteStatus status, Pageable pageable) {
@@ -93,6 +98,16 @@ public class NoteService {
         Long currentGroupId = note.getGroup() == null ? null : note.getGroup().getId();
         if (!Objects.equals(currentGroupId, request.groupId()) && !grant.canManage()) {
             throw new ResourceNotFoundException("Note", id);
+        }
+        boolean rewritten = !Objects.equals(note.getContent(), request.content());
+        if (rewritten || !note.getTitle().equals(request.title())) {
+            versions.beforeReplace(note, userId);
+            note.editedBy(userId);
+        }
+        if (rewritten && note.getBlocks() != null) {
+            List<Block> blocks = BlockCodec.rewrite(
+                    BlockCodec.decode(note.getBlocks(), note.getContent()), request.content());
+            note.writeBlocks(BlockCodec.encode(blocks), request.content());
         }
         note.edit(request.title(), request.content(), request.status(), request.priority());
         Long currentParentId = note.getParent() == null ? null : note.getParent().getId();

@@ -64,6 +64,9 @@ public class Note extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String blocks;
 
+    @Column(name = "last_edited_by_user_id")
+    private UUID lastEditedByUserId;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -133,6 +136,10 @@ public class Note extends BaseEntity {
 
     public void archive(boolean archived) {
         this.archived = archived;
+    }
+
+    public void editedBy(UUID userId) {
+        this.lastEditedByUserId = userId;
     }
 
     public void trash(Instant at) {
