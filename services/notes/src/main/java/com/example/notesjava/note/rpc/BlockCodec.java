@@ -6,7 +6,9 @@ import com.nnc.familymanager.notes.v1.Block;
 import com.nnc.familymanager.notes.v1.BlockType;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class BlockCodec {
 
@@ -65,6 +67,40 @@ public final class BlockCodec {
                     .build());
         }
         return blocks;
+    }
+
+    public static List<Block> rewrite(List<Block> existing, String content) {
+        List<Block> unused = new ArrayList<>(existing);
+        Set<String> ids = new HashSet<>();
+        existing.forEach(block -> ids.add(block.getId()));
+        List<Block> result = new ArrayList<>();
+        int next = 0;
+        for (Block line : fromPlainText(content)) {
+            Block match = unused.stream()
+                    .filter(block -> block.getText().equals(line.getText()))
+                    .findFirst()
+                    .orElse(null);
+            if (match != null) {
+                unused.remove(match);
+                result.add(match);
+                continue;
+            }
+            String id;
+            do {
+                id = "r" + (++next);
+            } while (!ids.add(id));
+            result.add(line.toBuilder().setId(id).build());
+        }
+        Block previous = null;
+        for (Block block : existing) {
+            if (block.getText().isBlank()) {
+                result.add(previous == null ? 0 : result.indexOf(previous) + 1, block);
+                previous = block;
+            } else if (result.contains(block)) {
+                previous = block;
+            }
+        }
+        return result;
     }
 
     public static String toPlainText(List<Block> blocks) {
