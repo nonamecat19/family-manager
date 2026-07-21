@@ -74,4 +74,16 @@ public interface ListNotesRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPageTokenBytes();
+
+  /**
+   * <code>bool trashed_only = 9 [json_name = "trashedOnly"];</code>
+   * @return The trashedOnly.
+   */
+  boolean getTrashedOnly();
+
+  /**
+   * <code>bool inbox_only = 10 [json_name = "inboxOnly"];</code>
+   * @return The inboxOnly.
+   */
+  boolean getInboxOnly();
 }
