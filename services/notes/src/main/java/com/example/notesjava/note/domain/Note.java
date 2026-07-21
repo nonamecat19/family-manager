@@ -60,6 +60,9 @@ public class Note extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String blocks;
 
+    @Column(name = "client_id", length = 200, updatable = false)
+    private String clientId;
+
     @Column(name = "last_edited_by_user_id")
     private UUID lastEditedByUserId;
 
@@ -127,6 +130,10 @@ public class Note extends BaseEntity {
 
     public void archive(boolean archived) {
         this.archived = archived;
+    }
+
+    public void identifiedBy(String clientId) {
+        this.clientId = clientId;
     }
 
     public void editedBy(UUID userId) {
