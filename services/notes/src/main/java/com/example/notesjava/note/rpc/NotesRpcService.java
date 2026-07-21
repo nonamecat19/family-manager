@@ -12,6 +12,7 @@ import com.example.notesjava.note.domain.NoteComment;
 import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.note.service.NoteStars;
 import com.example.notesjava.note.service.NoteTrash;
 import com.example.notesjava.note.service.NoteVersions;
 import com.example.notesjava.image.ImageStore;
@@ -99,6 +100,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -120,13 +122,14 @@ public class NotesRpcService extends ConnectService {
     private final ShareService sharing;
     private final NoteTrash trash;
     private final NoteVersions versions;
+    private final NoteStars stars;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
-                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions,
+                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -137,6 +140,7 @@ public class NotesRpcService extends ConnectService {
         this.sharing = sharing;
         this.trash = trash;
         this.versions = versions;
+        this.stars = stars;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -254,8 +258,14 @@ public class NotesRpcService extends ConnectService {
         Specification<Note> spec = (trashed
                 ? AccessSpecifications.trashedNotes(viewer.familyId(), viewer.userId(), NoteTrash.cutoff())
                 : AccessSpecifications.visibleNotes(viewer.familyId(), viewer.userId()))
-                .and(filter(viewer.familyId(), notebookId, request.getStarredOnly(),
+                .and(filter(viewer.familyId(), notebookId,
                         trashed || request.getIncludeArchived(), !trashed && request.getArchivedOnly()));
+        if (request.getStarredOnly()) {
+            spec = spec.and(AccessSpecifications.starredBy(viewer.userId()));
+        }
+        if (request.getInboxOnly()) {
+            spec = spec.and(AccessSpecifications.inbox(viewer.userId()));
+        }
         if (request.getSharedOnly() && !trashed) {
             spec = spec.and(AccessSpecifications.sharedWithMe(viewer.familyId(), viewer.userId()));
         }
@@ -283,9 +293,10 @@ public class NotesRpcService extends ConnectService {
     }
 
     GetNoteResponse getNote(GetNoteRequest request) {
-        Seen seen = visibleNote(request.getNoteId(), viewer());
+        Viewer viewer = viewer();
+        Seen seen = visibleNote(request.getNoteId(), viewer);
         return GetNoteResponse.newBuilder()
-                .setNote(NotesMapper.toProto(seen.note(), seen.access()))
+                .setNote(present(viewer, seen.note(), seen.access()))
                 .build();
     }
 
@@ -314,7 +325,7 @@ public class NotesRpcService extends ConnectService {
         record(caller, saved.getId(), ActivityKind.ACTIVITY_KIND_CREATED, "");
 
         return CreateNoteResponse.newBuilder()
-                .setNote(NotesMapper.toProto(saved, access.note(viewer.familyId(), viewer.userId(), saved)))
+                .setNote(present(viewer, saved, access.note(viewer.familyId(), viewer.userId(), saved)))
                 .build();
     }
 
@@ -344,7 +355,7 @@ public class NotesRpcService extends ConnectService {
         record(caller, note.getId(), edit.kind(), edit.detail());
         notes.flush();
 
-        return UpdateNoteResponse.newBuilder().setNote(NotesMapper.toProto(note, seen.access())).build();
+        return UpdateNoteResponse.newBuilder().setNote(present(viewer(caller), note, seen.access())).build();
     }
 
     MoveNoteResponse moveNote(MoveNoteRequest request) {
@@ -354,22 +365,25 @@ public class NotesRpcService extends ConnectService {
 
         note.moveTo(request.getNotebookId().isBlank() ? null : fileableNotebook(request.getNotebookId(), viewer));
         return MoveNoteResponse.newBuilder()
-                .setNote(NotesMapper.toProto(note, access.note(viewer.familyId(), viewer.userId(), note)))
+                .setNote(present(viewer, note, access.note(viewer.familyId(), viewer.userId(), note)))
                 .build();
     }
 
     ToggleStarResponse toggleStar(ToggleStarRequest request) {
-        Seen seen = editableNote(request.getNoteId(), viewer());
+        Caller caller = callers.require();
+        Viewer viewer = viewer(caller);
+        Seen seen = visibleNote(request.getNoteId(), viewer);
 
-        seen.note().toggleStar();
-        return ToggleStarResponse.newBuilder().setNote(NotesMapper.toProto(seen.note(), seen.access())).build();
+        stars.set(seen.note(), requireUserId(caller), request.getStarred());
+        return ToggleStarResponse.newBuilder().setNote(present(viewer, seen.note(), seen.access())).build();
     }
 
     ArchiveNoteResponse archiveNote(ArchiveNoteRequest request) {
-        Seen seen = editableNote(request.getNoteId(), viewer());
+        Viewer viewer = viewer();
+        Seen seen = editableNote(request.getNoteId(), viewer);
 
         seen.note().archive(request.getArchived());
-        return ArchiveNoteResponse.newBuilder().setNote(NotesMapper.toProto(seen.note(), seen.access())).build();
+        return ArchiveNoteResponse.newBuilder().setNote(present(viewer, seen.note(), seen.access())).build();
     }
 
     DeleteNoteResponse deleteNote(DeleteNoteRequest request) {
@@ -388,7 +402,7 @@ public class NotesRpcService extends ConnectService {
             notes.flush();
         }
         return RestoreNoteResponse.newBuilder()
-                .setNote(NotesMapper.toProto(note, access.note(viewer.familyId(), viewer.userId(), note)))
+                .setNote(present(viewer, note, access.note(viewer.familyId(), viewer.userId(), note)))
                 .build();
     }
 
@@ -441,7 +455,7 @@ public class NotesRpcService extends ConnectService {
         notes.flush();
 
         return RestoreNoteVersionResponse.newBuilder()
-                .setNote(NotesMapper.toProto(note, seen.access()))
+                .setNote(present(viewer(caller), note, seen.access()))
                 .build();
     }
 
@@ -706,10 +720,16 @@ public class NotesRpcService extends ConnectService {
     private List<com.nnc.familymanager.notes.v1.Note> toProto(Viewer viewer, List<Note> page) {
         Map<Long, NoteAccess> grants = access.notes(viewer.familyId(), viewer.userId(), page);
         List<com.nnc.familymanager.notes.v1.Note> out = new ArrayList<>(page.size());
+        Set<Long> starred = stars.among(viewer.userId(), grants.keySet());
         for (Note note : page) {
-            out.add(NotesMapper.toProto(note, grants.get(note.getId())));
+            out.add(NotesMapper.toProto(note, grants.get(note.getId()), starred.contains(note.getId())));
         }
         return out;
+    }
+
+    private com.nnc.familymanager.notes.v1.Note present(Viewer viewer, Note note, NoteAccess grant) {
+        return NotesMapper.toProto(note, grant,
+                stars.among(viewer.userId(), List.of(note.getId())).contains(note.getId()));
     }
 
     private long noteCount(Viewer viewer, Group group) {
@@ -827,16 +847,13 @@ public class NotesRpcService extends ConnectService {
     }
 
     private static Specification<Note> filter(
-            UUID familyId, Long notebookId, boolean starredOnly, boolean includeArchived, boolean archivedOnly) {
+            UUID familyId, Long notebookId, boolean includeArchived, boolean archivedOnly) {
         return (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(builder.equal(root.get("familyId"), familyId));
 
             if (notebookId != null) {
                 predicates.add(builder.equal(root.get("group").get("id"), notebookId));
-            }
-            if (starredOnly) {
-                predicates.add(builder.isTrue(root.get("starred")));
             }
             if (archivedOnly) {
                 predicates.add(builder.isTrue(root.get("archived")));
