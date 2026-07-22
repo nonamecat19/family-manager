@@ -169,7 +169,7 @@ someone looking for a harness that does not exist.
 | Go race/order | `just check-go` runs `-race -shuffle=on` | the concurrency here is small and load-bearing |
 | Go integration | `just check-integration`, against Postgres URLs you supply | capture and tasks stores, family and finance handlers; not part of `verify` |
 | TS unit | `node --test` over `*.test.ts`; Vitest in the orchestrator | no Jest, no React Native Testing Library |
-| TS components | Storybook stories run by Vitest in Chromium and WebKit, light and dark, with axe errors failing (`just ui-test`); screenshots compared byte for byte (`just ui-visual`) | `packages/ui`; long-text stories under `src/longText` test Ukrainian, a +40% pseudo-locale, a 320 px phone and 200% text |
+| TS components | Storybook stories run by Vitest in Chromium and WebKit, light and dark, with axe errors failing (`just ui-test`); screenshots compared byte for byte (`just ui-visual`) | `packages/ui`; long-text stories under `src/longText` test Ukrainian, a +40% pseudo-locale, a 320 px phone and 200% text; the `pseudo` project runs every other story with pseudo-translated labels and text args through the layout check, without play functions or axe, and an exemption needs a reason (`parameters.pseudo.exempt`) |
 | mobile end-to-end | Maestro flows (`just test-mobile`) | `.maestro/flows/` |
 | contract | `buf lint`, `buf breaking` against `master` | — |
 

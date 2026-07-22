@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { storybookReactNativeWeb } from "@storybook/react-native-web-vite/vite-plugin";
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -16,6 +16,19 @@ const unknown = requested.filter((name) => !known.includes(name as Browser));
 if (unknown.length > 0) throw new Error(`UI_TEST_BROWSERS: unknown browser ${unknown.join(", ")}`);
 const browsers = requested as Browser[];
 const schemes = ["light", "dark"] as const;
+
+function withoutPlay(): Plugin {
+  return {
+    name: "fm-pseudo-without-play",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\.stories\.tsx$/.test(id) || id.includes("/longText/")) return null;
+      const names = [...code.matchAll(/^\s*export (?:const (\w+)|default (\w+);)/gm)].map((match) => match[1] ?? match[2]);
+      if (names.length === 0) return null;
+      return { code: `${code}\nfor (const story of [${names.join(", ")}]) if (story && typeof story === "object") delete story.play;\n`, map: null };
+    },
+  };
+}
 
 const workers = Number(process.env.UI_TEST_WORKERS ?? 2);
 if (!Number.isInteger(workers) || workers < 1) throw new Error(`UI_TEST_WORKERS: expected a positive integer, got ${process.env.UI_TEST_WORKERS}`);
@@ -57,6 +70,20 @@ export default defineConfig({
         },
       },
     })),
+      {
+        optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
+        plugins: [withoutPlay(), storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme: "light", locale: "pseudo" } })],
+        test: {
+          name: "pseudo",
+          provide: { "storybook/test-provided": { a11y: false } },
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: browsers.map((browser) => ({ browser })),
+          },
+        },
+      },
     ],
   },
 });

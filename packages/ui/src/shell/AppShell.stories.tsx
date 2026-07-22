@@ -111,7 +111,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const edgeTabs =
+  "The first and last labels fill their equal-width tabs and sit a few px from the bar's screen edges; nothing is cut and the bar is not a pill.";
+
 export const Phone: Story = {
+  parameters: {
+    pseudo: {
+      exempt: {
+        "[Ållll ñöttéšš]": edgeTabs,
+        "[Šéétttîññgšš]": edgeTabs,
+      },
+    },
+  },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     if (window.innerWidth >= breakpoint.tablet) return;
@@ -128,6 +139,14 @@ export const Phone: Story = {
 };
 
 export const Rail: Story = {
+  parameters: {
+    pseudo: {
+      exempt: {
+        "[Ållll ñöttéšš]": "The selected rail item's highlight hugs its label; the label stays inside it.",
+        "[Šéétttîññgšš]": "Follow-up for the owner: a 76 px rail has no room for a 13-letter word (Ukrainian «Налаштування» is 12). The rail needs a label rule.",
+      },
+    },
+  },
   args: { layout: "rail" },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -225,6 +244,14 @@ export const Hints: Story = {
 };
 
 export const Static: Story = {
+  parameters: {
+    pseudo: {
+      exempt: {
+        "[Ållll ñöttéšš]": edgeTabs,
+        "[Šéétttîññgšš]": edgeTabs,
+      },
+    },
+  },
   render: (args) => (
     <View style={{ height: 480, marginHorizontal: -16, marginTop: -16 }}>
       <AppShell {...args}>
