@@ -85,6 +85,15 @@ function widestWord(element: Element, text: string, words: (word: string) => boo
   return widest;
 }
 
+function lineCount(element: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const tops = new Set<number>();
+  for (const rect of range.getClientRects()) if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
+  range.detach();
+  return tops.size;
+}
+
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
   const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -100,7 +109,37 @@ function name(element: Element): string {
   return text.length > 48 ? `${text.slice(0, 47)}…` : text;
 }
 
-export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any"): LayoutProblem[] {
+function scrolledAway(element: Element, rect: DOMRect, frame: Element): boolean {
+  if (!insideScroller(element, frame)) return false;
+  for (let node = element.parentElement; node && node !== frame.parentElement; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const hides = [style.overflowX, style.overflowY].some((value) => CLIPPING.has(value) || SCROLLING.has(value));
+    if (hides && outside(rect, node.getBoundingClientRect())) return true;
+  }
+  return false;
+}
+
+export interface LayoutOptions {
+  ellipsis?: boolean;
+  scrolled?: boolean;
+  initials?: boolean;
+}
+
+function insideScroller(element: Element, frame: Element): boolean {
+  for (let node = element.parentElement; node && node !== frame.parentElement; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (SCROLLING.has(style.overflowX) || SCROLLING.has(style.overflowY)) return true;
+  }
+  return false;
+}
+
+function ellipsized(element: Element): boolean {
+  const style = getComputedStyle(element);
+  const clamp = style.getPropertyValue("-webkit-line-clamp");
+  return style.textOverflow === "ellipsis" || (clamp !== "" && clamp !== "none");
+}
+
+export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any", options: LayoutOptions = {}): LayoutProblem[] {
   const counted = wordBreaks === "any" ? () => true : (word: string) => /\d/.test(word);
   const problems: LayoutProblem[] = [];
   const bounds = frame.getBoundingClientRect();
@@ -108,6 +147,7 @@ export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any"): 
   for (const element of frame.querySelectorAll("*")) {
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
+    if (options.scrolled && scrolledAway(element, rect, frame)) continue;
     const text = name(element);
     if (!scrollsSideways(element, frame) && (rect.left < bounds.left - SLACK || rect.right > bounds.right + SLACK)) {
       const by = Math.round(Math.max(bounds.left - rect.left, rect.right - bounds.right));
@@ -117,7 +157,7 @@ export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any"): 
     texts.push({ element, rect, text });
     if (element instanceof HTMLElement && element.clientWidth > 0) {
       const widest = widestWord(element, ownText(element), counted);
-      if (widest.width > element.clientWidth + SLACK) {
+      if (widest.width > element.clientWidth + SLACK && lineCount(element) > 1) {
         problems.push({ text, message: `"${text}" breaks the word "${widest.word}" across lines` });
       }
     }
@@ -129,17 +169,19 @@ export function layoutProblems(frame: Element, wordBreaks: WordBreaks = "any"): 
       }
     }
     const box = paintedBox(element, frame);
-    if (box) {
+    if (box && !(options.initials && [...ownText(element)].length <= 2)) {
       const edge = box.getBoundingClientRect();
       const inset = MIN_INSET * scaleOf(box);
       if (rect.left < edge.left + inset - SLACK || rect.right > edge.right - inset + SLACK) {
         problems.push({ text, message: `"${text}" comes closer than ${MIN_INSET} px to the edge of its box` });
       }
     }
+    if (options.ellipsis && ellipsized(element)) continue;
     if (clips(element) && (element.scrollWidth > element.clientWidth + SLACK || element.scrollHeight > element.clientHeight + SLACK)) {
       problems.push({ text, message: `"${text}" is truncated` });
       continue;
     }
+    if (options.scrolled && insideScroller(element, frame)) continue;
     for (let parent = element.parentElement; parent && parent !== frame.parentElement; parent = parent.parentElement) {
       if (clips(parent) && outside(rect, parent.getBoundingClientRect())) {
         problems.push({ text, message: `"${text}" is cut off by its container` });
