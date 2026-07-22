@@ -1,11 +1,13 @@
 import { en as words } from "./catalog/en.ts";
 import { en as errorsEn } from "./catalog/errors/en.ts";
 import { uk as errorsUk } from "./catalog/errors/uk.ts";
+import { en as uiEn } from "./catalog/ui/en.ts";
+import { uk as uiUk } from "./catalog/ui/uk.ts";
 import { uk as wordsUk } from "./catalog/uk.ts";
 import type { Leaf, Translations } from "./schema.ts";
 
-const en = { ...words, ...errorsEn };
-const uk = { ...wordsUk, ...errorsUk };
+const en = { ...words, ...uiEn, ...errorsEn };
+const uk = { ...wordsUk, ...uiUk, ...errorsUk };
 
 export type SharedCatalog = typeof en;
 
