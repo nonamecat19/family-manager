@@ -118,7 +118,7 @@ export function NotificationsSection({ title, failedText, isError, topics, muted
   const labelOf = (key: string) => {
     const id = `notifications.topic.${key}`;
     const label = tLabel(id);
-    return label === id ? humanizeTopic(key) : label;
+    return label === id ? tLabel("notifications.topic.other") : label;
   };
   const domains = [...new Set(topics.map((topic) => topic.domain))];
   const toggle = (key: string, muteIt: boolean) => {
@@ -163,11 +163,6 @@ export function NotificationsSection({ title, failedText, isError, topics, muted
       )}
     </SettingsSection>
   );
-}
-
-function humanizeTopic(key: string): string {
-  const words = key.split(".").slice(-2).join(" ").replace(/[_-]+/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export interface LinkSectionProps {
