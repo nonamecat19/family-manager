@@ -10,6 +10,8 @@ import {
 } from "react";
 import { View } from "react-native";
 
+import { en as libraryEn } from "./catalog/ui/en.ts";
+import { uk as libraryUk } from "./catalog/ui/uk.ts";
 import { DEFAULT_LOCALE, type Locale } from "./languages.ts";
 import { deviceLocale } from "./locale.ts";
 import { savedLocale, saveLocale } from "./savedLocale.ts";
@@ -30,15 +32,24 @@ export interface DeviceI18nContextValue<D extends Translations> {
   t: DeviceTranslate<D>;
 }
 
+type LabelTranslate = (key: string, params?: Record<string, string | number>) => string;
+
+export interface DeviceLabels {
+  Provider: (props: { translate: LabelTranslate; children: ReactNode }) => ReactNode;
+  fallback: LabelTranslate;
+}
+
 const subscribeNever = () => () => {};
 const defaultLocale = (): Locale => DEFAULT_LOCALE;
+const libraryLabels: Record<Locale, Readonly<Record<string, Leaf>>> = { en: libraryEn, uk: libraryUk };
 
 export function createDeviceI18n<D extends Translations>(config: {
   app: string;
   dictionaries: { en: D; uk: Record<keyof D, Leaf> };
   bootBackground: string;
+  labels: DeviceLabels;
 }) {
-  const { app, dictionaries, bootBackground } = config;
+  const { app, dictionaries, bootBackground, labels } = config;
   const Context = createContext<DeviceI18nContextValue<D> | null>(null);
 
   function I18nProvider({ children }: { children: ReactNode }) {
@@ -79,9 +90,19 @@ export function createDeviceI18n<D extends Translations>(config: {
       [locale, setLocale],
     );
 
+    const translateLabel = useCallback<LabelTranslate>(
+      (key, params) =>
+        Object.hasOwn(libraryEn, key) ? translate(libraryLabels[locale], locale, key, params) : labels.fallback(key, params),
+      [locale],
+    );
+
     if (!ready) return <View style={{ flex: 1, backgroundColor: bootBackground }} />;
 
-    return <Context.Provider value={value}>{children}</Context.Provider>;
+    return (
+      <Context.Provider value={value}>
+        <labels.Provider translate={translateLabel}>{children}</labels.Provider>
+      </Context.Provider>
+    );
   }
 
   function useI18n(): DeviceI18nContextValue<D> {
