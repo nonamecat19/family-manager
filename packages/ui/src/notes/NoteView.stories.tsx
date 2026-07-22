@@ -59,7 +59,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const desktopPane =
+  "NoteDesktop is the desktop note pane; at the 390 px pseudo width its toolbar overflows in English as well. The desktop widths are covered by the visual tests.";
+
 export const Views: Story = {
+  parameters: {
+    pseudo: {
+      exempt: {
+        "Share": desktopPane,
+        "More": desktopPane,
+        "Star": desktopPane,
+        "Kept on this device.": desktopPane,
+      },
+    },
+  },
   render: (args) => (
     <View style={{ gap: 16 }}>
       <View style={{ height: 220 }}>
@@ -164,6 +177,11 @@ function ukrainianToolbar(compact: boolean) {
 
 export const CompactToolbar: Story = {
   tags: ["visual-only-light", "visual-only-desktop"],
+  parameters: {
+    pseudo: {
+      skip: "The two Ukrainian toolbars are laid out in 466 px and 880 px desktop columns, wider than the 390 px pseudo frame; the play function measures them at those widths.",
+    },
+  },
   render: () => (
     <View style={{ gap: 24 }}>
       <View testID="column-compact" style={{ width: NOTE_COLUMN_AT_1024 }}>

@@ -9,6 +9,7 @@ import { interpolate, selectPlural, withShared } from "@fm/i18n";
 
 import { loadAppFonts } from "../src/fonts.ts";
 import { pseudo } from "../src/longText/pseudo.ts";
+import { expectPseudoFits, PSEUDO_SKIPPED_TITLE, pseudoArgs } from "../src/longText/pseudoStories.ts";
 import { appTheme, defaultUiTranslate, ThemeProvider, UiLabelsProvider, useTheme } from "../src/index.ts";
 
 const dictionaries = withShared({ en: {}, uk: {} });
@@ -65,6 +66,10 @@ function Frame({
       </UiLabelsProvider>
     </ThemeProvider>
   );
+}
+
+function stretched({ globals, title }: { globals: Record<string, unknown>; title: string }): boolean {
+  return globals.locale === "pseudo" && !title.startsWith(PSEUDO_SKIPPED_TITLE);
 }
 
 const preview: Preview = {
@@ -127,10 +132,13 @@ const preview: Preview = {
         locale={context.globals.locale === "uk" || context.globals.locale === "pseudo" ? context.globals.locale : "en"}
         textSize={Number(context.globals.textSize) || 1}
       >
-        <Story />
+        {stretched(context) ? <Story args={pseudoArgs(context.args)} /> : <Story />}
       </Frame>
     ),
   ],
+  afterEach: async (context) => {
+    if (stretched(context)) await expectPseudoFits(context.canvasElement, context.parameters.pseudo);
+  },
 };
 
 export default preview;
