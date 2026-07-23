@@ -206,6 +206,8 @@ jobs:
       FAMILY_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/family_it?sslmode=disable
       FINANCE_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/finance_it?sslmode=disable
       NOTES_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/notes_it?sslmode=disable
+      NOTIFICATIONS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/notifications_it?sslmode=disable
+      RECIPES_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/recipes_it?sslmode=disable
       TASKS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/tasks_it?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -215,7 +217,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: |
-          for db in capture_it family_it finance_it notes_it tasks_it; do
+          for db in capture_it family_it finance_it notes_it notifications_it recipes_it tasks_it; do
             psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE $db"
           done
       - run: just check-integration
