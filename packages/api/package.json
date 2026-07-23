@@ -7,12 +7,15 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./account": "./src/accountScreens.ts",
+    "./app-extra": "./src/appExtra.ts",
     "./capture": "./src/capture/index.ts",
     "./journal": "./src/noteJournal.ts",
     "./finance": "./src/financeHooks.ts",
     "./note-widgets": "./src/widgetNotes.ts",
     "./recipes": "./src/recipes.ts",
     "./services": "./src/services/index.ts",
+    "./session": "./src/session.ts",
     "./tasks": "./src/tasksEntry.ts"
   },
   "scripts": {
