@@ -1,8 +1,10 @@
 const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 const { withNativeWind } = require("nativewind/metro");
+const { withSlimBarrels } = require("./metro/slim.js");
 
-function createMetroConfig(projectRoot, cssEntry = "./global.css") {
+function createMetroConfig(projectRoot, options = {}) {
+  const { cssEntry = "./global.css", slim = false } = typeof options === "string" ? { cssEntry: options } : options;
   const workspaceRoot = path.resolve(projectRoot, "../..");
   const config = getDefaultConfig(projectRoot);
 
@@ -20,7 +22,14 @@ function createMetroConfig(projectRoot, cssEntry = "./global.css") {
     output: { ...config.transformer.minifierConfig?.output, ascii_only: false },
   };
 
-  return withNativeWind(config, { input: cssEntry });
+  const result = withNativeWind(config, { input: cssEntry });
+  if (!slim) return result;
+
+  const resolveRequest = result.resolver.resolveRequest;
+  result.resolver.resolveRequest = withSlimBarrels(projectRoot, (context, moduleName, platform) =>
+    (resolveRequest ?? context.resolveRequest)(context, moduleName, platform),
+  );
+  return result;
 }
 
 module.exports = { createMetroConfig };

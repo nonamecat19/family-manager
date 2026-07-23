@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
@@ -6,16 +7,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const { SHIMS, slimMapping } = require("./slim.js");
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const here = path.dirname(fileURLToPath(import.meta.url));
+const workspaceRoot = path.resolve(here, "../../..");
+const projectRoot = path.join(workspaceRoot, "packages", "api");
+const projectURL = pathToFileURL(path.join(projectRoot, "package.json")).href;
 const { roots, barrels, target } = slimMapping(projectRoot);
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const direct = target(specifier);
     if (direct) return { url: pathToFileURL(direct).href, format: "module", shortCircuit: true };
-    const resolved = nextResolve(specifier, context);
+    const fromHere = context.parentURL?.startsWith(pathToFileURL(here).href) && /^@(connectrpc|bufbuild|fm)\//.test(specifier);
+    const resolved = nextResolve(specifier, fromHere ? { ...context, parentURL: projectURL } : context);
     if (!resolved.url.startsWith("file:") || resolved.url.endsWith("?original")) return resolved;
-    const shim = barrels.get(require("node:fs").realpathSync(fileURLToPath(resolved.url)));
+    const shim = barrels.get(fs.realpathSync(fileURLToPath(resolved.url)));
     return shim ? { url: pathToFileURL(shim).href, format: "module", shortCircuit: true } : resolved;
   },
 });
@@ -59,7 +64,7 @@ const LEFT_OUT = {
 for (const [root, barrel, shim] of SHIMS) {
   test(`${shim} keeps every client export of ${root}/${barrel}`, async () => {
     const original = Object.keys(await import(`${pathToFileURL(path.join(roots[root], barrel)).href}?original`)).sort();
-    const slim = Object.keys(await import(pathToFileURL(path.join(projectRoot, "metro", "slim", shim)).href)).sort();
+    const slim = Object.keys(await import(pathToFileURL(path.join(here, "slim", shim)).href)).sort();
     const missing = original.filter((name) => !slim.includes(name));
     const extra = slim.filter((name) => !original.includes(name));
     assert.deepEqual(extra, []);
@@ -98,3 +103,25 @@ test("a unary call and an error round-trip through the slim transport", async ()
   await assert.rejects(client.getNote({ id: "x" }), (error) => error instanceof ConnectError && error.code === Code.NotFound);
   assert.match(requests[0].url, /notes\.v1\.NotesService\/ListNotebooks$/);
 });
+
+const clientApps = fs
+  .readdirSync(path.join(workspaceRoot, "apps"))
+  .filter((app) => {
+    const manifest = path.join(workspaceRoot, "apps", app, "package.json");
+    return fs.existsSync(manifest) && "@connectrpc/connect" in (JSON.parse(fs.readFileSync(manifest, "utf8")).dependencies ?? {});
+  });
+
+test("every app with a Connect client is checked", () => {
+  assert.ok(clientApps.includes("notes"));
+});
+
+for (const app of clientApps) {
+  test(`${app} resolves the slim roots to the same packages`, () => {
+    const appRoot = path.join(workspaceRoot, "apps", app);
+    const fromApp = slimMapping(appRoot);
+    for (const name of Object.keys(roots)) {
+      assert.equal(fs.realpathSync(fromApp.roots[name]), fs.realpathSync(roots[name]));
+    }
+    assert.deepEqual([...fromApp.barrels.values()].sort(), [...barrels.values()].sort());
+  });
+}

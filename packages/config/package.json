@@ -16,7 +16,7 @@
   "scripts": {
     "lint": "echo \"config package: nothing to lint\"",
     "typecheck": "echo \"config package: no sources\"",
-    "test": "echo \"config package: no tests\""
+    "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"metro/*.test.mjs\""
   },
   "devDependencies": {
     "typescript": "~6.0.3"
