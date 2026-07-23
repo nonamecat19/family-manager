@@ -125,21 +125,28 @@ tool-versions:
 check-integration:
     #!/usr/bin/env bash
     set -euo pipefail
-    for name in CAPTURE FAMILY FINANCE NOTES TASKS; do
-      var="${name}_TEST_DATABASE_URL"
+    other_backends='^(TestSnapshotMatchesTheFlywayDatabase|TestSnapshotMatchesTheRawFlywayFiles|TestSnapshotRoundTrips|TestAttachmentOversizedPutIsRefusedByTheStore|TestProjectsMemberEventsOnceTheFamilyStreamExists|TestRelayPublishesToJetStreamLikeJava)$'
+    suites=()
+    for dir in services/*/; do
+      service="$(basename "$dir")"
+      var="$(tr '[:lower:]-' '[:upper:]_' <<<"$service")_TEST_DATABASE_URL"
+      packages="$({ grep -rl --include='*_test.go' "\"$var\"" "$dir" || true; } | xargs -r -n1 dirname | sort -u)"
+      [ -n "$packages" ] || continue
       [ -n "${!var:-}" ] || { echo "$var is required" >&2; exit 1; }
+      for package in $packages; do suites+=("$service:./${package#"$dir"}"); done
     done
+    [ "${#suites[@]}" -gt 0 ] || { echo "no integration suites found" >&2; exit 1; }
     export REQUIRE_INTEGRATION=1
     log="$(mktemp)"
     trap 'rm -f "$log"' EXIT
-    for suite in capture:store:. family:handler:AgainstPostgres tasks:store:. finance:handler:AgainstPostgres notes:db:Baseline; do
-      IFS=: read -r service package pattern <<<"$suite"
-      (cd "services/$service" && go test -race -count=1 -v -run "$pattern" "./internal/$package") | tee "$log"
+    for suite in "${suites[@]}"; do
+      IFS=: read -r service package <<<"$suite"
+      (cd "services/$service" && go test -race -count=1 -v -skip "$other_backends" "$package") | tee "$log"
       passed="$(grep -c -- '--- PASS' "$log" || true)"
       skipped="$(grep -c -- '--- SKIP' "$log" || true)"
-      echo "$service integration tests: passed=$passed skipped=$skipped"
+      echo "$service $package integration tests: passed=$passed skipped=$skipped"
       [ "$passed" -gt 0 ] && [ "$skipped" -eq 0 ] || {
-        echo "$service: required integration tests did not run" >&2; exit 1; }
+        echo "$service $package: required integration tests did not run" >&2; exit 1; }
     done
 
 sqlc service:
