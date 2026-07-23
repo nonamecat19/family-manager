@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T20:38:31.852Z",
+  "updated_at": "2026-12-09T20:45:35.422Z",
   "units": [
     {
       "nodes": [
@@ -1078,9 +1078,9 @@
         "s02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f780a833",
       "blocked_reason": null,
       "id": "s41",
       "title": "Add the session bootstrap to @fm/api: refresher and redirect rule",
@@ -1100,9 +1100,9 @@
         "s41"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2bb1cff0",
       "blocked_reason": null,
       "id": "s42",
       "title": "Add useFamilyGate to @fm/api",
@@ -1123,9 +1123,9 @@
         "s42"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8bdeac27",
       "blocked_reason": null,
       "id": "s43",
       "title": "Add sign-in, onboarding, device approval and connected-accounts controllers to @fm/api",
@@ -1146,9 +1146,9 @@
         "s43"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fe0788d8",
       "blocked_reason": null,
       "id": "s44",
       "title": "Add a typed appExtra reader to @fm/api",
@@ -1169,9 +1169,9 @@
         "s44"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a4e7ac36",
       "blocked_reason": null,
       "id": "s45",
       "title": "Add createAppWidgetRuntime to @fm/widgets",
@@ -1200,9 +1200,9 @@
         "s02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ee38a001",
       "blocked_reason": null,
       "id": "s46",
       "title": "Move strings every app repeats into the shared i18n catalog",
