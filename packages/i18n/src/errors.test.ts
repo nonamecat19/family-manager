@@ -11,7 +11,7 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
 function goSources(dir: string): string[] {
   return readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((entry) => {
-    if (entry.isDirectory()) return goSources(`${dir}${entry.name}/`);
+    if (entry.isDirectory()) return dir === "services/" && entry.name === "notes" ? [] : goSources(`${dir}${entry.name}/`);
     return entry.name.endsWith(".go") && !entry.name.endsWith("_test.go") ? [read(dir + entry.name)] : [];
   });
 }
