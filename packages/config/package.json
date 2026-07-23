@@ -11,12 +11,13 @@
     "./metro.config.cjs": "./metro.config.cjs",
     "./tailwind.preset.cjs": "./tailwind.preset.cjs",
     "./organic.preset.cjs": "./organic.preset.cjs",
-    "./cleartext.plugin.cjs": "./cleartext.plugin.cjs"
+    "./cleartext.plugin.cjs": "./cleartext.plugin.cjs",
+    "./endpoints.cjs": "./endpoints.cjs"
   },
   "scripts": {
     "lint": "echo \"config package: nothing to lint\"",
     "typecheck": "echo \"config package: no sources\"",
-    "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"metro/*.test.mjs\""
+    "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"metro/*.test.mjs\" endpoints.test.cjs"
   },
   "devDependencies": {
     "typescript": "~6.0.3"
