@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./android": "./src/android.tsx",
+    "./runtime": "./src/appRuntime.ts",
     "./app.plugin.js": "./plugin/withWidgets.cjs"
   },
   "scripts": {
