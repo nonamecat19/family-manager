@@ -44,9 +44,9 @@ Values live in `@fm/theme` and nowhere else. This section names roles, not numbe
   `danger`, `income`), not ramp steps, wherever a role exists. Dark mode changes what a role points
   at, not the component.
 - **One component per job.** One sheet, one list row, one card, one button with tones and variants.
-- **One field style.** Filled fields are the shared style. finance and tasks override it with
-  underlined fields today; the override is removed when each app moves to the new controls (d26,
-  d33), and that difference is listed in the migration commit.
+- **One field style.** Filled fields are the shared style. tasks overrides it with underlined
+  fields today; the override is removed when it moves to the new controls (d33), and that
+  difference is listed in the migration commit. finance dropped its override in d26.
 - **Accessibility.** Text contrast meets WCAG AA in light and dark. Touch targets are at least 44.
   Every control has an accessible name and works by keyboard on web and desktop, with a visible
   focus ring.
@@ -59,7 +59,7 @@ Values live in `@fm/theme` and nowhere else. This section names roles, not numbe
 
 | difference | where | resolved by |
 |---|---|---|
-| underlined instead of filled fields | finance, tasks | d26, d33 |
+| underlined instead of filled fields | tasks | d33 |
 | `userInterfaceStyle` is `light` | finance, home, notes, tasks | d05 and the app migrations |
 | `userInterfaceStyle` is `automatic` with no dark screens | recipes | d05 and d31 |
 | dark colours declared and unused | all apps | d05 |
