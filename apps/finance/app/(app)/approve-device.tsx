@@ -1,5 +1,4 @@
-import { toErrorText, useApproveDeviceLogin, useDenyDeviceLogin } from "@fm/api";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { useApproveDevice } from "@fm/api/account";
 import { useRouter } from "expo-router";
 import { ApproveDeviceForm, ScreenHeader, ScrollBody, Screen } from "@fm/ui";
 
@@ -8,31 +7,18 @@ import { useI18n } from "@/i18n";
 export default function ApproveDeviceScreen() {
   const router = useRouter();
   const { t } = useI18n();
-  const approve = useApproveDeviceLogin();
-  const deny = useDenyDeviceLogin();
-
-  const approveDeviceError = (error: unknown): string => {
-    const errCode = error instanceof ConnectError ? error.code : undefined;
-    if (errCode === Code.NotFound) return t("approveDevice.notFound");
-    if (errCode === Code.ResourceExhausted) return t("approveDevice.tooManyAttempts");
-    return toErrorText(error, t("approveDevice.failed"));
-  };
-
-  const busy = approve.isPending || deny.isPending;
-  const error = approve.isError
-    ? approveDeviceError(approve.error)
-    : deny.isError
-      ? approveDeviceError(deny.error)
-      : null;
+  const device = useApproveDevice({
+    messages: {
+      notFound: t("approveDevice.notFound"),
+      tooManyAttempts: t("approveDevice.tooManyAttempts"),
+      failed: t("approveDevice.failed"),
+    },
+  });
 
   return (
     <Screen>
       <ScrollBody>
-        <ScreenHeader
-          title={t("approveDevice.title")}
-          onBack={() => router.back()}
-          backLabel={t("common.back")}
-        />
+        <ScreenHeader title={t("approveDevice.title")} onBack={() => router.back()} backLabel={t("common.back")} />
         <ApproveDeviceForm
           strings={{
             body: t("approveDevice.body"),
@@ -42,10 +28,10 @@ export default function ApproveDeviceScreen() {
             approved: t("approveDevice.approved"),
             denied: t("approveDevice.denied"),
           }}
-          busy={busy}
-          error={error}
-          onApprove={(code, done) => approve.mutate(code, { onSuccess: done })}
-          onDeny={(code, done) => deny.mutate(code, { onSuccess: done })}
+          busy={device.busy}
+          error={device.error}
+          onApprove={device.approve}
+          onDeny={device.deny}
         />
       </ScrollBody>
     </Screen>
