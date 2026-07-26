@@ -1,3 +1,4 @@
+import { appExtra } from "@fm/api/app-extra";
 import Constants from "expo-constants";
 import { Tabs } from "expo-router";
 import { hiddenTabOptions, tabIcon } from "@fm/ui";
@@ -5,16 +6,12 @@ import { hiddenTabOptions, tabIcon } from "@fm/ui";
 import { I18nProvider } from "../../i18n/index.tsx";
 import { AppGate } from "../../providers/appGate.tsx";
 
-const extra = Constants.expoConfig?.extra as
-  | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
-  | undefined;
-const API_BASE_URL = extra?.apiBaseUrl ?? "http://localhost:8083";
-const SERVICE_URLS = extra?.serviceUrls;
+const extra = appExtra(Constants.expoConfig?.extra, "http://localhost:8083");
 
 export default function AppLayout() {
   return (
     <I18nProvider>
-      <AppGate baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS}>
+      <AppGate baseUrl={extra.apiBaseUrl} serviceUrls={extra.serviceUrls}>
         {({ t, tabScreenOptions, pendingSuggestions }) => (
         <Tabs screenOptions={tabScreenOptions} backBehavior="history">
           <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.home"), tabBarIcon: tabIcon("squares-four") }} />
