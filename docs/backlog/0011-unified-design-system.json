@@ -157,10 +157,10 @@
         "d07"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "held: the lane was stopped after a security monitor flag (possible data exfiltration); its work (WIP commit 08cbb78d on worktree-agent-a5a39c056bbb2f328) is not landed until the owner reviews it",
       "id": "d08",
       "title": "Create the on-device Storybook app",
       "kind": "app",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T14:44:36.577Z"
+  "updated_at": "2026-12-10T14:48:48.896Z"
 }
