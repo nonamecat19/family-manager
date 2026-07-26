@@ -14,6 +14,7 @@ import {
   useUpdateFinanceSettings,
   useWidgets,
 } from "@fm/api/finance";
+import { appExtra } from "@fm/api/app-extra";
 import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
@@ -53,7 +54,7 @@ import {
 
 type SheetName = "privacy" | "pin" | "data" | "advanced";
 
-const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
+const { telegramBot } = appExtra(Constants.expoConfig?.extra, "http://localhost:8083");
 
 export default function SettingsScreen() {
   const { t, locale, setLocale } = useI18n();
