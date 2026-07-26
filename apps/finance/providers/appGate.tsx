@@ -1,11 +1,11 @@
-import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
+import { useFamilyGate } from "@fm/api";
 import { usePendingSuggestionsCount } from "@fm/api/capture";
-import { Code } from "@connectrpc/connect";
 import { GateMessage, Screen, useTabScreenOptions } from "@fm/ui";
 import { useRouter, useSegments } from "expo-router";
 import type { ReactNode } from "react";
 
 import { useI18n, type TranslationKey } from "../i18n/index.tsx";
+import { familyGateScreen } from "../lib/familyGate.ts";
 import { useScreenTitle } from "../hooks/screenTitle.ts";
 import { useCaptureUploadOnForeground } from "./captureUpload.ts";
 
@@ -25,48 +25,21 @@ export function AppGate({ baseUrl, serviceUrls, children }: AppGateProps) {
   const { t } = useI18n();
   const tabScreenOptions = useTabScreenOptions();
   useScreenTitle();
-  const family = useFamily();
   const pendingSuggestions = usePendingSuggestionsCount();
   const router = useRouter();
   const segments = useSegments();
-  const isOnboarding = segments[segments.length - 1] === "onboarding";
-  const view = useFamilyGateView(family.status, isOnboarding);
+  const gate = useFamilyGate({ isOnboarding: segments[segments.length - 1] === "onboarding", loadFailed: t("common.loadFailed") });
 
   useCaptureUploadOnForeground(baseUrl, serviceUrls);
 
-  if (view === "loading") {
+  const screen = familyGateScreen(gate.view, gate.error, t, {
+    createHousehold: () => router.push("/(app)/onboarding"),
+    retry: gate.retry,
+  });
+  if (screen) {
     return (
       <Screen>
-        <GateMessage title={t("gate.appName")} body={t("gate.preparing")} />
-      </Screen>
-    );
-  }
-
-  if (view === "blocked") {
-    const code = (family.error as { code?: Code }).code;
-    if (code === Code.FailedPrecondition) {
-      return (
-        <Screen>
-          <GateMessage
-            title={t("gate.noHouseholdTitle")}
-            body={t("gate.noHouseholdBody")}
-            actionTitle={t("gate.createHousehold")}
-            onAction={() => router.push("/(app)/onboarding")}
-          />
-        </Screen>
-      );
-    }
-
-    const shown = toDisplayError(family.error, t("common.loadFailed"));
-    return (
-      <Screen>
-        <GateMessage
-          title={t("gate.errorTitle")}
-          body={shown.message}
-          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
-          actionTitle={t("common.tryAgain")}
-          onAction={() => void family.refetch()}
-        />
+        <GateMessage title={screen.title} body={screen.body} reference={screen.reference} actionTitle={screen.actionTitle} onAction={screen.onAction} />
       </Screen>
     );
   }
