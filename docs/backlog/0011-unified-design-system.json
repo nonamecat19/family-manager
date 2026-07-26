@@ -444,9 +444,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1c1185b5",
       "blocked_reason": null,
       "id": "d22",
       "title": "Add finance blocks: accounts, transactions and capture",
@@ -463,9 +463,9 @@
         "d22"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "cf2bccc8",
       "blocked_reason": null,
       "id": "d23",
       "title": "Add finance blocks: budgets, planning and insights",
@@ -483,9 +483,9 @@
         "d23"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "202c6a83",
       "blocked_reason": null,
       "id": "d24",
       "title": "Migrate finance: home, add, transactions and accounts",
@@ -502,9 +502,9 @@
         "d24"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f348f364",
       "blocked_reason": null,
       "id": "d25",
       "title": "Migrate the remaining finance screens",
@@ -522,9 +522,9 @@
         "d37"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c339cb8a",
       "blocked_reason": null,
       "id": "d26",
       "title": "Delete finance UI components",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T14:15:27.702Z"
+  "updated_at": "2026-12-10T14:44:36.577Z"
 }
