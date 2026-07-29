@@ -78,6 +78,9 @@ export default function NoteScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
+  useEffect(() => {
+    if (draft.state === "saved") setUnsaved(false);
+  }, [draft.state]);
   const [sharedTarget, setSharedTarget] = useState<{ id: string; name: string } | null>(null);
   const shareCheck = useNotebookShareCheck();
   const [composing, setComposing] = useState(false);
@@ -236,11 +239,10 @@ export default function NoteScreen() {
       : []),
   ];
 
-  const stillUnsaved = unsaved && draft.state !== "saved";
   const notice =
-    deleteNote.isError || stillUnsaved ? (
+    deleteNote.isError || unsaved ? (
       <Text className="px-5.5 py-sm font-fig text-12 text-neutral-700">
-        {t(stillUnsaved ? "note.keptUnsaved" : "note.deleteFailed")}
+        {t(unsaved ? "note.keptUnsaved" : "note.deleteFailed")}
       </Text>
     ) : null;
 

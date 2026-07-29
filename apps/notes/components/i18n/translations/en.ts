@@ -79,7 +79,7 @@ export const en = {
   "note.starOn": "Star this note",
   "note.starOff": "Unstar this note",
   "note.delete": "Delete note",
-  "note.keptUnsaved": "The latest changes are not saved yet, so nothing was done. Check the connection and try again.",
+  "note.keptUnsaved": "The latest changes are not saved, so nothing was done. Check the connection and the title length, then try again.",
   "note.deleteFailed": "That note could not be deleted. Only its owner can.",
   "note.moveTo": "Move to notebook",
   "note.noNotebook": "No notebook",
