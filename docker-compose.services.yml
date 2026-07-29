@@ -129,6 +129,7 @@ services:
       NOTES_STORAGE_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       NOTES_STORAGE_BUCKET: notes
       NOTES_STORAGE_PUBLIC_URL: http://localhost:${MINIO_PORT:-9000}
+      NOTES_LOG_JSON: "true"
     ports:
       - "${NOTES_PORT:-8085}:8080"
     depends_on:

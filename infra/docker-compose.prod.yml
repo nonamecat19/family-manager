@@ -263,6 +263,8 @@ services:
       NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD}
       NOTES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       NOTES_NATS_URL: nats://nats:4222
+      NOTES_DB_MAX_CONNS: "10"
+      NOTES_LOG_JSON: "true"
       # No NOTES_STORAGE_* yet, so attachments are off. They are private and use their own bucket;
       # see "Provision R2" in infra/README.md before enabling them.
       # The JVM sizes its heap against the cgroup, but MaxRAMPercentage counts only the heap:
