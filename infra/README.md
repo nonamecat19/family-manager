@@ -723,7 +723,7 @@ a shell, so the services share 40. Each Go service reads `<SERVICE>_DB_MAX_CONNS
 | tasks | 4 | default |
 | telegram | 3 | `TELEGRAM_DB_MAX_CONNS` in `docker-compose.prod.yml` |
 | capture | 3 | `CAPTURE_DB_MAX_CONNS` in `docker-compose.prod.yml` |
-| notes | 10 | HikariCP default |
+| notes | 10 | `NOTES_DB_MAX_CONNS` in `docker-compose.prod.yml` |
 | **total** | **40** | |
 
 A host with more than 4 CPUs raises the Go default and breaks this sum, so set every pool then. The
