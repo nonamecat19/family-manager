@@ -54,6 +54,7 @@ import { useDates, useI18n, type Translate } from "../../../components/i18n/inde
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, UndoBar, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
+import { onceSaved } from "../../../components/editor/leaving.ts";
 import { widensAudience } from "../../../components/sharing.ts";
 import { duplicateBlocks } from "../../../components/templates/templates.ts";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -76,6 +77,7 @@ export default function NoteScreen() {
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
   const [sharedTarget, setSharedTarget] = useState<{ id: string; name: string } | null>(null);
   const shareCheck = useNotebookShareCheck();
   const [composing, setComposing] = useState(false);
@@ -190,6 +192,11 @@ export default function NoteScreen() {
       { onSuccess: (copy) => copy && router.push(`/(app)/note/${copy.id}`) },
     );
 
+  const leaveSaved = (act: () => void) => {
+    setUnsaved(false);
+    void onceSaved(draft.save, act, () => setUnsaved(true));
+  };
+
   const overflow: SheetAction[] = [
     { key: "duplicate", label: t("note.duplicate"), icon: "file-text", onPress: duplicate },
     {
@@ -216,24 +223,26 @@ export default function NoteScreen() {
             key: "history",
             label: t("history.title"),
             icon: "clock-counter-clockwise" as const,
-            onPress: () => void draft.flush().then(() => router.push(`/(app)/history/${note.id}`)),
+            onPress: () => leaveSaved(() => router.push(`/(app)/history/${note.id}`)),
           },
           {
             key: "delete",
             label: t("note.delete"),
             icon: "trash" as const,
             tone: "danger" as const,
-            onPress: () => void draft.flush().then(() => deleteNote.mutate(note.id)),
+            onPress: () => leaveSaved(() => deleteNote.mutate(note.id)),
           },
         ]
       : []),
   ];
 
-  const notice = deleteNote.isError ? (
-    <Text className="px-5.5 py-sm font-fig text-12 text-neutral-700">
-      {t("note.deleteFailed")}
-    </Text>
-  ) : null;
+  const stillUnsaved = unsaved && draft.state !== "saved";
+  const notice =
+    deleteNote.isError || stillUnsaved ? (
+      <Text className="px-5.5 py-sm font-fig text-12 text-neutral-700">
+        {t(stillUnsaved ? "note.keptUnsaved" : "note.deleteFailed")}
+      </Text>
+    ) : null;
 
   const sheet = (
     <>

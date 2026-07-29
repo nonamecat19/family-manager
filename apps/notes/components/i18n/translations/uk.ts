@@ -83,6 +83,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "note.starOn": "Позначити зірочкою",
   "note.starOff": "Прибрати зірочку",
   "note.delete": "Видалити нотатку",
+  "note.keptUnsaved": "Останні зміни ще не збережені, тому нічого не зроблено. Перевірте з’єднання й спробуйте ще раз.",
   "note.deleteFailed": "Не вдалося видалити нотатку. Це може лише її власник.",
   "note.moveTo": "Перемістити в блокнот",
   "note.noNotebook": "Без блокнота",

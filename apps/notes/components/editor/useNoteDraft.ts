@@ -16,7 +16,8 @@ export interface NoteDraft {
   focus: (index: number) => void;
   setTitle: (title: string) => void;
   setBlocks: (next: Block[]) => void;
-  flush: () => Promise<void>;
+  flush: () => void;
+  save: () => Promise<void>;
   jump: NoteSyncView["jump"];
 }
 
@@ -56,11 +57,12 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
     },
     [canEdit, sync],
   );
-  const flush = useCallback(() => sync?.drain() ?? Promise.resolve(), [sync]);
+  const save = useCallback(() => sync?.drain() ?? Promise.resolve(), [sync]);
+  const flush = useCallback(() => void sync?.flush(), [sync]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next !== "active") void flush();
+      if (next !== "active") flush();
     });
     return () => subscription.remove();
   }, [flush]);
@@ -76,5 +78,6 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
     setTitle,
     setBlocks,
     flush,
+    save,
   };
 }

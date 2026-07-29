@@ -367,6 +367,26 @@ test("draining also sends what was typed while a save was in flight", async () =
   assert.equal(ann.sync.pending, false);
 });
 
+test("draining rejects while the typed text has not reached the server", async () => {
+  const server = new NoteServer("Plan", ["x"]);
+  const ann = new Client("ann", server);
+  ann.write(0, "typed");
+  const failed = assert.rejects(ann.sync.drain());
+  await Promise.resolve();
+  await ann.deliver("dropped");
+  await failed;
+  assert.equal(ann.sync.pending, true);
+
+  const retried = ann.sync.drain();
+  await Promise.resolve();
+  await ann.deliver();
+  await retried;
+  assert.deepEqual(serverTexts(server), ["typed"]);
+
+  ann.sync.setTitle("a".repeat(256));
+  await assert.rejects(ann.sync.drain());
+});
+
 test("edits queued while offline go in one batch and make one copy per block", async () => {
   const server = new NoteServer("n", ["x"]);
   const ann = new Client("ann", server);
