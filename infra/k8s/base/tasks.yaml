@@ -63,6 +63,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: tasks-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: tasks-secret
           ports:

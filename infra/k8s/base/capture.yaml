@@ -66,6 +66,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: capture-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: capture-secret
           ports:

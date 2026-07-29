@@ -63,6 +63,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: auth-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: auth-secret
           ports:

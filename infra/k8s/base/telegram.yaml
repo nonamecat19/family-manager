@@ -60,6 +60,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: telegram-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: telegram-secret
           ports:

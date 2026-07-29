@@ -66,6 +66,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: finance-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: finance-secret
           ports:

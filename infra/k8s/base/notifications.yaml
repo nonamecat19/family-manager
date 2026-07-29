@@ -63,6 +63,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: notifications-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: notifications-secret
           ports:
