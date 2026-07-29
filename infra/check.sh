@@ -63,6 +63,7 @@ docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
 	-e PROMETHEUS_REMOTE_WRITE_URL=http://prometheus:9090/api/v1/write \
 	-e OBS_APP_PROJECT=family-manager \
 	-v "$PWD/infra/observability/alloy/otlp.alloy:/etc/fm-alloy/otlp.alloy:ro" \
+	-v "$PWD/infra/observability/alloy/logs.alloy:/etc/fm-alloy/logs.alloy:ro" \
 	-v "$PWD/infra/observability/collect/collect.alloy:/etc/fm-alloy/collect.alloy:ro" \
 	"$ALLOY_IMAGE" validate /etc/fm-alloy || problem "alloy configuration is invalid"
 docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
