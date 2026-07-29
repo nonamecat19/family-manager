@@ -16,6 +16,7 @@ services:
       - postgres-monitoring-dsn
     volumes:
       - ./infra/observability/collect/collect.alloy:/etc/fm-alloy/collect.alloy:ro
+      - ./infra/observability/alloy/logs.alloy:/etc/fm-alloy/logs.alloy:ro
       - ./${OBS_PROBE_TARGETS_FILE:-infra/observability/collect/probes-none.yml}:/etc/fm-probes.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
