@@ -63,6 +63,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: notes-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: notes-secret
           ports:

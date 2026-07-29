@@ -66,6 +66,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: recipes-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: recipes-secret
           ports:

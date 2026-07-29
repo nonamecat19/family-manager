@@ -66,6 +66,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: family-config
+            - configMapRef:
+                name: otel-config
+                optional: true
             - secretRef:
                 name: family-secret
           ports:
