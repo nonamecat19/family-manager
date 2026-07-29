@@ -1,0 +1,28 @@
+local.file "postgres_dsn" {
+  filename  = "/run/secrets/monitoring/postgres-dsn"
+  is_secret = true
+}
+
+prometheus.exporter.postgres "database" {
+  data_source_names = [local.file.postgres_dsn.content]
+}
+
+prometheus.scrape "postgres" {
+  targets         = prometheus.exporter.postgres.database.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.postgres.receiver]
+}
+
+prometheus.relabel "postgres" {
+  forward_to = [prometheus.remote_write.default.receiver]
+
+  rule {
+    target_label = "job"
+    replacement  = "postgres"
+  }
+
+  rule {
+    target_label = "instance"
+    replacement  = "postgres"
+  }
+}

@@ -1,0 +1,152 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-scrape
+  labels:
+    app.kubernetes.io/name: auth
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: auth
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: capture-scrape
+  labels:
+    app.kubernetes.io/name: capture
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: capture
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: family-scrape
+  labels:
+    app.kubernetes.io/name: family
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: family
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: finance-scrape
+  labels:
+    app.kubernetes.io/name: finance
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: finance
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-scrape
+  labels:
+    app.kubernetes.io/name: notes
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: notes
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-scrape
+  labels:
+    app.kubernetes.io/name: notifications
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: notifications
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recipes-scrape
+  labels:
+    app.kubernetes.io/name: recipes
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: recipes
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tasks-scrape
+  labels:
+    app.kubernetes.io/name: tasks
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: tasks
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telegram-scrape
+  labels:
+    app.kubernetes.io/name: telegram
+    app.kubernetes.io/component: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: telegram
+    app.kubernetes.io/component: service
+  ports:
+    - name: metrics
+      port: 8080

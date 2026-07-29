@@ -375,3 +375,6 @@ k8s-backup-drill:
 
 k8s-deploy-test:
     bash infra/k8s/test-deploy.sh
+
+k8s-monitoring action:
+    bash infra/k8s/monitoring.sh {{action}}

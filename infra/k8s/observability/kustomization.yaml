@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: family-manager
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: family-manager
+    includeSelectors: false
+    includeTemplates: true
+resources:
+  - otel-config.yaml
+  - scrape-services.yaml
+  - alloy.yaml
+  - kube-state-metrics.yaml
+  - nats-exporter.yaml
+  - policy.yaml
