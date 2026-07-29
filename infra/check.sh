@@ -31,6 +31,11 @@ docker compose -f docker-compose.observability.yml config -q || problem "observa
 docker compose --project-directory . -f docker-compose.observability.yml -f infra/observability/compose.apps.yml config -q ||
 	problem "observability collection overlay is invalid"
 
+docker compose -f docker-compose.yml -f docker-compose.services.yml -f infra/observability/compose.traces.yml config -q ||
+	problem "trace overlay is invalid for the development stack"
+docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml -f infra/observability/compose.traces.yml config -q ||
+	problem "trace overlay is invalid for the production stack"
+
 step "caddy validate"
 docker run --rm --env-file infra/.env.example -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
 	"$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 ||
