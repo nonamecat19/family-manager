@@ -201,3 +201,27 @@ groups:
         annotations:
           summary: "An event used its last delivery attempt and will not be redelivered"
           runbook: docs/runbooks/alerts.md#deliveriesexhausted
+      - alert: PodCrashLooping
+        expr: "max by (service) (max_over_time(kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}[5m])) > 0"
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A pod keeps crashing and is being restarted with backoff"
+          runbook: docs/runbooks/alerts.md#podcrashlooping
+      - alert: RolloutFailed
+        expr: "max by (service) (kube_deployment_status_condition{condition=\"Progressing\",status=\"false\"}) == 1"
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A rollout did not finish within its deadline"
+          runbook: docs/runbooks/alerts.md#rolloutfailed
+      - alert: VolumeFull
+        expr: "kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.15"
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Less than 15 percent of a persistent volume is free"
+          runbook: docs/runbooks/alerts.md#volumefull
