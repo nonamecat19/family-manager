@@ -144,9 +144,12 @@ export class NoteSync<Saved extends SyncedNote = SyncedNote> {
   }
 
   async drain(): Promise<void> {
-    do {
+    for (;;) {
       await this.flush();
-    } while (!this.disposed && !this.failed && (this.queue.length > 0 || this.changes().length > 0));
+      if (!this.pending) return;
+      const idle = this.sending === null && this.queue.length === 0 && this.changes().length === 0;
+      if (this.disposed || this.failed || idle) throw new Error("the note holds unsent changes");
+    }
   }
 
   dispose(): void {
