@@ -2,10 +2,10 @@ import { toErrorText, useFamily, useShareNote, useShareNotebook, useShares, useU
 import type { Member } from "@fm/sdk/family/v1/family_pb";
 import { SharePermission, ShareSubject, type Share } from "@fm/sdk/notes/v1/notes_pb";
 import { ErrorText, Sheet, SharePanel, type AccessLevel } from "@fm/ui";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "./i18n/index.ts";
-import { audienceOf, changeAudience, type Audience } from "./sharing.ts";
+import { changeAudience, pickAfterRefetch, selectedAudience, type Audience } from "./sharing.ts";
 
 
 export function useMemberDirectory() {
@@ -48,6 +48,12 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, 
   const shareNotebook = useShareNotebook();
   const unshare = useUnshare();
   const [picked, setPicked] = useState<Audience | null>(null);
+  const known = shares.data !== undefined && (!inside || inheritedShares.data !== undefined);
+
+  useEffect(() => {
+    const direct = shares.data;
+    if (direct) setPicked((current) => pickAfterRefetch(current, direct));
+  }, [shares.data, shares.dataUpdatedAt]);
 
   const rows = shares.data ?? [];
   const familyShare = rows.find((s) => s.subject === ShareSubject.FAMILY);
@@ -77,7 +83,7 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, 
   const who = (share: Share) =>
     share.subject === ShareSubject.FAMILY ? t("share.wholeFamily") : nameOf(share.memberUserId);
   const accessLabels = { view: t("share.view"), edit: t("share.edit") };
-  const failed = shares.error ?? shareNote.error ?? shareNotebook.error ?? unshare.error;
+  const failed = shares.error ?? inheritedShares.error ?? shareNote.error ?? shareNotebook.error ?? unshare.error;
 
   return (
     <Sheet
@@ -91,12 +97,12 @@ export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, 
       {failed ? <ErrorText>{toErrorText(failed, t("share.failed"))}</ErrorText> : null}
       <SharePanel
         intro={members.length > 1 ? t("share.body") : t("share.noMembers")}
-        audience={shares.data ? (picked ?? audienceOf(rows)) : undefined}
+        audience={known ? selectedAudience(rows, inheritedShares.data ?? [], picked) : undefined}
         audienceLabels={{ me: t("share.onlyMe"), family: t("share.wholeFamily"), people: t("share.chosen") }}
         accessLabels={accessLabels}
         removeLabel={t("share.removeShare")}
         familyAccess={familyShare ? level(familyShare.permission) : undefined}
-        busy={!shares.data || shareNote.isPending || shareNotebook.isPending || unshare.isPending}
+        busy={!known || shareNote.isPending || shareNotebook.isPending || unshare.isPending}
         people={members.map((member) => {
           const existing = memberShare(member.userId);
           return {
