@@ -206,3 +206,27 @@ Check: the consuming service log for the subject.
 
 Fix: repair the handler or its dependency, then replay the event from the stream. Nothing redelivers
 it on its own.
+
+## PodCrashLooping
+
+Critical. Cluster only. A pod keeps crashing and is being restarted with backoff.
+
+Check: `kubectl -n family-manager describe pod` and `logs --previous` for the pod of the `service` label.
+
+Fix: Roll the deployment back with `kubectl rollout undo`, or fix the configuration or secret the log names.
+
+## RolloutFailed
+
+Warning. Cluster only. A rollout did not finish within its deadline, so the previous pods may still be serving.
+
+Check: `kubectl -n family-manager rollout status deployment/<service>` and the events of its newest pod.
+
+Fix: `kubectl -n family-manager rollout undo deployment/<service>`, or deploy a tag whose image exists.
+
+## VolumeFull
+
+Warning. Cluster only. Less than 15 percent of a persistent volume is free. On the local-path storage of k3s the figures are those of the node disk behind the claim, so it fires together with `DiskSpaceLow`.
+
+Check: Which claim is in the label, then the data it holds.
+
+Fix: Grow the volume or free space inside it. Never delete a claim to make room.

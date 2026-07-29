@@ -687,3 +687,79 @@ tests:
       - eval_time: 20m
         alertname: DeliveriesExhausted
         exp_alerts: []
+  - interval: 1m
+    name: PodCrashLooping fires
+    input_series:
+      - series: "kube_pod_container_status_waiting_reason{service=\"finance\",reason=\"CrashLoopBackOff\",pod=\"finance-1\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: PodCrashLooping
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              service: "finance"
+            exp_annotations:
+              summary: "A pod keeps crashing and is being restarted with backoff"
+              runbook: docs/runbooks/alerts.md#podcrashlooping
+  - interval: 1m
+    name: PodCrashLooping stays quiet
+    input_series:
+      - series: "kube_pod_container_status_waiting_reason{service=\"finance\",reason=\"CrashLoopBackOff\",pod=\"finance-1\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: PodCrashLooping
+        exp_alerts: []
+  - interval: 1m
+    name: RolloutFailed fires
+    input_series:
+      - series: "kube_deployment_status_condition{service=\"finance\",condition=\"Progressing\",status=\"false\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: RolloutFailed
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              service: "finance"
+            exp_annotations:
+              summary: "A rollout did not finish within its deadline"
+              runbook: docs/runbooks/alerts.md#rolloutfailed
+  - interval: 1m
+    name: RolloutFailed stays quiet
+    input_series:
+      - series: "kube_deployment_status_condition{service=\"finance\",condition=\"Progressing\",status=\"false\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: RolloutFailed
+        exp_alerts: []
+  - interval: 1m
+    name: VolumeFull fires
+    input_series:
+      - series: "kubelet_volume_stats_available_bytes{persistentvolumeclaim=\"data-postgres-0\"}"
+        values: "10x30"
+      - series: "kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=\"data-postgres-0\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: VolumeFull
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              persistentvolumeclaim: "data-postgres-0"
+            exp_annotations:
+              summary: "Less than 15 percent of a persistent volume is free"
+              runbook: docs/runbooks/alerts.md#volumefull
+  - interval: 1m
+    name: VolumeFull stays quiet
+    input_series:
+      - series: "kubelet_volume_stats_available_bytes{persistentvolumeclaim=\"data-postgres-0\"}"
+        values: "60x30"
+      - series: "kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=\"data-postgres-0\"}"
+        values: "100x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: VolumeFull
+        exp_alerts: []
