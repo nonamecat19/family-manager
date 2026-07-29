@@ -66,6 +66,13 @@ docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
 	-v "$PWD/infra/observability/alloy/logs.alloy:/etc/fm-alloy/logs.alloy:ro" \
 	-v "$PWD/infra/observability/collect/collect.alloy:/etc/fm-alloy/collect.alloy:ro" \
 	"$ALLOY_IMAGE" validate /etc/fm-alloy || problem "alloy configuration is invalid"
+docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
+	-e PROMETHEUS_REMOTE_WRITE_URL=http://prometheus:9090/api/v1/write \
+	-v "$PWD/infra/observability/alloy/otlp.alloy:/etc/fm-alloy/otlp.alloy:ro" \
+	-v "$PWD/infra/observability/alloy/logs.alloy:/etc/fm-alloy/logs.alloy:ro" \
+	-v "$PWD/infra/k8s/observability/collect.alloy:/etc/fm-alloy/collect.alloy:ro" \
+	-v "$PWD/infra/k8s/observability/postgres.alloy:/etc/fm-alloy/postgres.alloy:ro" \
+	"$ALLOY_IMAGE" validate /etc/fm-alloy || problem "cluster alloy configuration is invalid"
 docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
 	"$ALERTMANAGER_IMAGE" check-config /etc/observability/alertmanager.yml >/dev/null || problem "alertmanager.yml is invalid"
 for route in telegram:severity=warning telegram:severity=critical none:alertname=DeployInProgress; do
@@ -119,6 +126,7 @@ for dockerfile in services/*/Dockerfile; do
 	require "$service" caddy grep -qE "^${upper}_HOST=" infra/.env.example
 	require "$service" postgres-init grep -qE "^$service:$service:${upper}_DB_PASSWORD\$" infra/postgres/init/init-services.sh
 	require "$service" alloy-scrape grep -qF "\"job\" = \"$service\"" infra/observability/collect/collect.alloy
+	require "$service" k8s-alloy-scrape grep -qF "\"job\" = \"$service\"" infra/k8s/observability/collect.alloy
 	require "$service" prometheus grep -qE "^[[:space:]]*- job_name: $service\$" infra/prometheus/prometheus.yml
 	require "$service" k8s-base grep -qxF "  - $service.yaml" infra/k8s/base/kustomization.yaml
 	require "$service" k8s-config grep -qxF "  - name: $service-config" infra/k8s/base/config/kustomization.yaml

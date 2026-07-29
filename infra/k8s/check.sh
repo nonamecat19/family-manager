@@ -18,6 +18,13 @@ for overlay in local prod; do
 		fi
 	done
 done
+printf 'k8s-check: observability\n'
+rendered="$("$bin/kubectl" kustomize infra/k8s/observability)"
+printf '%s\n' "$rendered" | "$bin/kubeconform" -strict -summary -kubernetes-version "$version"
+if printf '%s\n' "$rendered" | grep -qE '^kind: Secret$'; then
+	printf 'k8s-check: observability renders a Secret\n' >&2
+	exit 1
+fi
 printf 'k8s-check: prod/cluster\n'
 "$bin/kubectl" kustomize infra/k8s/overlays/prod/cluster | "$bin/kubeconform" -strict -summary -kubernetes-version "$version"
 printf 'k8s-check: ok\n'
