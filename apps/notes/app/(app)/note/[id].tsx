@@ -251,7 +251,7 @@ export default function NoteScreen() {
         onClose={() => setShareOpen(false)}
         noteId={note.id}
         ownerUserId={note.ownerUserId}
-        inside={home ? { notebookId: home.id, name: home.name } : undefined}
+        inside={note.notebookId ? { notebookId: note.notebookId, name: home?.name ?? "…" } : undefined}
       />
 
       <ActionSheet

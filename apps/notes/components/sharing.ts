@@ -12,6 +12,25 @@ export function audienceOf(shares: readonly Grant[]): Audience {
   return shares.some((share) => share.subject === MEMBER) ? "people" : "me";
 }
 
+const WIDTH: Record<Audience, number> = { me: 0, people: 1, family: 2 };
+
+const pickingPeople = (picked: Audience | null, direct: readonly Grant[]) =>
+  picked === "people" && !direct.some((share) => share.subject === FAMILY);
+
+export function selectedAudience(
+  direct: readonly Grant[],
+  inherited: readonly Grant[],
+  picked: Audience | null,
+): Audience {
+  if (pickingPeople(picked, direct)) return "people";
+  if (picked !== null && WIDTH[picked] >= WIDTH[audienceOf(inherited)]) return picked;
+  return audienceOf([...direct, ...inherited]);
+}
+
+export function pickAfterRefetch(picked: Audience | null, direct: readonly Grant[]): Audience | null {
+  return pickingPeople(picked, direct) ? picked : null;
+}
+
 export interface AudienceChange {
   grantFamily: boolean;
   revoke: string[];
