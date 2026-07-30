@@ -21,13 +21,19 @@ type Event struct {
 	ProcessedAt time.Time
 }
 
+type UserFamilyRevision struct {
+	Revision int64
+	Removed  bool
+}
+
 type Fake struct {
 	mu sync.Mutex
 
-	Tokens  map[string]db.PushToken
-	Mutes   map[string]map[string]bool
-	Events  map[string]Event
-	Tickets map[string]db.PushTicket
+	Tokens    map[string]db.PushToken
+	Mutes     map[string]map[string]bool
+	Events    map[string]Event
+	Tickets   map[string]db.PushTicket
+	Revisions map[string]UserFamilyRevision
 
 	Now    func() time.Time
 	FailOn map[string]error
@@ -37,12 +43,13 @@ type Fake struct {
 
 func New() *Fake {
 	return &Fake{
-		Tokens:  map[string]db.PushToken{},
-		Mutes:   map[string]map[string]bool{},
-		Events:  map[string]Event{},
-		Tickets: map[string]db.PushTicket{},
-		Now:     time.Now,
-		FailOn:  map[string]error{},
+		Tokens:    map[string]db.PushToken{},
+		Mutes:     map[string]map[string]bool{},
+		Events:    map[string]Event{},
+		Tickets:   map[string]db.PushTicket{},
+		Revisions: map[string]UserFamilyRevision{},
+		Now:       time.Now,
+		FailOn:    map[string]error{},
 	}
 }
 
@@ -155,6 +162,33 @@ func (f *Fake) ClearUserFamily(_ context.Context, arg db.ClearUserFamilyParams) 
 		}
 	}
 	return nil
+}
+
+func (f *Fake) ApplyUserFamilyRevision(_ context.Context, arg db.ApplyUserFamilyRevisionParams) (*bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.fail("ApplyUserFamilyRevision"); err != nil {
+		return nil, err
+	}
+	key := pgconv.UUIDString(arg.FamilyID) + ":" + pgconv.UUIDString(arg.UserID)
+	if current, ok := f.Revisions[key]; ok && current.Revision >= arg.Revision {
+		accepted := false
+		return &accepted, nil
+	}
+	f.Revisions[key] = UserFamilyRevision{Revision: arg.Revision, Removed: arg.Removed}
+	for token, t := range f.Tokens {
+		if t.UserID != arg.UserID || (arg.Removed && t.FamilyID != arg.FamilyID) {
+			continue
+		}
+		if arg.Removed {
+			t.FamilyID = pgtype.UUID{}
+		} else {
+			t.FamilyID = arg.FamilyID
+		}
+		f.Tokens[token] = t
+	}
+	accepted := true
+	return &accepted, nil
 }
 
 func (f *Fake) ListMutes(_ context.Context, userID pgtype.UUID) ([]string, error) {

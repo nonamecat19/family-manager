@@ -590,6 +590,46 @@ func TestLeavingTheFamilySendsNothing(t *testing.T) {
 	}
 }
 
+func TestMembershipProjectionRejectsStaleEventsAndRetainsRemovalTombstone(t *testing.T) {
+	f := newFixture()
+	f.member(bob, family, "notes")
+
+	if err := f.handle(t, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
+		FamilyId: family, UserId: bob, RemovedByUserId: alice, Revision: 2,
+	}); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: family, UserId: bob, Revision: 1,
+	}); err != nil {
+		t.Fatalf("stale join: %v", err)
+	}
+	if f.store.Tokens[token(bob, "notes", "phone")].FamilyID.Valid {
+		t.Fatal("stale join restored the removed membership")
+	}
+	key := family + ":" + bob
+	if got := f.store.Revisions[key]; got.Revision != 2 || !got.Removed {
+		t.Fatalf("removal tombstone = %+v, want revision 2 removed", got)
+	}
+
+	if err := f.handle(t, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
+		FamilyId: family, UserId: bob, Revision: 3,
+	}); err != nil {
+		t.Fatalf("newer join: %v", err)
+	}
+	if got := pgconv.UUIDString(f.store.Tokens[token(bob, "notes", "phone")].FamilyID); got != family {
+		t.Fatalf("newer join family = %q, want %q", got, family)
+	}
+	if err := f.handle(t, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
+		FamilyId: family, UserId: bob, RemovedByUserId: alice, Revision: 2,
+	}); err != nil {
+		t.Fatalf("stale remove: %v", err)
+	}
+	if got := pgconv.UUIDString(f.store.Tokens[token(bob, "notes", "phone")].FamilyID); got != family {
+		t.Fatalf("stale removal cleared newer membership, family = %q", got)
+	}
+}
+
 func TestBadPayloadIsAckedAndSkipped(t *testing.T) {
 	f := newFixture()
 	if err := f.n.Handle(context.Background(), events.SubjectFinanceBudgetExceeded, []byte{0xff, 0xff}); err != nil {

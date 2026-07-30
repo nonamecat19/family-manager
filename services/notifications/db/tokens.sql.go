@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const applyUserFamilyRevision = `-- name: ApplyUserFamilyRevision :one
+WITH applied AS (
+    INSERT INTO user_family_revisions (family_id, user_id, revision, removed)
+    VALUES ($1, $2, $3, $4)
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = EXCLUDED.removed,
+        applied_at = NOW()
+    WHERE user_family_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id, removed
+), changed AS (
+    UPDATE push_tokens AS tokens
+    SET family_id = CASE WHEN applied.removed THEN NULL ELSE applied.family_id END,
+        updated_at = NOW()
+    FROM applied
+    WHERE tokens.user_id = applied.user_id
+      AND (NOT applied.removed OR tokens.family_id = applied.family_id)
+    RETURNING tokens.token
+)
+SELECT EXISTS (SELECT 1 FROM applied) AND (SELECT COUNT(*) >= 0 FROM changed) AS applied
+`
+
+type ApplyUserFamilyRevisionParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+	Revision int64
+	Removed  bool
+}
+
+func (q *Queries) ApplyUserFamilyRevision(ctx context.Context, arg ApplyUserFamilyRevisionParams) (*bool, error) {
+	row := q.db.QueryRow(ctx, applyUserFamilyRevision,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Revision,
+		arg.Removed,
+	)
+	var applied *bool
+	err := row.Scan(&applied)
+	return applied, err
+}
+
 const clearUserFamily = `-- name: ClearUserFamily :exec
 UPDATE push_tokens
 SET family_id = NULL, updated_at = NOW()

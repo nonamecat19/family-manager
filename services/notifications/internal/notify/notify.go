@@ -294,8 +294,18 @@ func (n *Notifier) memberJoined(ctx context.Context, ev *familyv1.MemberJoinedEv
 		n.log.ErrorContext(ctx, "member joined: ids are not uuids")
 		return nil, nil
 	}
-	if err := n.q.SetUserFamily(ctx, db.SetUserFamilyParams{UserID: userID, FamilyID: familyID}); err != nil {
-		return nil, fmt.Errorf("set user family: %w", err)
+	if ev.GetRevision() < 0 {
+		n.log.ErrorContext(ctx, "member joined: revision is negative", slog.Int64("revision", ev.GetRevision()))
+		return nil, nil
+	}
+	accepted, err := n.q.ApplyUserFamilyRevision(ctx, db.ApplyUserFamilyRevisionParams{
+		FamilyID: familyID, UserID: userID, Revision: ev.GetRevision(), Removed: false,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("apply member join: %w", err)
+	}
+	if accepted == nil || !*accepted {
+		return nil, nil
 	}
 	return &notice{
 		topic:    topics.FamilyMemberJoined,
@@ -313,8 +323,18 @@ func (n *Notifier) memberRemoved(ctx context.Context, ev *familyv1.MemberRemoved
 		n.log.ErrorContext(ctx, "member removed: ids are not uuids")
 		return nil, nil
 	}
-	if err := n.q.ClearUserFamily(ctx, db.ClearUserFamilyParams{UserID: userID, FamilyID: familyID}); err != nil {
-		return nil, fmt.Errorf("clear user family: %w", err)
+	if ev.GetRevision() < 0 {
+		n.log.ErrorContext(ctx, "member removed: revision is negative", slog.Int64("revision", ev.GetRevision()))
+		return nil, nil
+	}
+	accepted, err := n.q.ApplyUserFamilyRevision(ctx, db.ApplyUserFamilyRevisionParams{
+		FamilyID: familyID, UserID: userID, Revision: ev.GetRevision(), Removed: true,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("apply member removal: %w", err)
+	}
+	if accepted == nil || !*accepted {
+		return nil, nil
 	}
 	by := ev.GetRemovedByUserId()
 	if by == "" || by == ev.GetUserId() {
