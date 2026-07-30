@@ -21,7 +21,7 @@ func main() {
 	flag.Parse()
 
 	if *healthcheck {
-		os.Exit(probe(*addr))
+		os.Exit(probe(context.Background(), *addr))
 	}
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -36,9 +36,11 @@ func main() {
 
 	go func() {
 		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		_ = srv.Shutdown(shutdown)
+		if err := srv.Shutdown(shutdown); err != nil {
+			log.Error("shutdown", "error", err)
+		}
 	}()
 
 	log.Info("telegram emulator listening", "addr", *addr)
@@ -55,17 +57,23 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-func probe(addr string) int {
+func probe(ctx context.Context, addr string) int {
 	host := addr
 	if len(host) > 0 && host[0] == ':' {
 		host = "127.0.0.1" + host
 	}
 	client := &http.Client{Timeout: 3 * time.Second}
-	res, err := client.Get(fmt.Sprintf("http://%s/_emu/healthz", host))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://%s/_emu/healthz", host), nil)
 	if err != nil {
 		return 1
 	}
-	defer res.Body.Close()
+	res, err := client.Do(req)
+	if err != nil {
+		return 1
+	}
+	if err := res.Body.Close(); err != nil {
+		return 1
+	}
 	if res.StatusCode != http.StatusOK {
 		return 1
 	}

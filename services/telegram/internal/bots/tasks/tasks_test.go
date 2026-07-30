@@ -27,7 +27,6 @@ type fixture struct {
 	sessions *fakeSessions
 	states   *fakeStates
 	tasks    *fakeTasks
-	ran      []string
 }
 
 func newFixture(t *testing.T) *fixture {

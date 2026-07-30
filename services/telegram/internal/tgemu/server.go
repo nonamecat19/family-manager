@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"io"
@@ -207,7 +208,7 @@ func readParams(r *http.Request) (params, error) {
 			p[k] = v
 		}
 	case strings.HasPrefix(ct, "application/x-www-form-urlencoded"), strings.HasPrefix(ct, "multipart/form-data"):
-		if err := r.ParseMultipartForm(10 << 20); err != nil && err != http.ErrNotMultipart {
+		if err := r.ParseMultipartForm(10 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
 			return nil, err
 		}
 		addValues(r.PostForm)
@@ -232,7 +233,7 @@ func (p params) str(k string) string {
 	return strings.Trim(string(v), "\"")
 }
 
-func (p params) int(k string) (int64, error) {
+func (p params) int(k string) (int64, *apiError) {
 	v, ok := p[k]
 	if !ok || string(v) == "null" {
 		return 0, nil
@@ -262,7 +263,7 @@ func (p params) bool(k string) bool {
 	return p.str(k) == "true"
 }
 
-func (p params) decode(k string, out any) error {
+func (p params) decode(k string, out any) *apiError {
 	v, ok := p[k]
 	if !ok || string(v) == "null" {
 		return nil
@@ -402,7 +403,7 @@ func (s *Server) dispatch(ctx context.Context, b *bot, method string, p params) 
 		b.commands = nil
 		return true, nil
 	case "setwebhook":
-		return s.setWebhook(b, p)
+		return s.setWebhook(ctx, b, p)
 	case "deletewebhook":
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -441,22 +442,22 @@ func allowedUpdate(allowed []string, u Update) bool {
 func (s *Server) getUpdates(ctx context.Context, b *bot, p params) (any, *apiError) {
 	offset, err := p.int("offset")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	limit, err := p.int("limit")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
 	timeout, err := p.int("timeout")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	var allowed []string
 	if derr := p.decode("allowed_updates", &allowed); derr != nil {
-		return nil, derr.(*apiError)
+		return nil, derr
 	}
 
 	deadline := time.Now().Add(time.Duration(timeout) * time.Second)
@@ -536,7 +537,7 @@ func (s *Server) sendMessage(b *bot, p params) (any, *apiError) {
 	mode := p.str("parse_mode")
 	var markup *Markup
 	if err := p.decode("reply_markup", &markup); err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	if err := checkText(text, mode); err != nil {
 		return nil, badRequest("%s", err.Error())
@@ -546,7 +547,7 @@ func (s *Server) sendMessage(b *bot, p params) (any, *apiError) {
 	}
 	replyTo, err := p.int("reply_to_message_id")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 
 	s.mu.Lock()
@@ -598,7 +599,7 @@ func (s *Server) editMessage(b *bot, p params, withText bool) (any, *apiError) {
 	}
 	var markup *Markup
 	if err := p.decode("reply_markup", &markup); err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	if err := checkMarkup(markup); err != nil {
 		return nil, badRequest("%s", err.Error())
@@ -612,7 +613,7 @@ func (s *Server) editMessage(b *bot, p params, withText bool) (any, *apiError) {
 	}
 	id, err := p.int("message_id")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 
 	s.mu.Lock()
@@ -652,7 +653,7 @@ func (s *Server) editMessage(b *bot, p params, withText bool) (any, *apiError) {
 func (s *Server) deleteMessage(b *bot, p params) (any, *apiError) {
 	id, err := p.int("message_id")
 	if err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -693,7 +694,7 @@ func (s *Server) answerCallback(b *bot, p params) (any, *apiError) {
 func (s *Server) setCommands(b *bot, p params) (any, *apiError) {
 	var cmds []BotCommand
 	if err := p.decode("commands", &cmds); err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	if len(cmds) > 100 {
 		return nil, badRequest("too many commands specified")
@@ -720,12 +721,12 @@ func (s *Server) clearWebhookLocked(b *bot) {
 	b.webhook, b.secret = "", ""
 }
 
-func (s *Server) setWebhook(b *bot, p params) (any, *apiError) {
+func (s *Server) setWebhook(ctx context.Context, b *bot, p params) (any, *apiError) {
 	hook := p.str("url")
 	secret := p.str("secret_token")
 	var allowed []string
 	if err := p.decode("allowed_updates", &allowed); err != nil {
-		return nil, err.(*apiError)
+		return nil, err
 	}
 	if secret != "" && !secretPattern.MatchString(secret) {
 		return nil, badRequest("secret token contains unallowed characters")
@@ -750,7 +751,7 @@ func (s *Server) setWebhook(b *bot, p params) (any, *apiError) {
 		b.allowed = allowed
 	}
 	b.pollGen++
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	b.hookCancel = cancel
 	go s.deliver(ctx, b)
 	s.notify()
@@ -825,10 +826,14 @@ func (s *Server) post(ctx context.Context, hook, secret string, u Update) error 
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() {
+		if err := res.Body.Close(); err != nil {
+			s.log.Warn("close webhook response", "error", err)
+		}
+	}()
 	_, _ = io.Copy(io.Discard, res.Body)
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return fmt.Errorf("Wrong response from the webhook: %s", res.Status)
+		return fmt.Errorf("wrong response from the webhook: %s", res.Status)
 	}
 	return nil
 }

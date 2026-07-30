@@ -287,3 +287,48 @@ func waitFor(t *testing.T, cond func() bool, msg string) {
 	}
 	t.Fatal(msg)
 }
+
+func TestWebhookRejectsUpdatesWhenFull(t *testing.T) {
+	bot := newRecorder("finance")
+	hook, mux := newWebhookMux(t, map[string]Dispatcher{"finance": bot})
+	for range maxConcurrency {
+		hook.slots <- struct{}{}
+	}
+
+	rec := post(t, mux, WebhookPath("finance"), "s3cret", telegram.Update{UpdateID: 9})
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503 so delivery can be retried", rec.Code)
+	}
+	if got := bot.updates(); len(got) != 0 {
+		t.Fatalf("rejected update was handled: %v", got)
+	}
+
+	for range maxConcurrency {
+		<-hook.slots
+	}
+	rec = post(t, mux, WebhookPath("finance"), "s3cret", telegram.Update{UpdateID: 9})
+	hook.Wait()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("retry status = %d, want 200", rec.Code)
+	}
+	if got := bot.updates(); len(got) != 1 || got[0] != 9 {
+		t.Fatalf("handled %v, want retry delivered once", got)
+	}
+}
+
+func TestWebhookRejectsUpdatesDuringShutdown(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	bot := newRecorder("finance")
+	hook := NewWebhook(ctx, map[string]Dispatcher{"finance": bot}, "s3cret", slog.Default())
+	mux := http.NewServeMux()
+	hook.Register(mux)
+	rec := post(t, mux, WebhookPath("finance"), "s3cret", telegram.Update{UpdateID: 10})
+	hook.Wait()
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", rec.Code)
+	}
+	if got := bot.updates(); len(got) != 0 {
+		t.Fatalf("update was handled during shutdown: %v", got)
+	}
+}

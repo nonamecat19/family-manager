@@ -139,13 +139,17 @@ func (w *Webhook) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rw.WriteHeader(http.StatusOK)
+	if w.root.Err() != nil {
+		http.Error(rw, "service shutting down", http.StatusServiceUnavailable)
+		return
+	}
 
 	select {
 	case w.slots <- struct{}{}:
 	default:
-		w.log.WarnContext(r.Context(), "webhook queue is full; dropping update",
+		w.log.WarnContext(r.Context(), "webhook queue is full; retry update",
 			slog.String("bot", bot.Name()), slog.Int64("update_id", update.UpdateID))
+		http.Error(rw, "service busy", http.StatusServiceUnavailable)
 		return
 	}
 
@@ -155,4 +159,5 @@ func (w *Webhook) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		defer func() { <-w.slots }()
 		bot.Handle(w.root, update)
 	}()
+	rw.WriteHeader(http.StatusOK)
 }
