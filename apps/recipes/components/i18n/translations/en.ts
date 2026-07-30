@@ -241,6 +241,7 @@ export const en = {
   "recipeDetail.deleteRecipeBody": "This cannot be undone.",
   "recipeDetail.fetching": "Fetching the recipe…",
 
+  "recipeEdit.saveFailed": "Could not finish saving the recipe. Please try again.",
   "recipeEdit.newRecipe": "New recipe",
   "recipeEdit.editRecipe": "Edit recipe",
   "recipeEdit.openingRecipe": "Opening the recipe…",

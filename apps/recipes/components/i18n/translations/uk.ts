@@ -245,6 +245,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "recipeDetail.deleteRecipeBody": "Це неможливо скасувати.",
   "recipeDetail.fetching": "Завантажуємо рецепт…",
 
+  "recipeEdit.saveFailed": "Не вдалося завершити збереження рецепта. Спробуйте ще раз.",
   "recipeEdit.newRecipe": "Новий рецепт",
   "recipeEdit.editRecipe": "Редагувати рецепт",
   "recipeEdit.openingRecipe": "Відкриваємо рецепт…",
