@@ -474,3 +474,200 @@ test("tokensFromResponse returns generation 0 for new server tokens", () => {
   const tokens = tokensFromResponse({ accessToken: "a", refreshToken: "r", expiresIn: 900 }, NOW);
   assert.equal(tokens.generation, 0);
 });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((ok, fail) => {
+    resolve = ok;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+test("concurrent initial loads read storage once", async () => {
+  const read = deferred<Tokens | null>();
+  const store = memoryStore(fresh);
+  let reads = 0;
+  store.read = () => {
+    reads++;
+    return read.promise;
+  };
+  const manager = new SessionManager(store, async () => fresh);
+  const first = manager.load();
+  const second = manager.load();
+  read.resolve(fresh);
+  assert.deepEqual(await Promise.all([first, second]), [fresh, fresh]);
+  assert.equal(reads, 1);
+});
+
+test("a delayed initial load cannot undo sign-out or a newer sign-in", async () => {
+  for (const replacement of [null, { ...fresh, accessToken: "new" }]) {
+    const read = deferred<Tokens | null>();
+    const store = memoryStore(fresh);
+    store.read = () => read.promise;
+    const manager = new SessionManager(store, async () => fresh);
+    const loading = manager.load();
+    if (replacement) await manager.set(replacement);
+    else await manager.clear();
+    read.resolve({ ...fresh, generation: 42 });
+    await loading;
+    assert.equal(manager.current()?.accessToken ?? null, replacement?.accessToken ?? null);
+    assert.equal(manager.currentGeneration(), 1);
+    assert.equal(manager.status(), replacement ? "authenticated" : "anonymous");
+  }
+});
+
+test("a rejected refresh from an old session preserves the newer sign-in", async () => {
+  const pending = deferred<Tokens>();
+  const started = deferred<void>();
+  const store = memoryStore(dueTokens());
+  const manager = new SessionManager(store, () => {
+    started.resolve();
+    return pending.promise;
+  }, () => NOW);
+  const refreshing = manager.ensureFresh();
+  await started.promise;
+  await manager.set({ ...fresh, accessToken: "new" });
+  pending.reject(new Error("old token revoked"));
+  assert.equal(await refreshing, null);
+  assert.equal(manager.current()?.accessToken, "new");
+  assert.equal(store.value?.accessToken, "new");
+});
+
+test("a stale refresh cannot detach the newer session's active refresh", async () => {
+  const old = deferred<Tokens>();
+  const next = deferred<Tokens>();
+  const oldStarted = deferred<void>();
+  const nextStarted = deferred<void>();
+  let attempts = 0;
+  const manager = new SessionManager(memoryStore(dueTokens()), () => {
+    attempts++;
+    if (attempts === 1) {
+      oldStarted.resolve();
+      return old.promise;
+    }
+    nextStarted.resolve();
+    return next.promise;
+  }, () => NOW);
+  const oldRefresh = manager.ensureFresh();
+  await oldStarted.promise;
+  await manager.set({ ...dueTokens(), accessToken: "new", refreshToken: "new-r" });
+  const nextRefresh = manager.ensureFresh();
+  await nextStarted.promise;
+  old.resolve(fresh);
+  assert.equal(await oldRefresh, null);
+  const concurrent = manager.ensureFresh();
+  next.resolve({ ...fresh, accessToken: "new-rotated" });
+  assert.equal((await nextRefresh)?.accessToken, "new-rotated");
+  assert.equal((await concurrent)?.accessToken, "new-rotated");
+  assert.equal(attempts, 2);
+});
+
+test("sign-out waits for pending writes and leaves persisted credentials cleared", async () => {
+  const write = deferred<void>();
+  const started = deferred<void>();
+  const store = memoryStore();
+  store.write = async (tokens) => {
+    started.resolve();
+    await write.promise;
+    store.value = tokens;
+  };
+  const manager = new SessionManager(store, async () => fresh);
+  const signingIn = manager.set(fresh);
+  await started.promise;
+  const signingOut = manager.clear();
+  write.resolve();
+  await Promise.all([signingIn, signingOut]);
+  assert.equal(manager.current(), null);
+  assert.equal(store.value, null);
+});
+
+test("a later sign-in persists after a delayed clear", async () => {
+  const clear = deferred<void>();
+  const started = deferred<void>();
+  const store = memoryStore(fresh);
+  store.clear = async () => {
+    started.resolve();
+    await clear.promise;
+    store.value = null;
+  };
+  const manager = new SessionManager(store, async () => fresh);
+  const signingOut = manager.clear();
+  await started.promise;
+  const signingIn = manager.set({ ...fresh, accessToken: "new" });
+  clear.resolve();
+  await Promise.all([signingOut, signingIn]);
+  assert.equal(manager.current()?.accessToken, "new");
+  assert.equal(store.value?.accessToken, "new");
+});
+
+test("failed persistence does not prevent a subsequent sign-out", async () => {
+  const store = memoryStore(fresh);
+  store.write = async () => { throw new Error("storage unavailable"); };
+  const manager = new SessionManager(store, async () => fresh);
+  await assert.rejects(manager.set(fresh), /storage unavailable/);
+  await manager.clear();
+  assert.equal(store.value, null);
+  assert.equal(manager.current(), null);
+});
+
+test("a before-end authenticated request rotates tokens and logout revokes the latest token", async () => {
+  const store = memoryStore(dueTokens());
+  const rotated = { ...fresh, accessToken: "rotated", refreshToken: "rotated-r" };
+  const manager = new SessionManager(store, async () => rotated, () => NOW);
+  await manager.load();
+  manager.onBeforeEnd(async () => {
+    assert.equal((await manager.ensureFresh())?.accessToken, "rotated");
+  });
+  const revoked: string[] = [];
+
+  await manager.end(async (token) => { revoked.push(token); });
+
+  assert.deepEqual(revoked, ["rotated-r"]);
+  assert.equal(manager.status(), "anonymous");
+  assert.equal(store.value, null);
+});
+
+test("a newer login during before-end hooks survives the earlier logout", async () => {
+  const store = memoryStore(dueTokens());
+  const manager = new SessionManager(store, async () => fresh, () => NOW);
+  const started = deferred<void>();
+  const finish = deferred<void>();
+  await manager.load();
+  manager.onBeforeEnd(async () => {
+    await manager.ensureFresh();
+    started.resolve();
+    await finish.promise;
+  });
+  const revoked: string[] = [];
+  const ending = manager.end(async (token) => { revoked.push(token); });
+  await started.promise;
+  await manager.set({ ...fresh, accessToken: "new", refreshToken: "new-r" });
+  finish.resolve();
+  await ending;
+
+  assert.deepEqual(revoked, []);
+  assert.equal(manager.current()?.accessToken, "new");
+  assert.equal(store.value?.accessToken, "new");
+});
+
+test("a newer login during revocation survives the earlier logout", async () => {
+  const store = memoryStore(fresh);
+  const manager = new SessionManager(store, async () => fresh, () => NOW);
+  const started = deferred<void>();
+  const finish = deferred<void>();
+  await manager.load();
+  const ending = manager.end(async (token) => {
+    assert.equal(token, fresh.refreshToken);
+    started.resolve();
+    await finish.promise;
+  });
+  await started.promise;
+  await manager.set({ ...fresh, accessToken: "new", refreshToken: "new-r" });
+  finish.resolve();
+  await ending;
+
+  assert.equal(manager.current()?.accessToken, "new");
+  assert.equal(store.value?.accessToken, "new");
+});
