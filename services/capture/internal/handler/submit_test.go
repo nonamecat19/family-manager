@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -16,9 +17,11 @@ import (
 
 type submitQuerier struct {
 	*fakeQuerier
-	rows        []db.CapturedNotification
-	suggestions map[string]db.Suggestion
-	tombstones  map[string]bool
+	rows         []db.CapturedNotification
+	suggestions  map[string]db.Suggestion
+	tombstones   map[string]bool
+	keyLookups   int
+	historyLists int
 }
 
 func newSubmitQuerier() *submitQuerier {
@@ -48,6 +51,7 @@ func (q *submitQuerier) InsertCapturedNotification(_ context.Context, p db.Inser
 }
 
 func (q *submitQuerier) ListCapturedNotifications(_ context.Context, p db.ListCapturedNotificationsParams) ([]db.CapturedNotification, error) {
+	q.historyLists++
 	var rows []db.CapturedNotification
 	for _, row := range q.rows {
 		if row.FamilyID == p.FamilyID && row.UserID == p.UserID {
@@ -66,6 +70,16 @@ func (q *submitQuerier) ListCapturedNotifications(_ context.Context, p db.ListCa
 		rows = rows[:p.PageSize]
 	}
 	return rows, nil
+}
+
+func (q *submitQuerier) GetCapturedNotificationByKey(_ context.Context, p db.GetCapturedNotificationByKeyParams) (db.CapturedNotification, error) {
+	q.keyLookups++
+	for _, row := range q.rows {
+		if row.FamilyID == p.FamilyID && row.UserID == p.UserID && row.DeviceID == p.DeviceID && row.NotificationKey == p.NotificationKey {
+			return row, nil
+		}
+	}
+	return db.CapturedNotification{}, pgx.ErrNoRows
 }
 
 func (q *submitQuerier) GetSuggestionByNotification(_ context.Context, p db.GetSuggestionByNotificationParams) (db.Suggestion, error) {
@@ -165,5 +179,24 @@ func TestSubmitNotificationsEmptyAllowListRejectsAllPackages(t *testing.T) {
 	resp, err := h.SubmitNotifications(settingsContext(testMemberAID), connect.NewRequest(&capturev1.SubmitNotificationsRequest{Notifications: []*capturev1.CapturedNotification{{DeviceId: "device-a", NotificationKey: "key-empty-list", PackageName: "com.other.bank"}}}))
 	if err != nil || resp.Msg.Results[0].Result != capturev1.SubmitResult_SUBMIT_RESULT_REJECTED || resp.Msg.Results[0].RejectReason != capturev1.SubmitRejectReason_SUBMIT_REJECT_REASON_NOT_ALLOWED || len(q.rows) != 0 {
 		t.Fatalf("response=%+v err=%v rows=%d", resp, err, len(q.rows))
+	}
+}
+
+func TestDuplicateSubmissionDoesNotScanCaptureHistory(t *testing.T) {
+	h, q, _ := submitFixture(t)
+	familyID, userID := pgconv.MustUUID(testFamilyID), pgconv.MustUUID(testMemberAID)
+	for i := range 250 {
+		q.rows = append(q.rows, db.CapturedNotification{ID: pgconv.MustUUID(testSuggestionAID), FamilyID: familyID, UserID: userID, DeviceID: "device-a", NotificationKey: fmt.Sprintf("key-%d", i)})
+	}
+	item := &capturev1.CapturedNotification{DeviceId: "device-a", NotificationKey: "key-249", PackageName: "com.bank.mobile"}
+	response, err := h.SubmitNotifications(settingsContext(testMemberAID), connect.NewRequest(&capturev1.SubmitNotificationsRequest{Notifications: []*capturev1.CapturedNotification{item}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if response.Msg.Results[0].Result != capturev1.SubmitResult_SUBMIT_RESULT_DUPLICATE {
+		t.Fatalf("result = %v, want duplicate", response.Msg.Results[0].Result)
+	}
+	if q.keyLookups != 1 || q.historyLists != 0 || len(q.rows) != 250 {
+		t.Fatalf("key lookups = %d, history lists = %d, stored rows = %d", q.keyLookups, q.historyLists, len(q.rows))
 	}
 }

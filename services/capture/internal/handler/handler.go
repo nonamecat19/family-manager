@@ -734,21 +734,6 @@ func validateAllowedPackages(packages []string) error {
 	return nil
 }
 
-func (h *Handler) sealText(ctx context.Context, text, familyID, userID, notificationKey, field string) []byte {
-	if text == "" {
-		return nil
-	}
-	famUUID := pgconv.MustUUID(familyID)
-	userUUID := pgconv.MustUUID(userID)
-	owner := crypto.Owner("capture", pgconv.UUIDString(famUUID), pgconv.UUIDString(userUUID), notificationKey, field)
-	sealed, err := h.box.Seal(text, owner)
-	if err != nil {
-		h.log.Warn("seal text failed", slog.String("error", err.Error()), slog.String("field", field))
-		return nil
-	}
-	return sealed
-}
-
 func (h *Handler) internal(ctx context.Context, err error, what string) error {
 	return rpc.Internal(ctx, h.log, err, what)
 }
