@@ -252,6 +252,7 @@ export function ApproveDeviceForm({
             />
             <OutlineButton
               title={strings.deny}
+              disabled={!canSubmit}
               onPress={() => {
                 if (!canSubmit) return;
                 onDeny(code, () => setDecided("denied"));
