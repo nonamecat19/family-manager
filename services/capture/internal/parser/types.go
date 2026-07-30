@@ -13,19 +13,19 @@ type Money struct {
 }
 
 type ParsedAmount struct {
-	Money      Money      `json:"money"`
-	Direction  Direction  `json:"direction"`
-	Confidence float64    `json:"confidence"`
+	Money      Money     `json:"money"`
+	Direction  Direction `json:"direction"`
+	Confidence float64   `json:"confidence"`
 }
 
 type ParsedNotification struct {
-	Amount        *ParsedAmount `json:"amount"`
-	Merchant      string        `json:"merchant"`
-	CardHint      string        `json:"card_hint"`
-	Balance       *Money        `json:"balance"`
-	OccurredAt    string        `json:"occurred_at"`
-	ParserID      string        `json:"parser_id"`
-	RawText       string        `json:"raw_text"`
+	Amount     *ParsedAmount `json:"amount"`
+	Merchant   string        `json:"merchant"`
+	CardHint   string        `json:"card_hint"`
+	Balance    *Money        `json:"balance"`
+	OccurredAt string        `json:"occurred_at"`
+	ParserID   string        `json:"parser_id"`
+	RawText    string        `json:"raw_text"`
 }
 
 type Parser interface {
