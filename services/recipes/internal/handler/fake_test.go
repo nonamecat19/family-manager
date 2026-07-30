@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -19,6 +20,9 @@ import (
 )
 
 type fakeStore struct {
+	txMu                      sync.Mutex
+	inTx                      bool
+	recipeLocked              bool
 	categories                map[string]db.RecipeCategory
 	subcategories             map[string]db.RecipeSubcategory
 	recipes                   map[string]db.Recipe
@@ -91,10 +95,10 @@ func (s *fakeStore) CreateSubcategory(_ context.Context, arg db.CreateSubcategor
 	return sub, nil
 }
 
-func (s *fakeStore) ListSubcategories(_ context.Context, categoryID pgtype.UUID) ([]db.RecipeSubcategory, error) {
+func (s *fakeStore) ListSubcategories(_ context.Context, arg db.ListSubcategoriesParams) ([]db.RecipeSubcategory, error) {
 	var out []db.RecipeSubcategory
 	for _, sub := range s.subcategories {
-		if pgconv.UUIDString(sub.CategoryID) == pgconv.UUIDString(categoryID) {
+		if sub.CategoryID == arg.CategoryID && sub.FamilyID == arg.FamilyID {
 			out = append(out, sub)
 		}
 	}
@@ -289,17 +293,17 @@ func (s *fakeStore) ListStepsByRecipeIDs(_ context.Context, recipeIDs []pgtype.U
 	return out, nil
 }
 
-func (s *fakeStore) ListFavoriteRecipes(_ context.Context, userID pgtype.UUID) ([]db.Recipe, error) {
+func (s *fakeStore) ListFavoriteRecipes(_ context.Context, arg db.ListFavoriteRecipesParams) ([]db.Recipe, error) {
 	var out []db.Recipe
 	for key, fav := range s.favorites {
 		if !fav {
 			continue
 		}
 		rid, uid := splitKey(key)
-		if uid != pgconv.UUIDString(userID) {
+		if uid != pgconv.UUIDString(arg.UserID) {
 			continue
 		}
-		if r, ok := s.recipes[rid]; ok {
+		if r, ok := s.recipes[rid]; ok && r.FamilyID == arg.FamilyID {
 			out = append(out, r)
 		}
 	}
@@ -430,10 +434,16 @@ func (s *fakeStore) RemoveFavorite(_ context.Context, arg db.RemoveFavoriteParam
 }
 
 func (s *fakeStore) IsFavorite(_ context.Context, arg db.IsFavoriteParams) (bool, error) {
+	if !s.recipeLocked {
+		return false, errors.New("favorite read requires a recipe lock")
+	}
 	return s.favorites[favKey(arg.RecipeID, arg.UserID)], nil
 }
 
 func (s *fakeStore) IncrementFavoriteCount(_ context.Context, id pgtype.UUID) error {
+	if err := s.fail("IncrementFavoriteCount"); err != nil {
+		return err
+	}
 	r, ok := s.recipes[pgconv.UUIDString(id)]
 	if ok {
 		r.FavoriteCount++
@@ -443,6 +453,9 @@ func (s *fakeStore) IncrementFavoriteCount(_ context.Context, id pgtype.UUID) er
 }
 
 func (s *fakeStore) DecrementFavoriteCount(_ context.Context, id pgtype.UUID) error {
+	if err := s.fail("DecrementFavoriteCount"); err != nil {
+		return err
+	}
 	r, ok := s.recipes[pgconv.UUIDString(id)]
 	if ok {
 		r.FavoriteCount--
@@ -629,6 +642,11 @@ func parseFloat(s string) float64 {
 }
 
 func (s *fakeStore) InTx(_ context.Context, fn func(db.Querier) error) error {
+	s.txMu.Lock()
+	defer s.txMu.Unlock()
+	s.inTx = true
+	s.recipeLocked = false
+	defer func() { s.inTx = false; s.recipeLocked = false }()
 	undo := s.snapshot()
 	if err := fn(s); err != nil {
 		undo()
@@ -661,4 +679,20 @@ func (s *fakeStore) snapshot() func() {
 		s.outboxSubjects = outboxSubjects
 		s.ingredients, s.steps = ingredients, steps
 	}
+}
+
+func (s *fakeStore) GetCategory(_ context.Context, id pgtype.UUID) (db.RecipeCategory, error) {
+	category, ok := s.categories[pgconv.UUIDString(id)]
+	if !ok {
+		return db.RecipeCategory{}, pgx.ErrNoRows
+	}
+	return category, nil
+}
+
+func (s *fakeStore) GetRecipeForUpdate(ctx context.Context, id pgtype.UUID) (db.Recipe, error) {
+	if !s.inTx {
+		return db.Recipe{}, errors.New("recipe lock requires a transaction")
+	}
+	s.recipeLocked = true
+	return s.GetRecipe(ctx, id)
 }

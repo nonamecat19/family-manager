@@ -24,21 +24,23 @@ type Querier interface {
 	DeleteRecipe(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteSteps(ctx context.Context, recipeID pgtype.UUID) error
 	EnqueueRecipeEvent(ctx context.Context, arg EnqueueRecipeEventParams) (pgtype.UUID, error)
+	GetCategory(ctx context.Context, id pgtype.UUID) (RecipeCategory, error)
 	GetRecipe(ctx context.Context, id pgtype.UUID) (Recipe, error)
+	GetRecipeForUpdate(ctx context.Context, id pgtype.UUID) (Recipe, error)
 	GetSubcategory(ctx context.Context, id pgtype.UUID) (RecipeSubcategory, error)
 	IncrementCommentCount(ctx context.Context, id pgtype.UUID) error
 	IncrementFavoriteCount(ctx context.Context, id pgtype.UUID) error
 	IsFavorite(ctx context.Context, arg IsFavoriteParams) (bool, error)
 	ListCategories(ctx context.Context, familyID pgtype.UUID) ([]RecipeCategory, error)
 	ListComments(ctx context.Context, recipeID pgtype.UUID) ([]RecipeComment, error)
-	ListFavoriteRecipes(ctx context.Context, userID pgtype.UUID) ([]Recipe, error)
+	ListFavoriteRecipes(ctx context.Context, arg ListFavoriteRecipesParams) ([]Recipe, error)
 	ListIngredients(ctx context.Context, recipeID pgtype.UUID) ([]RecipeIngredient, error)
 	ListIngredientsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeIngredient, error)
 	ListMealPlan(ctx context.Context, arg ListMealPlanParams) ([]MealPlanEntry, error)
 	ListRecipes(ctx context.Context, arg ListRecipesParams) ([]Recipe, error)
 	ListSteps(ctx context.Context, recipeID pgtype.UUID) ([]RecipeStep, error)
 	ListStepsByRecipeIDs(ctx context.Context, recipeIds []pgtype.UUID) ([]RecipeStep, error)
-	ListSubcategories(ctx context.Context, categoryID pgtype.UUID) ([]RecipeSubcategory, error)
+	ListSubcategories(ctx context.Context, arg ListSubcategoriesParams) ([]RecipeSubcategory, error)
 	LockRecipeEventFamily(ctx context.Context, familyID string) error
 	MarkRecipeEventPublished(ctx context.Context, id pgtype.UUID) error
 	PlanMeal(ctx context.Context, arg PlanMealParams) (MealPlanEntry, error)
