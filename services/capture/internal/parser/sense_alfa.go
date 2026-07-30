@@ -25,13 +25,13 @@ func (SenseAlfaParser) Parse(text string) (*ParsedNotification, error) {
 	balance := extractSenseAlfaBalance(text)
 
 	return &ParsedNotification{
-		Amount:       amount,
-		Merchant:     merchant,
-		CardHint:     cardHint,
-		Balance:      balance,
-		OccurredAt:   "",
-		ParserID:     "sense_alfa",
-		RawText:      text,
+		Amount:     amount,
+		Merchant:   merchant,
+		CardHint:   cardHint,
+		Balance:    balance,
+		OccurredAt: "",
+		ParserID:   "sense_alfa",
+		RawText:    text,
 	}, nil
 }
 

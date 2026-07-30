@@ -25,13 +25,13 @@ func (Privat24Parser) Parse(text string) (*ParsedNotification, error) {
 	balance := extractPrivatBalance(text)
 
 	return &ParsedNotification{
-		Amount:       amount,
-		Merchant:     merchant,
-		CardHint:     cardHint,
-		Balance:      balance,
-		OccurredAt:   "",
-		ParserID:     "privat24",
-		RawText:      text,
+		Amount:     amount,
+		Merchant:   merchant,
+		CardHint:   cardHint,
+		Balance:    balance,
+		OccurredAt: "",
+		ParserID:   "privat24",
+		RawText:    text,
 	}, nil
 }
 
