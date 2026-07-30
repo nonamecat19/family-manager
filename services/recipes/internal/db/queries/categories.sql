@@ -15,9 +15,13 @@ RETURNING *;
 
 -- name: ListSubcategories :many
 SELECT * FROM recipe_subcategories
-WHERE category_id = $1
+WHERE category_id = $1 AND family_id = $2
 ORDER BY name;
 
 -- name: GetSubcategory :one
 SELECT * FROM recipe_subcategories
+WHERE id = $1;
+
+-- name: GetCategory :one
+SELECT * FROM recipe_categories
 WHERE id = $1;

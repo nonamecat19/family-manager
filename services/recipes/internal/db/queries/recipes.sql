@@ -67,7 +67,7 @@ ORDER BY recipe_id, position;
 -- name: ListFavoriteRecipes :many
 SELECT r.* FROM recipes r
 JOIN recipe_favorites f ON f.recipe_id = r.id
-WHERE f.user_id = $1
+WHERE f.user_id = $1 AND r.family_id = $2
 ORDER BY f.created_at DESC;
 
 -- name: UpdateRecipe :one
@@ -124,3 +124,8 @@ DELETE FROM recipe_ingredients WHERE recipe_id = $1;
 
 -- name: DeleteSteps :exec
 DELETE FROM recipe_steps WHERE recipe_id = $1;
+
+-- name: GetRecipeForUpdate :one
+SELECT * FROM recipes
+WHERE id = $1
+FOR UPDATE;

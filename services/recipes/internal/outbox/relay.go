@@ -85,7 +85,7 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 			if updateErr := q.RecordRecipeEventFailure(ctx, db.RecordRecipeEventFailureParams{
 				ID: row.ID, LastError: err.Error(),
 			}); updateErr != nil {
-				return fmt.Errorf("record recipe event failure after %v: %w", err, updateErr)
+				return fmt.Errorf("record recipe event failure after %w: %w", err, updateErr)
 			}
 			r.log.WarnContext(ctx, "recipe event publish failed",
 				slog.String("event_id", pgconv.UUIDString(row.ID)),

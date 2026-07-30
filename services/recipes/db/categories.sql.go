@@ -59,6 +59,23 @@ func (q *Queries) CreateSubcategory(ctx context.Context, arg CreateSubcategoryPa
 	return i, err
 }
 
+const getCategory = `-- name: GetCategory :one
+SELECT id, family_id, name, created_at FROM recipe_categories
+WHERE id = $1
+`
+
+func (q *Queries) GetCategory(ctx context.Context, id pgtype.UUID) (RecipeCategory, error) {
+	row := q.db.QueryRow(ctx, getCategory, id)
+	var i RecipeCategory
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.Name,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSubcategory = `-- name: GetSubcategory :one
 SELECT id, category_id, family_id, name, created_at FROM recipe_subcategories
 WHERE id = $1
@@ -110,12 +127,17 @@ func (q *Queries) ListCategories(ctx context.Context, familyID pgtype.UUID) ([]R
 
 const listSubcategories = `-- name: ListSubcategories :many
 SELECT id, category_id, family_id, name, created_at FROM recipe_subcategories
-WHERE category_id = $1
+WHERE category_id = $1 AND family_id = $2
 ORDER BY name
 `
 
-func (q *Queries) ListSubcategories(ctx context.Context, categoryID pgtype.UUID) ([]RecipeSubcategory, error) {
-	rows, err := q.db.Query(ctx, listSubcategories, categoryID)
+type ListSubcategoriesParams struct {
+	CategoryID pgtype.UUID
+	FamilyID   pgtype.UUID
+}
+
+func (q *Queries) ListSubcategories(ctx context.Context, arg ListSubcategoriesParams) ([]RecipeSubcategory, error) {
+	rows, err := q.db.Query(ctx, listSubcategories, arg.CategoryID, arg.FamilyID)
 	if err != nil {
 		return nil, err
 	}

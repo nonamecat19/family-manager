@@ -165,6 +165,10 @@ func (h *Handler) CreateSubcategory(
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("bad family id: %w", err))
 	}
 
+	if err := h.validateTaxonomy(ctx, h.q, familyID, catID, pgtype.UUID{}); err != nil {
+		return nil, err
+	}
+
 	sub, err := h.q.CreateSubcategory(ctx, db.CreateSubcategoryParams{
 		CategoryID: catID, FamilyID: famUUID, Name: name,
 	})
@@ -177,11 +181,15 @@ func (h *Handler) CreateSubcategory(
 func (h *Handler) ListSubcategories(
 	ctx context.Context, req *connect.Request[recipesv1.ListSubcategoriesRequest],
 ) (*connect.Response[recipesv1.ListSubcategoriesResponse], error) {
+	familyID, err := h.familyOf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	catID, err := pgconv.UUID(req.Msg.GetCategoryId())
 	if err != nil || !catID.Valid {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("category_id is required"))
 	}
-	rows, err := h.q.ListSubcategories(ctx, catID)
+	rows, err := h.q.ListSubcategories(ctx, db.ListSubcategoriesParams{CategoryID: catID, FamilyID: pgconv.MustUUID(familyID)})
 	if err != nil {
 		return nil, h.internal(ctx, err, "list subcategories")
 	}
@@ -227,7 +235,10 @@ func (h *Handler) CreateRecipe(
 	}
 
 	var r db.Recipe
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
+		if err := h.validateTaxonomy(ctx, q, familyID, catID, subID); err != nil {
+			return err
+		}
 		var err error
 		r, err = q.CreateRecipe(ctx, db.CreateRecipeParams{
 			FamilyID:      famUUID,
@@ -371,34 +382,9 @@ func (h *Handler) ListRecipes(
 			return nil, h.internal(ctx, err, "encode recipe cursor")
 		}
 	}
-	if len(rows) == 0 {
-		return connect.NewResponse(response), nil
-	}
-	ids := make([]pgtype.UUID, 0, len(rows))
-	for _, r := range rows {
-		ids = append(ids, r.ID)
-	}
-	ingredients, err := h.q.ListIngredientsByRecipeIDs(ctx, ids)
+	response.Recipes, err = h.loadRecipes(ctx, rows)
 	if err != nil {
-		return nil, h.internal(ctx, err, "list recipe ingredients")
-	}
-	steps, err := h.q.ListStepsByRecipeIDs(ctx, ids)
-	if err != nil {
-		return nil, h.internal(ctx, err, "list recipe steps")
-	}
-	ingredientsByRecipe := make(map[string][]db.RecipeIngredient, len(rows))
-	for _, ingredient := range ingredients {
-		id := pgconv.UUIDString(ingredient.RecipeID)
-		ingredientsByRecipe[id] = append(ingredientsByRecipe[id], ingredient)
-	}
-	stepsByRecipe := make(map[string][]db.RecipeStep, len(rows))
-	for _, step := range steps {
-		id := pgconv.UUIDString(step.RecipeID)
-		stepsByRecipe[id] = append(stepsByRecipe[id], step)
-	}
-	for _, r := range rows {
-		id := pgconv.UUIDString(r.ID)
-		response.Recipes = append(response.Recipes, toProtoRecipe(r, ingredientsByRecipe[id], stepsByRecipe[id]))
+		return nil, err
 	}
 	return connect.NewResponse(response), nil
 }
@@ -430,7 +416,7 @@ func (h *Handler) RateRecipe(
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
 	}
 
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
 		var err error
 		r, err = q.SetRecipeRating(ctx, db.SetRecipeRatingParams{ID: r.ID, Rating: int16(rating)})
 		if err != nil {
@@ -490,7 +476,10 @@ func (h *Handler) UpdateRecipe(
 
 	n := nutritionUpdate(req.Msg.GetNutrition())
 
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
+		if err := h.validateTaxonomy(ctx, q, familyID, catID, subID); err != nil {
+			return err
+		}
 		var err error
 		r, err = q.UpdateRecipe(ctx, db.UpdateRecipeParams{
 			ID:            r.ID,
@@ -560,7 +549,7 @@ func (h *Handler) DeleteRecipe(
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
 	}
 
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
 		rows, err := q.DeleteRecipe(ctx, recipeID)
 		if err != nil {
 			return h.internal(ctx, err, "delete recipe")
@@ -622,7 +611,7 @@ func (h *Handler) UploadRecipeImage(
 		return nil, h.internal(ctx, err, "upload image")
 	}
 
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
 		var err error
 		r, err = q.UpdateRecipeImage(ctx, db.UpdateRecipeImageParams{ID: recipeID, ImageUrl: url})
 		if err != nil {
@@ -667,60 +656,64 @@ func (h *Handler) ToggleFavorite(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("recipe_id is required"))
 	}
 
-	r, err := h.q.GetRecipe(ctx, recipeID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
-		}
-		return nil, h.internal(ctx, err, "get recipe")
-	}
-	if pgconv.UUIDString(r.FamilyID) != familyID {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
-	}
-
 	userUUID := pgconv.MustUUID(userID)
-	isFav, err := h.q.IsFavorite(ctx, db.IsFavoriteParams{RecipeID: recipeID, UserID: userUUID})
-	if err != nil {
-		return nil, h.internal(ctx, err, "check favorite")
-	}
-
-	if isFav {
-		if err := h.q.RemoveFavorite(ctx, db.RemoveFavoriteParams{RecipeID: recipeID, UserID: userUUID}); err != nil {
-			return nil, h.internal(ctx, err, "remove favorite")
+	var isFavorite bool
+	if err := h.inTx(ctx, func(q db.Querier) error {
+		r, err := q.GetRecipeForUpdate(ctx, recipeID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
+			}
+			return h.internal(ctx, err, "lock recipe")
 		}
-		if err := h.q.DecrementFavoriteCount(ctx, recipeID); err != nil {
-			return nil, h.internal(ctx, err, "decrement count")
+		if pgconv.UUIDString(r.FamilyID) != familyID {
+			return connect.NewError(connect.CodeNotFound, errors.New("recipe not found"))
 		}
-		return connect.NewResponse(&recipesv1.ToggleFavoriteResponse{IsFavorite: false}), nil
+		isFav, err := q.IsFavorite(ctx, db.IsFavoriteParams{RecipeID: recipeID, UserID: userUUID})
+		if err != nil {
+			return h.internal(ctx, err, "check favorite")
+		}
+		if isFav {
+			if err := q.RemoveFavorite(ctx, db.RemoveFavoriteParams{RecipeID: recipeID, UserID: userUUID}); err != nil {
+				return h.internal(ctx, err, "remove favorite")
+			}
+			if err := q.DecrementFavoriteCount(ctx, recipeID); err != nil {
+				return h.internal(ctx, err, "decrement count")
+			}
+		} else {
+			if err := q.AddFavorite(ctx, db.AddFavoriteParams{RecipeID: recipeID, UserID: userUUID}); err != nil {
+				return h.internal(ctx, err, "add favorite")
+			}
+			if err := q.IncrementFavoriteCount(ctx, recipeID); err != nil {
+				return h.internal(ctx, err, "increment count")
+			}
+		}
+		isFavorite = !isFav
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-
-	if err := h.q.AddFavorite(ctx, db.AddFavoriteParams{RecipeID: recipeID, UserID: userUUID}); err != nil {
-		return nil, h.internal(ctx, err, "add favorite")
-	}
-	if err := h.q.IncrementFavoriteCount(ctx, recipeID); err != nil {
-		return nil, h.internal(ctx, err, "increment count")
-	}
-	return connect.NewResponse(&recipesv1.ToggleFavoriteResponse{IsFavorite: true}), nil
+	return connect.NewResponse(&recipesv1.ToggleFavoriteResponse{IsFavorite: isFavorite}), nil
 }
 
 func (h *Handler) ListFavorites(
 	ctx context.Context, _ *connect.Request[recipesv1.ListFavoritesRequest],
 ) (*connect.Response[recipesv1.ListFavoritesResponse], error) {
+	familyID, err := h.familyOf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	userID, err := h.userOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.q.ListFavoriteRecipes(ctx, pgconv.MustUUID(userID))
+	rows, err := h.q.ListFavoriteRecipes(ctx, db.ListFavoriteRecipesParams{UserID: pgconv.MustUUID(userID), FamilyID: pgconv.MustUUID(familyID)})
 	if err != nil {
 		return nil, h.internal(ctx, err, "list favorites")
 	}
-	out := make([]*recipesv1.Recipe, 0, len(rows))
-	for _, r := range rows {
-		ingredients, steps, err := h.loadIngredientsAndSteps(ctx, r.ID)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, toProtoRecipe(r, ingredients, steps))
+	out, err := h.loadRecipes(ctx, rows)
+	if err != nil {
+		return nil, err
 	}
 	return connect.NewResponse(&recipesv1.ListFavoritesResponse{Recipes: out}), nil
 }
@@ -763,7 +756,7 @@ func (h *Handler) AddComment(
 	userUUID := pgconv.MustUUID(userID)
 
 	var c db.RecipeComment
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
 		var err error
 		c, err = q.AddComment(ctx, db.AddCommentParams{
 			RecipeID: recipeID, UserID: userUUID, Body: body,
@@ -844,7 +837,7 @@ func (h *Handler) PlanMeal(
 
 	famUUID := pgconv.MustUUID(familyID)
 	var entry db.MealPlanEntry
-	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+	if err := h.inTx(ctx, func(q db.Querier) error {
 		var err error
 		entry, err = q.PlanMeal(ctx, db.PlanMealParams{
 			FamilyID: famUUID, RecipeID: recipeID, PlanDate: date,
@@ -1116,4 +1109,81 @@ func (h *Handler) loadIngredientsAndSteps(
 
 func (h *Handler) internal(ctx context.Context, err error, what string) error {
 	return rpc.Internal(ctx, h.log, err, what)
+}
+
+func (h *Handler) loadRecipes(ctx context.Context, rows []db.Recipe) ([]*recipesv1.Recipe, error) {
+	if len(rows) == 0 {
+		return []*recipesv1.Recipe{}, nil
+	}
+	ids := make([]pgtype.UUID, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+	}
+	ingredients, err := h.q.ListIngredientsByRecipeIDs(ctx, ids)
+	if err != nil {
+		return nil, h.internal(ctx, err, "list recipe ingredients")
+	}
+	steps, err := h.q.ListStepsByRecipeIDs(ctx, ids)
+	if err != nil {
+		return nil, h.internal(ctx, err, "list recipe steps")
+	}
+	ingredientsByRecipe := make(map[string][]db.RecipeIngredient, len(rows))
+	for _, ingredient := range ingredients {
+		id := pgconv.UUIDString(ingredient.RecipeID)
+		ingredientsByRecipe[id] = append(ingredientsByRecipe[id], ingredient)
+	}
+	stepsByRecipe := make(map[string][]db.RecipeStep, len(rows))
+	for _, step := range steps {
+		id := pgconv.UUIDString(step.RecipeID)
+		stepsByRecipe[id] = append(stepsByRecipe[id], step)
+	}
+	out := make([]*recipesv1.Recipe, 0, len(rows))
+	for _, r := range rows {
+		id := pgconv.UUIDString(r.ID)
+		out = append(out, toProtoRecipe(r, ingredientsByRecipe[id], stepsByRecipe[id]))
+	}
+	return out, nil
+}
+
+func (h *Handler) validateTaxonomy(ctx context.Context, q db.Querier, familyID string, categoryID, subcategoryID pgtype.UUID) error {
+	if categoryID.Valid {
+		category, err := q.GetCategory(ctx, categoryID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return connect.NewError(connect.CodeNotFound, errors.New("category not found"))
+		}
+		if err != nil {
+			return h.internal(ctx, err, "get category")
+		}
+		if pgconv.UUIDString(category.FamilyID) != familyID {
+			return connect.NewError(connect.CodeNotFound, errors.New("category not found"))
+		}
+	}
+	if subcategoryID.Valid {
+		subcategory, err := q.GetSubcategory(ctx, subcategoryID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return connect.NewError(connect.CodeNotFound, errors.New("subcategory not found"))
+		}
+		if err != nil {
+			return h.internal(ctx, err, "get subcategory")
+		}
+		if pgconv.UUIDString(subcategory.FamilyID) != familyID {
+			return connect.NewError(connect.CodeNotFound, errors.New("subcategory not found"))
+		}
+		if !categoryID.Valid || subcategory.CategoryID != categoryID {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("subcategory must belong to the selected category"))
+		}
+	}
+	return nil
+}
+
+func (h *Handler) inTx(ctx context.Context, fn func(db.Querier) error) error {
+	err := h.tx.InTx(ctx, fn)
+	if err == nil {
+		return nil
+	}
+	var rpcErr *connect.Error
+	if errors.As(err, &rpcErr) {
+		return err
+	}
+	return h.internal(ctx, err, "recipe transaction")
 }

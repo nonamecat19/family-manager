@@ -193,6 +193,41 @@ func (q *Queries) GetRecipe(ctx context.Context, id pgtype.UUID) (Recipe, error)
 	return i, err
 }
 
+const getRecipeForUpdate = `-- name: GetRecipeForUpdate :one
+SELECT id, family_id, title, description, category_id, subcategory_id, servings, prep_seconds, cook_seconds, author_user_id, favorite_count, comment_count, created_at, updated_at, image_url, rating, notes, kcal, protein_g, fat_g, carbs_g FROM recipes
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetRecipeForUpdate(ctx context.Context, id pgtype.UUID) (Recipe, error) {
+	row := q.db.QueryRow(ctx, getRecipeForUpdate, id)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.Title,
+		&i.Description,
+		&i.CategoryID,
+		&i.SubcategoryID,
+		&i.Servings,
+		&i.PrepSeconds,
+		&i.CookSeconds,
+		&i.AuthorUserID,
+		&i.FavoriteCount,
+		&i.CommentCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ImageUrl,
+		&i.Rating,
+		&i.Notes,
+		&i.Kcal,
+		&i.ProteinG,
+		&i.FatG,
+		&i.CarbsG,
+	)
+	return i, err
+}
+
 const incrementCommentCount = `-- name: IncrementCommentCount :exec
 UPDATE recipes SET comment_count = comment_count + 1 WHERE id = $1
 `
@@ -205,12 +240,17 @@ func (q *Queries) IncrementCommentCount(ctx context.Context, id pgtype.UUID) err
 const listFavoriteRecipes = `-- name: ListFavoriteRecipes :many
 SELECT r.id, r.family_id, r.title, r.description, r.category_id, r.subcategory_id, r.servings, r.prep_seconds, r.cook_seconds, r.author_user_id, r.favorite_count, r.comment_count, r.created_at, r.updated_at, r.image_url, r.rating, r.notes, r.kcal, r.protein_g, r.fat_g, r.carbs_g FROM recipes r
 JOIN recipe_favorites f ON f.recipe_id = r.id
-WHERE f.user_id = $1
+WHERE f.user_id = $1 AND r.family_id = $2
 ORDER BY f.created_at DESC
 `
 
-func (q *Queries) ListFavoriteRecipes(ctx context.Context, userID pgtype.UUID) ([]Recipe, error) {
-	rows, err := q.db.Query(ctx, listFavoriteRecipes, userID)
+type ListFavoriteRecipesParams struct {
+	UserID   pgtype.UUID
+	FamilyID pgtype.UUID
+}
+
+func (q *Queries) ListFavoriteRecipes(ctx context.Context, arg ListFavoriteRecipesParams) ([]Recipe, error) {
+	rows, err := q.db.Query(ctx, listFavoriteRecipes, arg.UserID, arg.FamilyID)
 	if err != nil {
 		return nil, err
 	}
