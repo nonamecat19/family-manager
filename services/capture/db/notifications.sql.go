@@ -62,6 +62,44 @@ func (q *Queries) GetCapturedNotification(ctx context.Context, arg GetCapturedNo
 	return i, err
 }
 
+const getCapturedNotificationByKey = `-- name: GetCapturedNotificationByKey :one
+SELECT id, family_id, user_id, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at, received_at, membership_generation FROM captured_notifications
+WHERE captured_notifications.family_id = $1 AND captured_notifications.user_id = $2
+  AND device_id = $3 AND notification_key = $4
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $1 AND user_id = $2)
+`
+
+type GetCapturedNotificationByKeyParams struct {
+	FamilyID        pgtype.UUID
+	UserID          pgtype.UUID
+	DeviceID        string
+	NotificationKey string
+}
+
+func (q *Queries) GetCapturedNotificationByKey(ctx context.Context, arg GetCapturedNotificationByKeyParams) (CapturedNotification, error) {
+	row := q.db.QueryRow(ctx, getCapturedNotificationByKey,
+		arg.FamilyID,
+		arg.UserID,
+		arg.DeviceID,
+		arg.NotificationKey,
+	)
+	var i CapturedNotification
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.UserID,
+		&i.DeviceID,
+		&i.NotificationKey,
+		&i.PackageName,
+		&i.TitleSealed,
+		&i.TextSealed,
+		&i.PostedAt,
+		&i.ReceivedAt,
+		&i.MembershipGeneration,
+	)
+	return i, err
+}
+
 const insertCapturedNotification = `-- name: InsertCapturedNotification :one
 INSERT INTO captured_notifications (id, family_id, user_id, membership_generation, device_id, notification_key, package_name, title_sealed, text_sealed, posted_at)
 SELECT $1, $2, $3, capture_memberships.membership_generation, $4, $5, $6, $7, $8, $9 FROM capture_memberships WHERE capture_memberships.family_id = $2 AND capture_memberships.user_id = $3

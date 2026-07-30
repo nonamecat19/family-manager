@@ -116,7 +116,7 @@ func (h *Handler) submitOne(ctx context.Context, familyText, userText string, fa
 		}
 		notification, err := q.InsertCapturedNotification(ctx, db.InsertCapturedNotificationParams{ID: id, FamilyID: familyID, UserID: userID, DeviceID: item.DeviceId, NotificationKey: item.NotificationKey, PackageName: item.PackageName, TitleSealed: title, TextSealed: text, PostedAt: pgconv.TimestampFrom(postedAt)})
 		if errors.Is(err, pgx.ErrNoRows) {
-			existing, lookupErr := findCapturedByKey(ctx, q, familyID, userID, item.DeviceId, item.NotificationKey)
+			existing, lookupErr := q.GetCapturedNotificationByKey(ctx, db.GetCapturedNotificationByKeyParams{FamilyID: familyID, UserID: userID, DeviceID: item.DeviceId, NotificationKey: item.NotificationKey})
 			if lookupErr != nil {
 				return lookupErr
 			}
@@ -162,25 +162,4 @@ func (h *Handler) submitOne(ctx context.Context, familyText, userText string, fa
 		return nil
 	})
 	return result, err
-}
-
-func findCapturedByKey(ctx context.Context, q db.Querier, familyID, userID pgtype.UUID, deviceID, key string) (db.CapturedNotification, error) {
-	params := db.ListCapturedNotificationsParams{FamilyID: familyID, UserID: userID, PageSize: 100}
-	for {
-		rows, err := q.ListCapturedNotifications(ctx, params)
-		if err != nil {
-			return db.CapturedNotification{}, err
-		}
-		for _, row := range rows {
-			if row.DeviceID == deviceID && row.NotificationKey == key {
-				return row, nil
-			}
-		}
-		if len(rows) < int(params.PageSize) {
-			return db.CapturedNotification{}, pgx.ErrNoRows
-		}
-		last := rows[len(rows)-1]
-		params.CursorReceivedAt = last.ReceivedAt
-		params.CursorID = last.ID
-	}
 }

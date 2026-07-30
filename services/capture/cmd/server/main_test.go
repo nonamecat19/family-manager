@@ -17,8 +17,6 @@ import (
 	"github.com/nnc/family-manager/services/capture/internal/handler"
 )
 
-const testKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
-
 type pinger struct{ err error }
 
 func (p pinger) Ping(context.Context) error { return p.err }

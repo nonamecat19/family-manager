@@ -20,6 +20,12 @@ WHERE captured_notifications.family_id = $1 AND captured_notifications.user_id =
 ORDER BY received_at DESC, id DESC
 LIMIT sqlc.arg('page_size')::int;
 
+-- name: GetCapturedNotificationByKey :one
+SELECT * FROM captured_notifications
+WHERE captured_notifications.family_id = $1 AND captured_notifications.user_id = $2
+  AND device_id = $3 AND notification_key = $4
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $1 AND user_id = $2);
+
 -- name: DeleteCapturedNotification :execrows
 DELETE FROM captured_notifications
 WHERE id = $1 AND captured_notifications.family_id = $2 AND captured_notifications.user_id = $3
