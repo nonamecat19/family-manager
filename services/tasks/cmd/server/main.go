@@ -120,7 +120,7 @@ func run() error {
 	})
 
 	if bus != nil {
-		stopMembers, err := members.New(st.Queries(), log).Subscribe(ctx, bus)
+		stopMembers, err := members.NewWithStore(st.Queries(), st, log).Subscribe(ctx, bus)
 		if err != nil {
 			log.Warn("member removed subscriber disabled", slog.String("error", err.Error()))
 		} else {
