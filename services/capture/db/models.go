@@ -8,45 +8,58 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CaptureMembership struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Revision             int64
+	MembershipGeneration int64
+	Active               bool
+	UpdatedAt            pgtype.Timestamptz
+}
+
 type CaptureSetting struct {
-	FamilyID        pgtype.UUID
-	UserID          pgtype.UUID
-	Enabled         bool
-	AllowedPackages []string
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Enabled              bool
+	AllowedPackages      []string
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type CapturedNotification struct {
-	ID              pgtype.UUID
-	FamilyID        pgtype.UUID
-	UserID          pgtype.UUID
-	DeviceID        string
-	NotificationKey string
-	PackageName     string
-	TitleSealed     []byte
-	TextSealed      []byte
-	PostedAt        pgtype.Timestamptz
-	ReceivedAt      pgtype.Timestamptz
+	ID                   pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	DeviceID             string
+	NotificationKey      string
+	PackageName          string
+	TitleSealed          []byte
+	TextSealed           []byte
+	PostedAt             pgtype.Timestamptz
+	ReceivedAt           pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type DeletedNotificationKey struct {
-	FamilyID        pgtype.UUID
-	UserID          pgtype.UUID
-	DeviceID        string
-	NotificationKey string
-	DeletedAt       pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	DeviceID             string
+	NotificationKey      string
+	DeletedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type PrefillRule struct {
-	FamilyID   pgtype.UUID
-	UserID     pgtype.UUID
-	MatchKind  string
-	MatchValue string
-	AccountID  pgtype.UUID
-	CategoryID pgtype.UUID
-	CreatedAt  pgtype.Timestamptz
-	UpdatedAt  pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MatchKind            string
+	MatchValue           string
+	AccountID            pgtype.UUID
+	CategoryID           pgtype.UUID
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type Suggestion struct {
@@ -70,4 +83,5 @@ type Suggestion struct {
 	DecidedAt            pgtype.Timestamptz
 	CreatedAt            pgtype.Timestamptz
 	UpdatedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }

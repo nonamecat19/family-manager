@@ -28,16 +28,16 @@ func New(baseURL string, timeout time.Duration) *Client {
 	}
 }
 
-func (c *Client) FamilyOf(ctx context.Context, userID string) (string, error) {
+func (c *Client) FamilyOf(ctx context.Context, userID string) (string, int64, error) {
 	res, err := c.client.GetUserMembership(ctx,
 		connect.NewRequest(&familyv1.GetUserMembershipRequest{UserId: userID}))
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	if !res.Msg.GetInFamily() {
-		return "", nil
+		return "", 0, nil
 	}
-	return res.Msg.GetFamilyId(), nil
+	return res.Msg.GetFamilyId(), res.Msg.GetMembershipGeneration(), nil
 }
 
 func (c *Client) LocaleOf(ctx context.Context, userID string) (string, error) {

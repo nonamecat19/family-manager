@@ -14,14 +14,16 @@ import (
 )
 
 type fakeQuerier struct {
-	mu       sync.Mutex
-	settings map[string]db.CaptureSetting
+	db.Querier
+	mu          sync.Mutex
+	settings    map[string]db.CaptureSetting
+	memberships map[string]db.LockCaptureMembershipRow
 }
 
 var _ db.Querier = (*fakeQuerier)(nil)
 
 func newFakeQuerier() *fakeQuerier {
-	return &fakeQuerier{settings: make(map[string]db.CaptureSetting)}
+	return &fakeQuerier{settings: make(map[string]db.CaptureSetting), memberships: make(map[string]db.LockCaptureMembershipRow)}
 }
 
 func (f *fakeQuerier) GetCaptureSettings(_ context.Context, arg db.GetCaptureSettingsParams) (db.CaptureSetting, error) {
@@ -69,23 +71,42 @@ func (f *fakeQuerier) UpsertCaptureSettings(_ context.Context, arg db.UpsertCapt
 	return setting, nil
 }
 
-func (f *fakeQuerier) CleanupCaptureSettingsOnFamilyMemberRemoved(_ context.Context, _ db.CleanupCaptureSettingsOnFamilyMemberRemovedParams) (int64, error) {
+func (f *fakeQuerier) LockCaptureMembership(_ context.Context, arg db.LockCaptureMembershipParams) (db.LockCaptureMembershipRow, error) {
+	generation := int64(0)
+	active := true
+	if f.memberships != nil {
+		if state, ok := f.memberships[settingsKey(arg.FamilyID, arg.UserID)]; ok {
+			generation, active = state.MembershipGeneration, state.Active
+		}
+	}
+	return db.LockCaptureMembershipRow{MembershipGeneration: generation, Active: active}, nil
+}
+
+func (f *fakeQuerier) ApplyCaptureMemberJoined(_ context.Context, _ db.ApplyCaptureMemberJoinedParams) (db.ApplyCaptureMemberJoinedRow, error) {
+	return db.ApplyCaptureMemberJoinedRow{}, errors.New("fake querier method not configured")
+}
+
+func (f *fakeQuerier) ApplyCaptureMemberRemoved(_ context.Context, _ db.ApplyCaptureMemberRemovedParams) (db.ApplyCaptureMemberRemovedRow, error) {
+	return db.ApplyCaptureMemberRemovedRow{}, errors.New("fake querier method not configured")
+}
+
+func (f *fakeQuerier) CleanupCaptureGenerationOnMemberRemoved(_ context.Context, _ db.CleanupCaptureGenerationOnMemberRemovedParams) (int64, error) {
 	return 0, errors.New("fake querier method not configured")
 }
 
-func (f *fakeQuerier) CleanupCapturedNotificationsOnFamilyMemberRemoved(_ context.Context, _ db.CleanupCapturedNotificationsOnFamilyMemberRemovedParams) (int64, error) {
+func (f *fakeQuerier) CleanupCapturedGenerationOnMemberRemoved(_ context.Context, _ db.CleanupCapturedGenerationOnMemberRemovedParams) (int64, error) {
 	return 0, errors.New("fake querier method not configured")
 }
 
-func (f *fakeQuerier) CleanupOnFamilyMemberRemoved(_ context.Context, _ db.CleanupOnFamilyMemberRemovedParams) (int64, error) {
+func (f *fakeQuerier) CleanupDeletedKeysGenerationOnMemberRemoved(_ context.Context, _ db.CleanupDeletedKeysGenerationOnMemberRemovedParams) (int64, error) {
 	return 0, errors.New("fake querier method not configured")
 }
 
-func (f *fakeQuerier) CleanupPrefillRulesOnFamilyMemberRemoved(_ context.Context, _ db.CleanupPrefillRulesOnFamilyMemberRemovedParams) (int64, error) {
+func (f *fakeQuerier) CleanupPrefillGenerationOnMemberRemoved(_ context.Context, _ db.CleanupPrefillGenerationOnMemberRemovedParams) (int64, error) {
 	return 0, errors.New("fake querier method not configured")
 }
 
-func (f *fakeQuerier) CleanupSuggestionsOnFamilyMemberRemoved(_ context.Context, _ db.CleanupSuggestionsOnFamilyMemberRemovedParams) (int64, error) {
+func (f *fakeQuerier) CleanupSettingsGenerationOnMemberRemoved(_ context.Context, _ db.CleanupSettingsGenerationOnMemberRemovedParams) (int64, error) {
 	return 0, errors.New("fake querier method not configured")
 }
 

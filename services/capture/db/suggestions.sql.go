@@ -11,27 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const cleanupSuggestionsOnFamilyMemberRemoved = `-- name: CleanupSuggestionsOnFamilyMemberRemoved :execrows
-DELETE FROM suggestions
-WHERE family_id = $1 AND user_id = $2
-`
-
-type CleanupSuggestionsOnFamilyMemberRemovedParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-}
-
-func (q *Queries) CleanupSuggestionsOnFamilyMemberRemoved(ctx context.Context, arg CleanupSuggestionsOnFamilyMemberRemovedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, cleanupSuggestionsOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const countPendingSuggestions = `-- name: CountPendingSuggestions :one
 SELECT COUNT(*)::int FROM suggestions
-WHERE family_id = $1 AND user_id = $2 AND status = 'pending'
+WHERE suggestions.family_id = $1 AND suggestions.user_id = $2 AND status = 'pending'
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type CountPendingSuggestionsParams struct {
@@ -48,7 +31,8 @@ func (q *Queries) CountPendingSuggestions(ctx context.Context, arg CountPendingS
 
 const deleteSuggestion = `-- name: DeleteSuggestion :execrows
 DELETE FROM suggestions
-WHERE id = $1 AND family_id = $2 AND user_id = $3
+WHERE id = $1 AND suggestions.family_id = $2 AND suggestions.user_id = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $2 AND user_id = $3)
 `
 
 type DeleteSuggestionParams struct {
@@ -66,8 +50,9 @@ func (q *Queries) DeleteSuggestion(ctx context.Context, arg DeleteSuggestionPara
 }
 
 const getSuggestion = `-- name: GetSuggestion :one
-SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at FROM suggestions
-WHERE id = $1 AND family_id = $2 AND user_id = $3
+SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation FROM suggestions
+WHERE id = $1 AND suggestions.family_id = $2 AND suggestions.user_id = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $2 AND user_id = $3)
 `
 
 type GetSuggestionParams struct {
@@ -100,13 +85,15 @@ func (q *Queries) GetSuggestion(ctx context.Context, arg GetSuggestionParams) (S
 		&i.DecidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const getSuggestionByNotification = `-- name: GetSuggestionByNotification :one
-SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at FROM suggestions
-WHERE notification_id = $1 AND family_id = $2 AND user_id = $3
+SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation FROM suggestions
+WHERE notification_id = $1 AND suggestions.family_id = $2 AND suggestions.user_id = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $2 AND user_id = $3)
 `
 
 type GetSuggestionByNotificationParams struct {
@@ -139,15 +126,16 @@ func (q *Queries) GetSuggestionByNotification(ctx context.Context, arg GetSugges
 		&i.DecidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const insertSuggestion = `-- name: InsertSuggestion :one
-INSERT INTO suggestions (family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+INSERT INTO suggestions (family_id, user_id, membership_generation, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id)
+SELECT $1, $2, capture_memberships.membership_generation, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15 FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2
 ON CONFLICT (family_id, user_id, notification_id) DO NOTHING
-RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at
+RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation
 `
 
 type InsertSuggestionParams struct {
@@ -208,13 +196,15 @@ func (q *Queries) InsertSuggestion(ctx context.Context, arg InsertSuggestionPara
 		&i.DecidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const listSuggestions = `-- name: ListSuggestions :many
-SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at FROM suggestions
-WHERE family_id = $1 AND user_id = $2
+SELECT id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation FROM suggestions
+WHERE suggestions.family_id = $1 AND suggestions.user_id = $2
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
   AND ($3::text = '' OR status = $3)
   AND ($4::timestamptz IS NULL
        OR occurred_at < $4
@@ -269,6 +259,7 @@ func (q *Queries) ListSuggestions(ctx context.Context, arg ListSuggestionsParams
 			&i.DecidedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -285,8 +276,9 @@ UPDATE suggestions
 SET suggested_account_id = $4::uuid,
     suggested_category_id = $5::uuid,
     updated_at = NOW()
-WHERE id = $1 AND family_id = $2 AND user_id = $3
-RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at
+WHERE id = $1 AND suggestions.family_id = $2 AND suggestions.user_id = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $2 AND user_id = $3)
+RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation
 `
 
 type UpdateSuggestionAccountCategoryParams struct {
@@ -327,6 +319,7 @@ func (q *Queries) UpdateSuggestionAccountCategory(ctx context.Context, arg Updat
 		&i.DecidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
@@ -334,8 +327,9 @@ func (q *Queries) UpdateSuggestionAccountCategory(ctx context.Context, arg Updat
 const updateSuggestionStatus = `-- name: UpdateSuggestionStatus :one
 UPDATE suggestions
 SET status = $4, decided_at = $5, finance_transaction_id = $6, updated_at = NOW()
-WHERE id = $1 AND family_id = $2 AND user_id = $3 AND status = 'pending'
-RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at
+WHERE id = $1 AND suggestions.family_id = $2 AND suggestions.user_id = $3 AND status = 'pending'
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE family_id = $2 AND user_id = $3)
+RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation
 `
 
 type UpdateSuggestionStatusParams struct {
@@ -378,6 +372,7 @@ func (q *Queries) UpdateSuggestionStatus(ctx context.Context, arg UpdateSuggesti
 		&i.DecidedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }

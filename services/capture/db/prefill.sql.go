@@ -11,27 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const cleanupPrefillRulesOnFamilyMemberRemoved = `-- name: CleanupPrefillRulesOnFamilyMemberRemoved :execrows
-DELETE FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2
-`
-
-type CleanupPrefillRulesOnFamilyMemberRemovedParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-}
-
-func (q *Queries) CleanupPrefillRulesOnFamilyMemberRemoved(ctx context.Context, arg CleanupPrefillRulesOnFamilyMemberRemovedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, cleanupPrefillRulesOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const clearPrefillRules = `-- name: ClearPrefillRules :execrows
 DELETE FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type ClearPrefillRulesParams struct {
@@ -49,7 +31,8 @@ func (q *Queries) ClearPrefillRules(ctx context.Context, arg ClearPrefillRulesPa
 
 const deletePrefillRule = `-- name: DeletePrefillRule :execrows
 DELETE FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND match_kind = $3 AND match_value = $4
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND match_kind = $3 AND match_value = $4
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type DeletePrefillRuleParams struct {
@@ -73,8 +56,9 @@ func (q *Queries) DeletePrefillRule(ctx context.Context, arg DeletePrefillRulePa
 }
 
 const findPrefillRuleByCardHint = `-- name: FindPrefillRuleByCardHint :one
-SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND match_kind = 'card_hint' AND match_value = $3
+SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation FROM prefill_rules
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND match_kind = 'card_hint' AND match_value = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type FindPrefillRuleByCardHintParams struct {
@@ -95,13 +79,15 @@ func (q *Queries) FindPrefillRuleByCardHint(ctx context.Context, arg FindPrefill
 		&i.CategoryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const findPrefillRuleByMerchant = `-- name: FindPrefillRuleByMerchant :one
-SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND match_kind = 'merchant' AND match_value = $3
+SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation FROM prefill_rules
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND match_kind = 'merchant' AND match_value = $3
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type FindPrefillRuleByMerchantParams struct {
@@ -122,13 +108,15 @@ func (q *Queries) FindPrefillRuleByMerchant(ctx context.Context, arg FindPrefill
 		&i.CategoryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const getPrefillRule = `-- name: GetPrefillRule :one
-SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND match_kind = $3 AND match_value = $4
+SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation FROM prefill_rules
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND match_kind = $3 AND match_value = $4
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type GetPrefillRuleParams struct {
@@ -155,15 +143,20 @@ func (q *Queries) GetPrefillRule(ctx context.Context, arg GetPrefillRuleParams) 
 		&i.CategoryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const insertPrefillRule = `-- name: InsertPrefillRule :one
-INSERT INTO prefill_rules (family_id, user_id, match_kind, match_value, account_id, category_id)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (family_id, user_id, match_kind, match_value) DO NOTHING
-RETURNING family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at
+INSERT INTO prefill_rules (family_id, user_id, membership_generation, match_kind, match_value, account_id, category_id)
+SELECT $1, $2, capture_memberships.membership_generation, $3, $4, $5, $6 FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2
+ON CONFLICT (family_id, user_id, match_kind, match_value) DO UPDATE SET
+    membership_generation = EXCLUDED.membership_generation,
+    account_id = EXCLUDED.account_id,
+    category_id = EXCLUDED.category_id,
+    updated_at = NOW()
+RETURNING family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation
 `
 
 type InsertPrefillRuleParams struct {
@@ -194,13 +187,15 @@ func (q *Queries) InsertPrefillRule(ctx context.Context, arg InsertPrefillRulePa
 		&i.CategoryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const listPrefillRules = `-- name: ListPrefillRules :many
-SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2
+SELECT family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation FROM prefill_rules
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 ORDER BY match_kind, match_value
 `
 
@@ -227,6 +222,7 @@ func (q *Queries) ListPrefillRules(ctx context.Context, arg ListPrefillRulesPara
 			&i.CategoryID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -243,8 +239,9 @@ UPDATE prefill_rules
 SET account_id = $5::uuid,
     category_id = $6::uuid,
     updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2 AND match_kind = $3 AND match_value = $4
-RETURNING family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at
+WHERE prefill_rules.family_id = $1 AND prefill_rules.user_id = $2 AND match_kind = $3 AND match_value = $4
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
+RETURNING family_id, user_id, match_kind, match_value, account_id, category_id, created_at, updated_at, membership_generation
 `
 
 type UpdatePrefillRuleParams struct {
@@ -275,6 +272,7 @@ func (q *Queries) UpdatePrefillRule(ctx context.Context, arg UpdatePrefillRulePa
 		&i.CategoryID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }

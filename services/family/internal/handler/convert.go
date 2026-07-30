@@ -2,9 +2,11 @@ package handler
 
 import (
 	"context"
-	"log/slog"
+	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -21,19 +23,45 @@ const (
 	invitationPending = "pending"
 )
 
-type EventBus interface {
-	Publish(ctx context.Context, subject events.Subject, msg proto.Message) error
+func (h *Handler) enqueueEvent(ctx context.Context, q db.Querier, subject events.Subject, msg proto.Message) error {
+	return h.insertOutbox(ctx, q, subject, msg, pgtype.UUID{}, nil)
 }
 
-type noopBus struct{}
-
-func (noopBus) Publish(context.Context, events.Subject, proto.Message) error { return nil }
-
-func (h *Handler) publish(ctx context.Context, subject events.Subject, msg proto.Message) {
-	if err := h.bus.Publish(ctx, subject, msg); err != nil {
-		h.log.WarnContext(ctx, "publish failed", slog.String("subject", string(subject)),
-			slog.String("error", err.Error()))
+func (h *Handler) enqueueMemberEvent(
+	ctx context.Context, q db.Querier, userID pgtype.UUID, subject events.Subject, msg proto.Message,
+) error {
+	revision, err := q.AllocateMemberEventRevision(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("allocate member event revision: %w", err)
 	}
+	switch event := msg.(type) {
+	case *familyv1.MemberJoinedEvent:
+		event.Revision = revision
+		event.MembershipGeneration = revision
+	case *familyv1.MemberRemovedEvent:
+		event.Revision = revision
+		event.MembershipGeneration = revision - 1
+	default:
+		return fmt.Errorf("unsupported member event %T", msg)
+	}
+	return h.insertOutbox(ctx, q, subject, msg, userID, &revision)
+}
+
+func (h *Handler) insertOutbox(
+	ctx context.Context, q db.Querier, subject events.Subject, msg proto.Message,
+	userID pgtype.UUID, revision *int64,
+) error {
+	payload, err := proto.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("marshal %s: %w", subject, err)
+	}
+	if err := q.InsertFamilyOutboxEvent(ctx, db.InsertFamilyOutboxEventParams{
+		ID: pgconv.MustUUID(uuid.NewString()), Subject: string(subject), Payload: payload,
+		MemberUserID: userID, Revision: revision,
+	}); err != nil {
+		return fmt.Errorf("insert %s outbox event: %w", subject, err)
+	}
+	return nil
 }
 
 func (h *Handler) timestamp() *timestamppb.Timestamp {
@@ -85,23 +113,28 @@ func toProtoFamily(f db.Family) *familyv1.Family {
 	}
 }
 
-func toProtoMember(m db.FamilyMember) *familyv1.Member {
+func toProtoMember(m db.FamilyMember, generation int64) *familyv1.Member {
 	return &familyv1.Member{
-		UserId:      pgconv.UUIDString(m.UserID),
-		FamilyId:    pgconv.UUIDString(m.FamilyID),
-		DisplayName: m.DisplayName,
-		Email:       m.Email,
-		Role:        roleToProto(m.Role),
-		JoinedAt:    pgconv.Timestamp(m.JoinedAt),
+		UserId:               pgconv.UUIDString(m.UserID),
+		FamilyId:             pgconv.UUIDString(m.FamilyID),
+		DisplayName:          m.DisplayName,
+		Email:                m.Email,
+		Role:                 roleToProto(m.Role),
+		JoinedAt:             pgconv.Timestamp(m.JoinedAt),
+		MembershipGeneration: generation,
 	}
 }
 
-func toProtoMembers(rows []db.FamilyMember) []*familyv1.Member {
+func (h *Handler) protoMembers(ctx context.Context, rows []db.FamilyMember) ([]*familyv1.Member, error) {
 	out := make([]*familyv1.Member, 0, len(rows))
-	for _, m := range rows {
-		out = append(out, toProtoMember(m))
+	for _, member := range rows {
+		generation, err := h.q.GetMemberEventRevision(ctx, member.UserID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, toProtoMember(member, generation))
 	}
-	return out
+	return out, nil
 }
 
 func toProtoInvitation(inv db.FamilyInvitation) *familyv1.Invitation {

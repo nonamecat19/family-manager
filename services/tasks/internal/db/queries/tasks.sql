@@ -86,8 +86,8 @@ WHERE family_id = sqlc.arg(family_id) AND task_id = ANY(sqlc.arg(task_ids)::uuid
 ORDER BY task_id, user_id;
 
 -- name: AddAssignee :exec
-INSERT INTO task_assignees (task_id, family_id, user_id)
-VALUES ($1, $2, $3)
+INSERT INTO task_assignees (task_id, family_id, user_id, membership_generation)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING;
 
 -- name: DeleteAssignees :exec

@@ -61,7 +61,9 @@ func TestTokenVerifiesWithLibsGoAuth(t *testing.T) {
 		t.Fatalf("NewVerifier: %v", err)
 	}
 
-	signed, err := signer.Sign(Claims{UserID: "u1", Email: "a@b.test", FamilyID: "f1"})
+	signed, err := signer.Sign(Claims{
+		UserID: "u1", Email: "a@b.test", FamilyID: "f1", MembershipGeneration: 9,
+	})
 	if err != nil {
 		t.Fatalf("Sign: %v", err)
 	}
@@ -70,7 +72,7 @@ func TestTokenVerifiesWithLibsGoAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
-	if claims.UserID != "u1" || claims.Email != "a@b.test" || claims.FamilyID != "f1" {
+	if claims.UserID != "u1" || claims.Email != "a@b.test" || claims.FamilyID != "f1" || claims.MembershipGeneration != 9 {
 		t.Errorf("claims = %+v", claims)
 	}
 }

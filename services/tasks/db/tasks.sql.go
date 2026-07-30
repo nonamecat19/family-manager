@@ -12,19 +12,25 @@ import (
 )
 
 const addAssignee = `-- name: AddAssignee :exec
-INSERT INTO task_assignees (task_id, family_id, user_id)
-VALUES ($1, $2, $3)
+INSERT INTO task_assignees (task_id, family_id, user_id, membership_generation)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING
 `
 
 type AddAssigneeParams struct {
-	TaskID   pgtype.UUID
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
+	TaskID               pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
 }
 
 func (q *Queries) AddAssignee(ctx context.Context, arg AddAssigneeParams) error {
-	_, err := q.db.Exec(ctx, addAssignee, arg.TaskID, arg.FamilyID, arg.UserID)
+	_, err := q.db.Exec(ctx, addAssignee,
+		arg.TaskID,
+		arg.FamilyID,
+		arg.UserID,
+		arg.MembershipGeneration,
+	)
 	return err
 }
 

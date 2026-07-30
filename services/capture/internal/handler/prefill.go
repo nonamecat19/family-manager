@@ -22,9 +22,13 @@ func (h *Handler) ListPrefillRules(
 	if err != nil {
 		return nil, err
 	}
+	familyUUID, userUUID := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, familyUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 	rules, err := h.q.ListPrefillRules(ctx, db.ListPrefillRulesParams{
-		FamilyID: pgconv.MustUUID(familyID),
-		UserID:   pgconv.MustUUID(userID),
+		FamilyID: familyUUID,
+		UserID:   userUUID,
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "list prefill rules")
@@ -54,14 +58,21 @@ func (h *Handler) DeletePrefillRule(
 	if req.Msg.GetMatchValue() == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("match value is required"))
 	}
-	_, err = h.q.DeletePrefillRule(ctx, db.DeletePrefillRuleParams{
-		FamilyID:   pgconv.MustUUID(familyID),
-		UserID:     pgconv.MustUUID(userID),
-		MatchKind:  matchKind,
-		MatchValue: req.Msg.GetMatchValue(),
+	familyUUID, userUUID := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, familyUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
+		_, err := q.DeletePrefillRule(ctx, db.DeletePrefillRuleParams{
+			FamilyID: familyUUID, UserID: userUUID, MatchKind: matchKind, MatchValue: req.Msg.GetMatchValue(),
+		})
+		if err != nil {
+			return h.internal(ctx, err, "delete prefill rule")
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "delete prefill rule")
+		return nil, err
 	}
 	return connect.NewResponse(&capturev1.DeletePrefillRuleResponse{}), nil
 }
@@ -77,12 +88,19 @@ func (h *Handler) ClearPrefillRules(
 	if err != nil {
 		return nil, err
 	}
-	_, err = h.q.ClearPrefillRules(ctx, db.ClearPrefillRulesParams{
-		FamilyID: pgconv.MustUUID(familyID),
-		UserID:   pgconv.MustUUID(userID),
+	familyUUID, userUUID := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, familyUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
+		_, err := q.ClearPrefillRules(ctx, db.ClearPrefillRulesParams{FamilyID: familyUUID, UserID: userUUID})
+		if err != nil {
+			return h.internal(ctx, err, "clear prefill rules")
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "clear prefill rules")
+		return nil, err
 	}
 	return connect.NewResponse(&capturev1.ClearPrefillRulesResponse{}), nil
 }

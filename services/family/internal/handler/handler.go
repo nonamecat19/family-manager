@@ -26,7 +26,6 @@ import (
 type Handler struct {
 	q             db.Querier
 	tx            Tx
-	bus           EventBus
 	log           *slog.Logger
 	invitationTTL time.Duration
 	now           func() time.Time
@@ -39,7 +38,6 @@ type Tx interface {
 type Options struct {
 	Queries       db.Querier
 	Tx            Tx
-	Bus           EventBus
 	Log           *slog.Logger
 	InvitationTTL time.Duration
 	Now           func() time.Time
@@ -49,7 +47,6 @@ func New(opts Options) *Handler {
 	h := &Handler{
 		q:             opts.Queries,
 		tx:            opts.Tx,
-		bus:           opts.Bus,
 		log:           opts.Log,
 		invitationTTL: opts.InvitationTTL,
 		now:           opts.Now,
@@ -65,9 +62,6 @@ func New(opts Options) *Handler {
 	}
 	if h.tx == nil {
 		h.tx = withoutTx{h.q}
-	}
-	if h.bus == nil {
-		h.bus = noopBus{}
 	}
 	return h
 }
@@ -115,12 +109,17 @@ func (h *Handler) CreateFamily(
 		if err != nil {
 			return h.internal(ctx, err, "add owner as member")
 		}
+		if err := h.enqueueMemberEvent(ctx, q, member.UserID, events.SubjectFamilyMemberJoined,
+			&familyv1.MemberJoinedEvent{
+				FamilyId: pgconv.UUIDString(fam.ID), UserId: pgconv.UUIDString(member.UserID),
+				Role: roleToProto(member.Role), OccurredAt: h.timestamp(),
+			}); err != nil {
+			return h.internal(ctx, err, "enqueue family member joined")
+		}
 		return nil
 	}); err != nil {
 		return nil, err
 	}
-
-	h.publishJoined(ctx, fam, member)
 
 	return connect.NewResponse(&familyv1.CreateFamilyResponse{Family: toProtoFamily(fam)}), nil
 }
@@ -150,10 +149,14 @@ func (h *Handler) GetFamily(
 	if err != nil {
 		return nil, h.internal(ctx, err, "list members")
 	}
+	protoMembers, err := h.protoMembers(ctx, members)
+	if err != nil {
+		return nil, h.internal(ctx, err, "get members generation")
+	}
 
 	return connect.NewResponse(&familyv1.GetFamilyResponse{
 		Family:  toProtoFamily(fam),
-		Members: toProtoMembers(members),
+		Members: protoMembers,
 	}), nil
 }
 
@@ -187,7 +190,11 @@ func (h *Handler) ListMembers(
 	if err != nil {
 		return nil, h.internal(ctx, err, "list members")
 	}
-	return connect.NewResponse(&familyv1.ListMembersResponse{Members: toProtoMembers(members)}), nil
+	out, err := h.protoMembers(ctx, members)
+	if err != nil {
+		return nil, h.internal(ctx, err, "get members generation")
+	}
+	return connect.NewResponse(&familyv1.ListMembersResponse{Members: out}), nil
 }
 
 func (h *Handler) RemoveMember(
@@ -213,22 +220,27 @@ func (h *Handler) RemoveMember(
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("bad user id: %w", err))
 	}
 
-	rows, err := h.q.RemoveMember(ctx, db.RemoveMemberParams{
-		FamilyID: membership.FamilyID, UserID: targetID,
-	})
-	if err != nil {
-		return nil, h.internal(ctx, err, "remove member")
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		rows, err := q.RemoveMember(ctx, db.RemoveMemberParams{
+			FamilyID: membership.FamilyID, UserID: targetID,
+		})
+		if err != nil {
+			return h.internal(ctx, err, "remove member")
+		}
+		if rows == 0 {
+			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+		}
+		if err := h.enqueueMemberEvent(ctx, q, targetID, events.SubjectFamilyMemberRemoved,
+			&familyv1.MemberRemovedEvent{
+				FamilyId: pgconv.UUIDString(membership.FamilyID), UserId: target,
+				RemovedByUserId: claims.UserID, OccurredAt: h.timestamp(),
+			}); err != nil {
+			return h.internal(ctx, err, "enqueue family member removed")
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-	if rows == 0 {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("member not found"))
-	}
-
-	h.publish(ctx, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
-		FamilyId:        pgconv.UUIDString(membership.FamilyID),
-		UserId:          target,
-		RemovedByUserId: claims.UserID,
-		OccurredAt:      h.timestamp(),
-	})
 
 	return connect.NewResponse(&familyv1.RemoveMemberResponse{}), nil
 }
@@ -256,18 +268,27 @@ func (h *Handler) LeaveFamily(
 		}
 	}
 
-	if _, err := h.q.RemoveMember(ctx, db.RemoveMemberParams{
-		FamilyID: membership.FamilyID, UserID: membership.UserID,
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		rows, err := q.RemoveMember(ctx, db.RemoveMemberParams{
+			FamilyID: membership.FamilyID, UserID: membership.UserID,
+		})
+		if err != nil {
+			return h.internal(ctx, err, "leave family")
+		}
+		if rows == 0 {
+			return connect.NewError(connect.CodeNotFound, errors.New("member not found"))
+		}
+		if err := h.enqueueMemberEvent(ctx, q, membership.UserID, events.SubjectFamilyMemberRemoved,
+			&familyv1.MemberRemovedEvent{
+				FamilyId: pgconv.UUIDString(membership.FamilyID), UserId: claims.UserID,
+				RemovedByUserId: claims.UserID, OccurredAt: h.timestamp(),
+			}); err != nil {
+			return h.internal(ctx, err, "enqueue family member removed")
+		}
+		return nil
 	}); err != nil {
-		return nil, h.internal(ctx, err, "leave family")
+		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectFamilyMemberRemoved, &familyv1.MemberRemovedEvent{
-		FamilyId:        pgconv.UUIDString(membership.FamilyID),
-		UserId:          claims.UserID,
-		RemovedByUserId: claims.UserID,
-		OccurredAt:      h.timestamp(),
-	})
 
 	return connect.NewResponse(&familyv1.LeaveFamilyResponse{}), nil
 }
@@ -295,25 +316,27 @@ func (h *Handler) InviteMember(
 		return nil, h.internal(ctx, err, "generate token")
 	}
 
-	inv, err := h.q.CreateInvitation(ctx, db.CreateInvitationParams{
-		FamilyID:      membership.FamilyID,
-		InviterUserID: membership.UserID,
-		Email:         email,
-		Role:          roleFromProto(req.Msg.GetRole()),
-		TokenHash:     hash,
-		ExpiresAt:     pgconv.TimestampFrom(h.now().Add(h.invitationTTL)),
-	})
-	if err != nil {
-		return nil, h.internal(ctx, err, "create invitation")
+	var inv db.FamilyInvitation
+	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		inv, err = q.CreateInvitation(ctx, db.CreateInvitationParams{
+			FamilyID: membership.FamilyID, InviterUserID: membership.UserID,
+			Email: email, Role: roleFromProto(req.Msg.GetRole()), TokenHash: hash,
+			ExpiresAt: pgconv.TimestampFrom(h.now().Add(h.invitationTTL)),
+		})
+		if err != nil {
+			return h.internal(ctx, err, "create invitation")
+		}
+		if err := h.enqueueEvent(ctx, q, events.SubjectFamilyMemberInvited, &familyv1.MemberInvitedEvent{
+			FamilyId: pgconv.UUIDString(inv.FamilyID), InvitationId: pgconv.UUIDString(inv.ID),
+			InviterUserId: claims.UserID, Email: email, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return h.internal(ctx, err, "enqueue family invitation")
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-
-	h.publish(ctx, events.SubjectFamilyMemberInvited, &familyv1.MemberInvitedEvent{
-		FamilyId:      pgconv.UUIDString(inv.FamilyID),
-		InvitationId:  pgconv.UUIDString(inv.ID),
-		InviterUserId: claims.UserID,
-		Email:         email,
-		OccurredAt:    h.timestamp(),
-	})
 
 	return connect.NewResponse(&familyv1.InviteMemberResponse{
 		Invitation: toProtoInvitation(inv),
@@ -377,6 +400,13 @@ func (h *Handler) AcceptInvitation(
 		}); err != nil {
 			return h.internal(ctx, err, "mark invitation accepted")
 		}
+		if err := h.enqueueMemberEvent(ctx, q, member.UserID, events.SubjectFamilyMemberJoined,
+			&familyv1.MemberJoinedEvent{
+				FamilyId: pgconv.UUIDString(member.FamilyID), UserId: pgconv.UUIDString(member.UserID),
+				Role: roleToProto(member.Role), OccurredAt: h.timestamp(),
+			}); err != nil {
+			return h.internal(ctx, err, "enqueue family member joined")
+		}
 		return nil
 	}); err != nil {
 		return nil, err
@@ -386,12 +416,14 @@ func (h *Handler) AcceptInvitation(
 	if err != nil {
 		return nil, h.internal(ctx, err, "get family")
 	}
-
-	h.publishJoined(ctx, fam, member)
+	generation, err := h.q.GetMemberEventRevision(ctx, member.UserID)
+	if err != nil {
+		return nil, h.internal(ctx, err, "get member generation")
+	}
 
 	return connect.NewResponse(&familyv1.AcceptInvitationResponse{
 		Family: toProtoFamily(fam),
-		Member: toProtoMember(member),
+		Member: toProtoMember(member, generation),
 	}), nil
 }
 
@@ -485,11 +517,16 @@ func (h *Handler) GetUserMembership(
 		}
 		return nil, h.internal(ctx, err, "get membership")
 	}
+	generation, err := h.q.GetMemberEventRevision(ctx, userID)
+	if err != nil {
+		return nil, h.internal(ctx, err, "get membership generation")
+	}
 
 	return connect.NewResponse(&familyv1.GetUserMembershipResponse{
-		InFamily: true,
-		FamilyId: pgconv.UUIDString(member.FamilyID),
-		Role:     roleToProto(member.Role),
+		InFamily:             true,
+		FamilyId:             pgconv.UUIDString(member.FamilyID),
+		Role:                 roleToProto(member.Role),
+		MembershipGeneration: generation,
 	}), nil
 }
 
@@ -537,15 +574,6 @@ func (h *Handler) requireAdmin(ctx context.Context, familyID string) (db.FamilyM
 			errors.New("admin role required"))
 	}
 	return member, nil
-}
-
-func (h *Handler) publishJoined(ctx context.Context, fam db.Family, member db.FamilyMember) {
-	h.publish(ctx, events.SubjectFamilyMemberJoined, &familyv1.MemberJoinedEvent{
-		FamilyId:   pgconv.UUIDString(fam.ID),
-		UserId:     pgconv.UUIDString(member.UserID),
-		Role:       roleToProto(member.Role),
-		OccurredAt: h.timestamp(),
-	})
 }
 
 func (h *Handler) internal(ctx context.Context, err error, what string) error {

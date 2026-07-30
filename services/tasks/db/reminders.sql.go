@@ -122,7 +122,7 @@ func (q *Queries) GetDigestSent(ctx context.Context, arg GetDigestSentParams) (b
 }
 
 const getReminder = `-- name: GetReminder :one
-SELECT id, family_id, user_id, kind, item_id, occurrence, remind_at, snoozed_until, acked_at, created_at FROM task_reminders
+SELECT id, family_id, user_id, kind, item_id, occurrence, remind_at, snoozed_until, acked_at, created_at, membership_generation FROM task_reminders
 WHERE id = $1 AND family_id = $2 AND user_id = $3
 `
 
@@ -146,12 +146,13 @@ func (q *Queries) GetReminder(ctx context.Context, arg GetReminderParams) (TaskR
 		&i.SnoozedUntil,
 		&i.AckedAt,
 		&i.CreatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const listDueReminders = `-- name: ListDueReminders :many
-SELECT r.id, r.family_id, r.user_id, r.kind, r.item_id, r.occurrence, r.remind_at, r.snoozed_until, r.acked_at, r.created_at FROM task_reminders r
+SELECT r.id, r.family_id, r.user_id, r.kind, r.item_id, r.occurrence, r.remind_at, r.snoozed_until, r.acked_at, r.created_at, r.membership_generation FROM task_reminders r
 WHERE r.acked_at IS NULL AND r.remind_at <= $1
   AND NOT EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id = r.id AND d.channel = $2::text)
 ORDER BY r.remind_at, r.id
@@ -184,6 +185,7 @@ func (q *Queries) ListDueReminders(ctx context.Context, arg ListDueRemindersPara
 			&i.SnoozedUntil,
 			&i.AckedAt,
 			&i.CreatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -196,7 +198,7 @@ func (q *Queries) ListDueReminders(ctx context.Context, arg ListDueRemindersPara
 }
 
 const listDueRemindersForUser = `-- name: ListDueRemindersForUser :many
-SELECT r.id, r.family_id, r.user_id, r.kind, r.item_id, r.occurrence, r.remind_at, r.snoozed_until, r.acked_at, r.created_at FROM task_reminders r
+SELECT r.id, r.family_id, r.user_id, r.kind, r.item_id, r.occurrence, r.remind_at, r.snoozed_until, r.acked_at, r.created_at, r.membership_generation FROM task_reminders r
 WHERE r.family_id = $1 AND r.user_id = $2
   AND r.acked_at IS NULL AND r.remind_at <= $3
   AND NOT EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id = r.id AND d.channel = $4::text)
@@ -236,6 +238,7 @@ func (q *Queries) ListDueRemindersForUser(ctx context.Context, arg ListDueRemind
 			&i.SnoozedUntil,
 			&i.AckedAt,
 			&i.CreatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -248,19 +251,25 @@ func (q *Queries) ListDueRemindersForUser(ctx context.Context, arg ListDueRemind
 }
 
 const markDigestSent = `-- name: MarkDigestSent :exec
-INSERT INTO digest_sends (family_id, user_id, sent_on)
-VALUES ($1, $2, $3)
+INSERT INTO digest_sends (family_id, user_id, sent_on, membership_generation)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING
 `
 
 type MarkDigestSentParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-	SentOn   pgtype.Date
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	SentOn               pgtype.Date
+	MembershipGeneration int64
 }
 
 func (q *Queries) MarkDigestSent(ctx context.Context, arg MarkDigestSentParams) error {
-	_, err := q.db.Exec(ctx, markDigestSent, arg.FamilyID, arg.UserID, arg.SentOn)
+	_, err := q.db.Exec(ctx, markDigestSent,
+		arg.FamilyID,
+		arg.UserID,
+		arg.SentOn,
+		arg.MembershipGeneration,
+	)
 	return err
 }
 
@@ -285,7 +294,7 @@ const snoozeReminder = `-- name: SnoozeReminder :one
 UPDATE task_reminders
 SET remind_at = $4, snoozed_until = $4, acked_at = NULL
 WHERE id = $1 AND family_id = $2 AND user_id = $3
-RETURNING id, family_id, user_id, kind, item_id, occurrence, remind_at, snoozed_until, acked_at, created_at
+RETURNING id, family_id, user_id, kind, item_id, occurrence, remind_at, snoozed_until, acked_at, created_at, membership_generation
 `
 
 type SnoozeReminderParams struct {
@@ -314,25 +323,28 @@ func (q *Queries) SnoozeReminder(ctx context.Context, arg SnoozeReminderParams) 
 		&i.SnoozedUntil,
 		&i.AckedAt,
 		&i.CreatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const upsertReminder = `-- name: UpsertReminder :exec
-INSERT INTO task_reminders (family_id, user_id, kind, item_id, occurrence, remind_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO task_reminders (family_id, user_id, kind, item_id, occurrence, remind_at, membership_generation)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (family_id, user_id, kind, item_id, occurrence) DO UPDATE
 SET remind_at = EXCLUDED.remind_at
+   , membership_generation = EXCLUDED.membership_generation
 WHERE task_reminders.acked_at IS NULL AND task_reminders.snoozed_until IS NULL
 `
 
 type UpsertReminderParams struct {
-	FamilyID   pgtype.UUID
-	UserID     pgtype.UUID
-	Kind       string
-	ItemID     pgtype.UUID
-	Occurrence string
-	RemindAt   pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Kind                 string
+	ItemID               pgtype.UUID
+	Occurrence           string
+	RemindAt             pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 func (q *Queries) UpsertReminder(ctx context.Context, arg UpsertReminderParams) error {
@@ -343,6 +355,7 @@ func (q *Queries) UpsertReminder(ctx context.Context, arg UpsertReminderParams) 
 		arg.ItemID,
 		arg.Occurrence,
 		arg.RemindAt,
+		arg.MembershipGeneration,
 	)
 	return err
 }

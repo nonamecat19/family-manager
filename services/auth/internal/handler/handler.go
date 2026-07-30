@@ -36,7 +36,7 @@ type Signer interface {
 }
 
 type FamilyLookup interface {
-	FamilyOf(ctx context.Context, userID string) (familyID string, err error)
+	FamilyOf(ctx context.Context, userID string) (familyID string, membershipGeneration int64, err error)
 	LocaleOf(ctx context.Context, userID string) (locale string, err error)
 }
 
@@ -334,15 +334,16 @@ func (h *Handler) mintSession(
 	ctx context.Context, user db.User, chainID pgtype.UUID, fresh bool,
 ) (session, error) {
 	userID := pgconv.UUIDString(user.ID)
-	familyID := h.familyOf(ctx, userID)
+	familyID, membershipGeneration := h.familyOf(ctx, userID)
 	locale := h.localeOf(ctx, userID)
 
 	access, err := h.signer.Sign(token.Claims{
-		UserID:   userID,
-		Email:    user.Email,
-		FamilyID: familyID,
-		Locale:   locale,
-		ChainID:  pgconv.UUIDString(chainID),
+		UserID:               userID,
+		Email:                user.Email,
+		FamilyID:             familyID,
+		MembershipGeneration: membershipGeneration,
+		Locale:               locale,
+		ChainID:              pgconv.UUIDString(chainID),
 	})
 	if err != nil {
 		return session{}, h.internal(ctx, err, "sign access token")
@@ -392,17 +393,17 @@ func (h *Handler) mintSession(
 	}, nil
 }
 
-func (h *Handler) familyOf(ctx context.Context, userID string) string {
+func (h *Handler) familyOf(ctx context.Context, userID string) (string, int64) {
 	if h.family == nil {
-		return ""
+		return "", 0
 	}
-	familyID, err := h.family.FamilyOf(ctx, userID)
+	familyID, generation, err := h.family.FamilyOf(ctx, userID)
 	if err != nil {
 		h.log.WarnContext(ctx, "family lookup failed; minting a token without family_id",
 			slog.String("user_id", userID), slog.String("error", err.Error()))
-		return ""
+		return "", 0
 	}
-	return familyID
+	return familyID, generation
 }
 
 func (h *Handler) localeOf(ctx context.Context, userID string) string {

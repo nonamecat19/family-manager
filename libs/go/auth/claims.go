@@ -8,10 +8,11 @@ import (
 )
 
 type Claims struct {
-	UserID   string
-	FamilyID string
-	Email    string
-	Locale   string
+	UserID               string
+	FamilyID             string
+	MembershipGeneration int64
+	Email                string
+	Locale               string
 }
 
 type ctxKey int
@@ -61,6 +62,9 @@ func claimsFromJWT(mc jwt.MapClaims) (*Claims, error) {
 	c := &Claims{UserID: sub}
 	if v, ok := mc["family_id"].(string); ok {
 		c.FamilyID = v
+	}
+	if v, ok := mc["membership_generation"].(float64); ok && v >= 0 && v == float64(int64(v)) {
+		c.MembershipGeneration = int64(v)
 	}
 	if v, ok := mc["email"].(string); ok {
 		c.Email = v

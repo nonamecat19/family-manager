@@ -16,6 +16,20 @@ type Family struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type FamilyEventOutbox struct {
+	ID           pgtype.UUID
+	Subject      string
+	Payload      []byte
+	MemberUserID pgtype.UUID
+	Revision     *int64
+	CreatedAt    pgtype.Timestamptz
+	AvailableAt  pgtype.Timestamptz
+	LeaseUntil   pgtype.Timestamptz
+	Attempts     int64
+	LastError    *string
+	PublishedAt  pgtype.Timestamptz
+}
+
 type FamilyInvitation struct {
 	ID            pgtype.UUID
 	FamilyID      pgtype.UUID
@@ -36,6 +50,11 @@ type FamilyMember struct {
 	Email       string
 	Role        string
 	JoinedAt    pgtype.Timestamptz
+}
+
+type FamilyMemberEventRevision struct {
+	UserID   pgtype.UUID
+	Revision int64
 }
 
 type UserSetting struct {

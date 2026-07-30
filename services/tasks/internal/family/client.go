@@ -14,9 +14,10 @@ import (
 )
 
 type Member struct {
-	UserID      string
-	DisplayName string
-	Email       string
+	UserID               string
+	DisplayName          string
+	Email                string
+	MembershipGeneration int64
 }
 
 type Client struct {
@@ -45,7 +46,7 @@ func (c *Client) ListMembers(ctx context.Context, bearer, familyID string) ([]Me
 	}
 	out := make([]Member, 0, len(res.Msg.GetMembers()))
 	for _, m := range res.Msg.GetMembers() {
-		out = append(out, Member{UserID: m.GetUserId(), DisplayName: m.GetDisplayName(), Email: m.GetEmail()})
+		out = append(out, Member{UserID: m.GetUserId(), DisplayName: m.GetDisplayName(), Email: m.GetEmail(), MembershipGeneration: m.GetMembershipGeneration()})
 	}
 	return out, nil
 }

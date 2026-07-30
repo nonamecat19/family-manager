@@ -288,7 +288,7 @@ func (h *Handler) CreateTask(
 	members := h.fetchMembers(ctx, c, req.Header())
 
 	var task db.Task
-	err = h.tx.InTx(ctx, func(q db.Querier) error {
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
 		if innerErr := refreshKnownMembers(ctx, q, c, members); innerErr != nil {
 			return h.internal(ctx, innerErr, "refresh known members")
 		}
@@ -310,8 +310,12 @@ func (h *Handler) CreateTask(
 			return h.internal(ctx, innerErr, "create task")
 		}
 		for _, a := range assignees {
+			memberGeneration, membershipErr := membershipGeneration(ctx, q, c.familyID, a)
+			if membershipErr != nil {
+				return membershipErr
+			}
 			if innerErr = q.AddAssignee(ctx, db.AddAssigneeParams{
-				TaskID: task.ID, FamilyID: c.familyID, UserID: a,
+				TaskID: task.ID, FamilyID: c.familyID, UserID: a, MembershipGeneration: memberGeneration,
 			}); innerErr != nil {
 				return h.internal(ctx, innerErr, "add assignee")
 			}
@@ -387,7 +391,7 @@ func (h *Handler) UpdateTask(
 	var newlyAssigned []string
 	var restoredDeadline bool
 	err = h.mutateTask(ctx, c.familyID, taskID, func() (bool, error) {
-		txErr := h.tx.InTx(ctx, func(q db.Querier) error {
+		txErr := h.membershipTx(ctx, c, func(q db.Querier) error {
 			existing, innerErr := q.GetTaskForUpdate(ctx, db.GetTaskForUpdateParams{ID: taskID, FamilyID: c.familyID})
 			if errors.Is(innerErr, pgx.ErrNoRows) {
 				return notFound("task")
@@ -456,8 +460,12 @@ func (h *Handler) UpdateTask(
 					return h.internal(ctx, innerErr, "delete assignees")
 				}
 				for _, a := range newAssignees {
+					memberGeneration, membershipErr := membershipGeneration(ctx, q, c.familyID, a)
+					if membershipErr != nil {
+						return membershipErr
+					}
 					if innerErr = q.AddAssignee(ctx, db.AddAssigneeParams{
-						TaskID: taskID, FamilyID: c.familyID, UserID: a,
+						TaskID: taskID, FamilyID: c.familyID, UserID: a, MembershipGeneration: memberGeneration,
 					}); innerErr != nil {
 						return h.internal(ctx, innerErr, "add assignee")
 					}
@@ -519,7 +527,7 @@ func (h *Handler) CompleteTask(
 	var task db.Task
 	var assignees map[string][]string
 	err = h.mutateTask(ctx, c.familyID, taskID, func() (bool, error) {
-		txErr := h.tx.InTx(ctx, func(q db.Querier) error {
+		txErr := h.membershipTx(ctx, c, func(q db.Querier) error {
 			var innerErr error
 			task, innerErr = q.CompleteTask(ctx, db.CompleteTaskParams{
 				CompletedAt:       pgTimestamptz(now),
@@ -579,7 +587,7 @@ func (h *Handler) ReopenTask(
 	var task db.Task
 	var assignees []pgtype.UUID
 	err = h.mutateTask(ctx, c.familyID, taskID, func() (bool, error) {
-		txErr := h.tx.InTx(ctx, func(q db.Querier) error {
+		txErr := h.membershipTx(ctx, c, func(q db.Querier) error {
 			var innerErr error
 			task, innerErr = q.ReopenTask(ctx, db.ReopenTaskParams{ID: taskID, FamilyID: c.familyID})
 			if errors.Is(innerErr, pgx.ErrNoRows) {
@@ -628,7 +636,7 @@ func (h *Handler) DeleteTask(
 	}
 
 	err = h.mutateTask(ctx, c.familyID, taskID, func() (bool, error) {
-		txErr := h.tx.InTx(ctx, func(q db.Querier) error {
+		txErr := h.membershipTx(ctx, c, func(q db.Querier) error {
 			rows, innerErr := q.DeleteTask(ctx, db.DeleteTaskParams{ID: taskID, FamilyID: c.familyID})
 			if innerErr != nil {
 				return h.internal(ctx, innerErr, "delete task")
@@ -668,8 +676,25 @@ func (h *Handler) requireMembers(ctx context.Context, q db.Querier, c caller, us
 		if !members[id(u)] {
 			return invalid("assignee %s is not a member of the family", id(u))
 		}
+		if _, err := membershipGeneration(ctx, q, c.familyID, u); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+func membershipGeneration(ctx context.Context, q db.Querier, familyID, userID pgtype.UUID) (int64, error) {
+	if err := q.EnsureMembershipState(ctx, db.EnsureMembershipStateParams{FamilyID: familyID, UserID: userID}); err != nil {
+		return 0, fmt.Errorf("ensure assignee membership: %w", err)
+	}
+	state, err := q.GetMembershipStateForUpdate(ctx, db.GetMembershipStateForUpdateParams{FamilyID: familyID, UserID: userID})
+	if err != nil {
+		return 0, fmt.Errorf("lock assignee membership: %w", err)
+	}
+	if !state.Active {
+		return 0, invalid("assignee %s is not an active family member", id(userID))
+	}
+	return state.Generation, nil
 }
 
 func syncTaskReminders(
@@ -687,13 +712,18 @@ func syncTaskReminders(
 	occurrence := t.DueAt.Time.UTC().Format(time.RFC3339)
 	remindAt := schedule.TaskRemindAt(dl, loc)
 	for _, a := range assignees {
+		generation, err := membershipGeneration(ctx, q, c.familyID, a)
+		if err != nil {
+			return err
+		}
 		if err := q.UpsertReminder(ctx, db.UpsertReminderParams{
-			FamilyID:   c.familyID,
-			UserID:     a,
-			Kind:       kindTaskDue,
-			ItemID:     t.ID,
-			Occurrence: occurrence,
-			RemindAt:   pgTimestamptz(remindAt),
+			FamilyID:             c.familyID,
+			UserID:               a,
+			Kind:                 kindTaskDue,
+			ItemID:               t.ID,
+			Occurrence:           occurrence,
+			RemindAt:             pgTimestamptz(remindAt),
+			MembershipGeneration: generation,
 		}); err != nil {
 			return fmt.Errorf("upsert task reminder: %w", err)
 		}

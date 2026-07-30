@@ -1,8 +1,9 @@
 -- name: UpsertReminder :exec
-INSERT INTO task_reminders (family_id, user_id, kind, item_id, occurrence, remind_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO task_reminders (family_id, user_id, kind, item_id, occurrence, remind_at, membership_generation)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (family_id, user_id, kind, item_id, occurrence) DO UPDATE
 SET remind_at = EXCLUDED.remind_at
+   , membership_generation = EXCLUDED.membership_generation
 WHERE task_reminders.acked_at IS NULL AND task_reminders.snoozed_until IS NULL;
 
 -- name: DeletePendingRemindersForItem :exec
@@ -59,8 +60,8 @@ SELECT EXISTS (
 );
 
 -- name: MarkDigestSent :exec
-INSERT INTO digest_sends (family_id, user_id, sent_on)
-VALUES ($1, $2, $3)
+INSERT INTO digest_sends (family_id, user_id, sent_on, membership_generation)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING;
 
 -- name: DeletePendingRemindersForUser :exec

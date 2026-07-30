@@ -93,11 +93,14 @@ func (h *Handler) ConnectGoogle(
 		return nil, h.internal(ctx, err, "seal refresh token")
 	}
 
-	conn, err := h.q.UpsertGoogleConnection(ctx, db.UpsertGoogleConnectionParams{
-		FamilyID:     c.familyID,
-		UserID:       c.userID,
-		Email:        token.Email,
-		RefreshToken: sealed,
+	var conn db.GoogleConnection
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
+		var writeErr error
+		conn, writeErr = q.UpsertGoogleConnection(ctx, db.UpsertGoogleConnectionParams{
+			FamilyID: c.familyID, UserID: c.userID, Email: token.Email, RefreshToken: sealed,
+			MembershipGeneration: c.generation,
+		})
+		return writeErr
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "save google connection")
@@ -143,16 +146,13 @@ func (h *Handler) DisconnectGoogle(
 		}
 	}
 
-	_, err = h.q.DeleteGoogleConnection(ctx, db.DeleteGoogleConnectionParams{
-		FamilyID: c.familyID, UserID: c.userID,
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
+		if _, err := q.DeleteGoogleConnection(ctx, db.DeleteGoogleConnectionParams{FamilyID: c.familyID, UserID: c.userID, MembershipGeneration: c.generation}); err != nil {
+			return err
+		}
+		return q.DeleteCalendarLinksForUser(ctx, db.DeleteCalendarLinksForUserParams{FamilyID: c.familyID, UserID: c.userID, MembershipGeneration: c.generation})
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "delete google connection")
-	}
-
-	if err := h.q.DeleteCalendarLinksForUser(ctx, db.DeleteCalendarLinksForUserParams{
-		FamilyID: c.familyID, UserID: c.userID,
-	}); err != nil {
 		return nil, h.internal(ctx, err, "delete calendar links")
 	}
 
@@ -247,8 +247,11 @@ func (h *Handler) SetGoogleCalendar(
 		}
 	}
 
-	updated, err := h.q.SetGoogleCalendar(ctx, db.SetGoogleCalendarParams{
-		FamilyID: c.familyID, UserID: c.userID, CalendarID: calendarID, CalendarName: calendarName,
+	var updated db.GoogleConnection
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
+		var writeErr error
+		updated, writeErr = q.SetGoogleCalendar(ctx, db.SetGoogleCalendarParams{FamilyID: c.familyID, UserID: c.userID, CalendarID: calendarID, CalendarName: calendarName, MembershipGeneration: c.generation})
+		return writeErr
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "set google calendar")

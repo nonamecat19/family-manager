@@ -242,15 +242,16 @@ func (s *stubSigner) last() token.Claims {
 }
 
 type stubFamily struct {
-	familyID string
-	locale   string
-	err      error
-	calls    int
+	familyID             string
+	membershipGeneration int64
+	locale               string
+	err                  error
+	calls                int
 }
 
-func (f *stubFamily) FamilyOf(context.Context, string) (string, error) {
+func (f *stubFamily) FamilyOf(context.Context, string) (string, int64, error) {
 	f.calls++
-	return f.familyID, f.err
+	return f.familyID, f.membershipGeneration, f.err
 }
 
 func (f *stubFamily) LocaleOf(context.Context, string) (string, error) {

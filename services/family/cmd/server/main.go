@@ -23,6 +23,7 @@ import (
 	"github.com/nnc/family-manager/services/family/internal/config"
 	dbfs "github.com/nnc/family-manager/services/family/internal/db"
 	"github.com/nnc/family-manager/services/family/internal/handler"
+	"github.com/nnc/family-manager/services/family/internal/outbox"
 	"github.com/nnc/family-manager/services/family/internal/store"
 )
 
@@ -86,10 +87,12 @@ func run() error {
 	if err != nil {
 		log.Warn("events disabled", slog.String("error", err.Error()))
 	} else {
-		defer bus.Close()
 		if err := bus.EnsureStream(ctx, "family"); err != nil {
 			log.Warn("ensure stream failed", slog.String("error", err.Error()))
 		}
+	}
+	if bus != nil {
+		defer bus.Close()
 	}
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
@@ -105,11 +108,23 @@ func run() error {
 	h := handler.New(handler.Options{
 		Queries:       st.Queries(),
 		Tx:            st,
-		Bus:           busOrNil(bus),
 		Log:           log,
 		InvitationTTL: cfg.InvitationTTL,
 	})
-
+	var publisher outbox.Publisher
+	if bus != nil {
+		publisher = bus
+	}
+	workerCtx, stopWorker := context.WithCancel(context.Background())
+	workerDone := make(chan struct{})
+	go func() {
+		defer close(workerDone)
+		outbox.New(st.Queries(), publisher, log).Run(workerCtx)
+	}()
+	defer func() {
+		stopWorker()
+		<-workerDone
+	}()
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
 
@@ -133,7 +148,12 @@ func run() error {
 		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
 			return err
 		}
-		return internalSrv.Shutdown(shutdownCtx)
+		if err := internalSrv.Shutdown(shutdownCtx); err != nil {
+			return err
+		}
+		stopWorker()
+		<-workerDone
+		return nil
 	}
 }
 
@@ -180,13 +200,6 @@ func newServer(port string, mux *http.ServeMux) *http.Server {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-}
-
-func busOrNil(bus *events.Bus) handler.EventBus {
-	if bus == nil {
-		return nil
-	}
-	return bus
 }
 
 func h1AndUnencryptedH2() *http.Protocols {

@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
@@ -21,6 +20,8 @@ type fakeStore struct {
 	members     map[string]db.FamilyMember
 	invitations map[string]db.FamilyInvitation
 	settings    map[string]db.UserSetting
+	revisions   map[string]int64
+	outbox      []db.FamilyEventOutbox
 
 	failOn map[string]error
 }
@@ -31,6 +32,7 @@ func newFakeStore() *fakeStore {
 		members:     map[string]db.FamilyMember{},
 		invitations: map[string]db.FamilyInvitation{},
 		settings:    map[string]db.UserSetting{},
+		revisions:   map[string]int64{},
 		failOn:      map[string]error{},
 	}
 }
@@ -221,22 +223,48 @@ func (s *fakeStore) MarkInvitationRevoked(_ context.Context, id pgtype.UUID) (in
 
 func (s *fakeStore) ExpireStaleInvitations(context.Context) (int64, error) { return 0, nil }
 
-type recorder struct {
-	published []events.Subject
-	err       error
+func (s *fakeStore) AllocateMemberEventRevision(_ context.Context, userID pgtype.UUID) (int64, error) {
+	if err := s.fail("AllocateMemberEventRevision"); err != nil {
+		return 0, err
+	}
+	key := pgconv.UUIDString(userID)
+	s.revisions[key]++
+	return s.revisions[key], nil
 }
 
-func (r *recorder) Publish(_ context.Context, subject events.Subject, _ proto.Message) error {
-	if r.err != nil {
-		return r.err
+func (s *fakeStore) GetMemberEventRevision(_ context.Context, userID pgtype.UUID) (int64, error) {
+	if err := s.fail("GetMemberEventRevision"); err != nil {
+		return 0, err
 	}
-	r.published = append(r.published, subject)
+	return s.revisions[pgconv.UUIDString(userID)], nil
+}
+
+func (s *fakeStore) InsertFamilyOutboxEvent(_ context.Context, arg db.InsertFamilyOutboxEventParams) error {
+	if err := s.fail("InsertFamilyOutboxEvent"); err != nil {
+		return err
+	}
+	s.outbox = append(s.outbox, db.FamilyEventOutbox{
+		ID: arg.ID, Subject: arg.Subject, Payload: arg.Payload, MemberUserID: arg.MemberUserID,
+		Revision: arg.Revision,
+	})
 	return nil
 }
 
-func (r *recorder) sawSubject(s events.Subject) bool {
-	for _, got := range r.published {
-		if got == s {
+func (s *fakeStore) ClaimFamilyOutboxEvents(context.Context, db.ClaimFamilyOutboxEventsParams) ([]db.FamilyEventOutbox, error) {
+	return nil, nil
+}
+
+func (s *fakeStore) MarkFamilyOutboxPublished(context.Context, pgtype.UUID) (int64, error) {
+	return 0, nil
+}
+
+func (s *fakeStore) RecordFamilyOutboxFailure(context.Context, db.RecordFamilyOutboxFailureParams) (int64, error) {
+	return 0, nil
+}
+
+func (s *fakeStore) sawSubject(subject events.Subject) bool {
+	for _, row := range s.outbox {
+		if events.Subject(row.Subject) == subject {
 			return true
 		}
 	}
@@ -256,9 +284,12 @@ func (s *fakeStore) InTx(_ context.Context, fn func(db.Querier) error) error {
 	families := maps.Clone(s.families)
 	members := maps.Clone(s.members)
 	invitations := maps.Clone(s.invitations)
+	revisions := maps.Clone(s.revisions)
+	outbox := append([]db.FamilyEventOutbox(nil), s.outbox...)
 
 	if err := fn(s); err != nil {
 		s.families, s.members, s.invitations = families, members, invitations
+		s.revisions, s.outbox = revisions, outbox
 		return err
 	}
 	return nil

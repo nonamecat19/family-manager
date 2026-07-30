@@ -24,14 +24,21 @@ type Querier interface {
 	DeleteBirthday(ctx context.Context, arg DeleteBirthdayParams) (int64, error)
 	DeleteCalendarLink(ctx context.Context, arg DeleteCalendarLinkParams) error
 	DeleteCalendarLinksForUser(ctx context.Context, arg DeleteCalendarLinksForUserParams) error
+	DeleteCalendarLinksGeneration(ctx context.Context, arg DeleteCalendarLinksGenerationParams) error
+	DeleteDigestSendsGeneration(ctx context.Context, arg DeleteDigestSendsGenerationParams) error
 	DeleteGoogleConnection(ctx context.Context, arg DeleteGoogleConnectionParams) (int64, error)
+	DeleteGoogleConnectionGeneration(ctx context.Context, arg DeleteGoogleConnectionGenerationParams) error
 	DeleteKnownMember(ctx context.Context, arg DeleteKnownMemberParams) error
+	DeleteKnownMemberGeneration(ctx context.Context, arg DeleteKnownMemberGenerationParams) error
 	DeleteKnownMembersExcept(ctx context.Context, arg DeleteKnownMembersExceptParams) error
 	DeletePendingRemindersForItem(ctx context.Context, arg DeletePendingRemindersForItemParams) error
 	DeletePendingRemindersForItemExcept(ctx context.Context, arg DeletePendingRemindersForItemExceptParams) error
 	DeletePendingRemindersForUser(ctx context.Context, arg DeletePendingRemindersForUserParams) error
+	DeletePendingRemindersGeneration(ctx context.Context, arg DeletePendingRemindersGenerationParams) error
 	DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error)
 	DeleteTaskAssigneesForUser(ctx context.Context, arg DeleteTaskAssigneesForUserParams) error
+	DeleteTaskAssigneesGeneration(ctx context.Context, arg DeleteTaskAssigneesGenerationParams) error
+	EnsureMembershipState(ctx context.Context, arg EnsureMembershipStateParams) error
 	EventStatus(ctx context.Context, eventID string) (string, error)
 	GetBirthday(ctx context.Context, arg GetBirthdayParams) (Birthday, error)
 	GetCalendarLink(ctx context.Context, arg GetCalendarLinkParams) (CalendarLink, error)
@@ -39,6 +46,7 @@ type Querier interface {
 	GetDigestSent(ctx context.Context, arg GetDigestSentParams) (bool, error)
 	GetFamilySettings(ctx context.Context, familyID pgtype.UUID) (FamilySetting, error)
 	GetGoogleConnection(ctx context.Context, arg GetGoogleConnectionParams) (GoogleConnection, error)
+	GetMembershipStateForUpdate(ctx context.Context, arg GetMembershipStateForUpdateParams) (MembershipState, error)
 	GetReminder(ctx context.Context, arg GetReminderParams) (TaskReminder, error)
 	GetTask(ctx context.Context, arg GetTaskParams) (Task, error)
 	GetTaskForUpdate(ctx context.Context, arg GetTaskForUpdateParams) (Task, error)
@@ -70,10 +78,12 @@ type Querier interface {
 	SnoozeReminder(ctx context.Context, arg SnoozeReminderParams) (TaskReminder, error)
 	TouchKnownMember(ctx context.Context, arg TouchKnownMemberParams) error
 	UpdateBirthday(ctx context.Context, arg UpdateBirthdayParams) (Birthday, error)
+	UpdateMembershipState(ctx context.Context, arg UpdateMembershipStateParams) error
 	UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error)
 	UpsertCalendarLink(ctx context.Context, arg UpsertCalendarLinkParams) error
 	UpsertGoogleConnection(ctx context.Context, arg UpsertGoogleConnectionParams) (GoogleConnection, error)
 	UpsertKnownMember(ctx context.Context, arg UpsertKnownMemberParams) error
+	UpsertKnownMemberGeneration(ctx context.Context, arg UpsertKnownMemberGenerationParams) error
 	UpsertReminder(ctx context.Context, arg UpsertReminderParams) error
 }
 
