@@ -1,9 +1,9 @@
 import { toDisplayError, useCreateRecipe, useRecipe, useRecipeCategories, useRecipeSubcategories, useUpdateRecipe, useUploadRecipeImage } from "@fm/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
-import { Icon, organic, Chip, DashedButton, Display, Field, Kicker, PrimaryButton, RoundButton, Screen, StarPicker } from "@fm/ui";
+import { Icon, organic, ErrorText, Chip, DashedButton, Display, Field, Kicker, PrimaryButton, RoundButton, Screen, StarPicker } from "@fm/ui";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
 import { formatMacro } from "../../../components/organic/format.ts";
@@ -21,6 +21,10 @@ interface StepRow {
 
 export default function RecipeEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <RecipeEditForm key={id} id={id} />;
+}
+
+function RecipeEditForm({ id }: { id: string }) {
   const router = useRouter();
   const { t } = useI18n();
   const isNew = id === "new";
@@ -33,6 +37,11 @@ export default function RecipeEditScreen() {
   const [pickedImage, setPickedImage] = useState<{ uri: string; base64: string; contentType: string } | null>(
     null,
   );
+  const [initialized, setInitialized] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const savingRef = useRef(false);
+  const savedRecipeId = useRef(isNew ? null : id);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [servings, setServings] = useState("1");
@@ -55,7 +64,8 @@ export default function RecipeEditScreen() {
   if (!isNew && recipe.isError) {
     return <Placeholder label={toDisplayError(recipe.error, t("common.loadFailed")).message} />;
   }
-  if (!isNew && recipe.data && title === "" && recipe.data.title !== "") {
+  if (!isNew && recipe.data && !initialized) {
+    setInitialized(true);
     const r = recipe.data;
     setTitle(r.title);
     setDescription(r.description);
@@ -98,16 +108,11 @@ export default function RecipeEditScreen() {
     setPickedImage({ uri: asset.uri, base64: asset.base64, contentType: asset.mimeType ?? "image/jpeg" });
   };
 
-  const uploadPickedImage = (recipeId: string) => {
-    if (!pickedImage) return;
-    uploadImage.mutate({
-      recipeId,
-      imageData: base64ToBytes(pickedImage.base64),
-      contentType: pickedImage.contentType,
-    });
-  };
-
-  const submit = () => {
+  const submit = async () => {
+    if (savingRef.current || title.trim() === "") return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError(null);
     const payload = {
       title: title.trim(),
       description: description.trim(),
@@ -136,24 +141,29 @@ export default function RecipeEditScreen() {
         })),
     };
 
-    if (isNew) {
-      createRecipe.mutate(payload, {
-        onSuccess: (created) => {
-          if (!created) return;
-          uploadPickedImage(created.id);
-          router.replace(`/(app)/recipe/${created.id}`);
-        },
-      });
-    } else {
-      updateRecipe.mutate(
-        { ...payload, recipeId: id },
-        {
-          onSuccess: () => {
-            uploadPickedImage(id);
-            router.replace(`/(app)/recipe/${id}`);
-          },
-        },
-      );
+    try {
+      let recipeId = savedRecipeId.current;
+      if (recipeId === null) {
+        const created = await createRecipe.mutateAsync(payload);
+        if (!created) throw new Error(t("recipeEdit.saveFailed"));
+        recipeId = created.id;
+        savedRecipeId.current = recipeId;
+      } else {
+        await updateRecipe.mutateAsync({ ...payload, recipeId });
+      }
+      if (pickedImage) {
+        await uploadImage.mutateAsync({
+          recipeId,
+          imageData: base64ToBytes(pickedImage.base64),
+          contentType: pickedImage.contentType,
+        });
+      }
+      router.replace(`/(app)/recipe/${recipeId}`);
+    } catch (error) {
+      setSaveError(toDisplayError(error, t("recipeEdit.saveFailed")).message);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -394,16 +404,17 @@ export default function RecipeEditScreen() {
             placeholder={t("recipeEdit.notesPlaceholder")}
           />
 
+          {saveError ? <ErrorText>{saveError}</ErrorText> : null}
           <PrimaryButton
             title={
-              createRecipe.isPending || updateRecipe.isPending
+              saving
                 ? t("recipeEdit.saving")
                 : isNew
                   ? t("recipeEdit.saveRecipe")
                   : t("recipeEdit.saveChanges")
             }
-            disabled={title.trim() === "" || createRecipe.isPending || updateRecipe.isPending}
-            onPress={submit}
+            disabled={title.trim() === "" || saving}
+            onPress={() => void submit()}
           />
         </ScrollView>
       </KeyboardAvoidingView>

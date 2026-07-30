@@ -1,8 +1,10 @@
 import { useRecipe } from "@fm/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Pressable, Text, View } from "react-native";
 import { Icon, organic, Screen } from "@fm/ui";
+
+import { pauseCountdown, remainingMilliseconds, startCountdown, type Countdown } from "../../../components/organic/countdown.ts";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
 
@@ -92,39 +94,40 @@ export default function CookScreen() {
 
 function StepTimer({ seconds }: { seconds: number }) {
   const { t } = useI18n();
-  const [remaining, setRemaining] = useState(seconds);
-  const [running, setRunning] = useState(false);
-  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [timer, setTimer] = useState<Countdown>({ remainingMs: seconds * 1000, deadline: null });
+  const [now, setNow] = useState(Date.now);
+  const remaining = Math.ceil(remainingMilliseconds(timer, now) / 1000);
+  const done = remaining === 0;
+  const running = timer.deadline !== null && !done;
 
   useEffect(() => {
     if (!running) return;
-    tick.current = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
+    const update = () => setNow(Date.now());
+    const interval = setInterval(update, 1000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") update();
+    });
     return () => {
-      if (tick.current) clearInterval(tick.current);
+      clearInterval(interval);
+      subscription.remove();
     };
   }, [running]);
-
-  const done = remaining === 0;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={running ? t("cook.pauseTimer") : done ? t("cook.resetTimer") : t("cook.startTimer")}
       onPress={() => {
-        if (done) {
-          setRemaining(seconds);
-          setRunning(false);
-        } else {
-          setRunning((r) => !r);
-        }
+        const currentTime = Date.now();
+        setNow(currentTime);
+        setTimer((current) => {
+          if (remainingMilliseconds(current, currentTime) === 0) {
+            return { remainingMs: seconds * 1000, deadline: null };
+          }
+          return current.deadline === null
+            ? startCountdown(current, currentTime)
+            : pauseCountdown(current, currentTime);
+        });
       }}
       className={`flex-row items-center gap-2.5 self-start rounded-full px-5 py-3 ${
         done ? "bg-accent" : "bg-white/10"
