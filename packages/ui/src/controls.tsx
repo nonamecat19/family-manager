@@ -158,10 +158,12 @@ export function PrimaryButton({
 export function OutlineButton({
   title,
   onPress,
+  disabled = false,
   className = "",
 }: {
   title: string;
   onPress: () => void;
+  disabled?: boolean;
   className?: string;
 }) {
   const t = useTheme();
@@ -169,8 +171,10 @@ export function OutlineButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      className={`flex-none items-center rounded-full border-2 border-accent px-5.5 py-3.25 ${className}`}
+      className={`flex-none items-center rounded-full border-2 border-accent px-5.5 py-3.25 ${disabled ? "opacity-50" : ""} ${className}`}
     >
       <Text className="text-15.5 text-accent-700" style={{ fontFamily: t.fonts?.heavy }}>
         {title}

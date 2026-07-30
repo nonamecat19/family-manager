@@ -153,6 +153,8 @@ export function SettingsToggleRow({
         {label}
       </Text>
       <Switch
+        accessibilityLabel={label}
+        accessibilityState={{ checked: value, disabled }}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
