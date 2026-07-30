@@ -137,8 +137,8 @@ func checkMarkup(m *Markup) error {
 			if hasData && len(b.CallbackData) > 64 {
 				return fmt.Errorf("BUTTON_DATA_INVALID")
 			}
-			if hasURL && !(strings.HasPrefix(b.URL, "https://") || strings.HasPrefix(b.URL, "http://") ||
-				strings.HasPrefix(b.URL, "tg://")) {
+			if hasURL && !strings.HasPrefix(b.URL, "https://") && !strings.HasPrefix(b.URL, "http://") &&
+				!strings.HasPrefix(b.URL, "tg://") {
 				return fmt.Errorf("inline keyboard button URL '%s' is invalid: Unsupported URL protocol", b.URL)
 			}
 		}

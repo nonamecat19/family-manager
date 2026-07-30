@@ -48,7 +48,11 @@ func (h *harness) control(method, path string, body any, out any) int {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	defer res.Body.Close()
+	defer func() {
+		if err := res.Body.Close(); err != nil {
+			h.t.Errorf("close response: %v", err)
+		}
+	}()
 	if out != nil {
 		if err := json.NewDecoder(res.Body).Decode(out); err != nil {
 			h.t.Fatalf("decode %s: %v", path, err)
@@ -88,7 +92,9 @@ func TestBadTokenIsUnauthorized(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
+	if err := res.Body.Close(); err != nil {
+		t.Fatalf("close response: %v", err)
+	}
 	if res.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("status %d", res.StatusCode)
 	}
@@ -205,7 +211,9 @@ func TestEditNotModified(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
-	res.Body.Close()
+	if err := res.Body.Close(); err != nil {
+		t.Fatalf("close response: %v", err)
+	}
 	if res.StatusCode != 400 || !strings.Contains(string(body), "message is not modified") {
 		t.Fatalf("status %d body %s", res.StatusCode, body)
 	}

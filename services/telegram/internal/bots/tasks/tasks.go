@@ -344,7 +344,9 @@ func parseDate(cc *bot.Context, raw string) string {
 }
 
 func (c *client) remind(ctx context.Context, cc *bot.Context) error {
-	res, err := c.rpc.ListMyDueReminders(ctx, connect.NewRequest(&tasksv1.ListMyDueRemindersRequest{}))
+	req := connect.NewRequest(&tasksv1.ListMyDueRemindersRequest{})
+	cc.Authorize(req)
+	res, err := c.rpc.ListMyDueReminders(ctx, req)
 	if err != nil {
 		return err
 	}
@@ -456,7 +458,9 @@ func (c *client) remindSnoozeDay(ctx context.Context, cc *bot.Context) error {
 }
 
 func (c *client) digest(ctx context.Context, cc *bot.Context) error {
-	res, err := c.rpc.GetDigest(ctx, connect.NewRequest(&tasksv1.GetDigestRequest{}))
+	req := connect.NewRequest(&tasksv1.GetDigestRequest{})
+	cc.Authorize(req)
+	res, err := c.rpc.GetDigest(ctx, req)
 	if err != nil {
 		return err
 	}
