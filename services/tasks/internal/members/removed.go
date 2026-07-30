@@ -19,148 +19,187 @@ import (
 	"github.com/nnc/family-manager/services/tasks/db"
 )
 
-const (
-	claimTimeout = 60 * time.Second
-)
+const claimTimeout = 60 * time.Second
 
 var (
-	staleAfter   = float64(claimTimeout.Seconds())
-	errInFlight  = errors.New("event is being handled by another delivery")
-	statusDone   = "done"
+	staleAfter  = float64(claimTimeout.Seconds())
+	errInFlight = errors.New("event is being handled by another delivery")
 )
 
 type Bus interface {
 	SubscribeWith(ctx context.Context, subject events.Subject, durable string, h events.Handler, opts events.SubscribeOptions) (func(), error)
 }
 
-type Querier interface {
-	ClaimEvent(ctx context.Context, arg db.ClaimEventParams) (int64, error)
-	EventStatus(ctx context.Context, eventID string) (string, error)
-	CompleteEvent(ctx context.Context, eventID string) error
-	ReleaseEvent(ctx context.Context, eventID string) error
-	DeleteKnownMember(ctx context.Context, arg db.DeleteKnownMemberParams) error
-	DeleteTaskAssigneesForUser(ctx context.Context, arg db.DeleteTaskAssigneesForUserParams) error
-	DeletePendingRemindersForUser(ctx context.Context, arg db.DeletePendingRemindersForUserParams) error
+type Transaction interface {
+	InTx(ctx context.Context, fn func(q db.Querier) error) error
+}
+
+type MembershipQueries interface {
+	ClaimEvent(context.Context, db.ClaimEventParams) (int64, error)
+	EventStatus(context.Context, string) (string, error)
+	ReleaseEvent(context.Context, string) error
+	EnsureMembershipState(context.Context, db.EnsureMembershipStateParams) error
+	GetMembershipStateForUpdate(context.Context, db.GetMembershipStateForUpdateParams) (db.MembershipState, error)
+	UpdateMembershipState(context.Context, db.UpdateMembershipStateParams) error
+	UpsertKnownMemberGeneration(context.Context, db.UpsertKnownMemberGenerationParams) error
+	DeleteKnownMemberGeneration(context.Context, db.DeleteKnownMemberGenerationParams) error
+	DeleteTaskAssigneesGeneration(context.Context, db.DeleteTaskAssigneesGenerationParams) error
+	DeletePendingRemindersGeneration(context.Context, db.DeletePendingRemindersGenerationParams) error
+	DeleteDigestSendsGeneration(context.Context, db.DeleteDigestSendsGenerationParams) error
+	DeleteGoogleConnectionGeneration(context.Context, db.DeleteGoogleConnectionGenerationParams) error
+	DeleteCalendarLinksGeneration(context.Context, db.DeleteCalendarLinksGenerationParams) error
+	CompleteEvent(context.Context, string) error
 }
 
 type MemberRemoved struct {
-	q   Querier
+	q   MembershipQueries
+	tx  Transaction
 	log *slog.Logger
 }
 
-func New(q Querier, log *slog.Logger) *MemberRemoved {
-	return &MemberRemoved{q: q, log: log}
+func New(q MembershipQueries, log *slog.Logger) *MemberRemoved {
+	return NewWithStore(q, nil, log)
+}
+
+func NewWithStore(q MembershipQueries, tx Transaction, log *slog.Logger) *MemberRemoved {
+	return &MemberRemoved{q: q, tx: tx, log: log}
 }
 
 func (m *MemberRemoved) Subscribe(ctx context.Context, bus Bus) (func(), error) {
-	stop, err := bus.SubscribeWith(ctx, events.SubjectFamilyMemberRemoved, "tasks-member-removed", m.Handle,
-		events.SubscribeOptions{Heartbeat: 10 * time.Second})
-	if err != nil {
-		return nil, err
+	if m.tx == nil {
+		return nil, errors.New("membership consumer requires transaction support")
 	}
-	return stop, nil
+	stops := make([]func(), 0, 2)
+	for _, sub := range []struct {
+		subject events.Subject
+		durable string
+	}{
+		{events.SubjectFamilyMemberJoined, "tasks-member-joined"},
+		{events.SubjectFamilyMemberRemoved, "tasks-member-removed"},
+	} {
+		stop, err := bus.SubscribeWith(ctx, sub.subject, sub.durable, m.Handle, events.SubscribeOptions{Heartbeat: 10 * time.Second})
+		if err != nil {
+			for _, done := range stops {
+				done()
+			}
+			return nil, err
+		}
+		stops = append(stops, stop)
+	}
+	return func() {
+		for _, stop := range stops {
+			stop()
+		}
+	}, nil
 }
 
 func (m *MemberRemoved) Handle(ctx context.Context, subject events.Subject, payload []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 
-	var ev familyv1.MemberRemovedEvent
-	if err := proto.Unmarshal(payload, &ev); err != nil {
-		m.log.ErrorContext(ctx, "bad event payload",
-			slog.String("subject", string(subject)), slog.String("error", err.Error()))
-		return nil
+	var familyID, userID string
+	var revision, generation int64
+	switch subject {
+	case events.SubjectFamilyMemberJoined:
+		var ev familyv1.MemberJoinedEvent
+		if err := proto.Unmarshal(payload, &ev); err != nil {
+			return m.badPayload(ctx, subject, err)
+		}
+		familyID, userID, revision, generation = ev.GetFamilyId(), ev.GetUserId(), ev.GetRevision(), ev.GetMembershipGeneration()
+	case events.SubjectFamilyMemberRemoved:
+		var ev familyv1.MemberRemovedEvent
+		if err := proto.Unmarshal(payload, &ev); err != nil {
+			return m.badPayload(ctx, subject, err)
+		}
+		familyID, userID, revision, generation = ev.GetFamilyId(), ev.GetUserId(), ev.GetRevision(), ev.GetMembershipGeneration()
+	default:
+		return fmt.Errorf("unsupported membership subject %q", subject)
 	}
-
-	familyID, userID, ok := uuids(ev.GetFamilyId(), ev.GetUserId())
-	if !ok {
-		m.log.ErrorContext(ctx, "member removed: ids are not uuids")
+	f, u, ok := uuids(familyID, userID)
+	if !ok || revision <= 0 || generation < 0 {
+		m.log.ErrorContext(ctx, "membership event has invalid identifiers or revision", slog.String("subject", string(subject)))
 		return nil
 	}
 
 	id := eventID(subject, payload)
-	c, err := m.claim(ctx, id)
-	if err != nil || c == nil {
+	claimed, err := m.claim(ctx, id, subject)
+	if err != nil || !claimed {
 		return err
 	}
-
-	err = m.q.DeleteKnownMember(ctx, db.DeleteKnownMemberParams{FamilyID: familyID, UserID: userID})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		c.release(ctx)
-		return fmt.Errorf("delete known member: %w", err)
-	}
-
-	err = m.q.DeleteTaskAssigneesForUser(ctx, db.DeleteTaskAssigneesForUserParams{FamilyID: familyID, UserID: userID})
-	if err != nil {
-		c.release(ctx)
-		return fmt.Errorf("delete task assignees: %w", err)
-	}
-
-	err = m.q.DeletePendingRemindersForUser(ctx, db.DeletePendingRemindersForUserParams{FamilyID: familyID, UserID: userID})
-	if err != nil {
-		c.release(ctx)
-		return fmt.Errorf("delete pending reminders: %w", err)
-	}
-
-	return c.complete(ctx)
-}
-
-func (m *MemberRemoved) claim(ctx context.Context, id string) (*claim, error) {
-	rows, err := m.q.ClaimEvent(ctx, db.ClaimEventParams{
-		EventID:           id,
-		Subject:           string(events.SubjectFamilyMemberRemoved),
-		StaleAfterSeconds: staleAfter,
+	err = m.tx.InTx(ctx, func(full db.Querier) error {
+		q := MembershipQueries(full)
+		if err := q.EnsureMembershipState(ctx, db.EnsureMembershipStateParams{FamilyID: f, UserID: u}); err != nil {
+			return fmt.Errorf("ensure membership state: %w", err)
+		}
+		state, err := q.GetMembershipStateForUpdate(ctx, db.GetMembershipStateForUpdateParams{FamilyID: f, UserID: u})
+		if err != nil {
+			return fmt.Errorf("lock membership state: %w", err)
+		}
+		if revision > state.Revision {
+			active := subject == events.SubjectFamilyMemberJoined
+			if err := q.UpdateMembershipState(ctx, db.UpdateMembershipStateParams{FamilyID: f, UserID: u, Revision: revision, Generation: generation, Active: active}); err != nil {
+				return fmt.Errorf("update membership state: %w", err)
+			}
+			if active {
+				if err := q.UpsertKnownMemberGeneration(ctx, db.UpsertKnownMemberGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("upsert known member: %w", err)
+				}
+			} else {
+				if err := q.DeleteKnownMemberGeneration(ctx, db.DeleteKnownMemberGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete known member: %w", err)
+				}
+				if err := q.DeleteTaskAssigneesGeneration(ctx, db.DeleteTaskAssigneesGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete task assignees: %w", err)
+				}
+				if err := q.DeletePendingRemindersGeneration(ctx, db.DeletePendingRemindersGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete reminders: %w", err)
+				}
+				if err := q.DeleteDigestSendsGeneration(ctx, db.DeleteDigestSendsGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete digest sends: %w", err)
+				}
+				if err := q.DeleteGoogleConnectionGeneration(ctx, db.DeleteGoogleConnectionGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete Google connection: %w", err)
+				}
+				if err := q.DeleteCalendarLinksGeneration(ctx, db.DeleteCalendarLinksGenerationParams{FamilyID: f, UserID: u, MembershipGeneration: generation}); err != nil {
+					return fmt.Errorf("delete calendar links: %w", err)
+				}
+			}
+		}
+		return q.CompleteEvent(ctx, id)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("claim event: %w", err)
+		if releaseErr := m.q.ReleaseEvent(context.WithoutCancel(ctx), id); releaseErr != nil {
+			m.log.WarnContext(ctx, "could not release membership event claim", slog.String("error", releaseErr.Error()))
+		}
+		return fmt.Errorf("apply membership event: %w", err)
 	}
-	if rows > 0 {
-		return &claim{m: m, id: id}, nil
-	}
-	status, err := m.q.EventStatus(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errInFlight
-	}
-	if err != nil {
-		return nil, fmt.Errorf("event status: %w", err)
-	}
-	if status == statusDone {
-		return nil, nil
-	}
-	return nil, errInFlight
-}
-
-type claim struct {
-	m        *MemberRemoved
-	id       string
-	accepted bool
-	completed bool
-}
-
-func (c *claim) accept(ctx context.Context) {
-	c.accepted = true
-	if err := c.complete(ctx); err != nil {
-		c.m.log.ErrorContext(ctx, "could not record an accepted delivery",
-			slog.String("event_id", c.id), slog.String("error", err.Error()))
-	}
-}
-
-func (c *claim) complete(ctx context.Context) error {
-	if c.completed {
-		return nil
-	}
-	if err := c.m.q.CompleteEvent(context.WithoutCancel(ctx), c.id); err != nil {
-		return fmt.Errorf("complete event: %w", err)
-	}
-	c.completed = true
 	return nil
 }
 
-func (c *claim) release(ctx context.Context) {
-	if err := c.m.q.ReleaseEvent(context.WithoutCancel(ctx), c.id); err != nil {
-		c.m.log.WarnContext(ctx, "could not release an event claim; it expires on its own",
-			slog.String("event_id", c.id), slog.String("error", err.Error()))
+func (m *MemberRemoved) badPayload(ctx context.Context, subject events.Subject, err error) error {
+	m.log.ErrorContext(ctx, "bad membership event payload", slog.String("subject", string(subject)), slog.String("error", err.Error()))
+	return nil
+}
+
+func (m *MemberRemoved) claim(ctx context.Context, id string, subject events.Subject) (bool, error) {
+	rows, err := m.q.ClaimEvent(ctx, db.ClaimEventParams{EventID: id, Subject: string(subject), StaleAfterSeconds: staleAfter})
+	if err != nil {
+		return false, fmt.Errorf("claim event: %w", err)
 	}
+	if rows > 0 {
+		return true, nil
+	}
+	status, err := m.q.EventStatus(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, errInFlight
+	}
+	if err != nil {
+		return false, fmt.Errorf("event status: %w", err)
+	}
+	if status == "done" {
+		return false, nil
+	}
+	return false, errInFlight
 }
 
 func eventID(subject events.Subject, payload []byte) string {

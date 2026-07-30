@@ -2,9 +2,11 @@ package members
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
@@ -48,21 +50,37 @@ func (m *MemberRemoved) Handle(ctx context.Context, subject events.Subject, payl
 		m.log.ErrorContext(ctx, "member removed: invalid user id")
 		return nil
 	}
+	if event.GetRevision() <= 0 || event.GetMembershipGeneration() < 0 {
+		m.log.ErrorContext(ctx, "member removed: invalid membership revision")
+		return nil
+	}
 
 	return m.store.InTx(ctx, func(q db.Querier) error {
-		if _, err := q.CleanupSuggestionsOnFamilyMemberRemoved(ctx, db.CleanupSuggestionsOnFamilyMemberRemovedParams{FamilyID: familyID, UserID: userID}); err != nil {
+		state, err := q.ApplyCaptureMemberRemoved(ctx, db.ApplyCaptureMemberRemovedParams{
+			FamilyID: familyID, UserID: userID, Revision: event.GetRevision(), MembershipGeneration: event.GetMembershipGeneration(),
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("apply member removal revision: %w", err)
+		}
+		if state.MembershipGeneration != event.GetMembershipGeneration() || state.Active {
+			return nil
+		}
+		if _, err := q.CleanupCaptureGenerationOnMemberRemoved(ctx, db.CleanupCaptureGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {
 			return fmt.Errorf("delete capture suggestions: %w", err)
 		}
-		if _, err := q.CleanupCapturedNotificationsOnFamilyMemberRemoved(ctx, db.CleanupCapturedNotificationsOnFamilyMemberRemovedParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if _, err := q.CleanupCapturedGenerationOnMemberRemoved(ctx, db.CleanupCapturedGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {
 			return fmt.Errorf("delete captured notifications: %w", err)
 		}
-		if _, err := q.CleanupOnFamilyMemberRemoved(ctx, db.CleanupOnFamilyMemberRemovedParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if _, err := q.CleanupDeletedKeysGenerationOnMemberRemoved(ctx, db.CleanupDeletedKeysGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {
 			return fmt.Errorf("delete notification tombstones: %w", err)
 		}
-		if _, err := q.CleanupPrefillRulesOnFamilyMemberRemoved(ctx, db.CleanupPrefillRulesOnFamilyMemberRemovedParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if _, err := q.CleanupPrefillGenerationOnMemberRemoved(ctx, db.CleanupPrefillGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {
 			return fmt.Errorf("delete prefill rules: %w", err)
 		}
-		if _, err := q.CleanupCaptureSettingsOnFamilyMemberRemoved(ctx, db.CleanupCaptureSettingsOnFamilyMemberRemovedParams{FamilyID: familyID, UserID: userID}); err != nil {
+		if _, err := q.CleanupSettingsGenerationOnMemberRemoved(ctx, db.CleanupSettingsGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {
 			return fmt.Errorf("delete capture settings: %w", err)
 		}
 		return nil

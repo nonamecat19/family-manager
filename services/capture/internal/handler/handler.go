@@ -92,6 +92,9 @@ func (h *Handler) ListSuggestions(
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 
 	var status string
 	switch req.Msg.GetStatus() {
@@ -219,6 +222,9 @@ func (h *Handler) ConfirmSuggestion(
 
 	var updated db.Suggestion
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
 		suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{
 			ID:       suggestionID,
 			FamilyID: famUUID,
@@ -385,6 +391,9 @@ func (h *Handler) DismissSuggestion(
 
 	var updated db.Suggestion
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
 		suggestion, err := q.GetSuggestion(ctx, db.GetSuggestionParams{
 			ID:       suggestionID,
 			FamilyID: famUUID,
@@ -451,6 +460,9 @@ func (h *Handler) ListCapturedNotifications(
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 
 	pageSize := int(req.Msg.GetPageSize())
 	if pageSize <= 0 {
@@ -538,6 +550,9 @@ func (h *Handler) DeleteCapturedNotification(
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 
 	notificationID, err := pgconv.UUID(req.Msg.GetNotificationId())
 	if err != nil {
@@ -545,6 +560,9 @@ func (h *Handler) DeleteCapturedNotification(
 	}
 
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
 		notif, err := q.GetCapturedNotification(ctx, db.GetCapturedNotificationParams{
 			ID: notificationID, FamilyID: famUUID, UserID: userUUID,
 		})
@@ -592,6 +610,9 @@ func (h *Handler) GetCaptureSettings(
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 
 	settings, err := h.q.GetCaptureSettings(ctx, db.GetCaptureSettingsParams{
 		FamilyID: famUUID,
@@ -639,15 +660,22 @@ func (h *Handler) SetCaptureSettings(
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
-
-	settings, err := h.q.UpsertCaptureSettings(ctx, db.UpsertCaptureSettingsParams{
-		FamilyID:        famUUID,
-		UserID:          userUUID,
-		Enabled:         req.Msg.GetEnabled(),
-		AllowedPackages: req.Msg.GetAllowedPackages(),
+	var settings db.CaptureSetting
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, famUUID, userUUID, claims.MembershipGeneration); err != nil {
+			return err
+		}
+		var err error
+		settings, err = q.UpsertCaptureSettings(ctx, db.UpsertCaptureSettingsParams{
+			FamilyID: famUUID, UserID: userUUID, Enabled: req.Msg.GetEnabled(), AllowedPackages: req.Msg.GetAllowedPackages(),
+		})
+		if err != nil {
+			return h.internal(ctx, err, "upsert capture settings")
+		}
+		return nil
 	})
 	if err != nil {
-		return nil, h.internal(ctx, err, "upsert capture settings")
+		return nil, err
 	}
 
 	return connect.NewResponse(&capturev1.SetCaptureSettingsResponse{
@@ -658,6 +686,19 @@ func (h *Handler) SetCaptureSettings(
 			Configured:      true,
 		},
 	}), nil
+}
+
+func (h *Handler) ensureMembership(ctx context.Context, q db.Querier, familyID, userID pgtype.UUID, generation int64) error {
+	state, err := q.LockCaptureMembership(ctx, db.LockCaptureMembershipParams{
+		FamilyID: familyID, UserID: userID, MembershipGeneration: generation,
+	})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!state.Active || state.MembershipGeneration != generation)) {
+		return connect.NewError(connect.CodePermissionDenied, errors.New("caller membership is no longer active"))
+	}
+	if err != nil {
+		return h.internal(ctx, err, "lock capture membership")
+	}
+	return nil
 }
 
 func (h *Handler) membershipOf(ctx context.Context, _ string) (familyID, userIDOut string, err error) {

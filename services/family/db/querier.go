@@ -12,6 +12,8 @@ import (
 
 type Querier interface {
 	AddMember(ctx context.Context, arg AddMemberParams) (FamilyMember, error)
+	AllocateMemberEventRevision(ctx context.Context, userID pgtype.UUID) (int64, error)
+	ClaimFamilyOutboxEvents(ctx context.Context, arg ClaimFamilyOutboxEventsParams) ([]FamilyEventOutbox, error)
 	CountAdmins(ctx context.Context, familyID pgtype.UUID) (int64, error)
 	CreateFamily(ctx context.Context, arg CreateFamilyParams) (Family, error)
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (FamilyInvitation, error)
@@ -21,12 +23,16 @@ type Querier interface {
 	GetInvitation(ctx context.Context, id pgtype.UUID) (FamilyInvitation, error)
 	GetInvitationByTokenHash(ctx context.Context, tokenHash string) (FamilyInvitation, error)
 	GetMember(ctx context.Context, arg GetMemberParams) (FamilyMember, error)
+	GetMemberEventRevision(ctx context.Context, userID pgtype.UUID) (int64, error)
 	GetMembership(ctx context.Context, userID pgtype.UUID) (FamilyMember, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
+	InsertFamilyOutboxEvent(ctx context.Context, arg InsertFamilyOutboxEventParams) error
 	ListInvitations(ctx context.Context, familyID pgtype.UUID) ([]FamilyInvitation, error)
 	ListMembers(ctx context.Context, familyID pgtype.UUID) ([]FamilyMember, error)
+	MarkFamilyOutboxPublished(ctx context.Context, id pgtype.UUID) (int64, error)
 	MarkInvitationAccepted(ctx context.Context, arg MarkInvitationAcceptedParams) (FamilyInvitation, error)
 	MarkInvitationRevoked(ctx context.Context, id pgtype.UUID) (int64, error)
+	RecordFamilyOutboxFailure(ctx context.Context, arg RecordFamilyOutboxFailureParams) (int64, error)
 	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
 	UpdateFamily(ctx context.Context, arg UpdateFamilyParams) (Family, error)
 	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)

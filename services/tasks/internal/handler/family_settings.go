@@ -73,9 +73,11 @@ func (h *Handler) SetFamilySettings(
 		return nil, invalid("invalid timezone: %v", err)
 	}
 
-	row, err := h.q.SetFamilyTimezone(ctx, db.SetFamilyTimezoneParams{
-		FamilyID: c.familyID,
-		Timezone: tz,
+	var row db.FamilySetting
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
+		var writeErr error
+		row, writeErr = q.SetFamilyTimezone(ctx, db.SetFamilyTimezoneParams{FamilyID: c.familyID, Timezone: tz})
+		return writeErr
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "set family timezone")

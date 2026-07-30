@@ -16,15 +16,16 @@ import (
 )
 
 type fakeStore struct {
-	settings        map[string]db.FamilySetting
-	members         map[string]db.KnownMember
-	tasks           map[string]db.Task
-	assignees       map[string]db.TaskAssignee
-	reminders       map[string]db.TaskReminder
-	deliveries      map[string]db.ReminderDelivery
-	digestSends     map[string]db.DigestSend
-	pageQueries     int
-	assigneeQueries int
+	settings         map[string]db.FamilySetting
+	members          map[string]db.KnownMember
+	tasks            map[string]db.Task
+	assignees        map[string]db.TaskAssignee
+	reminders        map[string]db.TaskReminder
+	deliveries       map[string]db.ReminderDelivery
+	digestSends      map[string]db.DigestSend
+	membershipStates map[string]db.MembershipState
+	pageQueries      int
+	assigneeQueries  int
 
 	failOn map[string]error
 	seq    int
@@ -32,18 +33,80 @@ type fakeStore struct {
 
 func newFakeStore() *fakeStore {
 	return &fakeStore{
-		settings:    map[string]db.FamilySetting{},
-		members:     map[string]db.KnownMember{},
-		tasks:       map[string]db.Task{},
-		assignees:   map[string]db.TaskAssignee{},
-		reminders:   map[string]db.TaskReminder{},
-		deliveries:  map[string]db.ReminderDelivery{},
-		digestSends: map[string]db.DigestSend{},
-		failOn:      map[string]error{},
+		settings:         map[string]db.FamilySetting{},
+		members:          map[string]db.KnownMember{},
+		tasks:            map[string]db.Task{},
+		assignees:        map[string]db.TaskAssignee{},
+		reminders:        map[string]db.TaskReminder{},
+		deliveries:       map[string]db.ReminderDelivery{},
+		digestSends:      map[string]db.DigestSend{},
+		membershipStates: map[string]db.MembershipState{},
+		failOn:           map[string]error{},
 	}
 }
 
 func (s *fakeStore) fail(op string) error { return s.failOn[op] }
+
+func (s *fakeStore) EnsureMembershipState(_ context.Context, arg db.EnsureMembershipStateParams) error {
+	key := id(arg.FamilyID) + "|" + id(arg.UserID)
+	if _, ok := s.membershipStates[key]; !ok {
+		s.membershipStates[key] = db.MembershipState{FamilyID: arg.FamilyID, UserID: arg.UserID, Active: true}
+	}
+	return nil
+}
+
+func (s *fakeStore) GetMembershipStateForUpdate(_ context.Context, arg db.GetMembershipStateForUpdateParams) (db.MembershipState, error) {
+	state, ok := s.membershipStates[id(arg.FamilyID)+"|"+id(arg.UserID)]
+	if !ok {
+		return db.MembershipState{}, pgx.ErrNoRows
+	}
+	return state, nil
+}
+
+func (s *fakeStore) UpdateMembershipState(_ context.Context, arg db.UpdateMembershipStateParams) error {
+	s.membershipStates[id(arg.FamilyID)+"|"+id(arg.UserID)] = db.MembershipState{FamilyID: arg.FamilyID, UserID: arg.UserID, Revision: arg.Revision, Generation: arg.Generation, Active: arg.Active}
+	return nil
+}
+
+func (s *fakeStore) DeleteKnownMemberGeneration(ctx context.Context, arg db.DeleteKnownMemberGenerationParams) error {
+	m, ok := s.members[id(arg.FamilyID)+"|"+id(arg.UserID)]
+	if ok && m.MembershipGeneration == arg.MembershipGeneration {
+		return s.DeleteKnownMember(ctx, db.DeleteKnownMemberParams{FamilyID: arg.FamilyID, UserID: arg.UserID})
+	}
+	return nil
+}
+
+func (s *fakeStore) DeleteTaskAssigneesGeneration(_ context.Context, arg db.DeleteTaskAssigneesGenerationParams) error {
+	for k, a := range s.assignees {
+		if same(a.FamilyID, arg.FamilyID) && same(a.UserID, arg.UserID) && a.MembershipGeneration == arg.MembershipGeneration {
+			delete(s.assignees, k)
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) DeletePendingRemindersGeneration(_ context.Context, arg db.DeletePendingRemindersGenerationParams) error {
+	for k, r := range s.reminders {
+		if same(r.FamilyID, arg.FamilyID) && same(r.UserID, arg.UserID) && r.MembershipGeneration == arg.MembershipGeneration && !r.AckedAt.Valid {
+			delete(s.reminders, k)
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) DeleteDigestSendsGeneration(context.Context, db.DeleteDigestSendsGenerationParams) error {
+	return nil
+}
+func (s *fakeStore) DeleteGoogleConnectionGeneration(context.Context, db.DeleteGoogleConnectionGenerationParams) error {
+	return nil
+}
+func (s *fakeStore) DeleteCalendarLinksGeneration(context.Context, db.DeleteCalendarLinksGenerationParams) error {
+	return nil
+}
+
+func (s *fakeStore) UpsertKnownMemberGeneration(ctx context.Context, arg db.UpsertKnownMemberGenerationParams) error {
+	return s.UpsertKnownMember(ctx, db.UpsertKnownMemberParams{FamilyID: arg.FamilyID, UserID: arg.UserID, MembershipGeneration: arg.MembershipGeneration})
+}
 
 func (s *fakeStore) newUUID() pgtype.UUID {
 	s.seq++

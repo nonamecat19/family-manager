@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	ErrTextReadOnly  = "Google Calendar no longer lets us write to this calendar. Pick another calendar."
-	ErrTextReconnect = "Google access was revoked. Connect Google Calendar again."
-	ErrTextSync      = "Could not update Google Calendar. We will retry."
+	ErrTextReadOnly   = "Google Calendar no longer lets us write to this calendar. Pick another calendar."
+	ErrTextReconnect  = "Google access was revoked. Connect Google Calendar again."
+	ErrTextSync       = "Could not update Google Calendar. We will retry."
+	maxRetriesPerPass = 64
 )
 
 type Store interface {
@@ -54,9 +55,13 @@ type Pusher struct {
 	log    *slog.Logger
 	now    func() time.Time
 
-	mu     sync.Mutex
-	tokens map[string]gcal.Token
-	items  map[string]*itemLock
+	mu      sync.Mutex
+	tokens  map[string]gcal.Token
+	items   map[string]*itemLock
+	retryMu sync.Mutex
+	retries map[string]retryItem
+	order   []string
+	passMu  sync.Mutex
 }
 
 type itemLock struct {
@@ -64,11 +69,17 @@ type itemLock struct {
 	users int
 }
 
+type retryItem struct {
+	item    item
+	restore bool
+}
+
 func NewPusher(opts Options) *Pusher {
 	p := &Pusher{
 		q: opts.Store, google: opts.Google, box: opts.Box, log: opts.Log, now: opts.Now,
-		tokens: map[string]gcal.Token{},
-		items:  map[string]*itemLock{},
+		tokens:  map[string]gcal.Token{},
+		items:   map[string]*itemLock{},
+		retries: map[string]retryItem{},
 	}
 	if p.log == nil {
 		p.log = slog.Default()
@@ -90,7 +101,13 @@ type item struct {
 func (p *Pusher) PushTask(ctx context.Context, familyID, taskID pgtype.UUID) error {
 	it := item{kind: KindTask, familyID: familyID, itemID: taskID}
 	defer p.lockItem(it)()
-	return p.pushTask(ctx, it, false)
+	err := p.pushTask(ctx, it, false)
+	if err != nil {
+		p.enqueueRetry(it, false)
+		return err
+	}
+	p.clearRetry(it)
+	return nil
 }
 
 func (p *Pusher) MutateTask(ctx context.Context, familyID, taskID pgtype.UUID, write func() (bool, error)) error {
@@ -102,6 +119,9 @@ func (p *Pusher) MutateTask(ctx context.Context, familyID, taskID pgtype.UUID, w
 	}
 	if err := p.pushTask(ctx, it, restore); err != nil {
 		p.log.WarnContext(ctx, "push task to calendar", slog.String("error", err.Error()))
+		p.enqueueRetry(it, restore)
+	} else {
+		p.clearRetry(it)
 	}
 	return nil
 }
@@ -126,7 +146,13 @@ func (p *Pusher) pushTask(ctx context.Context, it item, restore bool) error {
 func (p *Pusher) PushBirthday(ctx context.Context, familyID, birthdayID pgtype.UUID) error {
 	it := item{kind: KindBirthday, familyID: familyID, itemID: birthdayID}
 	defer p.lockItem(it)()
-	return p.pushBirthday(ctx, it)
+	err := p.pushBirthday(ctx, it)
+	if err != nil {
+		p.enqueueRetry(it, false)
+		return err
+	}
+	p.clearRetry(it)
+	return nil
 }
 
 func (p *Pusher) MutateBirthday(ctx context.Context, familyID, birthdayID pgtype.UUID, write func() error) error {
@@ -137,8 +163,113 @@ func (p *Pusher) MutateBirthday(ctx context.Context, familyID, birthdayID pgtype
 	}
 	if err := p.pushBirthday(ctx, it); err != nil {
 		p.log.WarnContext(ctx, "push birthday to calendar", slog.String("error", err.Error()))
+		p.enqueueRetry(it, false)
+	} else {
+		p.clearRetry(it)
 	}
 	return nil
+}
+
+func (p *Pusher) RetryPending(ctx context.Context) {
+	p.passMu.Lock()
+	defer p.passMu.Unlock()
+
+	p.retryMu.Lock()
+	count := len(p.order)
+	if count > maxRetriesPerPass {
+		count = maxRetriesPerPass
+	}
+	keys := append([]string(nil), p.order[:count]...)
+	p.retryMu.Unlock()
+
+	for _, key := range keys {
+		if err := ctx.Err(); err != nil {
+			return
+		}
+		p.retryOne(ctx, key)
+	}
+}
+
+func (p *Pusher) retryOne(ctx context.Context, key string) {
+	p.retryMu.Lock()
+	retry, ok := p.retries[key]
+	p.retryMu.Unlock()
+	if !ok {
+		return
+	}
+	defer p.lockItem(retry.item)()
+
+	p.retryMu.Lock()
+	retry, ok = p.retries[key]
+	p.retryMu.Unlock()
+	if !ok {
+		return
+	}
+
+	var err error
+	switch retry.item.kind {
+	case KindTask:
+		err = p.pushTask(ctx, retry.item, retry.restore)
+	case KindBirthday:
+		err = p.pushBirthday(ctx, retry.item)
+	default:
+		p.clearRetry(retry.item)
+		return
+	}
+	if err != nil {
+		p.log.WarnContext(ctx, "retry calendar push", slog.String("kind", retry.item.kind), slog.String("error", err.Error()))
+		p.moveRetryToEnd(key)
+		return
+	}
+	p.clearRetry(retry.item)
+}
+
+func (p *Pusher) enqueueRetry(it item, restore bool) {
+	key := itemKey(it)
+	p.retryMu.Lock()
+	defer p.retryMu.Unlock()
+	if current, ok := p.retries[key]; ok {
+		restore = restore || current.restore
+	} else {
+		p.order = append(p.order, key)
+	}
+	p.retries[key] = retryItem{item: it, restore: restore}
+}
+
+func (p *Pusher) clearRetry(it item) {
+	p.retryMu.Lock()
+	key := itemKey(it)
+	if _, ok := p.retries[key]; ok {
+		delete(p.retries, key)
+		p.removeRetryOrder(key)
+	}
+	p.retryMu.Unlock()
+}
+
+func (p *Pusher) moveRetryToEnd(key string) {
+	p.retryMu.Lock()
+	defer p.retryMu.Unlock()
+	for i, current := range p.order {
+		if current == key {
+			copy(p.order[i:], p.order[i+1:])
+			p.order[len(p.order)-1] = key
+			return
+		}
+	}
+}
+
+func (p *Pusher) removeRetryOrder(key string) {
+	for i, current := range p.order {
+		if current == key {
+			copy(p.order[i:], p.order[i+1:])
+			p.order = p.order[:len(p.order)-1]
+			return
+		}
+	}
+}
+
+func itemKey(it item) string {
+	return pgconv.UUIDString(it.familyID) + "|" + it.kind + "|" + pgconv.UUIDString(it.itemID)
 }
 
 func (p *Pusher) pushBirthday(ctx context.Context, it item) error {
@@ -239,7 +370,7 @@ func (p *Pusher) SwitchCalendar(ctx context.Context, familyID, userID pgtype.UUI
 				}
 				if err := p.q.UpsertCalendarLink(ctx, db.UpsertCalendarLinkParams{
 					FamilyID: l.FamilyID, UserID: conn.UserID, Kind: l.Kind, ItemID: l.ItemID,
-					CalendarID: l.CalendarID, EventID: l.EventID, Etag: l.Etag,
+					CalendarID: l.CalendarID, EventID: l.EventID, Etag: l.Etag, Generation: conn.MembershipGeneration,
 				}); err != nil {
 					errs = append(errs, fmt.Errorf("calsync: transfer link: %w", err))
 					return
@@ -376,7 +507,7 @@ func (p *Pusher) pushTo(ctx context.Context, conn db.GoogleConnection, it item, 
 
 	if err := p.q.UpsertCalendarLink(ctx, db.UpsertCalendarLinkParams{
 		FamilyID: it.familyID, UserID: conn.UserID, Kind: it.kind, ItemID: it.itemID,
-		CalendarID: conn.CalendarID, EventID: saved.ID, Etag: saved.ETag,
+		CalendarID: conn.CalendarID, EventID: saved.ID, Etag: saved.ETag, Generation: conn.MembershipGeneration,
 	}); err != nil {
 		return fmt.Errorf("calsync: save link: %w", err)
 	}
@@ -404,7 +535,7 @@ func (p *Pusher) unlink(ctx context.Context, l db.CalendarLink) error {
 
 func (p *Pusher) dropLink(ctx context.Context, l db.CalendarLink) error {
 	if err := p.q.DeleteCalendarLink(ctx, db.DeleteCalendarLinkParams{
-		FamilyID: l.FamilyID, UserID: l.UserID, Kind: l.Kind, ItemID: l.ItemID,
+		FamilyID: l.FamilyID, UserID: l.UserID, Kind: l.Kind, ItemID: l.ItemID, MembershipGeneration: l.MembershipGeneration,
 	}); err != nil {
 		return fmt.Errorf("calsync: delete link: %w", err)
 	}
@@ -462,7 +593,7 @@ func (p *Pusher) fail(ctx context.Context, conn db.GoogleConnection, err error) 
 		p.mu.Unlock()
 	}
 	if serr := p.q.SetGoogleError(ctx, db.SetGoogleErrorParams{
-		FamilyID: conn.FamilyID, UserID: conn.UserID, LastError: text,
+		FamilyID: conn.FamilyID, UserID: conn.UserID, LastError: text, MembershipGeneration: conn.MembershipGeneration,
 	}); serr != nil {
 		p.log.WarnContext(ctx, "record google error", slog.String("error", serr.Error()))
 	}

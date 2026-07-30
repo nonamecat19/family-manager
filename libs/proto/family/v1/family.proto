@@ -56,6 +56,7 @@ message Member {
   string email = 4;
   Role role = 5;
   google.protobuf.Timestamp joined_at = 6;
+  int64 membership_generation = 7;
 }
 
 message Invitation {
@@ -167,6 +168,7 @@ message GetUserMembershipResponse {
   bool in_family = 1;
   string family_id = 2;
   Role role = 3;
+  int64 membership_generation = 4;
 }
 
 message MemberInvitedEvent {
@@ -182,6 +184,8 @@ message MemberJoinedEvent {
   string user_id = 2;
   Role role = 3;
   google.protobuf.Timestamp occurred_at = 4;
+  int64 revision = 5;
+  int64 membership_generation = 6;
 }
 
 message MemberRemovedEvent {
@@ -189,6 +193,8 @@ message MemberRemovedEvent {
   string user_id = 2;
   string removed_by_user_id = 3;
   google.protobuf.Timestamp occurred_at = 4;
+  int64 revision = 5;
+  int64 membership_generation = 6;
 }
 
 message UserSettings {

@@ -31,6 +31,9 @@ func (h *Handler) SubmitNotifications(ctx context.Context, req *connect.Request[
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("at most 100 notifications are allowed"))
 	}
 	familyUUID, userUUID := pgconv.MustUUID(familyID), pgconv.MustUUID(userID)
+	if err := h.ensureMembership(ctx, h.q, familyUUID, userUUID, claims.MembershipGeneration); err != nil {
+		return nil, err
+	}
 	settings, err := h.q.GetCaptureSettings(ctx, db.GetCaptureSettingsParams{FamilyID: familyUUID, UserID: userUUID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, h.internal(ctx, err, "get capture settings")
@@ -53,7 +56,7 @@ func (h *Handler) SubmitNotifications(ctx context.Context, req *connect.Request[
 			result.Result = capturev1.SubmitResult_SUBMIT_RESULT_REJECTED
 			result.RejectReason = capturev1.SubmitRejectReason_SUBMIT_REJECT_REASON_NOT_ALLOWED
 		default:
-			result, err = h.submitOne(ctx, familyID, userID, familyUUID, userUUID, item)
+			result, err = h.submitOne(ctx, familyID, userID, familyUUID, userUUID, claims.MembershipGeneration, item)
 			if err != nil {
 				return nil, h.internal(ctx, err, "submit captured notification")
 			}
@@ -72,9 +75,12 @@ func invalidCaptured(item *capturev1.CapturedNotification) bool {
 
 func runeLen(value string) int { return utf8.RuneCountInString(value) }
 
-func (h *Handler) submitOne(ctx context.Context, familyText, userText string, familyID, userID pgtype.UUID, item *capturev1.CapturedNotification) (*capturev1.SubmitItemResult, error) {
+func (h *Handler) submitOne(ctx context.Context, familyText, userText string, familyID, userID pgtype.UUID, generation int64, item *capturev1.CapturedNotification) (*capturev1.SubmitItemResult, error) {
 	result := &capturev1.SubmitItemResult{NotificationKey: item.NotificationKey}
 	err := h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := h.ensureMembership(ctx, q, familyID, userID, generation); err != nil {
+			return err
+		}
 		deleted, err := q.IsDeletedKey(ctx, db.IsDeletedKeyParams{FamilyID: familyID, UserID: userID, DeviceID: item.DeviceId, NotificationKey: item.NotificationKey})
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err

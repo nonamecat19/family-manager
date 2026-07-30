@@ -3,8 +3,8 @@ SELECT * FROM google_connections
 WHERE family_id = $1 AND user_id = $2;
 
 -- name: UpsertGoogleConnection :one
-INSERT INTO google_connections (family_id, user_id, email, refresh_token)
-VALUES ($1, $2, $3, $4)
+INSERT INTO google_connections (family_id, user_id, email, refresh_token, membership_generation)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (family_id, user_id) DO UPDATE
 SET email = EXCLUDED.email, refresh_token = EXCLUDED.refresh_token,
     calendar_id = CASE WHEN google_connections.email = EXCLUDED.email THEN google_connections.calendar_id ELSE '' END,
@@ -16,27 +16,27 @@ RETURNING *;
 -- name: SetGoogleCalendar :one
 UPDATE google_connections
 SET calendar_id = $3, calendar_name = $4, sync_token = '', updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $5
 RETURNING *;
 
 -- name: SetGoogleSyncState :exec
 UPDATE google_connections
 SET sync_token = $3, last_synced_at = $4, last_error = $5, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $6;
 
 -- name: SetGoogleError :exec
 UPDATE google_connections
 SET last_error = $3, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $4;
 
 -- name: SetGoogleSyncToken :exec
 UPDATE google_connections
 SET sync_token = $3, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $4;
 
 -- name: DeleteGoogleConnection :execrows
 DELETE FROM google_connections
-WHERE family_id = $1 AND user_id = $2;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
 
 -- name: ListFamilyGoogleConnections :many
 SELECT * FROM google_connections
@@ -57,15 +57,20 @@ SELECT * FROM calendar_links
 WHERE family_id = $1 AND user_id = $2 AND calendar_id = $3 AND event_id = $4;
 
 -- name: UpsertCalendarLink :exec
-INSERT INTO calendar_links (family_id, user_id, kind, item_id, calendar_id, event_id, etag)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+WITH member AS MATERIALIZED (
+    SELECT generation FROM membership_states
+    WHERE family_id = $1 AND user_id = $2 AND active AND generation = $8
+    FOR UPDATE
+)
+INSERT INTO calendar_links (family_id, user_id, kind, item_id, calendar_id, event_id, etag, membership_generation)
+SELECT $1, $2, $3, $4, $5, $6, $7, member.generation FROM member
 ON CONFLICT (family_id, user_id, kind, item_id) DO UPDATE
 SET calendar_id = EXCLUDED.calendar_id, event_id = EXCLUDED.event_id,
     etag = EXCLUDED.etag, synced_at = NOW();
 
 -- name: DeleteCalendarLink :exec
 DELETE FROM calendar_links
-WHERE family_id = $1 AND user_id = $2 AND kind = $3 AND item_id = $4;
+WHERE family_id = $1 AND user_id = $2 AND kind = $3 AND item_id = $4 AND membership_generation = $5;
 
 -- name: ListCalendarLinksForItem :many
 SELECT * FROM calendar_links
@@ -85,7 +90,7 @@ SELECT EXISTS (
 
 -- name: DeleteCalendarLinksForUser :exec
 DELETE FROM calendar_links
-WHERE family_id = $1 AND user_id = $2;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
 
 -- name: ListOrphanCalendarLinks :many
 SELECT l.* FROM calendar_links l

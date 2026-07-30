@@ -41,14 +41,15 @@ func (q *Queries) CalendarLinkedInFamily(ctx context.Context, arg CalendarLinked
 
 const deleteCalendarLink = `-- name: DeleteCalendarLink :exec
 DELETE FROM calendar_links
-WHERE family_id = $1 AND user_id = $2 AND kind = $3 AND item_id = $4
+WHERE family_id = $1 AND user_id = $2 AND kind = $3 AND item_id = $4 AND membership_generation = $5
 `
 
 type DeleteCalendarLinkParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-	Kind     string
-	ItemID   pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Kind                 string
+	ItemID               pgtype.UUID
+	MembershipGeneration int64
 }
 
 func (q *Queries) DeleteCalendarLink(ctx context.Context, arg DeleteCalendarLinkParams) error {
@@ -57,37 +58,40 @@ func (q *Queries) DeleteCalendarLink(ctx context.Context, arg DeleteCalendarLink
 		arg.UserID,
 		arg.Kind,
 		arg.ItemID,
+		arg.MembershipGeneration,
 	)
 	return err
 }
 
 const deleteCalendarLinksForUser = `-- name: DeleteCalendarLinksForUser :exec
 DELETE FROM calendar_links
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
 `
 
 type DeleteCalendarLinksForUserParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
 }
 
 func (q *Queries) DeleteCalendarLinksForUser(ctx context.Context, arg DeleteCalendarLinksForUserParams) error {
-	_, err := q.db.Exec(ctx, deleteCalendarLinksForUser, arg.FamilyID, arg.UserID)
+	_, err := q.db.Exec(ctx, deleteCalendarLinksForUser, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
 	return err
 }
 
 const deleteGoogleConnection = `-- name: DeleteGoogleConnection :execrows
 DELETE FROM google_connections
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
 `
 
 type DeleteGoogleConnectionParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
 }
 
 func (q *Queries) DeleteGoogleConnection(ctx context.Context, arg DeleteGoogleConnectionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteGoogleConnection, arg.FamilyID, arg.UserID)
+	result, err := q.db.Exec(ctx, deleteGoogleConnection, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
 	if err != nil {
 		return 0, err
 	}
@@ -95,7 +99,7 @@ func (q *Queries) DeleteGoogleConnection(ctx context.Context, arg DeleteGoogleCo
 }
 
 const getCalendarLink = `-- name: GetCalendarLink :one
-SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at FROM calendar_links
+SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at, membership_generation FROM calendar_links
 WHERE family_id = $1 AND user_id = $2 AND kind = $3 AND item_id = $4
 `
 
@@ -123,12 +127,13 @@ func (q *Queries) GetCalendarLink(ctx context.Context, arg GetCalendarLinkParams
 		&i.EventID,
 		&i.Etag,
 		&i.SyncedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const getCalendarLinkByEvent = `-- name: GetCalendarLinkByEvent :one
-SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at FROM calendar_links
+SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at, membership_generation FROM calendar_links
 WHERE family_id = $1 AND user_id = $2 AND calendar_id = $3 AND event_id = $4
 `
 
@@ -156,12 +161,13 @@ func (q *Queries) GetCalendarLinkByEvent(ctx context.Context, arg GetCalendarLin
 		&i.EventID,
 		&i.Etag,
 		&i.SyncedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const getGoogleConnection = `-- name: GetGoogleConnection :one
-SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at FROM google_connections
+SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at, membership_generation FROM google_connections
 WHERE family_id = $1 AND user_id = $2
 `
 
@@ -185,12 +191,13 @@ func (q *Queries) GetGoogleConnection(ctx context.Context, arg GetGoogleConnecti
 		&i.LastError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const listCalendarLinksForItem = `-- name: ListCalendarLinksForItem :many
-SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at FROM calendar_links
+SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at, membership_generation FROM calendar_links
 WHERE family_id = $1 AND kind = $2 AND item_id = $3
 ORDER BY user_id
 `
@@ -219,6 +226,7 @@ func (q *Queries) ListCalendarLinksForItem(ctx context.Context, arg ListCalendar
 			&i.EventID,
 			&i.Etag,
 			&i.SyncedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -231,7 +239,7 @@ func (q *Queries) ListCalendarLinksForItem(ctx context.Context, arg ListCalendar
 }
 
 const listCalendarLinksForUser = `-- name: ListCalendarLinksForUser :many
-SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at FROM calendar_links
+SELECT family_id, user_id, kind, item_id, calendar_id, event_id, etag, synced_at, membership_generation FROM calendar_links
 WHERE family_id = $1 AND user_id = $2
 ORDER BY kind, item_id
 `
@@ -259,6 +267,7 @@ func (q *Queries) ListCalendarLinksForUser(ctx context.Context, arg ListCalendar
 			&i.EventID,
 			&i.Etag,
 			&i.SyncedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -271,7 +280,7 @@ func (q *Queries) ListCalendarLinksForUser(ctx context.Context, arg ListCalendar
 }
 
 const listFamilyGoogleConnections = `-- name: ListFamilyGoogleConnections :many
-SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at FROM google_connections
+SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at, membership_generation FROM google_connections
 WHERE family_id = $1 AND calendar_id <> ''
 ORDER BY user_id
 `
@@ -297,6 +306,7 @@ func (q *Queries) ListFamilyGoogleConnections(ctx context.Context, familyID pgty
 			&i.LastError,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -309,7 +319,7 @@ func (q *Queries) ListFamilyGoogleConnections(ctx context.Context, familyID pgty
 }
 
 const listOrphanCalendarLinks = `-- name: ListOrphanCalendarLinks :many
-SELECT l.family_id, l.user_id, l.kind, l.item_id, l.calendar_id, l.event_id, l.etag, l.synced_at FROM calendar_links l
+SELECT l.family_id, l.user_id, l.kind, l.item_id, l.calendar_id, l.event_id, l.etag, l.synced_at, l.membership_generation FROM calendar_links l
 WHERE l.family_id = $1 AND l.user_id = $2
   AND ((l.kind = 'task' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.id = l.item_id AND t.family_id = l.family_id AND t.due_on IS NOT NULL))
     OR (l.kind = 'birthday' AND NOT EXISTS (SELECT 1 FROM birthdays b WHERE b.id = l.item_id AND b.family_id = l.family_id)))
@@ -338,6 +348,7 @@ func (q *Queries) ListOrphanCalendarLinks(ctx context.Context, arg ListOrphanCal
 			&i.EventID,
 			&i.Etag,
 			&i.SyncedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -350,7 +361,7 @@ func (q *Queries) ListOrphanCalendarLinks(ctx context.Context, arg ListOrphanCal
 }
 
 const listSyncableGoogleConnections = `-- name: ListSyncableGoogleConnections :many
-SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at FROM google_connections
+SELECT family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at, membership_generation FROM google_connections
 WHERE calendar_id <> ''
 ORDER BY last_synced_at NULLS FIRST, family_id, user_id
 `
@@ -376,6 +387,7 @@ func (q *Queries) ListSyncableGoogleConnections(ctx context.Context) ([]GoogleCo
 			&i.LastError,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -390,15 +402,16 @@ func (q *Queries) ListSyncableGoogleConnections(ctx context.Context) ([]GoogleCo
 const setGoogleCalendar = `-- name: SetGoogleCalendar :one
 UPDATE google_connections
 SET calendar_id = $3, calendar_name = $4, sync_token = '', updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
-RETURNING family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $5
+RETURNING family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at, membership_generation
 `
 
 type SetGoogleCalendarParams struct {
-	FamilyID     pgtype.UUID
-	UserID       pgtype.UUID
-	CalendarID   string
-	CalendarName string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	CalendarID           string
+	CalendarName         string
+	MembershipGeneration int64
 }
 
 func (q *Queries) SetGoogleCalendar(ctx context.Context, arg SetGoogleCalendarParams) (GoogleConnection, error) {
@@ -407,6 +420,7 @@ func (q *Queries) SetGoogleCalendar(ctx context.Context, arg SetGoogleCalendarPa
 		arg.UserID,
 		arg.CalendarID,
 		arg.CalendarName,
+		arg.MembershipGeneration,
 	)
 	var i GoogleConnection
 	err := row.Scan(
@@ -421,6 +435,7 @@ func (q *Queries) SetGoogleCalendar(ctx context.Context, arg SetGoogleCalendarPa
 		&i.LastError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
@@ -428,32 +443,39 @@ func (q *Queries) SetGoogleCalendar(ctx context.Context, arg SetGoogleCalendarPa
 const setGoogleError = `-- name: SetGoogleError :exec
 UPDATE google_connections
 SET last_error = $3, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $4
 `
 
 type SetGoogleErrorParams struct {
-	FamilyID  pgtype.UUID
-	UserID    pgtype.UUID
-	LastError string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	LastError            string
+	MembershipGeneration int64
 }
 
 func (q *Queries) SetGoogleError(ctx context.Context, arg SetGoogleErrorParams) error {
-	_, err := q.db.Exec(ctx, setGoogleError, arg.FamilyID, arg.UserID, arg.LastError)
+	_, err := q.db.Exec(ctx, setGoogleError,
+		arg.FamilyID,
+		arg.UserID,
+		arg.LastError,
+		arg.MembershipGeneration,
+	)
 	return err
 }
 
 const setGoogleSyncState = `-- name: SetGoogleSyncState :exec
 UPDATE google_connections
 SET sync_token = $3, last_synced_at = $4, last_error = $5, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $6
 `
 
 type SetGoogleSyncStateParams struct {
-	FamilyID     pgtype.UUID
-	UserID       pgtype.UUID
-	SyncToken    string
-	LastSyncedAt pgtype.Timestamptz
-	LastError    string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	SyncToken            string
+	LastSyncedAt         pgtype.Timestamptz
+	LastError            string
+	MembershipGeneration int64
 }
 
 func (q *Queries) SetGoogleSyncState(ctx context.Context, arg SetGoogleSyncStateParams) error {
@@ -463,6 +485,7 @@ func (q *Queries) SetGoogleSyncState(ctx context.Context, arg SetGoogleSyncState
 		arg.SyncToken,
 		arg.LastSyncedAt,
 		arg.LastError,
+		arg.MembershipGeneration,
 	)
 	return err
 }
@@ -470,23 +493,34 @@ func (q *Queries) SetGoogleSyncState(ctx context.Context, arg SetGoogleSyncState
 const setGoogleSyncToken = `-- name: SetGoogleSyncToken :exec
 UPDATE google_connections
 SET sync_token = $3, updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $4
 `
 
 type SetGoogleSyncTokenParams struct {
-	FamilyID  pgtype.UUID
-	UserID    pgtype.UUID
-	SyncToken string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	SyncToken            string
+	MembershipGeneration int64
 }
 
 func (q *Queries) SetGoogleSyncToken(ctx context.Context, arg SetGoogleSyncTokenParams) error {
-	_, err := q.db.Exec(ctx, setGoogleSyncToken, arg.FamilyID, arg.UserID, arg.SyncToken)
+	_, err := q.db.Exec(ctx, setGoogleSyncToken,
+		arg.FamilyID,
+		arg.UserID,
+		arg.SyncToken,
+		arg.MembershipGeneration,
+	)
 	return err
 }
 
 const upsertCalendarLink = `-- name: UpsertCalendarLink :exec
-INSERT INTO calendar_links (family_id, user_id, kind, item_id, calendar_id, event_id, etag)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+WITH member AS MATERIALIZED (
+    SELECT generation FROM membership_states
+    WHERE family_id = $1 AND user_id = $2 AND active AND generation = $8
+    FOR UPDATE
+)
+INSERT INTO calendar_links (family_id, user_id, kind, item_id, calendar_id, event_id, etag, membership_generation)
+SELECT $1, $2, $3, $4, $5, $6, $7, member.generation FROM member
 ON CONFLICT (family_id, user_id, kind, item_id) DO UPDATE
 SET calendar_id = EXCLUDED.calendar_id, event_id = EXCLUDED.event_id,
     etag = EXCLUDED.etag, synced_at = NOW()
@@ -500,6 +534,7 @@ type UpsertCalendarLinkParams struct {
 	CalendarID string
 	EventID    string
 	Etag       string
+	Generation int64
 }
 
 func (q *Queries) UpsertCalendarLink(ctx context.Context, arg UpsertCalendarLinkParams) error {
@@ -511,27 +546,29 @@ func (q *Queries) UpsertCalendarLink(ctx context.Context, arg UpsertCalendarLink
 		arg.CalendarID,
 		arg.EventID,
 		arg.Etag,
+		arg.Generation,
 	)
 	return err
 }
 
 const upsertGoogleConnection = `-- name: UpsertGoogleConnection :one
-INSERT INTO google_connections (family_id, user_id, email, refresh_token)
-VALUES ($1, $2, $3, $4)
+INSERT INTO google_connections (family_id, user_id, email, refresh_token, membership_generation)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (family_id, user_id) DO UPDATE
 SET email = EXCLUDED.email, refresh_token = EXCLUDED.refresh_token,
     calendar_id = CASE WHEN google_connections.email = EXCLUDED.email THEN google_connections.calendar_id ELSE '' END,
     calendar_name = CASE WHEN google_connections.email = EXCLUDED.email THEN google_connections.calendar_name ELSE '' END,
     sync_token = CASE WHEN google_connections.email = EXCLUDED.email THEN google_connections.sync_token ELSE '' END,
     last_error = '', updated_at = NOW()
-RETURNING family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at
+RETURNING family_id, user_id, email, refresh_token, calendar_id, calendar_name, sync_token, last_synced_at, last_error, created_at, updated_at, membership_generation
 `
 
 type UpsertGoogleConnectionParams struct {
-	FamilyID     pgtype.UUID
-	UserID       pgtype.UUID
-	Email        string
-	RefreshToken []byte
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Email                string
+	RefreshToken         []byte
+	MembershipGeneration int64
 }
 
 func (q *Queries) UpsertGoogleConnection(ctx context.Context, arg UpsertGoogleConnectionParams) (GoogleConnection, error) {
@@ -540,6 +577,7 @@ func (q *Queries) UpsertGoogleConnection(ctx context.Context, arg UpsertGoogleCo
 		arg.UserID,
 		arg.Email,
 		arg.RefreshToken,
+		arg.MembershipGeneration,
 	)
 	var i GoogleConnection
 	err := row.Scan(
@@ -554,6 +592,7 @@ func (q *Queries) UpsertGoogleConnection(ctx context.Context, arg UpsertGoogleCo
 		&i.LastError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }

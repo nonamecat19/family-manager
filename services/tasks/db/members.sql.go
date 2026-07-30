@@ -11,6 +11,54 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteCalendarLinksGeneration = `-- name: DeleteCalendarLinksGeneration :exec
+DELETE FROM calendar_links
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+`
+
+type DeleteCalendarLinksGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeleteCalendarLinksGeneration(ctx context.Context, arg DeleteCalendarLinksGenerationParams) error {
+	_, err := q.db.Exec(ctx, deleteCalendarLinksGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
+	return err
+}
+
+const deleteDigestSendsGeneration = `-- name: DeleteDigestSendsGeneration :exec
+DELETE FROM digest_sends
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+`
+
+type DeleteDigestSendsGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeleteDigestSendsGeneration(ctx context.Context, arg DeleteDigestSendsGenerationParams) error {
+	_, err := q.db.Exec(ctx, deleteDigestSendsGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
+	return err
+}
+
+const deleteGoogleConnectionGeneration = `-- name: DeleteGoogleConnectionGeneration :exec
+DELETE FROM google_connections
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+`
+
+type DeleteGoogleConnectionGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeleteGoogleConnectionGeneration(ctx context.Context, arg DeleteGoogleConnectionGenerationParams) error {
+	_, err := q.db.Exec(ctx, deleteGoogleConnectionGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
+	return err
+}
+
 const deleteKnownMember = `-- name: DeleteKnownMember :exec
 DELETE FROM known_members
 WHERE family_id = $1 AND user_id = $2
@@ -26,9 +74,26 @@ func (q *Queries) DeleteKnownMember(ctx context.Context, arg DeleteKnownMemberPa
 	return err
 }
 
+const deleteKnownMemberGeneration = `-- name: DeleteKnownMemberGeneration :exec
+DELETE FROM known_members
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+`
+
+type DeleteKnownMemberGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeleteKnownMemberGeneration(ctx context.Context, arg DeleteKnownMemberGenerationParams) error {
+	_, err := q.db.Exec(ctx, deleteKnownMemberGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
+	return err
+}
+
 const deleteKnownMembersExcept = `-- name: DeleteKnownMembersExcept :exec
 DELETE FROM known_members
 WHERE family_id = $1 AND cardinality(COALESCE($2::uuid[], '{}')) > 0
+  AND membership_generation = 0
   AND NOT (user_id = ANY($2::uuid[]))
 `
 
@@ -39,6 +104,22 @@ type DeleteKnownMembersExceptParams struct {
 
 func (q *Queries) DeleteKnownMembersExcept(ctx context.Context, arg DeleteKnownMembersExceptParams) error {
 	_, err := q.db.Exec(ctx, deleteKnownMembersExcept, arg.FamilyID, arg.Keep)
+	return err
+}
+
+const deletePendingRemindersGeneration = `-- name: DeletePendingRemindersGeneration :exec
+DELETE FROM task_reminders
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3 AND acked_at IS NULL
+`
+
+type DeletePendingRemindersGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeletePendingRemindersGeneration(ctx context.Context, arg DeletePendingRemindersGenerationParams) error {
+	_, err := q.db.Exec(ctx, deletePendingRemindersGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
 	return err
 }
 
@@ -57,8 +138,65 @@ func (q *Queries) DeleteTaskAssigneesForUser(ctx context.Context, arg DeleteTask
 	return err
 }
 
+const deleteTaskAssigneesGeneration = `-- name: DeleteTaskAssigneesGeneration :exec
+DELETE FROM task_assignees
+WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+`
+
+type DeleteTaskAssigneesGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
+}
+
+func (q *Queries) DeleteTaskAssigneesGeneration(ctx context.Context, arg DeleteTaskAssigneesGenerationParams) error {
+	_, err := q.db.Exec(ctx, deleteTaskAssigneesGeneration, arg.FamilyID, arg.UserID, arg.MembershipGeneration)
+	return err
+}
+
+const ensureMembershipState = `-- name: EnsureMembershipState :exec
+INSERT INTO membership_states (family_id, user_id)
+VALUES ($1, $2)
+ON CONFLICT (family_id, user_id) DO NOTHING
+`
+
+type EnsureMembershipStateParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) EnsureMembershipState(ctx context.Context, arg EnsureMembershipStateParams) error {
+	_, err := q.db.Exec(ctx, ensureMembershipState, arg.FamilyID, arg.UserID)
+	return err
+}
+
+const getMembershipStateForUpdate = `-- name: GetMembershipStateForUpdate :one
+SELECT family_id, user_id, revision, generation, active, updated_at FROM membership_states
+WHERE family_id = $1 AND user_id = $2
+FOR UPDATE
+`
+
+type GetMembershipStateForUpdateParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) GetMembershipStateForUpdate(ctx context.Context, arg GetMembershipStateForUpdateParams) (MembershipState, error) {
+	row := q.db.QueryRow(ctx, getMembershipStateForUpdate, arg.FamilyID, arg.UserID)
+	var i MembershipState
+	err := row.Scan(
+		&i.FamilyID,
+		&i.UserID,
+		&i.Revision,
+		&i.Generation,
+		&i.Active,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listKnownMembers = `-- name: ListKnownMembers :many
-SELECT family_id, user_id, display_name, email, seen_at FROM known_members
+SELECT family_id, user_id, display_name, email, seen_at, membership_generation FROM known_members
 WHERE family_id = $1
 ORDER BY user_id
 `
@@ -78,6 +216,7 @@ func (q *Queries) ListKnownMembers(ctx context.Context, familyID pgtype.UUID) ([
 			&i.DisplayName,
 			&i.Email,
 			&i.SeenAt,
+			&i.MembershipGeneration,
 		); err != nil {
 			return nil, err
 		}
@@ -90,36 +229,69 @@ func (q *Queries) ListKnownMembers(ctx context.Context, familyID pgtype.UUID) ([
 }
 
 const touchKnownMember = `-- name: TouchKnownMember :exec
-INSERT INTO known_members (family_id, user_id, email)
-VALUES ($1, $2, $3)
+INSERT INTO known_members (family_id, user_id, email, membership_generation)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (family_id, user_id) DO UPDATE
 SET email = CASE WHEN EXCLUDED.email <> '' THEN EXCLUDED.email ELSE known_members.email END,
+    membership_generation = EXCLUDED.membership_generation,
     seen_at = NOW()
 `
 
 type TouchKnownMemberParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-	Email    string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Email                string
+	MembershipGeneration int64
 }
 
 func (q *Queries) TouchKnownMember(ctx context.Context, arg TouchKnownMemberParams) error {
-	_, err := q.db.Exec(ctx, touchKnownMember, arg.FamilyID, arg.UserID, arg.Email)
+	_, err := q.db.Exec(ctx, touchKnownMember,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Email,
+		arg.MembershipGeneration,
+	)
+	return err
+}
+
+const updateMembershipState = `-- name: UpdateMembershipState :exec
+UPDATE membership_states
+SET revision = $3, generation = $4, active = $5, updated_at = NOW()
+WHERE family_id = $1 AND user_id = $2
+`
+
+type UpdateMembershipStateParams struct {
+	FamilyID   pgtype.UUID
+	UserID     pgtype.UUID
+	Revision   int64
+	Generation int64
+	Active     bool
+}
+
+func (q *Queries) UpdateMembershipState(ctx context.Context, arg UpdateMembershipStateParams) error {
+	_, err := q.db.Exec(ctx, updateMembershipState,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Revision,
+		arg.Generation,
+		arg.Active,
+	)
 	return err
 }
 
 const upsertKnownMember = `-- name: UpsertKnownMember :exec
-INSERT INTO known_members (family_id, user_id, display_name, email)
-VALUES ($1, $2, $3, $4)
+INSERT INTO known_members (family_id, user_id, display_name, email, membership_generation)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (family_id, user_id) DO UPDATE
-SET display_name = EXCLUDED.display_name, email = EXCLUDED.email, seen_at = NOW()
+SET display_name = EXCLUDED.display_name, email = EXCLUDED.email, membership_generation = EXCLUDED.membership_generation, seen_at = NOW()
 `
 
 type UpsertKnownMemberParams struct {
-	FamilyID    pgtype.UUID
-	UserID      pgtype.UUID
-	DisplayName string
-	Email       string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	DisplayName          string
+	Email                string
+	MembershipGeneration int64
 }
 
 func (q *Queries) UpsertKnownMember(ctx context.Context, arg UpsertKnownMemberParams) error {
@@ -128,6 +300,33 @@ func (q *Queries) UpsertKnownMember(ctx context.Context, arg UpsertKnownMemberPa
 		arg.UserID,
 		arg.DisplayName,
 		arg.Email,
+		arg.MembershipGeneration,
+	)
+	return err
+}
+
+const upsertKnownMemberGeneration = `-- name: UpsertKnownMemberGeneration :exec
+INSERT INTO known_members (family_id, user_id, email, membership_generation)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (family_id, user_id) DO UPDATE
+SET email = CASE WHEN EXCLUDED.email <> '' THEN EXCLUDED.email ELSE known_members.email END,
+    membership_generation = EXCLUDED.membership_generation,
+    seen_at = NOW()
+`
+
+type UpsertKnownMemberGenerationParams struct {
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Email                string
+	MembershipGeneration int64
+}
+
+func (q *Queries) UpsertKnownMemberGeneration(ctx context.Context, arg UpsertKnownMemberGenerationParams) error {
+	_, err := q.db.Exec(ctx, upsertKnownMemberGeneration,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Email,
+		arg.MembershipGeneration,
 	)
 	return err
 }

@@ -79,7 +79,7 @@ func (h *Handler) CreateBirthday(
 	members := h.fetchMembers(ctx, c, req.Header())
 
 	var birthday db.Birthday
-	err = h.tx.InTx(ctx, func(q db.Querier) error {
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
 		var innerErr error
 		birthday, innerErr = q.CreateBirthday(ctx, db.CreateBirthdayParams{
 			FamilyID:         c.familyID,
@@ -138,7 +138,7 @@ func (h *Handler) UpdateBirthday(
 
 	var birthday db.Birthday
 	err = h.mutateBirthday(ctx, c.familyID, birthdayID, func() error {
-		return h.tx.InTx(ctx, func(q db.Querier) error {
+		return h.membershipTx(ctx, c, func(q db.Querier) error {
 			existing, innerErr := q.GetBirthday(ctx, db.GetBirthdayParams{ID: birthdayID, FamilyID: c.familyID})
 			if errors.Is(innerErr, pgx.ErrNoRows) {
 				return notFound("birthday")
@@ -224,7 +224,7 @@ func (h *Handler) DeleteBirthday(
 	}
 
 	err = h.mutateBirthday(ctx, c.familyID, birthdayID, func() error {
-		return h.tx.InTx(ctx, func(q db.Querier) error {
+		return h.membershipTx(ctx, c, func(q db.Querier) error {
 			rows, innerErr := q.DeleteBirthday(ctx, db.DeleteBirthdayParams{ID: birthdayID, FamilyID: c.familyID})
 			if innerErr != nil {
 				return h.internal(ctx, innerErr, "delete birthday")
@@ -277,8 +277,11 @@ func refreshKnownMembers(ctx context.Context, q db.Querier, c caller, members []
 		if err != nil {
 			continue
 		}
+		if err := requireActiveUserMembership(ctx, q, c.familyID, uid, m.MembershipGeneration); err != nil {
+			return fmt.Errorf("validate member generation for %s: %w", m.UserID, err)
+		}
 		if err := q.UpsertKnownMember(ctx, db.UpsertKnownMemberParams{
-			FamilyID: c.familyID, UserID: uid, DisplayName: m.DisplayName, Email: m.Email,
+			FamilyID: c.familyID, UserID: uid, DisplayName: m.DisplayName, Email: m.Email, MembershipGeneration: m.MembershipGeneration,
 		}); err != nil {
 			return err
 		}
@@ -305,13 +308,18 @@ func scheduleBirthdayReminders(
 	for _, remindAt := range remindAts {
 		key := birthdayOccurrence(occ, remindAt, loc)
 		for _, m := range members {
+			generation, err := membershipGeneration(ctx, q, c.familyID, m.UserID)
+			if err != nil {
+				return err
+			}
 			if err := q.UpsertReminder(ctx, db.UpsertReminderParams{
-				FamilyID:   c.familyID,
-				UserID:     m.UserID,
-				Kind:       kindBirthday,
-				ItemID:     b.ID,
-				Occurrence: key,
-				RemindAt:   pgTimestamptz(remindAt),
+				FamilyID:             c.familyID,
+				UserID:               m.UserID,
+				Kind:                 kindBirthday,
+				ItemID:               b.ID,
+				Occurrence:           key,
+				RemindAt:             pgTimestamptz(remindAt),
+				MembershipGeneration: generation,
 			}); err != nil {
 				return err
 			}

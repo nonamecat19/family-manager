@@ -172,6 +172,19 @@ type harness struct {
 	p      *Pusher
 }
 
+type retryPullQueries struct {
+	db.Querier
+	st *store
+}
+
+func (q retryPullQueries) ListFamilyGoogleConnections(ctx context.Context, familyID pgtype.UUID) ([]db.GoogleConnection, error) {
+	return q.st.ListFamilyGoogleConnections(ctx, familyID)
+}
+
+func (retryPullQueries) SetGoogleSyncToken(context.Context, db.SetGoogleSyncTokenParams) error {
+	return nil
+}
+
 type blockingDeleteClient struct {
 	gcal.Client
 	started chan struct{}
@@ -398,6 +411,33 @@ func TestLinkKeptWhenGoogleDeleteFails(t *testing.T) {
 	}
 	if n := len(h.google.Live(annCal)); n != 0 {
 		t.Errorf("live events after sweep = %d, want 0", n)
+	}
+}
+
+func TestFailedPushIsRetriedByPullSync(t *testing.T) {
+	h := newHarness(t)
+	h.connect(t, ann, annCal)
+	h.putTask(db.Task{Title: "Pay rent", DueOn: date("2026-09-03")})
+	h.google.FailNext = gcal.ErrRateLimited
+
+	if err := h.p.PushTask(context.Background(), pgconv.MustUUID(family), pgconv.MustUUID(taskA)); !errors.Is(err, gcal.ErrRateLimited) {
+		t.Fatalf("PushTask err = %v, want rate limited", err)
+	}
+	if len(h.p.retries) != 1 {
+		t.Fatalf("pending retries = %d, want 1", len(h.p.retries))
+	}
+
+	pull := NewPuller(PullerOptions{
+		Queries: retryPullQueries{st: h.st}, Google: h.google, Box: h.box, Tick: time.Minute,
+		RetryPending: h.p.RetryPending,
+	})
+	pull.syncAll(context.Background())
+
+	if n := len(h.google.Live(annCal)); n != 1 {
+		t.Errorf("live events after pull retry = %d, want 1", n)
+	}
+	if len(h.p.retries) != 0 {
+		t.Errorf("pending retries after successful pull retry = %d, want 0", len(h.p.retries))
 	}
 }
 

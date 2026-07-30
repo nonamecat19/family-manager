@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/events"
@@ -18,21 +19,18 @@ var fixedNow = time.Date(2026, 3, 12, 10, 0, 0, 0, time.UTC)
 type fixture struct {
 	h     *Handler
 	store *fakeStore
-	bus   *recorder
 }
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	store := newFakeStore()
-	bus := &recorder{}
 	h := New(Options{
 		Queries:       store,
 		Tx:            store,
-		Bus:           bus,
 		InvitationTTL: 48 * time.Hour,
 		Now:           func() time.Time { return fixedNow },
 	})
-	return &fixture{h: h, store: store, bus: bus}
+	return &fixture{h: h, store: store}
 }
 
 func asUser(userID string) context.Context {
@@ -80,7 +78,7 @@ func TestCreateFamilyMakesTheCreatorAnAdmin(t *testing.T) {
 	if got := members.Msg.GetMembers()[0].GetRole(); got != familyv1.Role_ROLE_ADMIN {
 		t.Errorf("creator role = %v, want admin", got)
 	}
-	if !f.bus.sawSubject(events.SubjectFamilyMemberJoined) {
+	if !f.store.sawSubject(events.SubjectFamilyMemberJoined) {
 		t.Error("expected family.member.joined")
 	}
 }
@@ -173,7 +171,7 @@ func TestInviteReturnsTokenOnceAndStoresOnlyItsHash(t *testing.T) {
 			t.Error("stored hash does not match the issued token")
 		}
 	}
-	if !f.bus.sawSubject(events.SubjectFamilyMemberInvited) {
+	if !f.store.sawSubject(events.SubjectFamilyMemberInvited) {
 		t.Error("expected family.member.invited")
 	}
 }
@@ -287,8 +285,102 @@ func TestRemoveMemberPublishesAndDeletes(t *testing.T) {
 	if len(members.Msg.GetMembers()) != 1 {
 		t.Errorf("got %d members after removal, want 1", len(members.Msg.GetMembers()))
 	}
-	if !f.bus.sawSubject(events.SubjectFamilyMemberRemoved) {
+	if !f.store.sawSubject(events.SubjectFamilyMemberRemoved) {
 		t.Error("expected family.member.removed")
+	}
+}
+
+func TestMembershipOutboxRevisionsIncreasePerUser(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	token := f.invite(t, alice, fam.GetId(), "bob@example.test")
+	f.accept(t, bob, token)
+	if _, err := f.h.RemoveMember(asUser(alice), connect.NewRequest(&familyv1.RemoveMemberRequest{
+		FamilyId: fam.GetId(), UserId: bob,
+	})); err != nil {
+		t.Fatalf("RemoveMember: %v", err)
+	}
+
+	var bobRevisions []int64
+	var bobGenerations []int64
+	for _, row := range f.store.outbox {
+		if row.Subject == string(events.SubjectFamilyMemberJoined) {
+			var event familyv1.MemberJoinedEvent
+			if err := proto.Unmarshal(row.Payload, &event); err != nil {
+				t.Fatal(err)
+			}
+			if event.GetUserId() == bob {
+				bobRevisions = append(bobRevisions, event.GetRevision())
+				bobGenerations = append(bobGenerations, event.GetMembershipGeneration())
+			}
+		}
+		if row.Subject == string(events.SubjectFamilyMemberRemoved) {
+			var event familyv1.MemberRemovedEvent
+			if err := proto.Unmarshal(row.Payload, &event); err != nil {
+				t.Fatal(err)
+			}
+			if event.GetUserId() == bob {
+				bobRevisions = append(bobRevisions, event.GetRevision())
+				bobGenerations = append(bobGenerations, event.GetMembershipGeneration())
+			}
+		}
+		if row.Subject == string(events.SubjectFamilyMemberInvited) && (row.MemberUserID.Valid || row.Revision != nil) {
+			t.Fatal("invitation event unexpectedly has a member revision")
+		}
+	}
+	if len(bobRevisions) != 2 || bobRevisions[0] != 1 || bobRevisions[1] != 2 {
+		t.Fatalf("bob membership revisions = %v, want [1 2]", bobRevisions)
+	}
+	if len(bobGenerations) != 2 || bobGenerations[0] != 1 || bobGenerations[1] != 1 {
+		t.Fatalf("bob membership generations = %v, want [1 1]", bobGenerations)
+	}
+}
+
+func TestMembershipGenerationAdvancesAfterRejoin(t *testing.T) {
+	f := newFixture(t)
+	fam := f.createFamilyAs(t, alice, "Household")
+	firstInvite := f.invite(t, alice, fam.GetId(), "bob@example.test")
+	f.accept(t, bob, firstInvite)
+	if _, err := f.h.RemoveMember(asUser(alice), connect.NewRequest(&familyv1.RemoveMemberRequest{
+		FamilyId: fam.GetId(), UserId: bob,
+	})); err != nil {
+		t.Fatalf("RemoveMember: %v", err)
+	}
+	secondInvite := f.invite(t, alice, fam.GetId(), "bob@example.test")
+	f.accept(t, bob, secondInvite)
+
+	res, err := f.h.GetUserMembership(context.Background(),
+		connect.NewRequest(&familyv1.GetUserMembershipRequest{UserId: bob}))
+	if err != nil {
+		t.Fatalf("GetUserMembership: %v", err)
+	}
+	if got := res.Msg.GetMembershipGeneration(); got != 3 {
+		t.Fatalf("membership generation = %d, want 3", got)
+	}
+
+	var generations []int64
+	for _, row := range f.store.outbox {
+		if row.Subject == string(events.SubjectFamilyMemberJoined) {
+			var event familyv1.MemberJoinedEvent
+			if err := proto.Unmarshal(row.Payload, &event); err != nil {
+				t.Fatal(err)
+			}
+			if event.GetUserId() == bob {
+				generations = append(generations, event.GetMembershipGeneration())
+			}
+		}
+		if row.Subject == string(events.SubjectFamilyMemberRemoved) {
+			var event familyv1.MemberRemovedEvent
+			if err := proto.Unmarshal(row.Payload, &event); err != nil {
+				t.Fatal(err)
+			}
+			if event.GetUserId() == bob {
+				generations = append(generations, event.GetMembershipGeneration())
+			}
+		}
+	}
+	if len(generations) != 3 || generations[0] != 1 || generations[1] != 1 || generations[2] != 3 {
+		t.Fatalf("membership generations = %v, want [1 1 3]", generations)
 	}
 }
 
@@ -341,13 +433,17 @@ func TestCheckMembershipValidatesIDs(t *testing.T) {
 	}
 }
 
-func TestPublishFailureDoesNotFailTheWrite(t *testing.T) {
+func TestOutboxFailureRollsBackTheWrite(t *testing.T) {
 	f := newFixture(t)
-	f.bus.err = errBoom
+	f.store.failOn["InsertFamilyOutboxEvent"] = errBoom
 
-	fam := f.createFamilyAs(t, alice, "Household")
-	if fam.GetId() == "" {
-		t.Fatal("expected the family to be created despite the publish failure")
+	_, err := f.h.CreateFamily(asUser(alice), connect.NewRequest(&familyv1.CreateFamilyRequest{Name: "Household"}))
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("code = %v, want internal", connect.CodeOf(err))
+	}
+	if len(f.store.families) != 0 || len(f.store.members) != 0 || len(f.store.outbox) != 0 {
+		t.Fatalf("transaction was partially committed: families=%d members=%d outbox=%d",
+			len(f.store.families), len(f.store.members), len(f.store.outbox))
 	}
 }
 
@@ -401,6 +497,9 @@ func TestGetUserMembershipAnswersForAuth(t *testing.T) {
 	}
 	if res.Msg.GetRole() != familyv1.Role_ROLE_ADMIN {
 		t.Errorf("role = %v, want admin", res.Msg.GetRole())
+	}
+	if res.Msg.GetMembershipGeneration() != 1 {
+		t.Errorf("membership generation = %d, want 1", res.Msg.GetMembershipGeneration())
 	}
 }
 

@@ -11,27 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const cleanupCaptureSettingsOnFamilyMemberRemoved = `-- name: CleanupCaptureSettingsOnFamilyMemberRemoved :execrows
-DELETE FROM capture_settings
-WHERE family_id = $1 AND user_id = $2
-`
-
-type CleanupCaptureSettingsOnFamilyMemberRemovedParams struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-}
-
-func (q *Queries) CleanupCaptureSettingsOnFamilyMemberRemoved(ctx context.Context, arg CleanupCaptureSettingsOnFamilyMemberRemovedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, cleanupCaptureSettingsOnFamilyMemberRemoved, arg.FamilyID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const getCaptureSettings = `-- name: GetCaptureSettings :one
-SELECT family_id, user_id, enabled, allowed_packages, created_at, updated_at FROM capture_settings
-WHERE family_id = $1 AND user_id = $2
+SELECT family_id, user_id, enabled, allowed_packages, created_at, updated_at, membership_generation FROM capture_settings
+WHERE capture_settings.family_id = $1 AND capture_settings.user_id = $2
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
 `
 
 type GetCaptureSettingsParams struct {
@@ -49,6 +32,7 @@ func (q *Queries) GetCaptureSettings(ctx context.Context, arg GetCaptureSettings
 		&i.AllowedPackages,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
@@ -58,8 +42,9 @@ UPDATE capture_settings
 SET enabled = COALESCE($3::bool, enabled),
     allowed_packages = COALESCE($4::text[], allowed_packages),
     updated_at = NOW()
-WHERE family_id = $1 AND user_id = $2
-RETURNING family_id, user_id, enabled, allowed_packages, created_at, updated_at
+WHERE capture_settings.family_id = $1 AND capture_settings.user_id = $2
+  AND membership_generation = (SELECT capture_memberships.membership_generation FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2)
+RETURNING family_id, user_id, enabled, allowed_packages, created_at, updated_at, membership_generation
 `
 
 type UpdateCaptureSettingsParams struct {
@@ -84,18 +69,20 @@ func (q *Queries) UpdateCaptureSettings(ctx context.Context, arg UpdateCaptureSe
 		&i.AllowedPackages,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }
 
 const upsertCaptureSettings = `-- name: UpsertCaptureSettings :one
-INSERT INTO capture_settings (family_id, user_id, enabled, allowed_packages)
-VALUES ($1, $2, $3, $4)
+INSERT INTO capture_settings (family_id, user_id, membership_generation, enabled, allowed_packages)
+SELECT $1, $2, capture_memberships.membership_generation, $3, $4 FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2
 ON CONFLICT (family_id, user_id) DO UPDATE SET
+    membership_generation = EXCLUDED.membership_generation,
     enabled = EXCLUDED.enabled,
     allowed_packages = EXCLUDED.allowed_packages,
     updated_at = NOW()
-RETURNING family_id, user_id, enabled, allowed_packages, created_at, updated_at
+RETURNING family_id, user_id, enabled, allowed_packages, created_at, updated_at, membership_generation
 `
 
 type UpsertCaptureSettingsParams struct {
@@ -120,6 +107,7 @@ func (q *Queries) UpsertCaptureSettings(ctx context.Context, arg UpsertCaptureSe
 		&i.AllowedPackages,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.MembershipGeneration,
 	)
 	return i, err
 }

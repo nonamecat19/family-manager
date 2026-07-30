@@ -100,7 +100,13 @@ func run() error {
 	}
 
 	st := store.New(pool)
+	memberJoined := members.NewMemberJoined(st, log)
 	memberRemoved := members.NewMemberRemoved(st, log)
+	stopJoins, err := bus.Subscribe(ctx, events.SubjectFamilyMemberJoined, "capture-member-joined", memberJoined.Handle)
+	if err != nil {
+		return fmt.Errorf("capture: subscribe to member joins: %w", err)
+	}
+	defer stopJoins()
 	stopMembers, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, "capture-member-removed", memberRemoved.Handle)
 	if err != nil {
 		return fmt.Errorf("capture: subscribe to member removal: %w", err)

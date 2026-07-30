@@ -69,7 +69,7 @@ func (h *Handler) AckReminder(
 	}
 
 	var rows int64
-	err = h.tx.InTx(ctx, func(q db.Querier) error {
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
 		reminder, err := q.GetReminder(ctx, db.GetReminderParams{ID: reminderID, FamilyID: c.familyID, UserID: c.userID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return notFound("reminder")
@@ -146,7 +146,7 @@ func (h *Handler) SnoozeReminder(
 	}
 
 	var reminder db.TaskReminder
-	err = h.tx.InTx(ctx, func(q db.Querier) error {
+	err = h.membershipTx(ctx, c, func(q db.Querier) error {
 		existing, err := q.GetReminder(ctx, db.GetReminderParams{ID: reminderID, FamilyID: c.familyID, UserID: c.userID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return notFound("reminder")
@@ -286,8 +286,8 @@ func (h *Handler) MarkDigestSent(
 		return nil, invalid("invalid date format: %v", err)
 	}
 
-	if err := h.q.MarkDigestSent(ctx, db.MarkDigestSentParams{
-		FamilyID: c.familyID, UserID: c.userID, SentOn: pgDate(date),
+	if err := h.membershipTx(ctx, c, func(q db.Querier) error {
+		return q.MarkDigestSent(ctx, db.MarkDigestSentParams{FamilyID: c.familyID, UserID: c.userID, SentOn: pgDate(date), MembershipGeneration: c.generation})
 	}); err != nil {
 		return nil, h.internal(ctx, err, "mark digest sent")
 	}

@@ -18,11 +18,12 @@ import (
 )
 
 type Claims struct {
-	UserID   string
-	Email    string
-	FamilyID string
-	Locale   string
-	ChainID  string
+	UserID               string
+	Email                string
+	FamilyID             string
+	MembershipGeneration int64
+	Locale               string
+	ChainID              string
 }
 
 type Signer struct {
@@ -84,6 +85,7 @@ func (s *Signer) Sign(c Claims) (string, error) {
 	}
 	if c.FamilyID != "" {
 		claims["family_id"] = c.FamilyID
+		claims["membership_generation"] = c.MembershipGeneration
 	}
 	if c.Locale != "" {
 		claims["locale"] = c.Locale
@@ -178,6 +180,9 @@ func (s *Signer) Verify(_ context.Context, signed string) (*fmauth.Claims, error
 	}
 	if v, ok := claims["family_id"].(string); ok {
 		out.FamilyID = v
+	}
+	if v, ok := claims["membership_generation"].(float64); ok && v >= 0 && v == float64(int64(v)) {
+		out.MembershipGeneration = int64(v)
 	}
 	if v, ok := claims["locale"].(string); ok {
 		out.Locale = v

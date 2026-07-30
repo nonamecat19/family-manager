@@ -24,12 +24,13 @@ type Bus interface {
 }
 
 type PullerOptions struct {
-	Queries db.Querier
-	Bus     Bus
-	Google  gcal.Client
-	Box     *crypto.Box
-	Tick    time.Duration
-	Log     *slog.Logger
+	Queries      db.Querier
+	Bus          Bus
+	Google       gcal.Client
+	Box          *crypto.Box
+	Tick         time.Duration
+	RetryPending func(context.Context)
+	Log          *slog.Logger
 }
 
 type Puller struct {
@@ -38,6 +39,7 @@ type Puller struct {
 	google gcal.Client
 	box    *crypto.Box
 	tick   time.Duration
+	retry  func(context.Context)
 	log    *slog.Logger
 
 	mu     sync.Mutex
@@ -51,6 +53,7 @@ func NewPuller(opts PullerOptions) *Puller {
 		google: opts.Google,
 		box:    opts.Box,
 		tick:   opts.Tick,
+		retry:  opts.RetryPending,
 		log:    opts.Log,
 		tokens: map[string]gcal.Token{},
 	}
@@ -75,6 +78,9 @@ func (p *Puller) Run(ctx context.Context) {
 }
 
 func (p *Puller) syncAll(ctx context.Context) {
+	if p.retry != nil {
+		defer p.retry(ctx)
+	}
 	conns, err := p.q.ListFamilyGoogleConnections(ctx, pgtype.UUID{})
 	if err != nil {
 		p.log.Error("list google connections", slog.String("error", err.Error()))
@@ -118,7 +124,7 @@ func (p *Puller) syncConnection(ctx context.Context, conn db.GoogleConnection) e
 
 	if changes.NextSyncToken != "" && changes.NextSyncToken != conn.SyncToken {
 		if err := p.q.SetGoogleSyncToken(ctx, db.SetGoogleSyncTokenParams{
-			FamilyID: conn.FamilyID, UserID: conn.UserID, SyncToken: changes.NextSyncToken,
+			FamilyID: conn.FamilyID, UserID: conn.UserID, SyncToken: changes.NextSyncToken, MembershipGeneration: conn.MembershipGeneration,
 		}); err != nil {
 			p.log.Error("update sync token", slog.String("error", err.Error()))
 		}
@@ -209,7 +215,7 @@ func (p *Puller) handleTaskDeleted(ctx context.Context, conn db.GoogleConnection
 	}
 	if link.EventID == eventID {
 		if err := p.q.DeleteCalendarLink(ctx, db.DeleteCalendarLinkParams{
-			FamilyID: familyID, UserID: conn.UserID, Kind: "task", ItemID: itemID,
+			FamilyID: familyID, UserID: conn.UserID, Kind: "task", ItemID: itemID, MembershipGeneration: link.MembershipGeneration,
 		}); err != nil {
 			p.log.Error("delete calendar link", slog.String("error", err.Error()))
 		}
@@ -246,7 +252,7 @@ func (p *Puller) handleBirthdayDeleted(ctx context.Context, conn db.GoogleConnec
 	}
 	if link.EventID == eventID {
 		if err := p.q.DeleteCalendarLink(ctx, db.DeleteCalendarLinkParams{
-			FamilyID: familyID, UserID: conn.UserID, Kind: "birthday", ItemID: itemID,
+			FamilyID: familyID, UserID: conn.UserID, Kind: "birthday", ItemID: itemID, MembershipGeneration: link.MembershipGeneration,
 		}); err != nil {
 			p.log.Error("delete calendar link", slog.String("error", err.Error()))
 		}
@@ -288,7 +294,7 @@ func (p *Puller) fail(ctx context.Context, conn db.GoogleConnection, err error) 
 		p.mu.Unlock()
 	}
 	if serr := p.q.SetGoogleError(ctx, db.SetGoogleErrorParams{
-		FamilyID: conn.FamilyID, UserID: conn.UserID, LastError: text,
+		FamilyID: conn.FamilyID, UserID: conn.UserID, LastError: text, MembershipGeneration: conn.MembershipGeneration,
 	}); serr != nil {
 		p.log.WarnContext(ctx, "record google error", slog.String("error", serr.Error()))
 	}

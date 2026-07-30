@@ -7,7 +7,9 @@ import (
 
 	"connectrpc.com/connect"
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
+	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	capturev1 "github.com/nnc/family-manager/sdk/go/capture/v1"
+	"github.com/nnc/family-manager/services/capture/db"
 )
 
 const testFamilyID = "11111111-1111-4111-8111-111111111111"
@@ -16,6 +18,22 @@ const testMemberBID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 func settingsContext(userID string) context.Context {
 	return fmauth.WithClaims(context.Background(), &fmauth.Claims{UserID: userID, FamilyID: testFamilyID})
+}
+
+func TestSetCaptureSettingsRejectsStaleMembershipGeneration(t *testing.T) {
+	store := newFakeQuerier()
+	familyUUID := pgconv.MustUUID(testFamilyID)
+	userUUID := pgconv.MustUUID(testMemberAID)
+	store.memberships[settingsKey(familyUUID, userUUID)] = db.LockCaptureMembershipRow{MembershipGeneration: 4, Active: true}
+	h := New(Options{Queries: store})
+	ctx := fmauth.WithClaims(context.Background(), &fmauth.Claims{UserID: testMemberAID, FamilyID: testFamilyID, MembershipGeneration: 3})
+	_, err := h.SetCaptureSettings(ctx, connect.NewRequest(&capturev1.SetCaptureSettingsRequest{Enabled: true}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("SetCaptureSettings stale generation error = %v", err)
+	}
+	if len(store.settings) != 0 {
+		t.Fatalf("stale generation wrote settings: %+v", store.settings)
+	}
 }
 
 func TestCaptureSettingsAreScopedToMember(t *testing.T) {

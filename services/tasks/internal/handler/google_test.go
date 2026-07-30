@@ -61,6 +61,8 @@ type googleStore struct {
 	deletedLinks  bool
 }
 
+func (s *googleStore) InTx(_ context.Context, fn func(db.Querier) error) error { return fn(s) }
+
 func newGoogleStore() *googleStore {
 	return &googleStore{fakeStore: newFakeStore()}
 }

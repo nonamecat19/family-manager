@@ -203,15 +203,16 @@ func (x *Family) GetUpdatedAt() *timestamppb.Timestamp {
 }
 
 type Member struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	FamilyId      string                 `protobuf:"bytes,2,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
-	DisplayName   string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	Email         string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	Role          Role                   `protobuf:"varint,5,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
-	JoinedAt      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	UserId               string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	FamilyId             string                 `protobuf:"bytes,2,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	DisplayName          string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Email                string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	Role                 Role                   `protobuf:"varint,5,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
+	JoinedAt             *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
+	MembershipGeneration int64                  `protobuf:"varint,7,opt,name=membership_generation,json=membershipGeneration,proto3" json:"membership_generation,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Member) Reset() {
@@ -284,6 +285,13 @@ func (x *Member) GetJoinedAt() *timestamppb.Timestamp {
 		return x.JoinedAt
 	}
 	return nil
+}
+
+func (x *Member) GetMembershipGeneration() int64 {
+	if x != nil {
+		return x.MembershipGeneration
+	}
+	return 0
 }
 
 type Invitation struct {
@@ -1439,12 +1447,13 @@ func (x *GetUserMembershipRequest) GetUserId() string {
 }
 
 type GetUserMembershipResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InFamily      bool                   `protobuf:"varint,1,opt,name=in_family,json=inFamily,proto3" json:"in_family,omitempty"`
-	FamilyId      string                 `protobuf:"bytes,2,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
-	Role          Role                   `protobuf:"varint,3,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	InFamily             bool                   `protobuf:"varint,1,opt,name=in_family,json=inFamily,proto3" json:"in_family,omitempty"`
+	FamilyId             string                 `protobuf:"bytes,2,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	Role                 Role                   `protobuf:"varint,3,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
+	MembershipGeneration int64                  `protobuf:"varint,4,opt,name=membership_generation,json=membershipGeneration,proto3" json:"membership_generation,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetUserMembershipResponse) Reset() {
@@ -1496,6 +1505,13 @@ func (x *GetUserMembershipResponse) GetRole() Role {
 		return x.Role
 	}
 	return Role_ROLE_UNSPECIFIED
+}
+
+func (x *GetUserMembershipResponse) GetMembershipGeneration() int64 {
+	if x != nil {
+		return x.MembershipGeneration
+	}
+	return 0
 }
 
 type MemberInvitedEvent struct {
@@ -1575,13 +1591,15 @@ func (x *MemberInvitedEvent) GetOccurredAt() *timestamppb.Timestamp {
 }
 
 type MemberJoinedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FamilyId      string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Role          Role                   `protobuf:"varint,3,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
-	OccurredAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	FamilyId             string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	UserId               string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Role                 Role                   `protobuf:"varint,3,opt,name=role,proto3,enum=family.v1.Role" json:"role,omitempty"`
+	OccurredAt           *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	Revision             int64                  `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	MembershipGeneration int64                  `protobuf:"varint,6,opt,name=membership_generation,json=membershipGeneration,proto3" json:"membership_generation,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *MemberJoinedEvent) Reset() {
@@ -1642,14 +1660,30 @@ func (x *MemberJoinedEvent) GetOccurredAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *MemberJoinedEvent) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *MemberJoinedEvent) GetMembershipGeneration() int64 {
+	if x != nil {
+		return x.MembershipGeneration
+	}
+	return 0
+}
+
 type MemberRemovedEvent struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	FamilyId        string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
-	UserId          string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	RemovedByUserId string                 `protobuf:"bytes,3,opt,name=removed_by_user_id,json=removedByUserId,proto3" json:"removed_by_user_id,omitempty"`
-	OccurredAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	FamilyId             string                 `protobuf:"bytes,1,opt,name=family_id,json=familyId,proto3" json:"family_id,omitempty"`
+	UserId               string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RemovedByUserId      string                 `protobuf:"bytes,3,opt,name=removed_by_user_id,json=removedByUserId,proto3" json:"removed_by_user_id,omitempty"`
+	OccurredAt           *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	Revision             int64                  `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	MembershipGeneration int64                  `protobuf:"varint,6,opt,name=membership_generation,json=membershipGeneration,proto3" json:"membership_generation,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *MemberRemovedEvent) Reset() {
@@ -1708,6 +1742,20 @@ func (x *MemberRemovedEvent) GetOccurredAt() *timestamppb.Timestamp {
 		return x.OccurredAt
 	}
 	return nil
+}
+
+func (x *MemberRemovedEvent) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *MemberRemovedEvent) GetMembershipGeneration() int64 {
+	if x != nil {
+		return x.MembershipGeneration
+	}
+	return 0
 }
 
 type UserSettings struct {
@@ -2054,14 +2102,15 @@ const file_family_v1_family_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd5\x01\n" +
+	"updated_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x8a\x02\n" +
 	"\x06Member\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\tfamily_id\x18\x02 \x01(\tR\bfamilyId\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x14\n" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12#\n" +
 	"\x04role\x18\x05 \x01(\x0e2\x0f.family.v1.RoleR\x04role\x127\n" +
-	"\tjoined_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\"\xa2\x02\n" +
+	"\tjoined_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x123\n" +
+	"\x15membership_generation\x18\a \x01(\x03R\x14membershipGeneration\"\xa2\x02\n" +
 	"\n" +
 	"Invitation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -2126,30 +2175,35 @@ const file_family_v1_family_proto_rawDesc = "" +
 	"\tis_member\x18\x01 \x01(\bR\bisMember\x12#\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x0f.family.v1.RoleR\x04role\"3\n" +
 	"\x18GetUserMembershipRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"z\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xaf\x01\n" +
 	"\x19GetUserMembershipResponse\x12\x1b\n" +
 	"\tin_family\x18\x01 \x01(\bR\binFamily\x12\x1b\n" +
 	"\tfamily_id\x18\x02 \x01(\tR\bfamilyId\x12#\n" +
-	"\x04role\x18\x03 \x01(\x0e2\x0f.family.v1.RoleR\x04role\"\xd1\x01\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x0f.family.v1.RoleR\x04role\x123\n" +
+	"\x15membership_generation\x18\x04 \x01(\x03R\x14membershipGeneration\"\xd1\x01\n" +
 	"\x12MemberInvitedEvent\x12\x1b\n" +
 	"\tfamily_id\x18\x01 \x01(\tR\bfamilyId\x12#\n" +
 	"\rinvitation_id\x18\x02 \x01(\tR\finvitationId\x12&\n" +
 	"\x0finviter_user_id\x18\x03 \x01(\tR\rinviterUserId\x12\x14\n" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12;\n" +
 	"\voccurred_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"occurredAt\"\xab\x01\n" +
+	"occurredAt\"\xfc\x01\n" +
 	"\x11MemberJoinedEvent\x12\x1b\n" +
 	"\tfamily_id\x18\x01 \x01(\tR\bfamilyId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12#\n" +
 	"\x04role\x18\x03 \x01(\x0e2\x0f.family.v1.RoleR\x04role\x12;\n" +
 	"\voccurred_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"occurredAt\"\xb4\x01\n" +
+	"occurredAt\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision\x123\n" +
+	"\x15membership_generation\x18\x06 \x01(\x03R\x14membershipGeneration\"\x85\x02\n" +
 	"\x12MemberRemovedEvent\x12\x1b\n" +
 	"\tfamily_id\x18\x01 \x01(\tR\bfamilyId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12+\n" +
 	"\x12removed_by_user_id\x18\x03 \x01(\tR\x0fremovedByUserId\x12;\n" +
 	"\voccurred_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"occurredAt\"\x96\x01\n" +
+	"occurredAt\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision\x123\n" +
+	"\x15membership_generation\x18\x06 \x01(\x03R\x14membershipGeneration\"\x96\x01\n" +
 	"\fUserSettings\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\x12\x1a\n" +

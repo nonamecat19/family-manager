@@ -22,21 +22,23 @@ type Birthday struct {
 }
 
 type CalendarLink struct {
-	FamilyID   pgtype.UUID
-	UserID     pgtype.UUID
-	Kind       string
-	ItemID     pgtype.UUID
-	CalendarID string
-	EventID    string
-	Etag       string
-	SyncedAt   pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Kind                 string
+	ItemID               pgtype.UUID
+	CalendarID           string
+	EventID              string
+	Etag                 string
+	SyncedAt             pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type DigestSend struct {
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
-	SentOn   pgtype.Date
-	SentAt   pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	SentOn               pgtype.Date
+	SentAt               pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type FamilySetting struct {
@@ -48,25 +50,36 @@ type FamilySetting struct {
 }
 
 type GoogleConnection struct {
-	FamilyID     pgtype.UUID
-	UserID       pgtype.UUID
-	Email        string
-	RefreshToken []byte
-	CalendarID   string
-	CalendarName string
-	SyncToken    string
-	LastSyncedAt pgtype.Timestamptz
-	LastError    string
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Email                string
+	RefreshToken         []byte
+	CalendarID           string
+	CalendarName         string
+	SyncToken            string
+	LastSyncedAt         pgtype.Timestamptz
+	LastError            string
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }
 
 type KnownMember struct {
-	FamilyID    pgtype.UUID
-	UserID      pgtype.UUID
-	DisplayName string
-	Email       string
-	SeenAt      pgtype.Timestamptz
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	DisplayName          string
+	Email                string
+	SeenAt               pgtype.Timestamptz
+	MembershipGeneration int64
+}
+
+type MembershipState struct {
+	FamilyID   pgtype.UUID
+	UserID     pgtype.UUID
+	Revision   int64
+	Generation int64
+	Active     bool
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type ProcessedEvent struct {
@@ -102,20 +115,22 @@ type Task struct {
 }
 
 type TaskAssignee struct {
-	TaskID   pgtype.UUID
-	FamilyID pgtype.UUID
-	UserID   pgtype.UUID
+	TaskID               pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	MembershipGeneration int64
 }
 
 type TaskReminder struct {
-	ID           pgtype.UUID
-	FamilyID     pgtype.UUID
-	UserID       pgtype.UUID
-	Kind         string
-	ItemID       pgtype.UUID
-	Occurrence   string
-	RemindAt     pgtype.Timestamptz
-	SnoozedUntil pgtype.Timestamptz
-	AckedAt      pgtype.Timestamptz
-	CreatedAt    pgtype.Timestamptz
+	ID                   pgtype.UUID
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	Kind                 string
+	ItemID               pgtype.UUID
+	Occurrence           string
+	RemindAt             pgtype.Timestamptz
+	SnoozedUntil         pgtype.Timestamptz
+	AckedAt              pgtype.Timestamptz
+	CreatedAt            pgtype.Timestamptz
+	MembershipGeneration int64
 }

@@ -173,11 +173,15 @@ func TestLoginDoesNotRevealWhetherAnAccountExists(t *testing.T) {
 func TestLoginStampsTheFamilyClaim(t *testing.T) {
 	f := newFixture(t)
 	f.family.familyID = "fam-1"
+	f.family.membershipGeneration = 7
 	f.register(t, "ada@example.test", "correct horse")
 	f.login(t, "ada@example.test", "correct horse")
 
 	if got := f.signer.last().FamilyID; got != "fam-1" {
 		t.Errorf("family_id claim = %q, want fam-1", got)
+	}
+	if got := f.signer.last().MembershipGeneration; got != 7 {
+		t.Errorf("membership generation = %d, want 7", got)
 	}
 	if got := f.signer.last().Email; got != "ada@example.test" {
 		t.Errorf("email claim = %q", got)
