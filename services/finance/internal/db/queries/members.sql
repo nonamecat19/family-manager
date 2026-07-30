@@ -25,6 +25,43 @@ RETURNING *;
 DELETE FROM finance_members
 WHERE family_id = $1 AND user_id = $2;
 
+-- name: ApplyMemberJoined :execrows
+WITH applied AS (
+    INSERT INTO finance_member_revisions (family_id, user_id, revision, removed)
+    VALUES (sqlc.arg(family_id), sqlc.arg(user_id), sqlc.arg(revision), FALSE)
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = FALSE,
+        applied_at = NOW()
+    WHERE finance_member_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id
+), member_count AS (
+    SELECT COUNT(*)::INT AS count
+    FROM finance_members
+    WHERE family_id = sqlc.arg(family_id) AND status = 'active'
+)
+INSERT INTO finance_members (family_id, user_id, avatar_color_step, role, status)
+SELECT applied.family_id, applied.user_id, member_count.count % 8, sqlc.arg(role), 'active'
+FROM applied CROSS JOIN member_count
+ON CONFLICT (family_id, user_id) DO UPDATE
+SET role = EXCLUDED.role,
+    status = EXCLUDED.status;
+
+-- name: ApplyMemberRemoved :execrows
+WITH applied AS (
+    INSERT INTO finance_member_revisions (family_id, user_id, revision, removed)
+    VALUES (sqlc.arg(family_id), sqlc.arg(user_id), sqlc.arg(revision), TRUE)
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = TRUE,
+        applied_at = NOW()
+    WHERE finance_member_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id
+)
+DELETE FROM finance_members AS members
+USING applied
+WHERE members.family_id = applied.family_id AND members.user_id = applied.user_id;
+
 -- name: CountMembers :one
 SELECT COUNT(*) FROM finance_members
 WHERE family_id = $1 AND status = 'active';

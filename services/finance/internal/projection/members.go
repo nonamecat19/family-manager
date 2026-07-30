@@ -2,11 +2,9 @@ package projection
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
@@ -77,30 +75,17 @@ func (m *Members) joined(ctx context.Context, ev *familyv1.MemberJoinedEvent) er
 			slog.String("family_id", ev.GetFamilyId()), slog.String("user_id", ev.GetUserId()))
 		return nil
 	}
-
-	existing, err := m.q.GetMember(ctx, db.GetMemberParams{FamilyID: familyID, UserID: userID})
-	params := db.UpsertMemberParams{
-		FamilyID: familyID, UserID: userID,
-		Role:   roleFromProto(ev.GetRole()),
-		Status: "active",
+	if ev.GetRevision() <= 0 {
+		m.log.ErrorContext(ctx, "member joined: revision is not positive", slog.Int64("revision", ev.GetRevision()))
+		return nil
 	}
-	if err == nil {
-		params.DisplayName = existing.DisplayName
-		params.Initial = existing.Initial
-		params.AvatarColorStep = existing.AvatarColorStep
-		params.Email = existing.Email
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("get member: %w", err)
-	} else {
-		count, cerr := m.q.CountMembers(ctx, familyID)
-		if cerr != nil {
-			return fmt.Errorf("count members: %w", cerr)
-		}
-		params.AvatarColorStep = int32(count % avatarSteps)
-	}
-
-	if _, err := m.q.UpsertMember(ctx, params); err != nil {
-		return fmt.Errorf("upsert member: %w", err)
+	if _, err := m.q.ApplyMemberJoined(ctx, db.ApplyMemberJoinedParams{
+		FamilyID: familyID,
+		UserID:   userID,
+		Revision: ev.GetRevision(),
+		Role:     roleFromProto(ev.GetRole()),
+	}); err != nil {
+		return fmt.Errorf("apply member join: %w", err)
 	}
 	m.log.InfoContext(ctx, "member projected", slog.String("user_id", ev.GetUserId()))
 	return nil
@@ -113,8 +98,16 @@ func (m *Members) removed(ctx context.Context, ev *familyv1.MemberRemovedEvent) 
 			slog.String("family_id", ev.GetFamilyId()), slog.String("user_id", ev.GetUserId()))
 		return nil
 	}
-	if _, err := m.q.DeleteMember(ctx, db.DeleteMemberParams{FamilyID: familyID, UserID: userID}); err != nil {
-		return fmt.Errorf("delete member: %w", err)
+	if ev.GetRevision() <= 0 {
+		m.log.ErrorContext(ctx, "member removed: revision is not positive", slog.Int64("revision", ev.GetRevision()))
+		return nil
+	}
+	if _, err := m.q.ApplyMemberRemoved(ctx, db.ApplyMemberRemovedParams{
+		FamilyID: familyID,
+		UserID:   userID,
+		Revision: ev.GetRevision(),
+	}); err != nil {
+		return fmt.Errorf("apply member removal: %w", err)
 	}
 	return nil
 }
@@ -125,8 +118,6 @@ func roleFromProto(role familyv1.Role) string {
 	}
 	return "member"
 }
-
-const avatarSteps = 8
 
 func ids(familyID, userID string) (pgtype.UUID, pgtype.UUID, bool) {
 	f, err := pgconv.UUID(familyID)

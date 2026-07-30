@@ -174,28 +174,34 @@ func (h *Handler) CreateAccount(
 		excluded = true
 	}
 
-	row, err := h.q.CreateAccount(ctx, db.CreateAccountParams{
-		FamilyID: c.familyID, Name: name, Kind: accountKindFromProto(msg.GetKind()),
-		Visibility: visibility, OwnerMemberID: owner, CurrencyCode: currency,
-		OpeningBalanceMinor: opening, Icon: trimmed(msg.GetIcon()),
-		ColorStep: msg.GetColorStep(), ExcludedFromFamilyTotal: excluded,
+	var row db.Account
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		created, err := q.CreateAccount(ctx, db.CreateAccountParams{
+			FamilyID: c.familyID, Name: name, Kind: accountKindFromProto(msg.GetKind()),
+			Visibility: visibility, OwnerMemberID: owner, CurrencyCode: currency,
+			OpeningBalanceMinor: opening, Icon: trimmed(msg.GetIcon()),
+			ColorStep: msg.GetColorStep(), ExcludedFromFamilyTotal: excluded,
+		})
+		if err != nil {
+			return err
+		}
+		row = created
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectAccountCreated, &financev1.AccountCreatedEvent{
+			FamilyId:      c.family,
+			AccountId:     pgconv.UUIDString(row.ID),
+			Visibility:    visibilityToProto(row.Visibility),
+			OwnerMemberId: pgconv.UUIDString(row.OwnerMemberID),
+			Kind:          accountKindToProto(row.Kind),
+			OccurredAt:    h.timestamp(),
+		})
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "create account")
 	}
 
-	h.publish(ctx, subjectAccountCreated, &financev1.AccountCreatedEvent{
-		FamilyId:      c.family,
-		AccountId:     pgconv.UUIDString(row.ID),
-		Visibility:    visibilityToProto(row.Visibility),
-		OwnerMemberId: pgconv.UUIDString(row.OwnerMemberID),
-		Kind:          accountKindToProto(row.Kind),
-		OccurredAt:    h.timestamp(),
-	})
-
 	out := &financev1.CreateAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
-		}
+	}
 
 	if err := h.storeIdempotency(ctx, c, idemKey, "CreateAccount", requestHash, out); err != nil {
 		return nil, h.internal(ctx, err, "store idempotency key")
@@ -301,7 +307,11 @@ func (h *Handler) UpdateAccount(
 			return err
 		}
 		row = updated
-		return nil
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectAccountUpdated, &financev1.AccountUpdatedEvent{
+			FamilyId: c.family, AccountId: pgconv.UUIDString(row.ID),
+			Visibility: visibilityToProto(row.Visibility), Archived: row.Archived,
+			OccurredAt: h.timestamp(),
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("account")
@@ -309,14 +319,6 @@ func (h *Handler) UpdateAccount(
 	if err != nil {
 		return nil, h.internal(ctx, err, "update account")
 	}
-
-	h.publish(ctx, subjectAccountUpdated, &financev1.AccountUpdatedEvent{
-		FamilyId:   c.family,
-		AccountId:  pgconv.UUIDString(row.ID),
-		Visibility: visibilityToProto(row.Visibility),
-		Archived:   row.Archived,
-		OccurredAt: h.timestamp(),
-	})
 
 	out := &financev1.UpdateAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
@@ -365,8 +367,20 @@ func (h *Handler) ArchiveAccount(
 		return nil, h.internal(ctx, err, "get account")
 	}
 
-	row, err := h.q.SetAccountArchived(ctx, db.SetAccountArchivedParams{
-		ID: id, FamilyID: c.familyID, Archived: msg.GetArchived(),
+	var row db.Account
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		updated, err := q.SetAccountArchived(ctx, db.SetAccountArchivedParams{
+			ID: id, FamilyID: c.familyID, Archived: msg.GetArchived(),
+		})
+		if err != nil {
+			return err
+		}
+		row = updated
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectAccountUpdated, &financev1.AccountUpdatedEvent{
+			FamilyId: c.family, AccountId: pgconv.UUIDString(row.ID),
+			Visibility: visibilityToProto(row.Visibility), Archived: row.Archived,
+			OccurredAt: h.timestamp(),
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("account")
@@ -374,13 +388,6 @@ func (h *Handler) ArchiveAccount(
 	if err != nil {
 		return nil, h.internal(ctx, err, "archive account")
 	}
-	h.publish(ctx, subjectAccountUpdated, &financev1.AccountUpdatedEvent{
-		FamilyId:   c.family,
-		AccountId:  pgconv.UUIDString(row.ID),
-		Visibility: visibilityToProto(row.Visibility),
-		Archived:   row.Archived,
-		OccurredAt: h.timestamp(),
-	})
 
 	out := &financev1.ArchiveAccountResponse{
 		Account: toProtoAccount(viewFromWrite(row)),
@@ -607,25 +614,27 @@ func (h *Handler) TransferBetweenAccounts(
 		params.ReceivedCurrencyCode = target.CurrencyCode
 	}
 
-	row, err := h.q.CreateTransaction(ctx, params)
+	var row db.Transaction
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		created, err := q.CreateTransaction(ctx, params)
+		if err != nil {
+			return err
+		}
+		row = created
+		event := &financev1.TransferCreatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(row.ID),
+			FromAccountId: pgconv.UUIDString(row.AccountID), ToAccountId: pgconv.UUIDString(row.CounterAccountID),
+			Amount: money(row.AmountMinor, row.CurrencyCode), OccurredOn: pgconv.DateString(row.OccurredOn),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}
+		if row.ReceivedAmountMinor != nil {
+			event.ReceivedAmount = money(*row.ReceivedAmountMinor, row.ReceivedCurrencyCode)
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectTransferCreated, event)
+	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "create transfer")
 	}
-
-	event := &financev1.TransferCreatedEvent{
-		FamilyId:      c.family,
-		TransactionId: pgconv.UUIDString(row.ID),
-		FromAccountId: pgconv.UUIDString(row.AccountID),
-		ToAccountId:   pgconv.UUIDString(row.CounterAccountID),
-		Amount:        money(row.AmountMinor, row.CurrencyCode),
-		OccurredOn:    pgconv.DateString(row.OccurredOn),
-		ActorUserId:   c.user,
-		OccurredAt:    h.timestamp(),
-	}
-	if row.ReceivedAmountMinor != nil {
-		event.ReceivedAmount = money(*row.ReceivedAmountMinor, row.ReceivedCurrencyCode)
-	}
-	h.publish(ctx, subjectTransferCreated, event)
 
 	out := &financev1.TransferBetweenAccountsResponse{
 		Transaction: toProtoTransaction(transactionView{row: row}),

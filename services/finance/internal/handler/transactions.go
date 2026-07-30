@@ -152,6 +152,19 @@ func (h *Handler) CreateTransaction(
 			Transaction:     toProtoTransaction(view),
 			AffectedBudgets: after.visible,
 		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+			MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+			CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+			Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+			OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), account.Visibility != visibilityShared); err != nil {
+			return err
+		}
 		if idemKey == "" {
 			return nil
 		}
@@ -175,32 +188,7 @@ func (h *Handler) CreateTransaction(
 		return connect.NewResponse(out), nil
 	}
 
-	h.announceTransactionCreated(ctx, c, view)
-	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(row.ID),
-		account.Visibility != visibilityShared)
-
 	return connect.NewResponse(out), nil
-}
-
-func (h *Handler) announceTransactionCreated(ctx context.Context, c caller, v transactionView) {
-	h.publish(ctx, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
-		FamilyId:      c.family,
-		TransactionId: pgconv.UUIDString(v.row.ID),
-		MemberId:      pgconv.UUIDString(v.row.MemberID),
-		AccountId:     pgconv.UUIDString(v.row.AccountID),
-		CategoryId:    pgconv.UUIDString(v.row.CategoryID),
-		GroupId:       pgconv.UUIDString(v.groupID),
-		Type:          txTypeToProto(v.row.Type),
-		Amount:        money(v.row.AmountMinor, v.row.CurrencyCode),
-		OccurredOn:    pgconv.DateString(v.row.OccurredOn),
-		TemplateId:    pgconv.UUIDString(v.row.TemplateID),
-		ActorUserId:   c.user,
-		OccurredAt:    h.timestamp(),
-	})
-}
-
-func (h *Handler) attachGroup(ctx context.Context, c caller, row db.Transaction) (transactionView, error) {
-	return h.attachGroupWithQuerier(ctx, h.q, c, row)
 }
 
 func (h *Handler) attachGroupWithQuerier(
@@ -394,45 +382,50 @@ func (h *Handler) UpdateTransaction(
 		return nil, err
 	}
 
-	row, err := h.q.UpdateTransaction(ctx, params)
+	var row db.Transaction
+	var view transactionView
+	var afterOld, after budgetImpact
+	private := h.onPrivateAccount(ctx, c, existing.AccountID)
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		row, err = q.UpdateTransaction(ctx, params)
+		if err != nil {
+			return err
+		}
+		view, err = h.attachGroupWithQuerier(ctx, q, c, row)
+		if err != nil {
+			return err
+		}
+		afterOld, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, existing.CategoryID, existing.OccurredOn.Time)
+		if err != nil {
+			return err
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, row.CategoryID, row.OccurredOn.Time)
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionUpdated, &financev1.TransactionUpdatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(row.ID),
+			PreviousAmount:     money(existing.AmountMinor, existing.CurrencyCode),
+			PreviousCategoryId: pgconv.UUIDString(existing.CategoryID),
+			PreviousMemberId:   pgconv.UUIDString(existing.MemberID), PreviousOccurredOn: pgconv.DateString(existing.OccurredOn),
+			Amount: money(row.AmountMinor, row.CurrencyCode), CategoryId: pgconv.UUIDString(row.CategoryID),
+			MemberId: pgconv.UUIDString(row.MemberID), OccurredOn: pgconv.DateString(row.OccurredOn),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		announced := map[string]bool{}
+		if err := h.enqueueBudgetTransitions(ctx, q, c, beforeOld, afterOld, pgconv.UUIDString(row.ID), private, announced); err != nil {
+			return err
+		}
+		return h.enqueueBudgetTransitions(ctx, q, c, beforeNew, after, pgconv.UUIDString(row.ID), private, announced)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("transaction")
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "update transaction")
 	}
-
-	view, err := h.attachGroup(ctx, c, row)
-	if err != nil {
-		return nil, err
-	}
-	afterOld, err := h.affectedBudgets(ctx, c, hh, existing.CategoryID, existing.OccurredOn.Time)
-	if err != nil {
-		return nil, err
-	}
-	after, err := h.affectedBudgets(ctx, c, hh, row.CategoryID, row.OccurredOn.Time)
-	if err != nil {
-		return nil, err
-	}
-
-	h.publish(ctx, subjectTransactionUpdated, &financev1.TransactionUpdatedEvent{
-		FamilyId:           c.family,
-		TransactionId:      pgconv.UUIDString(row.ID),
-		PreviousAmount:     money(existing.AmountMinor, existing.CurrencyCode),
-		PreviousCategoryId: pgconv.UUIDString(existing.CategoryID),
-		PreviousMemberId:   pgconv.UUIDString(existing.MemberID),
-		PreviousOccurredOn: pgconv.DateString(existing.OccurredOn),
-		Amount:             money(row.AmountMinor, row.CurrencyCode),
-		CategoryId:         pgconv.UUIDString(row.CategoryID),
-		MemberId:           pgconv.UUIDString(row.MemberID),
-		OccurredOn:         pgconv.DateString(row.OccurredOn),
-		ActorUserId:        c.user,
-		OccurredAt:         h.timestamp(),
-	})
-	private := h.onPrivateAccount(ctx, c, row.AccountID)
-	announced := map[string]bool{}
-	h.announceBudgetTransitions(ctx, c, beforeOld, afterOld, pgconv.UUIDString(row.ID), private, announced)
-	h.announceBudgetTransitions(ctx, c, beforeNew, after, pgconv.UUIDString(row.ID), private, announced)
 
 	out := &financev1.UpdateTransactionResponse{
 		Transaction:     toProtoTransaction(view),
@@ -500,30 +493,36 @@ func (h *Handler) DeleteTransaction(
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.q.DeleteTransaction(ctx, db.DeleteTransactionParams{ID: id, FamilyID: c.familyID})
+	var after budgetImpact
+	private := h.onPrivateAccount(ctx, c, existing.AccountID)
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		rows, err := q.DeleteTransaction(ctx, db.DeleteTransactionParams{ID: id, FamilyID: c.familyID})
+		if err != nil {
+			return err
+		}
+		if rows == 0 {
+			return pgx.ErrNoRows
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, existing.CategoryID, existing.OccurredOn.Time)
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionDeleted, &financev1.TransactionDeletedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(existing.ID),
+			AccountId: pgconv.UUIDString(existing.AccountID), CategoryId: pgconv.UUIDString(existing.CategoryID),
+			Amount: money(existing.AmountMinor, existing.CurrencyCode), OccurredOn: pgconv.DateString(existing.OccurredOn),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		return h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(existing.ID), private)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, notFound("transaction")
+	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "delete transaction")
 	}
-	if rows == 0 {
-		return nil, notFound("transaction")
-	}
-	after, err := h.affectedBudgets(ctx, c, hh, existing.CategoryID, existing.OccurredOn.Time)
-	if err != nil {
-		return nil, err
-	}
-
-	h.publish(ctx, subjectTransactionDeleted, &financev1.TransactionDeletedEvent{
-		FamilyId:      c.family,
-		TransactionId: pgconv.UUIDString(existing.ID),
-		AccountId:     pgconv.UUIDString(existing.AccountID),
-		CategoryId:    pgconv.UUIDString(existing.CategoryID),
-		Amount:        money(existing.AmountMinor, existing.CurrencyCode),
-		OccurredOn:    pgconv.DateString(existing.OccurredOn),
-		ActorUserId:   c.user,
-		OccurredAt:    h.timestamp(),
-	})
-	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(existing.ID),
-		h.onPrivateAccount(ctx, c, existing.AccountID))
 
 	out := &financev1.DeleteTransactionResponse{AffectedBudgets: after.visible}
 

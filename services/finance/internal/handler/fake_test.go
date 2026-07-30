@@ -9,10 +9,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
 
@@ -32,6 +34,8 @@ type fakeStore struct {
 	installments            map[string]db.Installment
 	subscriptions           map[string]db.Subscription
 	subscriptionOccurrences map[string]bool
+	outbox                  []db.FinanceEventOutbox
+	recorder                *recorder
 
 	failOn map[string]error
 	seq    int
@@ -59,6 +63,75 @@ func newFakeStore() *fakeStore {
 }
 
 func (s *fakeStore) fail(op string) error { return s.failOn[op] }
+
+func (s *fakeStore) EnqueueFinanceEvent(ctx context.Context, arg db.EnqueueFinanceEventParams) (pgtype.UUID, error) {
+	if err := s.fail("EnqueueFinanceEvent"); err != nil {
+		return pgtype.UUID{}, err
+	}
+	id := s.newUUID()
+	s.outbox = append(s.outbox, db.FinanceEventOutbox{ID: id, FamilyID: arg.FamilyID, Subject: arg.Subject, Payload: arg.Payload})
+	if s.recorder != nil {
+		var msg proto.Message
+		switch arg.Subject {
+		case string(subjectTransactionCreated):
+			msg = &financev1.TransactionCreatedEvent{}
+		case string(subjectTransactionUpdated):
+			msg = &financev1.TransactionUpdatedEvent{}
+		case string(subjectTransactionDeleted):
+			msg = &financev1.TransactionDeletedEvent{}
+		case string(subjectTransferCreated):
+			msg = &financev1.TransferCreatedEvent{}
+		case string(subjectAccountCreated):
+			msg = &financev1.AccountCreatedEvent{}
+		case string(subjectAccountUpdated):
+			msg = &financev1.AccountUpdatedEvent{}
+		case string(subjectBudgetCreated):
+			msg = &financev1.BudgetCreatedEvent{}
+		case string(subjectBudgetUpdated):
+			msg = &financev1.BudgetUpdatedEvent{}
+		case string(subjectBudgetExceeded):
+			msg = &financev1.BudgetExceededEvent{}
+		case string(subjectBudgetRecovered):
+			msg = &financev1.BudgetRecoveredEvent{}
+		case string(subjectTemplateUsed):
+			msg = &financev1.TemplateUsedEvent{}
+		case string(subjectRecurringPosted):
+			msg = &financev1.RecurringPostedEvent{}
+		case string(subjectSubscriptionPosted):
+			msg = &financev1.SubscriptionPostedEvent{}
+		case string(subjectSubscriptionSkipped):
+			msg = &financev1.SubscriptionSkippedEvent{}
+		case string(subjectInstallmentPaidOff):
+			msg = &financev1.InstallmentPaidOffEvent{}
+		}
+		if msg != nil && protojson.Unmarshal(arg.Payload, msg) == nil {
+			if err := s.recorder.Publish(ctx, events.Subject(arg.Subject), msg); err != nil {
+				return pgtype.UUID{}, err
+			}
+		}
+	}
+	return id, nil
+}
+
+func (s *fakeStore) ClaimFinanceOutboxEvents(context.Context, db.ClaimFinanceOutboxEventsParams) ([]db.FinanceEventOutbox, error) {
+	return nil, nil
+}
+
+func (s *fakeStore) MarkFinanceOutboxPublished(context.Context, pgtype.UUID) (int64, error) {
+	return 1, nil
+}
+
+func (s *fakeStore) RecordFinanceOutboxFailure(context.Context, db.RecordFinanceOutboxFailureParams) (int64, error) {
+	return 1, nil
+}
+
+func (s *fakeStore) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
+	return 0, nil
+}
+
+func (s *fakeStore) ApplyMemberRemoved(context.Context, db.ApplyMemberRemovedParams) (int64, error) {
+	return 0, nil
+}
 
 func (s *fakeStore) newUUID() pgtype.UUID {
 	s.seq++

@@ -306,13 +306,15 @@ func (h *Handler) LogTemplate(
 		return nil, err
 	}
 
-	before, err := h.affectedBudgets(ctx, c, hh, tpl.CategoryID, occurred)
-	if err != nil {
-		return nil, err
-	}
-
 	var row db.Transaction
+	var view transactionView
+	var before, after budgetImpact
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		before, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, tpl.CategoryID, occurred)
+		if err != nil {
+			return err
+		}
 		created, err := q.CreateTransaction(ctx, db.CreateTransactionParams{
 			FamilyID: c.familyID, Type: tpl.Type, AccountID: tpl.AccountID,
 			CategoryID: tpl.CategoryID, AmountMinor: amount, CurrencyCode: tpl.CurrencyCode,
@@ -323,34 +325,41 @@ func (h *Handler) LogTemplate(
 			return err
 		}
 		row = created
+		view, err = h.attachGroupWithQuerier(ctx, q, c, row)
+		if err != nil {
+			return err
+		}
 		_, err = q.RecordTemplateUse(ctx, db.RecordTemplateUseParams{
 			ID: tpl.ID, FamilyID: c.familyID, OwnerUserID: c.userID,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, tpl.CategoryID, occurred)
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+			MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+			CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+			Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+			OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), account.Visibility != visibilityShared); err != nil {
+			return err
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectTemplateUsed, &financev1.TemplateUsedEvent{
+			FamilyId: c.family, TemplateId: pgconv.UUIDString(tpl.ID), OwnerUserId: c.user,
+			TransactionId: pgconv.UUIDString(row.ID), OccurredAt: h.timestamp(),
+		})
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "log template")
 	}
-
-	view, err := h.attachGroup(ctx, c, row)
-	if err != nil {
-		return nil, err
-	}
-	after, err := h.affectedBudgets(ctx, c, hh, tpl.CategoryID, occurred)
-	if err != nil {
-		return nil, err
-	}
-
-	h.announceTransactionCreated(ctx, c, view)
-	h.publish(ctx, subjectTemplateUsed, &financev1.TemplateUsedEvent{
-		FamilyId:      c.family,
-		TemplateId:    pgconv.UUIDString(tpl.ID),
-		OwnerUserId:   c.user,
-		TransactionId: pgconv.UUIDString(row.ID),
-		OccurredAt:    h.timestamp(),
-	})
-	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(row.ID),
-		account.Visibility != visibilityShared)
 
 	return connect.NewResponse(&financev1.LogTemplateResponse{
 		Transaction:     toProtoTransaction(view),

@@ -11,6 +11,79 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const applyMemberJoined = `-- name: ApplyMemberJoined :execrows
+WITH applied AS (
+    INSERT INTO finance_member_revisions (family_id, user_id, revision, removed)
+    VALUES ($2, $3, $4, FALSE)
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = FALSE,
+        applied_at = NOW()
+    WHERE finance_member_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id
+), member_count AS (
+    SELECT COUNT(*)::INT AS count
+    FROM finance_members
+    WHERE family_id = $2 AND status = 'active'
+)
+INSERT INTO finance_members (family_id, user_id, avatar_color_step, role, status)
+SELECT applied.family_id, applied.user_id, member_count.count % 8, $1, 'active'
+FROM applied CROSS JOIN member_count
+ON CONFLICT (family_id, user_id) DO UPDATE
+SET role = EXCLUDED.role,
+    status = EXCLUDED.status
+`
+
+type ApplyMemberJoinedParams struct {
+	Role     string
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+	Revision int64
+}
+
+func (q *Queries) ApplyMemberJoined(ctx context.Context, arg ApplyMemberJoinedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, applyMemberJoined,
+		arg.Role,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Revision,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const applyMemberRemoved = `-- name: ApplyMemberRemoved :execrows
+WITH applied AS (
+    INSERT INTO finance_member_revisions (family_id, user_id, revision, removed)
+    VALUES ($1, $2, $3, TRUE)
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = TRUE,
+        applied_at = NOW()
+    WHERE finance_member_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id
+)
+DELETE FROM finance_members AS members
+USING applied
+WHERE members.family_id = applied.family_id AND members.user_id = applied.user_id
+`
+
+type ApplyMemberRemovedParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+	Revision int64
+}
+
+func (q *Queries) ApplyMemberRemoved(ctx context.Context, arg ApplyMemberRemovedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, applyMemberRemoved, arg.FamilyID, arg.UserID, arg.Revision)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countMembers = `-- name: CountMembers :one
 SELECT COUNT(*) FROM finance_members
 WHERE family_id = $1 AND status = 'active'

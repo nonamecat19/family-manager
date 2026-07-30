@@ -23,6 +23,7 @@ import (
 	"github.com/nnc/family-manager/services/finance/internal/config"
 	dbfs "github.com/nnc/family-manager/services/finance/internal/db"
 	"github.com/nnc/family-manager/services/finance/internal/handler"
+	"github.com/nnc/family-manager/services/finance/internal/outbox"
 	"github.com/nnc/family-manager/services/finance/internal/projection"
 	"github.com/nnc/family-manager/services/finance/internal/scheduler"
 	"github.com/nnc/family-manager/services/finance/internal/store"
@@ -102,10 +103,21 @@ func run() error {
 	}
 
 	st := store.New(pool)
+	if bus != nil {
+		workerCtx, stopWorker := context.WithCancel(ctx)
+		workerDone := make(chan struct{})
+		go func() {
+			defer close(workerDone)
+			outbox.New(st.Queries(), bus, log).Run(workerCtx)
+		}()
+		defer func() {
+			stopWorker()
+			<-workerDone
+		}()
+	}
 	h := handler.New(handler.Options{
 		Queries:         st.Queries(),
 		Tx:              st,
-		Bus:             busOrNil(bus),
 		DefaultCurrency: cfg.BaseCurrency,
 		DefaultTimezone: cfg.Timezone,
 		Log:             log,
@@ -184,13 +196,6 @@ func newServer(port string, mux *http.ServeMux) *http.Server {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-}
-
-func busOrNil(bus *events.Bus) handler.EventBus {
-	if bus == nil {
-		return nil
-	}
-	return bus
 }
 
 func h1AndUnencryptedH2() *http.Protocols {

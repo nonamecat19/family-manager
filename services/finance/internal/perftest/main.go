@@ -53,7 +53,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "finance SQL profile: %v\n", err)
+		_, _ = fmt.Fprintf(os.Stderr, "finance SQL profile: %v\n", err)
 		os.Exit(1)
 	}
 }
@@ -68,7 +68,7 @@ func run(parent context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer stopPostgres(id)
+	defer stopPostgres(ctx, id)
 	if err := waitForPostgres(ctx, id); err != nil {
 		return err
 	}
@@ -109,10 +109,18 @@ func run(parent context.Context) error {
 		}
 		queries = append(queries, queryProfile{name: definition.name, query: strings.TrimSuffix(strings.TrimSpace(query), ";")})
 	}
-	fmt.Fprintln(os.Stdout, "fixture: postgres:16-alpine in a disposable --network=none container")
-	fmt.Fprintln(os.Stdout, "seed: 3 families; 450000 transactions over 2100 days; 12 accounts/family (10 shared, 2 private; private account 11 is viewer member 1's); 5 members; 6 groups and 48 categories/family; independent salted hash dimensions target 65% expense, 20% income, 15% transfer and 70% UAH, 20% EUR, 10% USD")
-	fmt.Fprintf(os.Stdout, "viewer-owned private account rows included: annual category=%d monthly total=%d two-member category=%d\n", annualCoverage, monthlyCoverage, memberFilteredCoverage)
-	fmt.Fprintln(os.Stdout, "SQL shapes: SumByCategory no member filter; SumVisibleTransactions monthly total; SumByCategory filtered to two members. Date, currency, transfer exclusion, visibility, joins, and grouping match service query semantics.")
+	if _, err := fmt.Fprintln(os.Stdout, "fixture: postgres:16-alpine in a disposable --network=none container"); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintln(os.Stdout, "seed: 3 families; 450000 transactions over 2100 days; 12 accounts/family (10 shared, 2 private; private account 11 is viewer member 1's); 5 members; 6 groups and 48 categories/family; independent salted hash dimensions target 65% expense, 20% income, 15% transfer and 70% UAH, 20% EUR, 10% USD"); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "viewer-owned private account rows included: annual category=%d monthly total=%d two-member category=%d\n", annualCoverage, monthlyCoverage, memberFilteredCoverage); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintln(os.Stdout, "SQL shapes: SumByCategory no member filter; SumVisibleTransactions monthly total; SumByCategory filtered to two members. Date, currency, transfer exclusion, visibility, joins, and grouping match service query semantics."); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
 	profiles := make(map[string][2][]sample, len(queries))
 	for _, profile := range queries {
 		before, err := profileRead(ctx, id, profile)
@@ -145,16 +153,26 @@ func run(parent context.Context) error {
 	}
 	for _, profile := range queries {
 		pair := profiles[profile.name]
-		printReadComparison(profile.name, pair[0], pair[1])
+		if err := printReadComparison(profile.name, pair[0], pair[1]); err != nil {
+			return err
+		}
 	}
 	baselineIndexBytes, candidateIndexBytes, baseInsert, candidateInsert, err := profileWrites(ctx, id)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stdout, "\nwrite comparison: median of %d x 30000-row batches per table\n", len(baseInsert))
-	fmt.Fprintf(os.Stdout, "baseline median=%.1f ms p95=%.1f ms indexes=%s\n", median(baseInsert), percentile(baseInsert, 0.95), size(baselineIndexBytes))
-	fmt.Fprintf(os.Stdout, "candidate median=%.1f ms p95=%.1f ms indexes=%s delta=%+.1f%% extra_index=%s\n", median(candidateInsert), percentile(candidateInsert, 0.95), size(candidateIndexBytes), percentDelta(median(baseInsert), median(candidateInsert)), size(candidateIndexBytes-baselineIndexBytes))
-	fmt.Fprintln(os.Stdout, "The candidate exists only inside the disposable database; this runner does not edit finance migrations or apply indexes to any existing database.")
+	if _, err := fmt.Fprintf(os.Stdout, "\nwrite comparison: median of %d x 30000-row batches per table\n", len(baseInsert)); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "baseline median=%.1f ms p95=%.1f ms indexes=%s\n", median(baseInsert), percentile(baseInsert, 0.95), size(baselineIndexBytes)); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "candidate median=%.1f ms p95=%.1f ms indexes=%s delta=%+.1f%% extra_index=%s\n", median(candidateInsert), percentile(candidateInsert, 0.95), size(candidateIndexBytes), percentDelta(median(baseInsert), median(candidateInsert)), size(candidateIndexBytes-baselineIndexBytes)); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintln(os.Stdout, "The candidate exists only inside the disposable database; this runner does not edit finance migrations or apply indexes to any existing database."); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
 	return nil
 }
 
@@ -167,7 +185,7 @@ func startPostgres(ctx context.Context) (string, error) {
 	name := "fm-finance-perftest-" + label
 	output, err := exec.CommandContext(ctx, "docker", "run", "--rm", "--detach", "--name", name, "--network", "none", "--label", "com.family-manager.perftest=finance", "--label", "com.family-manager.perftest.run="+label, "--env", "POSTGRES_PASSWORD=finance-perftest-local-only", "--env", "POSTGRES_DB=finance_perf", image).CombinedOutput()
 	if err != nil {
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
 		_ = command(cleanupCtx, nil, "docker", "rm", "--force", name)
 		return "", fmt.Errorf("start isolated disposable Postgres: %w: %s", err, strings.TrimSpace(string(output)))
@@ -175,11 +193,11 @@ func startPostgres(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(output)), nil
 }
 
-func stopPostgres(id string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+func stopPostgres(parent context.Context, id string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), 30*time.Second)
 	defer cancel()
 	if err := command(ctx, nil, "docker", "stop", id); err != nil {
-		fmt.Fprintf(os.Stderr, "stop disposable Postgres %s: %v\n", id, err)
+		_, _ = fmt.Fprintf(os.Stderr, "stop disposable Postgres %s: %v\n", id, err)
 	}
 }
 
@@ -268,14 +286,20 @@ func profileRead(ctx context.Context, id string, profile queryProfile) ([]sample
 }
 
 func printPlans(ctx context.Context, id, label string, queries []queryProfile) error {
-	fmt.Fprintf(os.Stdout, "\n%s: full representative EXPLAIN ANALYZE / BUFFERS plans\n", label)
+	if _, err := fmt.Fprintf(os.Stdout, "\n%s: full representative EXPLAIN ANALYZE / BUFFERS plans\n", label); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
 	for _, profile := range queries {
-		fmt.Fprintf(os.Stdout, "\n%s SQL:\n%s;\n", profile.name, profile.query)
+		if _, err := fmt.Fprintf(os.Stdout, "\n%s SQL:\n%s;\n", profile.name, profile.query); err != nil {
+			return fmt.Errorf("write finance profile: %w", err)
+		}
 		output, err := psql(ctx, id, "EXPLAIN (ANALYZE, BUFFERS, VERBOSE, SETTINGS)\n"+profile.query+";\n")
 		if err != nil {
 			return fmt.Errorf("print %s plan: %w: %s", profile.name, err, strings.TrimSpace(string(output)))
 		}
-		fmt.Fprintf(os.Stdout, "\n%s\n%s", profile.name, output)
+		if _, err := fmt.Fprintf(os.Stdout, "\n%s\n%s", profile.name, output); err != nil {
+			return fmt.Errorf("write finance profile: %w", err)
+		}
 	}
 	return nil
 }
@@ -298,12 +322,19 @@ func sortedKeys(values map[string]struct{}) []string {
 	return keys
 }
 
-func printReadComparison(name string, baseline, candidate []sample) {
+func printReadComparison(name string, baseline, candidate []sample) error {
 	baseTimes := sampleTimes(baseline)
 	candidateTimes := sampleTimes(candidate)
-	fmt.Fprintf(os.Stdout, "\nread comparison: %s\n", name)
-	fmt.Fprintf(os.Stdout, "baseline median=%.3f ms p95=%.3f ms mean_hit=%.1f mean_read=%.1f indexes=%s\n", median(baseTimes), percentile(baseTimes, 0.95), meanHits(baseline), meanReads(baseline), strings.Join(baseline[0].indexes, ","))
-	fmt.Fprintf(os.Stdout, "candidate median=%.3f ms p95=%.3f ms mean_hit=%.1f mean_read=%.1f indexes=%s delta=%+.1f%%\n", median(candidateTimes), percentile(candidateTimes, 0.95), meanHits(candidate), meanReads(candidate), strings.Join(candidate[0].indexes, ","), percentDelta(median(baseTimes), median(candidateTimes)))
+	if _, err := fmt.Fprintf(os.Stdout, "\nread comparison: %s\n", name); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "baseline median=%.3f ms p95=%.3f ms mean_hit=%.1f mean_read=%.1f indexes=%s\n", median(baseTimes), percentile(baseTimes, 0.95), meanHits(baseline), meanReads(baseline), strings.Join(baseline[0].indexes, ",")); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	if _, err := fmt.Fprintf(os.Stdout, "candidate median=%.3f ms p95=%.3f ms mean_hit=%.1f mean_read=%.1f indexes=%s delta=%+.1f%%\n", median(candidateTimes), percentile(candidateTimes, 0.95), meanHits(candidate), meanReads(candidate), strings.Join(candidate[0].indexes, ","), percentDelta(median(baseTimes), median(candidateTimes))); err != nil {
+		return fmt.Errorf("write finance profile: %w", err)
+	}
+	return nil
 }
 
 func profileWrites(ctx context.Context, id string) (int64, int64, []float64, []float64, error) {

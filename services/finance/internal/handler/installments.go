@@ -511,12 +511,8 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 		family: pgconv.UUIDString(pre.FamilyID), user: pgconv.UUIDString(pre.CreatedByUserID),
 		familyID: pre.FamilyID, userID: pre.CreatedByUserID,
 	}
-	before, err := h.affectedBudgets(ctx, c, hh, pre.CategoryID, due)
-	if err != nil {
-		return postStop, err
-	}
-
 	var out *postedInstallment
+	var before, after budgetImpact
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
 		row, err := q.LockDueInstallment(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -527,6 +523,10 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 		}
 		if !row.NextDueOn.Time.Equal(pre.NextDueOn.Time) || row.MonthlyMinor != pre.MonthlyMinor {
 			return errInstallmentMoved
+		}
+		before, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, row.CategoryID, due)
+		if err != nil {
+			return err
 		}
 		sums, err := q.SumInstallmentPayments(ctx, db.SumInstallmentPaymentsParams{
 			FamilyID: row.FamilyID, CategoryID: row.CategoryID, CurrencyCode: row.CurrencyCode,
@@ -553,6 +553,33 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 			if err != nil {
 				return err
 			}
+			view, err := h.attachGroupWithQuerier(ctx, q, c, result.transaction)
+			if err != nil {
+				return err
+			}
+			if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+				FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+				MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+				CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+				Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+				OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+				ActorUserId: c.user, OccurredAt: h.timestamp(),
+			}); err != nil {
+				return err
+			}
+			after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, row.CategoryID, due)
+			if err != nil {
+				return err
+			}
+			private := true
+			if account, accountErr := q.GetVisibleAccount(ctx, db.GetVisibleAccountParams{
+				ID: row.AccountID, FamilyID: c.familyID, ViewerMemberID: c.memberID(),
+			}); accountErr == nil {
+				private = account.Visibility != visibilityShared
+			}
+			if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(result.transaction.ID), private); err != nil {
+				return err
+			}
 		}
 
 		next := advanceDue(due, 1, "month", row.DayOfMonth)
@@ -571,6 +598,12 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 			}); err != nil {
 				return err
 			}
+			if err := enqueueFinanceEvent(ctx, q, row.FamilyID, subjectInstallmentPaidOff, &financev1.InstallmentPaidOffEvent{
+				FamilyId: c.family, InstallmentId: pgconv.UUIDString(row.ID),
+				Name: row.Name, Total: money(row.TotalMinor, row.CurrencyCode), OccurredAt: h.timestamp(),
+			}); err != nil {
+				return err
+			}
 		}
 		out = result
 		return nil
@@ -581,32 +614,5 @@ func (h *Handler) postNextInstallment(ctx context.Context, id pgtype.UUID) (post
 	if err != nil || out == nil {
 		return postStop, err
 	}
-	h.announceInstallmentPosting(ctx, c, out)
 	return postDone, nil
-}
-
-func (h *Handler) announceInstallmentPosting(ctx context.Context, c caller, p *postedInstallment) {
-	inst := p.installment
-	if p.transaction.ID.Valid {
-		if view, err := h.attachGroup(ctx, c, p.transaction); err == nil {
-			h.announceTransactionCreated(ctx, c, view)
-		}
-		after, err := h.affectedBudgets(ctx, c, p.hh, inst.CategoryID, p.transaction.OccurredOn.Time)
-		if err == nil {
-			private := true
-			if account, aerr := h.visibleAccount(ctx, c, inst.AccountID); aerr == nil {
-				private = account.Visibility != visibilityShared
-			}
-			h.announceBudgetChanges(ctx, c, p.before, after, pgconv.UUIDString(p.transaction.ID), private)
-		}
-	}
-	if p.paidOff {
-		h.publish(ctx, subjectInstallmentPaidOff, &financev1.InstallmentPaidOffEvent{
-			FamilyId:      c.family,
-			InstallmentId: pgconv.UUIDString(inst.ID),
-			Name:          inst.Name,
-			Total:         money(inst.TotalMinor, inst.CurrencyCode),
-			OccurredAt:    h.timestamp(),
-		})
-	}
 }
