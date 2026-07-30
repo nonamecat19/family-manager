@@ -37,12 +37,6 @@ func (h *Handler) budgetStatusWithQuerier(
 	return budgetStatusFrom(b, window, spent, h.today(hh)), nil
 }
 
-func (h *Handler) sharedBudgetStatus(
-	ctx context.Context, c caller, hh household, b db.Budget, asOf time.Time,
-) (*financev1.BudgetStatus, error) {
-	return h.sharedBudgetStatusWithQuerier(ctx, h.q, c, hh, b, asOf)
-}
-
 func (h *Handler) sharedBudgetStatusWithQuerier(
 	ctx context.Context, q db.Querier, c caller, hh household, b db.Budget, asOf time.Time,
 ) (*financev1.BudgetStatus, error) {
@@ -198,20 +192,22 @@ func (h *Handler) CreateBudget(
 		return nil, err
 	}
 
-	row, err := h.q.CreateBudget(ctx, params)
+	var row db.Budget
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		row, err = q.CreateBudget(ctx, params)
+		if err != nil {
+			return err
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectBudgetCreated, &financev1.BudgetCreatedEvent{
+			FamilyId: c.family, BudgetId: pgconv.UUIDString(row.ID),
+			TargetKind: budgetTargetToProto(row.TargetKind), GroupId: pgconv.UUIDString(row.GroupID),
+			CategoryId: pgconv.UUIDString(row.CategoryID), Limit: money(row.LimitMinor, row.CurrencyCode),
+			Period: budgetPeriodToProto(row.Period), OccurredAt: h.timestamp(),
+		})
+	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "create budget")
 	}
-	h.publish(ctx, subjectBudgetCreated, &financev1.BudgetCreatedEvent{
-		FamilyId:   c.family,
-		BudgetId:   pgconv.UUIDString(row.ID),
-		TargetKind: budgetTargetToProto(row.TargetKind),
-		GroupId:    pgconv.UUIDString(row.GroupID),
-		CategoryId: pgconv.UUIDString(row.CategoryID),
-		Limit:      money(row.LimitMinor, row.CurrencyCode),
-		Period:     budgetPeriodToProto(row.Period),
-		OccurredAt: h.timestamp(),
-	})
 
 	status, err := h.budgetStatus(ctx, c, hh, row, h.today(hh))
 	if err != nil {
@@ -280,31 +276,37 @@ func (h *Handler) UpdateBudget(
 		params.Archived = &archived
 	}
 
-	row, err := h.q.UpdateBudget(ctx, params)
+	var row db.Budget
+	var status *financev1.BudgetStatus
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		row, err = q.UpdateBudget(ctx, params)
+		if err != nil {
+			return err
+		}
+		status, err = h.budgetStatusWithQuerier(ctx, q, c, hh, row, h.today(hh))
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectBudgetUpdated, &financev1.BudgetUpdatedEvent{
+			FamilyId: c.family, BudgetId: pgconv.UUIDString(row.ID),
+			Limit: money(row.LimitMinor, row.CurrencyCode), Period: budgetPeriodToProto(row.Period),
+			Archived: row.Archived, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		if wasExceeded.GetExceeded() && !status.GetExceeded() {
+			return enqueueFinanceEvent(ctx, q, c.familyID, subjectBudgetRecovered, &financev1.BudgetRecoveredEvent{
+				FamilyId: c.family, BudgetId: pgconv.UUIDString(row.ID),
+				Window: status.GetWindow(), OccurredAt: h.timestamp(),
+			})
+		}
+		return nil
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("budget")
 	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "update budget")
-	}
-	h.publish(ctx, subjectBudgetUpdated, &financev1.BudgetUpdatedEvent{
-		FamilyId:   c.family,
-		BudgetId:   pgconv.UUIDString(row.ID),
-		Limit:      money(row.LimitMinor, row.CurrencyCode),
-		Period:     budgetPeriodToProto(row.Period),
-		Archived:   row.Archived,
-		OccurredAt: h.timestamp(),
-	})
-
-	status, err := h.budgetStatus(ctx, c, hh, row, h.today(hh))
-	if err != nil {
-		return nil, err
-	}
-	if wasExceeded.GetExceeded() && !status.GetExceeded() {
-		h.publish(ctx, subjectBudgetRecovered, &financev1.BudgetRecoveredEvent{
-			FamilyId: c.family, BudgetId: pgconv.UUIDString(row.ID),
-			Window: status.GetWindow(), OccurredAt: h.timestamp(),
-		})
 	}
 	return connect.NewResponse(&financev1.UpdateBudgetResponse{Budget: status}), nil
 }
@@ -380,52 +382,50 @@ func (h *Handler) onPrivateAccount(ctx context.Context, c caller, accountID pgty
 	return account.Visibility != visibilityShared
 }
 
-func (h *Handler) announceBudgetChanges(
-	ctx context.Context, c caller, before, after budgetImpact, triggeringTxID string, private bool,
-) {
-	h.announceBudgetTransitions(ctx, c, before, after, triggeringTxID, private, map[string]bool{})
+func (h *Handler) enqueueBudgetChanges(
+	ctx context.Context, q db.Querier, c caller, before, after budgetImpact, triggeringTxID string, private bool,
+) error {
+	return h.enqueueBudgetTransitions(ctx, q, c, before, after, triggeringTxID, private, map[string]bool{})
 }
 
-func (h *Handler) announceBudgetTransitions(
-	ctx context.Context, c caller, before, after budgetImpact, triggeringTxID string, private bool,
-	announced map[string]bool,
-) {
+func (h *Handler) enqueueBudgetTransitions(
+	ctx context.Context, q db.Querier, c caller, before, after budgetImpact, triggeringTxID string,
+	private bool, announced map[string]bool,
+) error {
 	was := make(map[string]bool, len(before.shared))
-	for _, s := range before.shared {
-		was[s.GetBudget().GetId()] = s.GetExceeded()
+	for _, status := range before.shared {
+		was[status.GetBudget().GetId()] = status.GetExceeded()
 	}
-	for _, s := range after.shared {
-		id := s.GetBudget().GetId()
-		key := id + "|" + s.GetWindow().GetFrom() + "|" + s.GetWindow().GetTo()
+	for _, status := range after.shared {
+		id := status.GetBudget().GetId()
+		key := id + "|" + status.GetWindow().GetFrom() + "|" + status.GetWindow().GetTo()
 		if announced[key] {
 			continue
 		}
 		switch {
-		case s.GetExceeded() && !was[id]:
-			if private || !s.GetBudget().GetNotifyOnExceed() {
+		case status.GetExceeded() && !was[id]:
+			if private || !status.GetBudget().GetNotifyOnExceed() {
 				continue
 			}
 			announced[key] = true
-			h.publish(ctx, subjectBudgetExceeded, &financev1.BudgetExceededEvent{
-				FamilyId:                c.family,
-				BudgetId:                id,
-				TargetKind:              s.GetBudget().GetTargetKind(),
-				GroupId:                 s.GetBudget().GetGroupId(),
-				CategoryId:              s.GetBudget().GetCategoryId(),
-				Limit:                   s.GetBudget().GetLimit(),
-				Spent:                   s.GetSpent(),
-				Share:                   s.GetShare(),
-				Window:                  s.GetWindow(),
-				TriggeringTransactionId: triggeringTxID,
-				MemberId:                s.GetBudget().GetMemberId(),
-				OccurredAt:              h.timestamp(),
-			})
-		case !s.GetExceeded() && was[id]:
-			announced[key] = true
-			h.publish(ctx, subjectBudgetRecovered, &financev1.BudgetRecoveredEvent{
+			if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectBudgetExceeded, &financev1.BudgetExceededEvent{
 				FamilyId: c.family, BudgetId: id,
-				Window: s.GetWindow(), OccurredAt: h.timestamp(),
-			})
+				TargetKind: status.GetBudget().GetTargetKind(), GroupId: status.GetBudget().GetGroupId(),
+				CategoryId: status.GetBudget().GetCategoryId(), Limit: status.GetBudget().GetLimit(),
+				Spent: status.GetSpent(), Share: status.GetShare(), Window: status.GetWindow(),
+				TriggeringTransactionId: triggeringTxID, MemberId: status.GetBudget().GetMemberId(),
+				OccurredAt: h.timestamp(),
+			}); err != nil {
+				return err
+			}
+		case !status.GetExceeded() && was[id]:
+			announced[key] = true
+			if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectBudgetRecovered, &financev1.BudgetRecoveredEvent{
+				FamilyId: c.family, BudgetId: id, Window: status.GetWindow(), OccurredAt: h.timestamp(),
+			}); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
 }

@@ -392,7 +392,14 @@ func (h *Handler) PostRecurringOccurrence(
 
 	var row db.Transaction
 	var updated db.RecurringPayment
+	var view transactionView
+	var before, after budgetImpact
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		before, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, payment.CategoryID, dueOn)
+		if err != nil {
+			return err
+		}
 		created, err := q.CreateTransaction(ctx, db.CreateTransactionParams{
 			FamilyID: c.familyID, Type: payment.Type, AccountID: payment.AccountID,
 			CategoryID: payment.CategoryID, AmountMinor: amount,
@@ -404,29 +411,49 @@ func (h *Handler) PostRecurringOccurrence(
 			return err
 		}
 		row = created
+		view, err = h.attachGroupWithQuerier(ctx, q, c, row)
+		if err != nil {
+			return err
+		}
 		updated, err = q.AdvanceRecurringPayment(ctx, db.AdvanceRecurringPaymentParams{
 			ID: payment.ID, FamilyID: c.familyID,
 			NextDueOn: pgDate(next), LastPostedOn: pgDate(dueOn),
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, payment.CategoryID, dueOn)
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+			MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+			CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+			Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+			OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		private := true
+		if account, accountErr := q.GetVisibleAccount(ctx, db.GetVisibleAccountParams{
+			ID: payment.AccountID, FamilyID: c.familyID, ViewerMemberID: c.memberID(),
+		}); accountErr == nil {
+			private = account.Visibility != visibilityShared
+		}
+		if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), private); err != nil {
+			return err
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectRecurringPosted, &financev1.RecurringPostedEvent{
+			FamilyId: c.family, RecurringId: pgconv.UUIDString(payment.ID),
+			TransactionId: pgconv.UUIDString(row.ID), DueOn: dueOn.Format(dateLayout),
+			NextDueOn: pgconv.DateString(updated.NextDueOn), OccurredAt: h.timestamp(),
+		})
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "post recurring occurrence")
 	}
-
-	view, err := h.attachGroup(ctx, c, row)
-	if err != nil {
-		return nil, err
-	}
-	h.announceTransactionCreated(ctx, c, view)
-	h.publish(ctx, subjectRecurringPosted, &financev1.RecurringPostedEvent{
-		FamilyId:      c.family,
-		RecurringId:   pgconv.UUIDString(payment.ID),
-		TransactionId: pgconv.UUIDString(row.ID),
-		DueOn:         dueOn.Format(dateLayout),
-		NextDueOn:     pgconv.DateString(updated.NextDueOn),
-		OccurredAt:    h.timestamp(),
-	})
 
 	return connect.NewResponse(&financev1.PostRecurringOccurrenceResponse{
 		Transaction: toProtoTransaction(view),

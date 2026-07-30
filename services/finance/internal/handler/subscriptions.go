@@ -545,7 +545,14 @@ func (h *Handler) PostSubscriptionOccurrence(
 
 	var row db.Transaction
 	var updated db.Subscription
+	var view transactionView
+	var before, after budgetImpact
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		before, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, sub.CategoryID, dueOn)
+		if err != nil {
+			return err
+		}
 		locked, err := q.LockDueSubscription(ctx, sub.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errSubscriptionMoved
@@ -580,11 +587,45 @@ func (h *Handler) PostSubscriptionOccurrence(
 			return err
 		}
 		row = created
+		view, err = h.attachGroupWithQuerier(ctx, q, c, row)
+		if err != nil {
+			return err
+		}
 		updated, err = q.AdvanceSubscription(ctx, db.AdvanceSubscriptionParams{
 			ID: sub.ID, NextDueOn: pgDate(next), LastPostedOn: pgDate(dueOn),
 			ExpectedDueOn: sub.NextDueOn,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+			FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+			MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+			CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+			Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+			OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+			ActorUserId: c.user, OccurredAt: h.timestamp(),
+		}); err != nil {
+			return err
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, sub.CategoryID, dueOn)
+		if err != nil {
+			return err
+		}
+		private := true
+		if account, accountErr := q.GetVisibleAccount(ctx, db.GetVisibleAccountParams{
+			ID: sub.AccountID, FamilyID: c.familyID, ViewerMemberID: c.memberID(),
+		}); accountErr == nil {
+			private = account.Visibility != visibilityShared
+		}
+		if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), private); err != nil {
+			return err
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectSubscriptionPosted, &financev1.SubscriptionPostedEvent{
+			FamilyId: c.family, SubscriptionId: pgconv.UUIDString(sub.ID),
+			TransactionId: pgconv.UUIDString(row.ID), DueOn: dueOn.Format(dateLayout),
+			NextDueOn: pgconv.DateString(updated.NextDueOn), OccurredAt: h.timestamp(),
+		})
 	})
 	if errors.Is(err, errSubscriptionMoved) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this due date has changed"))
@@ -597,20 +638,6 @@ func (h *Handler) PostSubscriptionOccurrence(
 			NextDueOn: pgconv.DateString(updated.NextDueOn),
 		}), nil
 	}
-
-	view, err := h.attachGroup(ctx, c, row)
-	if err != nil {
-		return nil, err
-	}
-	h.announceTransactionCreated(ctx, c, view)
-	h.publish(ctx, subjectSubscriptionPosted, &financev1.SubscriptionPostedEvent{
-		FamilyId:       c.family,
-		SubscriptionId: pgconv.UUIDString(sub.ID),
-		TransactionId:  pgconv.UUIDString(row.ID),
-		DueOn:          dueOn.Format(dateLayout),
-		NextDueOn:      pgconv.DateString(updated.NextDueOn),
-		OccurredAt:     h.timestamp(),
-	})
 
 	return connect.NewResponse(&financev1.PostSubscriptionOccurrenceResponse{
 		Transaction: toProtoTransaction(view),
@@ -650,9 +677,21 @@ func (h *Handler) SkipSubscriptionOccurrence(
 	}
 
 	next := advanceDue(dueOn, sub.IntervalCount, sub.IntervalUnit, sub.DayOfMonth)
-	updated, err := h.q.AdvanceSubscription(ctx, db.AdvanceSubscriptionParams{
-		ID: sub.ID, NextDueOn: pgDate(next), LastPostedOn: pgtype.Date{},
-		ExpectedDueOn: sub.NextDueOn,
+	var updated db.Subscription
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		var err error
+		updated, err = q.AdvanceSubscription(ctx, db.AdvanceSubscriptionParams{
+			ID: sub.ID, NextDueOn: pgDate(next), LastPostedOn: pgtype.Date{},
+			ExpectedDueOn: sub.NextDueOn,
+		})
+		if err != nil {
+			return err
+		}
+		return enqueueFinanceEvent(ctx, q, c.familyID, subjectSubscriptionSkipped, &financev1.SubscriptionSkippedEvent{
+			FamilyId: c.family, SubscriptionId: pgconv.UUIDString(sub.ID),
+			DueOn: dueOn.Format(dateLayout), NextDueOn: pgconv.DateString(updated.NextDueOn),
+			OccurredAt: h.timestamp(),
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("subscription")
@@ -660,14 +699,6 @@ func (h *Handler) SkipSubscriptionOccurrence(
 	if err != nil {
 		return nil, h.internal(ctx, err, "skip subscription occurrence")
 	}
-
-	h.publish(ctx, subjectSubscriptionSkipped, &financev1.SubscriptionSkippedEvent{
-		FamilyId:       c.family,
-		SubscriptionId: pgconv.UUIDString(sub.ID),
-		DueOn:          dueOn.Format(dateLayout),
-		NextDueOn:      pgconv.DateString(updated.NextDueOn),
-		OccurredAt:     h.timestamp(),
-	})
 
 	return connect.NewResponse(&financev1.SkipSubscriptionOccurrenceResponse{
 		NextDueOn: pgconv.DateString(updated.NextDueOn),
@@ -752,13 +783,9 @@ func (h *Handler) postNextSubscription(ctx context.Context, id pgtype.UUID) (pos
 		family: pgconv.UUIDString(pre.FamilyID), user: pgconv.UUIDString(pre.CreatedByUserID),
 		familyID: pre.FamilyID, userID: pre.CreatedByUserID,
 	}
-	before, err := h.affectedBudgets(ctx, c, hh, pre.CategoryID, due)
-	if err != nil {
-		return postStop, err
-	}
-
 	var out *postedSubscription
 	var alreadyClaimed bool
+	var before, after budgetImpact
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
 		row, err := q.LockDueSubscription(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -769,6 +796,10 @@ func (h *Handler) postNextSubscription(ctx context.Context, id pgtype.UUID) (pos
 		}
 		if !row.AutoPost || !row.NextDueOn.Time.Equal(pre.NextDueOn.Time) || row.AmountMinor != pre.AmountMinor {
 			return errSubscriptionMoved
+		}
+		before, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, row.CategoryID, due)
+		if err != nil {
+			return err
 		}
 		claimed, err := q.ClaimSubscriptionOccurrence(ctx, db.ClaimSubscriptionOccurrenceParams{
 			SubscriptionID: row.ID, DueOn: pgDate(due),
@@ -805,6 +836,33 @@ func (h *Handler) postNextSubscription(ctx context.Context, id pgtype.UUID) (pos
 			if err != nil {
 				return err
 			}
+			view, err := h.attachGroupWithQuerier(ctx, q, c, result.transaction)
+			if err != nil {
+				return err
+			}
+			if err := enqueueFinanceEvent(ctx, q, c.familyID, subjectTransactionCreated, &financev1.TransactionCreatedEvent{
+				FamilyId: c.family, TransactionId: pgconv.UUIDString(view.row.ID),
+				MemberId: pgconv.UUIDString(view.row.MemberID), AccountId: pgconv.UUIDString(view.row.AccountID),
+				CategoryId: pgconv.UUIDString(view.row.CategoryID), GroupId: pgconv.UUIDString(view.groupID),
+				Type: txTypeToProto(view.row.Type), Amount: money(view.row.AmountMinor, view.row.CurrencyCode),
+				OccurredOn: pgconv.DateString(view.row.OccurredOn), TemplateId: pgconv.UUIDString(view.row.TemplateID),
+				ActorUserId: c.user, OccurredAt: h.timestamp(),
+			}); err != nil {
+				return err
+			}
+			after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, row.CategoryID, due)
+			if err != nil {
+				return err
+			}
+			private := true
+			if account, accountErr := q.GetVisibleAccount(ctx, db.GetVisibleAccountParams{
+				ID: row.AccountID, FamilyID: c.familyID, ViewerMemberID: c.memberID(),
+			}); accountErr == nil {
+				private = account.Visibility != visibilityShared
+			}
+			if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(result.transaction.ID), private); err != nil {
+				return err
+			}
 		}
 
 		next := advanceDue(due, row.IntervalCount, row.IntervalUnit, row.DayOfMonth)
@@ -830,23 +888,5 @@ func (h *Handler) postNextSubscription(ctx context.Context, id pgtype.UUID) (pos
 	if err != nil || out == nil {
 		return postStop, err
 	}
-	h.announceSubscriptionPosting(ctx, c, out)
 	return postDone, nil
-}
-
-func (h *Handler) announceSubscriptionPosting(ctx context.Context, c caller, p *postedSubscription) {
-	sub := p.subscription
-	if p.transaction.ID.Valid {
-		if view, err := h.attachGroup(ctx, c, p.transaction); err == nil {
-			h.announceTransactionCreated(ctx, c, view)
-		}
-		after, err := h.affectedBudgets(ctx, c, p.hh, sub.CategoryID, p.transaction.OccurredOn.Time)
-		if err == nil {
-			private := true
-			if account, aerr := h.visibleAccount(ctx, c, sub.AccountID); aerr == nil {
-				private = account.Visibility != visibilityShared
-			}
-			h.announceBudgetChanges(ctx, c, p.before, after, pgconv.UUIDString(p.transaction.ID), private)
-		}
-	}
 }

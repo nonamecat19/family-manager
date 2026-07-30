@@ -2,10 +2,10 @@ package handler
 
 import (
 	"context"
-	"log/slog"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -48,19 +48,17 @@ const (
 	budgetPeriodYear  = "year"
 )
 
-type EventBus interface {
-	Publish(ctx context.Context, subject events.Subject, msg proto.Message) error
-}
-
-type noopBus struct{}
-
-func (noopBus) Publish(context.Context, events.Subject, proto.Message) error { return nil }
-
-func (h *Handler) publish(ctx context.Context, subject events.Subject, msg proto.Message) {
-	if err := h.bus.Publish(ctx, subject, msg); err != nil {
-		h.log.WarnContext(ctx, "publish failed", slog.String("subject", string(subject)),
-			slog.String("error", err.Error()))
+func enqueueFinanceEvent(ctx context.Context, q db.Querier, familyID pgtype.UUID, subject events.Subject, msg proto.Message) error {
+	payload, err := protojson.Marshal(msg)
+	if err != nil {
+		return err
 	}
+	_, err = q.EnqueueFinanceEvent(ctx, db.EnqueueFinanceEventParams{
+		FamilyID: familyID,
+		Subject:  string(subject),
+		Payload:  payload,
+	})
+	return err
 }
 
 func (h *Handler) timestamp() *timestamppb.Timestamp { return timestamppb.New(h.now()) }

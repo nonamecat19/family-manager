@@ -22,10 +22,18 @@ const (
 
 type fakeQuerier struct {
 	db.Querier
-	rows map[string]db.FinanceMember
+	rows      map[string]db.FinanceMember
+	revisions map[string]memberRevision
 }
 
-func newFake() *fakeQuerier { return &fakeQuerier{rows: map[string]db.FinanceMember{}} }
+type memberRevision struct {
+	revision int64
+	removed  bool
+}
+
+func newFake() *fakeQuerier {
+	return &fakeQuerier{rows: map[string]db.FinanceMember{}, revisions: map[string]memberRevision{}}
+}
 
 func key(family, user pgtype.UUID) string {
 	return pgconv.UUIDString(family) + "/" + pgconv.UUIDString(user)
@@ -39,33 +47,41 @@ func (f *fakeQuerier) GetMember(_ context.Context, arg db.GetMemberParams) (db.F
 	return m, nil
 }
 
-func (f *fakeQuerier) UpsertMember(_ context.Context, arg db.UpsertMemberParams) (db.FinanceMember, error) {
-	m := db.FinanceMember{
-		FamilyID: arg.FamilyID, UserID: arg.UserID, DisplayName: arg.DisplayName,
-		Initial: arg.Initial, AvatarColorStep: arg.AvatarColorStep,
-		Role: arg.Role, Status: arg.Status, Email: arg.Email,
-	}
-	f.rows[key(arg.FamilyID, arg.UserID)] = m
-	return m, nil
-}
-
-func (f *fakeQuerier) DeleteMember(_ context.Context, arg db.DeleteMemberParams) (int64, error) {
+func (f *fakeQuerier) ApplyMemberJoined(_ context.Context, arg db.ApplyMemberJoinedParams) (int64, error) {
 	k := key(arg.FamilyID, arg.UserID)
-	if _, ok := f.rows[k]; !ok {
+	if current, ok := f.revisions[k]; ok && current.revision >= arg.Revision {
 		return 0, nil
 	}
+	f.revisions[k] = memberRevision{revision: arg.Revision}
+	m := f.rows[k]
+	if m.FamilyID.Valid {
+		m.Role = arg.Role
+		m.Status = "active"
+	} else {
+		m = db.FinanceMember{
+			FamilyID: arg.FamilyID, UserID: arg.UserID,
+			AvatarColorStep: int32(len(f.rows) % 8), Role: arg.Role, Status: "active",
+		}
+	}
+	f.rows[k] = m
+	return 1, nil
+}
+
+func (f *fakeQuerier) ApplyMemberRemoved(_ context.Context, arg db.ApplyMemberRemovedParams) (int64, error) {
+	k := key(arg.FamilyID, arg.UserID)
+	if current, ok := f.revisions[k]; ok && current.revision >= arg.Revision {
+		return 0, nil
+	}
+	f.revisions[k] = memberRevision{revision: arg.Revision, removed: true}
 	delete(f.rows, k)
 	return 1, nil
 }
 
-func (f *fakeQuerier) CountMembers(_ context.Context, _ pgtype.UUID) (int64, error) {
-	return int64(len(f.rows)), nil
-}
-
-func joinedPayload(t *testing.T, role familyv1.Role) []byte {
+func joinedPayload(t *testing.T, role familyv1.Role, revision int64) []byte {
 	t.Helper()
 	b, err := proto.Marshal(&familyv1.MemberJoinedEvent{
 		FamilyId: testFamily, UserId: testUser, Role: role,
+		Revision: revision,
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -78,7 +94,7 @@ func TestJoinedCreatesTheMember(t *testing.T) {
 	m := NewMembers(q, nil)
 
 	if err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
-		joinedPayload(t, familyv1.Role_ROLE_ADMIN)); err != nil {
+		joinedPayload(t, familyv1.Role_ROLE_ADMIN, 1)); err != nil {
 		t.Fatalf("handle: %v", err)
 	}
 
@@ -98,7 +114,7 @@ func TestJoinedTwiceKeepsTheName(t *testing.T) {
 	q := newFake()
 	m := NewMembers(q, nil)
 	ctx := context.Background()
-	payload := joinedPayload(t, familyv1.Role_ROLE_MEMBER)
+	payload := joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1)
 
 	if err := m.Handle(ctx, events.SubjectFamilyMemberJoined, payload); err != nil {
 		t.Fatalf("handle: %v", err)
@@ -123,11 +139,12 @@ func TestRemovedDeletesTheMember(t *testing.T) {
 	ctx := context.Background()
 
 	if err := m.Handle(ctx, events.SubjectFamilyMemberJoined,
-		joinedPayload(t, familyv1.Role_ROLE_MEMBER)); err != nil {
+		joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1)); err != nil {
 		t.Fatalf("handle: %v", err)
 	}
 	payload, err := proto.Marshal(&familyv1.MemberRemovedEvent{
 		FamilyId: testFamily, UserId: testUser,
+		Revision: 2,
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -137,6 +154,80 @@ func TestRemovedDeletesTheMember(t *testing.T) {
 	}
 	if len(q.rows) != 0 {
 		t.Errorf("rows = %v, want the member gone", q.rows)
+	}
+}
+
+func TestStaleJoinAfterNewerJoinIsIgnored(t *testing.T) {
+	q := newFake()
+	m := NewMembers(q, nil)
+	ctx := context.Background()
+
+	for _, revision := range []int64{2, 1} {
+		if err := m.Handle(ctx, events.SubjectFamilyMemberJoined,
+			joinedPayload(t, familyv1.Role_ROLE_ADMIN, revision)); err != nil {
+			t.Fatalf("handle revision %d: %v", revision, err)
+		}
+	}
+	k := key(pgconv.MustUUID(testFamily), pgconv.MustUUID(testUser))
+	if got := q.revisions[k].revision; got != 2 {
+		t.Errorf("revision = %d, want 2", got)
+	}
+	if got := q.rows[k].Role; got != "owner" {
+		t.Errorf("role = %q, want owner", got)
+	}
+}
+
+func TestRemovalTombstoneRejectsDuplicateAndStaleJoin(t *testing.T) {
+	q := newFake()
+	m := NewMembers(q, nil)
+	ctx := context.Background()
+
+	removedPayload, err := proto.Marshal(&familyv1.MemberRemovedEvent{
+		FamilyId: testFamily, UserId: testUser, Revision: 3,
+	})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	for _, event := range []struct {
+		subject events.Subject
+		payload []byte
+	}{{events.SubjectFamilyMemberRemoved, removedPayload}, {events.SubjectFamilyMemberRemoved, removedPayload}, {events.SubjectFamilyMemberJoined, joinedPayload(t, familyv1.Role_ROLE_MEMBER, 2)}} {
+		if err := m.Handle(ctx, event.subject, event.payload); err != nil {
+			t.Fatalf("handle %s: %v", event.subject, err)
+		}
+	}
+	k := key(pgconv.MustUUID(testFamily), pgconv.MustUUID(testUser))
+	if _, ok := q.rows[k]; ok {
+		t.Fatal("stale join restored a removed member")
+	}
+	if got := q.revisions[k]; got.revision != 3 || !got.removed {
+		t.Errorf("tombstone = %#v, want revision 3 removed", got)
+	}
+}
+
+func TestJoinAfterRemovalWithNewerRevisionRestoresMember(t *testing.T) {
+	q := newFake()
+	m := NewMembers(q, nil)
+	ctx := context.Background()
+	removedPayload, err := proto.Marshal(&familyv1.MemberRemovedEvent{
+		FamilyId: testFamily, UserId: testUser, Revision: 3,
+	})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if err := m.Handle(ctx, events.SubjectFamilyMemberRemoved, removedPayload); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if err := m.Handle(ctx, events.SubjectFamilyMemberJoined,
+		joinedPayload(t, familyv1.Role_ROLE_MEMBER, 4)); err != nil {
+		t.Fatalf("join: %v", err)
+	}
+	k := key(pgconv.MustUUID(testFamily), pgconv.MustUUID(testUser))
+	if _, ok := q.rows[k]; !ok {
+		t.Fatal("newer join did not restore member")
+	}
+	if got := q.revisions[k]; got.revision != 4 || got.removed {
+		t.Errorf("revision = %#v, want active revision 4", got)
 	}
 }
 
@@ -156,7 +247,7 @@ func TestWriteFailureNacks(t *testing.T) {
 	q := &failingQuerier{}
 	m := NewMembers(q, nil)
 	err := m.Handle(context.Background(), events.SubjectFamilyMemberJoined,
-		joinedPayload(t, familyv1.Role_ROLE_MEMBER))
+		joinedPayload(t, familyv1.Role_ROLE_MEMBER, 1))
 	if err == nil {
 		t.Fatal("err = nil, want the message nacked")
 	}
@@ -172,7 +263,7 @@ type failingQuerier struct{ db.Querier }
 func (f *failingQuerier) GetMember(context.Context, db.GetMemberParams) (db.FinanceMember, error) {
 	return db.FinanceMember{}, pgx.ErrNoRows
 }
-func (f *failingQuerier) CountMembers(context.Context, pgtype.UUID) (int64, error) { return 0, nil }
-func (f *failingQuerier) UpsertMember(context.Context, db.UpsertMemberParams) (db.FinanceMember, error) {
-	return db.FinanceMember{}, errBoom
+
+func (f *failingQuerier) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
+	return 0, errBoom
 }

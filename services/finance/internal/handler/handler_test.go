@@ -33,8 +33,9 @@ func newTestHandler(t *testing.T) (*Handler, *fakeStore, *recorder) {
 	t.Helper()
 	store := newFakeStore()
 	rec := &recorder{}
+	store.recorder = rec
 	h := New(Options{
-		Queries: store, Tx: store, Bus: rec,
+		Queries: store, Tx: store,
 		Now: func() time.Time { return testNow },
 	})
 	seedHousehold(store)
@@ -86,17 +87,17 @@ func (s *concurrentCreateStore) SetIdempotencyKey(_ context.Context, arg db.SetI
 
 func TestCreateTransactionConcurrentIdempotencyCreatesOneTransaction(t *testing.T) {
 	base := newFakeStore()
+	rec := &recorder{}
+	base.recorder = rec
 	account := seedAccount(base, "Shared", "cash", visibilityShared, "", 0)
 	store := &concurrentCreateStore{
 		fakeStore: base,
 		responses: map[string]db.GetIdempotencyKeyWithHashRow{},
 	}
 	store.entered.Add(2)
-	rec := &recorder{}
 	h := New(Options{
 		Queries: store,
 		Tx:      store,
-		Bus:     rec,
 		Now:     func() time.Time { return testNow },
 	})
 	seedHousehold(base)
@@ -139,6 +140,9 @@ func TestCreateTransactionConcurrentIdempotencyCreatesOneTransaction(t *testing.
 	}
 	if len(store.transactions) != 1 {
 		t.Fatalf("created transactions = %d, want 1", len(store.transactions))
+	}
+	if len(base.outbox) != 1 {
+		t.Fatalf("created outbox events = %d, want 1", len(base.outbox))
 	}
 	if ids[0] != ids[1] {
 		t.Errorf("transaction ids = %v, want identical replayed ids", ids)

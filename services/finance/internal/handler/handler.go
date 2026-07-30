@@ -30,7 +30,6 @@ type Tx interface {
 type Handler struct {
 	q   db.Querier
 	tx  Tx
-	bus EventBus
 	log *slog.Logger
 	now func() time.Time
 
@@ -41,7 +40,6 @@ type Handler struct {
 type Options struct {
 	Queries         db.Querier
 	Tx              Tx
-	Bus             EventBus
 	Log             *slog.Logger
 	Now             func() time.Time
 	DefaultCurrency string
@@ -52,7 +50,6 @@ func New(opts Options) *Handler {
 	h := &Handler{
 		q:               opts.Queries,
 		tx:              opts.Tx,
-		bus:             opts.Bus,
 		log:             opts.Log,
 		now:             opts.Now,
 		defaultCurrency: opts.DefaultCurrency,
@@ -66,9 +63,6 @@ func New(opts Options) *Handler {
 	}
 	if h.tx == nil {
 		h.tx = withoutTx{h.q}
-	}
-	if h.bus == nil {
-		h.bus = noopBus{}
 	}
 	if h.defaultCurrency == "" {
 		h.defaultCurrency = "UAH"

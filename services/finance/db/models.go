@@ -71,6 +71,25 @@ type CategoryGroup struct {
 	Role      string
 }
 
+type FinanceEventOutbox struct {
+	SequenceID  int64
+	ID          pgtype.UUID
+	FamilyID    pgtype.UUID
+	Subject     string
+	Payload     []byte
+	CreatedAt   pgtype.Timestamptz
+	AvailableAt pgtype.Timestamptz
+	LeaseUntil  pgtype.Timestamptz
+	Attempts    int64
+	LastError   string
+	PublishedAt pgtype.Timestamptz
+}
+
+type FinanceEventOutboxSequence struct {
+	FamilyID   pgtype.UUID
+	SequenceID int64
+}
+
 type FinanceMember struct {
 	FamilyID        pgtype.UUID
 	UserID          pgtype.UUID
@@ -81,6 +100,14 @@ type FinanceMember struct {
 	Status          string
 	Email           string
 	JoinedAt        pgtype.Timestamptz
+}
+
+type FinanceMemberRevision struct {
+	FamilyID  pgtype.UUID
+	UserID    pgtype.UUID
+	Revision  int64
+	Removed   bool
+	AppliedAt pgtype.Timestamptz
 }
 
 type FinanceSetting struct {

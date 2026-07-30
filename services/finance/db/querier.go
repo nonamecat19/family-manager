@@ -15,7 +15,10 @@ type Querier interface {
 	AdvanceInstallment(ctx context.Context, arg AdvanceInstallmentParams) (Installment, error)
 	AdvanceRecurringPayment(ctx context.Context, arg AdvanceRecurringPaymentParams) (RecurringPayment, error)
 	AdvanceSubscription(ctx context.Context, arg AdvanceSubscriptionParams) (Subscription, error)
+	ApplyMemberJoined(ctx context.Context, arg ApplyMemberJoinedParams) (int64, error)
+	ApplyMemberRemoved(ctx context.Context, arg ApplyMemberRemovedParams) (int64, error)
 	BootstrapFinanceSettings(ctx context.Context, arg BootstrapFinanceSettingsParams) (FinanceSetting, error)
+	ClaimFinanceOutboxEvents(ctx context.Context, arg ClaimFinanceOutboxEventsParams) ([]FinanceEventOutbox, error)
 	ClaimSubscriptionOccurrence(ctx context.Context, arg ClaimSubscriptionOccurrenceParams) (int64, error)
 	CountAccountTransactions(ctx context.Context, arg CountAccountTransactionsParams) (int64, error)
 	CountCategoriesInGroup(ctx context.Context, arg CountCategoriesInGroupParams) (int64, error)
@@ -50,6 +53,7 @@ type Querier interface {
 	DeleteTemplate(ctx context.Context, arg DeleteTemplateParams) (int64, error)
 	DeleteTransaction(ctx context.Context, arg DeleteTransactionParams) (int64, error)
 	DeleteWidget(ctx context.Context, arg DeleteWidgetParams) (int64, error)
+	EnqueueFinanceEvent(ctx context.Context, arg EnqueueFinanceEventParams) (pgtype.UUID, error)
 	FillMemberIdentity(ctx context.Context, arg FillMemberIdentityParams) error
 	GetBudget(ctx context.Context, arg GetBudgetParams) (Budget, error)
 	GetCategory(ctx context.Context, arg GetCategoryParams) (Category, error)
@@ -91,9 +95,11 @@ type Querier interface {
 	LockDueInstallment(ctx context.Context, id pgtype.UUID) (Installment, error)
 	LockDueSubscription(ctx context.Context, id pgtype.UUID) (Subscription, error)
 	LockIdempotencyKey(ctx context.Context, hashtextextended string) error
+	MarkFinanceOutboxPublished(ctx context.Context, id pgtype.UUID) (int64, error)
 	MoveCategoriesToGroup(ctx context.Context, arg MoveCategoriesToGroupParams) (int64, error)
 	MoveCategory(ctx context.Context, arg MoveCategoryParams) (Category, error)
 	MoveTransactionsToCategory(ctx context.Context, arg MoveTransactionsToCategoryParams) (int64, error)
+	RecordFinanceOutboxFailure(ctx context.Context, arg RecordFinanceOutboxFailureParams) (int64, error)
 	RecordTemplateUse(ctx context.Context, arg RecordTemplateUseParams) (QuickTemplate, error)
 	ReorderAccount(ctx context.Context, arg ReorderAccountParams) error
 	ReorderCategory(ctx context.Context, arg ReorderCategoryParams) (int64, error)
