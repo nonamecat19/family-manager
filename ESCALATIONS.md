@@ -305,3 +305,87 @@ migration accepts a tasks token, the down migration refuses while that token exi
 down migration succeeds after it is removed. This approval does not cover deployment or
 application to a non-local database. `gate-check` now reports STOP for the `DROP CONSTRAINT`
 statements in both migration files; that STOP is authorized for unit 0003/n2 only.
+
+## E15 — 0003/u26 and h3: tasks local runtime and production surface (open, human gate)
+
+The tasks continuation has validated local runtime wiring and prepared a production deployment
+surface. Review these concrete STOP-surface edits before either unit is marked done:
+
+- u26: root `docker-compose.services.yml`, `.env.example`, `.dockerignore`, and the capture
+  Dockerfile build-context fix. Local Tasks and auth health checks passed at `:8088/healthz`
+  and `:8081/healthz`. The local compose stack remains running; no deploy or remote database
+  action occurred.
+- h3: `infra/docker-compose.prod.yml`, `infra/Caddyfile`, `infra/deploy.sh`,
+  `.github/workflows/deploy.yml`, `infra/.env.example`, and `infra/README.md`. Validation passed
+  with `docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml config -q`;
+  independent review returned `VERDICT: pass`. No production deploy occurred.
+
+Decision needed: approve these exact local and production configuration changes for the 0003
+brief, or provide corrections. Approval does not authorize pushing, deployment, or applying
+migrations to a non-local database. Units u26, t7, p9, and h3 are marked blocked pending this
+review; t7's isolated E2E passed and its test commit is present, and p9's release APK plus all four
+Maestro flows passed on a headless emulator.
+
+E4 still needs Google OAuth client credentials in the untracked local `.env`; E5 still needs the
+Tasks bot's BotFather token. Provide these directly in the local environment, never in this file
+or a commit. These credentials are independent of the configuration review.
+
+## E16 — backlog run gate-check range contains earlier STOP surfaces (open, review required)
+
+`just gate-check-range ae5c7a24b17ef4b307fde9d1c1fe6a26752628b8..HEAD` returns exit 3 with
+17 STOP findings across the larger pre-existing run range. This is wider than the new t7 commit.
+Known approvals already documented include p1's lockfile change (E3), tasks module registration
+(E6), capture module registration (E11), and the notifications n2 migration (E14). The check
+also reports deploy/verify workflow edits, local compose topology, infra files, the capture backup
+script, and destructive finance migration statements. E15 covers the new u26/h3 surface only.
+
+The required full Telegram acceptance was rerun: `TestTasksBot` passes, but `TestBotsEndToEnd`
+fails because `fm-e2e-finance-1` exits while applying
+`services/finance/internal/db/migrations/000004_idempotency_keys.up.sql`:
+PostgreSQL rejects `NOW()` in the partial-index predicate as non-immutable (SQLSTATE 42P17), so
+`localhost:8083` refuses connections. Do not edit or apply this finance migration without a
+separate scoped review; the task-only E2E remains green.
+
+Review the range against its originating brief decisions and record any missing scoped approvals
+before treating the autonomous run as complete. Do not apply migrations or deploy as part of this
+review. The task-only Telegram commit itself contains no STOP surface.
+
+## E17 — 0006/a12: explicit note edit version presence breaks the contract gate (open)
+
+The `expected_version` field is currently an implicit-presence scalar. Making it `optional` lets the Notes service distinguish an omitted version from version zero, but `just proto-check` rejects the descriptor cardinality change as breaking. The current Connect and legacy callers also omit the field; service tests show five failures when the server enforces presence (3 `LegacyNoteAccessIT`, 2 `NotesRpcServiceIT`). Notes app lint/typecheck pass, while its test run has one failure in the offline queue startup error path (`QueueOwnerError` masks the storage error).
+
+The change has been stopped before merge. Decide whether to approve the descriptor breaking change and require a coordinated caller migration, or choose a protocol that preserves existing field presence. If approved, resume a12, walk the 288-node impact list from `just impact proto:libs/proto/notes/v1/notes.proto`, repair the offline queue lifecycle regression, then run contract and downstream checks. No generated contract changes from the isolated worktree have been integrated.
+
+2026-10-11 continuation recheck: `node tools/autonomy/gate-check.mjs --range 73f3ce181b9ad9c48db061eaef75204b8c34a6b3..HEAD` returns the same 17 STOP surfaces recorded in E16. The newer 0007 range `7dca87d..HEAD` passes. No new approval is inferred from this check; E15 remains open and E14 remains limited to the notifications tasks-token migration. Capture e1/g1 remain blocked on rt and the full-range review.
+
+## E18 — 0006/a05: Family event outbox migration approval (resolved, scoped human gate)
+
+`just gate-check` stopped the Family outbox slice at `services/family/internal/db/migrations/000003_event_outbox.down.sql` because the down migration drops the outbox table. The unit is blocked pending review of the migration pair and approval for this scoped schema change. No migration was applied to any database. Family implementation is retained as an unstaged local change; it passed `just sqlc family`, focused Family tests, workspace `just check-go`, `git diff --check`, and graph extraction/check in its isolated worktree. This approval does not cover any other migration or deployment surface.
+
+RESOLVED: 2026-10-11 — the human approved the scoped Family outbox migration pair in `services/family/internal/db/migrations/000003_event_outbox.{up,down}.sql`. This authorizes the pair for 0006/a05 only; `gate-check` still reports the DROP STOP and this entry records its scoped authorization. It does not authorize applying migrations to any database, production deployment, or any additional migrations needed for membership-generation protection.
+
+## E19 — 0006/a05: auth and shared claim changes require hand review (resolved, scoped)
+
+`just gate-check` treats all `services/auth/**` and `libs/go/auth/**` edits as hand-reviewed surfaces. The A05 Family generation change adds a `membership_generation` claim to newly issued access tokens and extracts it in the shared auth library. Independent read-only review found no concrete blocking risk: the value is sourced from `GetUserMembership`, included with `family_id`, signed into access tokens, and parsed into shared claims; legacy tokens default to generation 0 and failed Family lookup omits `family_id`. No token or auth configuration has been deployed. RESOLVED: 2026-10-11 — the human approved committing the reviewed Auth/shared-auth claim changes. They were committed in `f3521c3`; approval does not authorize deployment or applying migrations to any database.
+
+## E20 — 0006/a05: Capture and Tasks membership-generation schema review (resolved, scoped)
+
+The approved Family outbox pair (E18) and the reviewed Auth claim changes establish the membership revision/generation contract. To prevent delayed removal from deleting rows created after rejoin, Capture and Tasks now persist a generation on member-owned rows, serialize writes against a local membership projection, and restrict cleanup to the removed generation. The forward-only migration files are:
+
+- `services/capture/internal/db/migrations/000002_membership_generation.up.sql`
+- `services/tasks/internal/db/migrations/000004_membership_generations.up.sql`
+
+Independent review confirmed legacy rows remain generation 0 and cleanup is generation-scoped. The Tasks down migration was removed because dropping generation metadata would discard the safety invariant. `just sqlc capture`, `just sqlc tasks`, focused tests, both service race suites, and workspace `just check-go` passed. No migrations were applied. RESOLVED: 2026-10-11 — the human approved committing the forward-only Capture and Tasks membership-generation migrations. They were committed in `f3521c3`; approval does not authorize applying them to any database or deploying.
+
+## E21 — 0006/a05: Finance outbox and membership revision migrations (approval needed)
+
+The Finance transactional outbox and revision projection add two forward-only migrations:
+
+- `services/finance/internal/db/migrations/000005_event_outbox.up.sql`
+- `services/finance/internal/db/migrations/000006_member_revisions.up.sql`
+
+The Finance outbox and revision projection passed `just check-go`, the Finance race suite, focused handler/outbox/projection tests, graph check, and independent reviews. No migration was applied. Approve committing these two Finance migrations for 0006/a05 only; this does not authorize applying them to any database or deploying.
+
+## E22 — 0006/a05: Notifications membership revision migration (resolved, scoped)
+
+The Notifications revision projection adds the forward-only migration `services/notifications/internal/db/migrations/000004_user_family_revisions.up.sql`. SQLC generation, `go test ./...` for Notifications, workspace `just check-go`, graph check, and independent review passed. RESOLVED: 2026-10-11 — the human approved committing this Notifications migration and its reviewed A05 implementation for 0006/a05 only. It was committed in the Notifications A05 slice. No migration was applied; approval does not authorize applying it to any database or deploying.

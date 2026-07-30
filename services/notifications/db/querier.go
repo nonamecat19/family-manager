@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	ApplyUserFamilyRevision(ctx context.Context, arg ApplyUserFamilyRevisionParams) (*bool, error)
 	ClaimEvent(ctx context.Context, arg ClaimEventParams) (int64, error)
 	ClearUserFamily(ctx context.Context, arg ClearUserFamilyParams) error
 	CompleteEvent(ctx context.Context, eventID string) error

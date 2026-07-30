@@ -43,3 +43,24 @@ WHERE user_id = $1;
 UPDATE push_tokens
 SET family_id = NULL, updated_at = NOW()
 WHERE user_id = $1 AND family_id = $2;
+
+-- name: ApplyUserFamilyRevision :one
+WITH applied AS (
+    INSERT INTO user_family_revisions (family_id, user_id, revision, removed)
+    VALUES (sqlc.arg(family_id), sqlc.arg(user_id), sqlc.arg(revision), sqlc.arg(removed))
+    ON CONFLICT (family_id, user_id) DO UPDATE
+    SET revision = EXCLUDED.revision,
+        removed = EXCLUDED.removed,
+        applied_at = NOW()
+    WHERE user_family_revisions.revision < EXCLUDED.revision
+    RETURNING family_id, user_id, removed
+), changed AS (
+    UPDATE push_tokens AS tokens
+    SET family_id = CASE WHEN applied.removed THEN NULL ELSE applied.family_id END,
+        updated_at = NOW()
+    FROM applied
+    WHERE tokens.user_id = applied.user_id
+      AND (NOT applied.removed OR tokens.family_id = applied.family_id)
+    RETURNING tokens.token
+)
+SELECT EXISTS (SELECT 1 FROM applied) AND (SELECT COUNT(*) >= 0 FROM changed) AS applied;

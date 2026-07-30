@@ -38,3 +38,11 @@ type PushToken struct {
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
 }
+
+type UserFamilyRevision struct {
+	FamilyID  pgtype.UUID
+	UserID    pgtype.UUID
+	Revision  int64
+	Removed   bool
+	AppliedAt pgtype.Timestamptz
+}
