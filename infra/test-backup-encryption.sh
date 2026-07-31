@@ -71,7 +71,9 @@ case "$cmd" in
     case "$query" in
       *pg_database*) printf 'capture\nfinance\n' ;;
       *pg_tables*) echo notifications ;;
-      *"count(*)"*) echo 3 ;;
+      *"count(*)"*)
+        if [[ "$*" == *_restore_drill* ]]; then echo "${FAKE_RESTORED_ROWS:-3}"; else echo 3; fi
+        ;;
     esac
     ;;
   pg_dump)
@@ -196,6 +198,17 @@ grep -qa -- "$MARKER" "$FAKE_RESTORE_OUT" || fail "restore.sh did not feed the d
 if BACKUP_AGE_IDENTITY="$WRONG_IDENTITY" run_restore; then fail "restore succeeded with the wrong identity"; fi
 if BACKUP_AGE_IDENTITY="" run_restore; then fail "restore ran without an identity"; fi
 pass "restore.sh decrypts with the held identity and cleans up; fails without it"
+
+export BACKUP_AGE_IDENTITY="$IDENTITY"
+if FAKE_RESTORED_ROWS=2 run_restore; then fail "a drill with differing row counts succeeded"; fi
+grep -q 'drill failed: row counts differ' "$T/restore.out" || fail "a count difference was not reported as the failure"
+FAKE_RESTORED_ROWS=2 "$REPO/infra/restore.sh" --drill --allow-drift capture latest >"$T/restore.out" 2>&1 \
+  || { cat "$T/restore.out" >&2; fail "--allow-drift did not accept a difference"; }
+if FAKE_RESTORED_ROWS=0 "$REPO/infra/restore.sh" --drill --allow-drift capture latest >"$T/restore.out" 2>&1; then
+  fail "--allow-drift accepted a table that restored empty"
+fi
+unset BACKUP_AGE_IDENTITY
+pass "a drill fails on differing counts; --allow-drift never excuses an empty restore"
 
 BEFORE=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | md5sum)
 if FAKE_FAIL=pg_dump run_backup; then fail "backup succeeded although pg_dump failed"; fi

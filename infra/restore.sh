@@ -15,10 +15,12 @@ BACKUP_S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
 
 DRILL=0
 OFFSITE=0
+DRIFT=0
 while [[ ${1:-} == --* ]]; do
   case "$1" in
     --drill) DRILL=1 ;;
     --offsite) OFFSITE=1 ;;
+    --allow-drift) DRIFT=1 ;;
     *) die "unknown option $1" ;;
   esac
   shift
@@ -26,7 +28,7 @@ done
 
 DB="${1:-}"
 RUN="${2:-latest}"
-[[ -n "$DB" ]] || die "usage: $0 [--drill] [--offsite] <database> [backup-run]"
+[[ -n "$DB" ]] || die "usage: $0 [--drill [--allow-drift]] [--offsite] <database> [backup-run]"
 [[ ${EUID} -eq 0 || -n ${BACKUP_SKIP_ROOT_CHECK:-} ]] || die "run this as root"
 
 BACKUP_AGE_IDENTITY="${BACKUP_AGE_IDENTITY:-}"
@@ -104,6 +106,7 @@ if (( DRILL )); then
 
   log "Comparing $TARGET against the live $DB"
   fail=0
+  lost=0
   mapfile -t tables < <(psql_q "$DB" "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
   (( ${#tables[@]} > 0 )) || die "the live $DB has no tables to compare against"
   for table in "${tables[@]}"; do
@@ -115,15 +118,23 @@ if (( DRILL )); then
     else
       printf '    %-24s live %s / restored %s  \033[1;33mDIFFERS\033[0m\n' "$table" "$live" "$restored"
       fail=1
+      if [[ "$restored" == 0 ]]; then
+        lost=1
+      fi
     fi
   done
 
   if (( fail )); then
-    warn "some counts differ. Expected if the database has been written to since the dump;"
-    warn "investigate if it has not."
-  else
-    log "Drill passed: ${#tables[@]} table(s) restored with the same row count."
+    if (( DRIFT && ! lost )); then
+      warn "row counts differ; accepted because --allow-drift was given"
+      exit 0
+    fi
+    warn "counts are compared with the live database as it is now, not as it was at the dump."
+    warn "If $DB was written since, stop its service, run backup.sh and drill that run, or pass"
+    warn "--allow-drift. A table that restored empty while live has rows fails either way."
+    die "drill failed: row counts differ"
   fi
+  log "Drill passed: ${#tables[@]} table(s) restored with the same row count."
   exit 0
 fi
 
