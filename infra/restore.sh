@@ -36,6 +36,7 @@ if (( ! OFFSITE )); then
   ARCHIVE="$BACKUP_ROOT/$RUN"
   [[ -L "$ARCHIVE" ]] && ARCHIVE=$(readlink -f "$ARCHIVE")
   [[ "$ARCHIVE" == *.tar.gz.age && -r "$ARCHIVE" ]] || die "no encrypted backup at $ARCHIVE (available: $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -name '*.tar.gz.age' -printf '%f ' | sort))"
+  RUN=$(basename "$ARCHIVE")
 else
   [[ -n "$BACKUP_OFFSITE_DEST" ]] || die "set BACKUP_OFFSITE_DEST to fetch from off-site"
 fi
