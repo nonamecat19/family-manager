@@ -37,6 +37,35 @@ func TestAnalyzeMigrationSQL(t *testing.T) {
 	}
 }
 
+func writeMigration(t *testing.T, services, relative, body string) {
+	t.Helper()
+	path := filepath.Join(services, filepath.FromSlash(relative))
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExtractMigrationsChecksumsGoAndFlywayFiles(t *testing.T) {
+	services := t.TempDir()
+	writeMigration(t, services, "go/internal/db/migrations/000001_init.up.sql", "SELECT 1;\r\n")
+	writeMigration(t, services, "go/internal/db/migrations/000001_init.down.sql", "SELECT 2;")
+	writeMigration(t, services, "java/src/main/resources/db/migration/V2__more.sql", "SELECT 1;\n")
+	writeMigration(t, services, "java/build/resources/main/db/migration/V2__more.sql", "SELECT 1;\n")
+	writeMigration(t, services, "go/internal/db/queries/things.sql", "SELECT 3;")
+
+	got := map[string]string{}
+	for _, m := range extractMigrations(services) {
+		got[m.Service+"/"+m.Version] = m.Checksum
+	}
+	const selectOne = "b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd"
+	if len(got) != 2 || got["go/000001"] != selectOne || got["java/2"] != selectOne {
+		t.Fatalf("migrations = %v", got)
+	}
+}
+
 func TestAnalyzeUnreadableMigrationRequiresReview(t *testing.T) {
 	checks := analyzeMigrationSQL(filepath.Join(t.TempDir(), "missing.sql"))
 	if len(checks) == 0 || checks[0].Safe {

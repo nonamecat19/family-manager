@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -254,11 +256,7 @@ func extractContracts(protoDir string) []ContractInfo {
 func extractMigrations(servicesDir string) []MigrationInfo {
 	var migrations []MigrationInfo
 	err := filepath.Walk(servicesDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil || !strings.HasSuffix(path, ".up.sql") {
-			return nil
-		}
-		// Skip non-migration SQL files
-		if !strings.Contains(path, "/migrations/") && !strings.Contains(path, "/migration/") {
+		if err != nil || !isMigration(path, servicesDir) {
 			return nil
 		}
 
@@ -268,22 +266,47 @@ func extractMigrations(servicesDir string) []MigrationInfo {
 		downFile := strings.TrimSuffix(path, ".up.sql") + ".down.sql"
 		_, _ = os.Stat(downFile)
 
-		data, _ := os.ReadFile(path)
-		checksum := fmt.Sprintf("%x", len(data)) // placeholder
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read migration %s: %w", path, err)
+		}
 
 		migrations = append(migrations, MigrationInfo{
 			Service:  service,
 			Version:  version,
 			UpFile:   strings.TrimPrefix(path, servicesDir+"/"),
 			DownFile: strings.TrimPrefix(downFile, servicesDir+"/"),
-			Checksum: checksum,
+			Checksum: migrationChecksum(data),
 		})
 		return nil
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error walking migrations: %v\n", err)
+		os.Exit(1)
 	}
 	return migrations
+}
+
+var flywayMigration = regexp.MustCompile(`^V\d+__.*\.sql$`)
+
+func isMigration(path, servicesDir string) bool {
+	rel, err := filepath.Rel(servicesDir, path)
+	if err != nil {
+		return false
+	}
+	rel = "/" + filepath.ToSlash(rel)
+	if strings.Contains(rel, "/build/") {
+		return false
+	}
+	if strings.HasSuffix(rel, ".up.sql") {
+		return strings.Contains(rel, "/migrations/") || strings.Contains(rel, "/migration/")
+	}
+	return strings.Contains(rel, "/db/migration/") && flywayMigration.MatchString(filepath.Base(path))
+}
+
+func migrationChecksum(body []byte) string {
+	sum := sha256.Sum256([]byte(strings.ReplaceAll(string(body), "\r\n", "\n")))
+	return hex.EncodeToString(sum[:])
 }
 
 func extractServiceFromPath(path, servicesDir string) string {
