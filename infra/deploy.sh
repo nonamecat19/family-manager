@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+DEPLOY_ENV_FILE="${DEPLOY_ENV_FILE:-/etc/family-manager/deploy.env}"
+if [[ -r "$DEPLOY_ENV_FILE" ]]; then
+	# shellcheck source=/dev/null
+	. "$DEPLOY_ENV_FILE"
+fi
+
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/family-manager}"
 PROJECT="family-manager"
 COMPOSE_FILE="docker-compose.prod.yml"
@@ -8,17 +14,31 @@ STATE_FILE=".deployed-tag"
 SERVICES=(auth family finance recipes notes notifications tasks telegram)
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
 
+CONFIG_SYNC="${CONFIG_SYNC:-0}"
+IMAGE_PREFIX="${IMAGE_PREFIX:-ghcr.io/nonamecat19/family-manager}"
+RELEASES_DIR=releases
+CURRENT_DIR=current
+CONFIG_FILES=("$COMPOSE_FILE" Caddyfile nats.conf postgres-init/init-services.sh)
+
 log() { printf '==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 cd "$DEPLOY_DIR" || fail "$DEPLOY_DIR does not exist — provision the box first"
 
-compose() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"; }
+compose() {
+	if [[ "$CONFIG_SYNC" == 1 ]]; then
+		docker compose -p "$PROJECT" --project-directory "$CURRENT_DIR" -f "$CURRENT_DIR/$COMPOSE_FILE" "$@"
+	else
+		docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"
+	fi
+}
 
-[[ -f "$COMPOSE_FILE" ]] || fail "$DEPLOY_DIR/$COMPOSE_FILE is missing"
 [[ -f .env ]] || fail "$DEPLOY_DIR/.env is missing — copy infra/.env.example and fill it in"
-[[ -f Caddyfile ]] || fail "$DEPLOY_DIR/Caddyfile is missing"
-[[ -f nats.conf ]] || fail "$DEPLOY_DIR/nats.conf is missing — nats will not start without it"
+if [[ "$CONFIG_SYNC" != 1 ]]; then
+	[[ -f "$COMPOSE_FILE" ]] || fail "$DEPLOY_DIR/$COMPOSE_FILE is missing"
+	[[ -f Caddyfile ]] || fail "$DEPLOY_DIR/Caddyfile is missing"
+	[[ -f nats.conf ]] || fail "$DEPLOY_DIR/nats.conf is missing — nats will not start without it"
+fi
 
 KEY=secrets/auth-signing-key.pem
 KEY_UID=65532
@@ -34,8 +54,10 @@ if [[ "$(stat -c '%u:%g:%a' "$KEY")" != "$KEY_UID:$KEY_UID:400" ]]; then
 	chmod 0400 "$KEY"
 fi
 
-[[ -d postgres-init ]] || fail \
-	"postgres-init/ is missing — on a fresh pgdata volume the services have no databases"
+if [[ "$CONFIG_SYNC" != 1 ]]; then
+	[[ -d postgres-init ]] || fail \
+		"postgres-init/ is missing — on a fresh pgdata volume the services have no databases"
+fi
 
 tag="${1:-}"
 if [[ -z "$tag" ]]; then
@@ -98,11 +120,85 @@ wait_healthy() {
 	done
 }
 
+release_complete() {
+	local file
+	for file in "${CONFIG_FILES[@]}"; do
+		[[ -f "$1/$file" ]] || return 1
+	done
+}
+
+fetch_release() {
+	local release="$RELEASES_DIR/$1" image="$IMAGE_PREFIX/config:$1" staging cid
+	if release_complete "$release"; then
+		return 0
+	fi
+	log "fetching the configuration of $1"
+	docker pull -q "$image" >/dev/null || fail "cannot pull $image"
+	staging="$(mktemp -d "$RELEASES_DIR/.incoming.XXXXXXXX")"
+	cid="$(docker create "$image" none)" || fail "cannot read $image"
+	docker cp "$cid:/config/." "$staging" >/dev/null || fail "cannot copy the configuration out of $image"
+	docker rm "$cid" >/dev/null
+	release_complete "$staging" || fail "$image does not hold a complete configuration"
+	chmod 0755 "$staging"
+	rm -rf -- "${release:?}"
+	mv -- "$staging" "$release"
+}
+
+keep_unversioned_config() {
+	local release="$RELEASES_DIR/$1" file
+	if release_complete "$release"; then
+		return 0
+	fi
+	for file in "${CONFIG_FILES[@]}"; do
+		[[ -f "$file" ]] || return 0
+	done
+	log "keeping the hand-copied configuration as the release of $1"
+	for file in "${CONFIG_FILES[@]}"; do
+		mkdir -p "$release/$(dirname "$file")"
+		cp -- "$file" "$release/$file"
+	done
+}
+
+recreate=()
+apply_release() {
+	local release="$RELEASES_DIR/$1" file
+	recreate=()
+	if [[ -f "$CURRENT_DIR/Caddyfile" ]] && ! cmp -s "$release/Caddyfile" "$CURRENT_DIR/Caddyfile"; then
+		recreate+=(caddy)
+	fi
+	if [[ -f "$CURRENT_DIR/nats.conf" ]] && ! cmp -s "$release/nats.conf" "$CURRENT_DIR/nats.conf"; then
+		recreate+=(nats)
+	fi
+	mkdir -p "$CURRENT_DIR/postgres-init"
+	for file in "${CONFIG_FILES[@]}"; do
+		cp -- "$release/$file" "$CURRENT_DIR/$file"
+	done
+	ln -sfn ../.env "$CURRENT_DIR/.env"
+	ln -sfn ../secrets "$CURRENT_DIR/secrets"
+}
+
+start_stack() {
+	compose up -d --remove-orphans
+	if ((${#recreate[@]})); then
+		compose up -d --no-deps --force-recreate "${recreate[@]}"
+	fi
+}
+
+if [[ "$CONFIG_SYNC" == 1 ]]; then
+	[[ "$tag" =~ ^[0-9a-f]{40}$ ]] || fail "CONFIG_SYNC=1 needs a full commit SHA as the tag, got $tag"
+	mkdir -p "$RELEASES_DIR" "$CURRENT_DIR"
+	fetch_release "$tag"
+	if [[ -n "$previous" ]]; then
+		keep_unversioned_config "$previous"
+	fi
+	apply_release "$tag"
+fi
+
 log "pulling $tag"
 compose pull
 
 log "starting stack at $tag (previous: ${previous:-none})"
-compose up -d --remove-orphans
+start_stack
 
 if wait_healthy; then
 	printf '%s\n' "$tag" > "$STATE_FILE"
@@ -119,7 +215,15 @@ fi
 
 log "rolling back to $previous"
 export IMAGE_TAG="$previous"
-compose up -d --remove-orphans
+if [[ "$CONFIG_SYNC" == 1 ]]; then
+	if release_complete "$RELEASES_DIR/$previous"; then
+		apply_release "$previous"
+	else
+		printf 'ERROR: %s\n' "no configuration is kept for $previous; keeping that of $tag" >&2
+		recreate=()
+	fi
+fi
+start_stack
 
 if wait_healthy; then
 	log "rolled back to $previous; $tag needs fixing before the next deploy"

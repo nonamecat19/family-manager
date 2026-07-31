@@ -73,6 +73,9 @@ mapfile -t scripts < <(find infra -type f -name '*.sh' | sort)
 docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" --severity=warning "${scripts[@]}" ||
 	problem "shellcheck found problems"
 
+step "deploy script"
+bash infra/test-deploy.sh >/dev/null || problem "infra/test-deploy.sh fails"
+
 step "queried metrics"
 python3 infra/observability/check_metrics.py || problem "a dashboard or rule queries an unknown metric"
 
