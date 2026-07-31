@@ -38,3 +38,4 @@ tools/release/release
 services/telegram/server
 
 infra/observability/secrets/
+.k8s-tools/
