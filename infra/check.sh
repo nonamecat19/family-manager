@@ -75,6 +75,7 @@ docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" --severity=warning
 
 step "deploy script"
 bash infra/test-deploy.sh >/dev/null || problem "infra/test-deploy.sh fails"
+bash infra/test-deploy-gate.sh >/dev/null || problem "infra/test-deploy-gate.sh fails"
 
 step "queried metrics"
 python3 infra/observability/check_metrics.py || problem "a dashboard or rule queries an unknown metric"
