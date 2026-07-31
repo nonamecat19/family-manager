@@ -19,6 +19,8 @@ IMAGE_PREFIX="${IMAGE_PREFIX:-ghcr.io/nonamecat19/family-manager}"
 RELEASES_DIR=releases
 CURRENT_DIR=current
 CONFIG_FILES=("$COMPOSE_FILE" Caddyfile nats.conf postgres-init/init-services.sh)
+BACKUP_BEFORE_MIGRATIONS="${BACKUP_BEFORE_MIGRATIONS:-0}"
+BACKUP_UNIT=family-manager-backup.service
 
 log() { printf '==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -184,6 +186,32 @@ start_stack() {
 	fi
 }
 
+adds_migrations() {
+	local new="$RELEASES_DIR/$tag/migrations.txt" old="$RELEASES_DIR/$previous/migrations.txt"
+	[[ "$CONFIG_SYNC" == 1 && -n "$previous" && -s "$new" && -s "$old" ]] || return 0
+	[[ -n "$(comm -23 <(sort "$new") <(sort "$old"))" ]]
+}
+
+database_running() {
+	[[ -n "$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" \
+		--filter label=com.docker.compose.service=postgres)" ]]
+}
+
+take_backup() {
+	local started stamp
+	started="$(date +%s)"
+	log "this release may migrate the database; backing up first"
+	if ((EUID == 0)); then
+		systemctl start "$BACKUP_UNIT" || fail "the backup failed; nothing was changed"
+	else
+		sudo -n /usr/bin/systemctl start "$BACKUP_UNIT" || fail "the backup failed; nothing was changed"
+	fi
+	stamp="$(awk '$1 == "family_manager_backup_last_success_timestamp_seconds" { print $2 }' \
+		"$METRICS_DIR/backup.prom" 2>/dev/null || true)"
+	[[ "$stamp" =~ ^[0-9]+$ ]] && ((stamp >= started)) ||
+		fail "$BACKUP_UNIT finished without recording a new backup; nothing was changed"
+}
+
 if [[ "$CONFIG_SYNC" == 1 ]]; then
 	[[ "$tag" =~ ^[0-9a-f]{40}$ ]] || fail "CONFIG_SYNC=1 needs a full commit SHA as the tag, got $tag"
 	mkdir -p "$RELEASES_DIR" "$CURRENT_DIR"
@@ -191,6 +219,13 @@ if [[ "$CONFIG_SYNC" == 1 ]]; then
 	if [[ -n "$previous" ]]; then
 		keep_unversioned_config "$previous"
 	fi
+fi
+
+if [[ "$BACKUP_BEFORE_MIGRATIONS" == 1 && "$tag" != "$previous" ]] && database_running && adds_migrations; then
+	take_backup
+fi
+
+if [[ "$CONFIG_SYNC" == 1 ]]; then
 	apply_release "$tag"
 fi
 

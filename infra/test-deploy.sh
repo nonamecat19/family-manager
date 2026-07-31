@@ -44,6 +44,7 @@ inspect)
 pull) [[ -d "$(image_dir "${*: -1}")" ]] ;;
 create) printf '%s\n' "${2##*/}" ;;
 cp) cp -a "$FAKE/images/${2%%:/*}/." "$3" ;;
+ps) [[ -n "${FAKE_NO_DATABASE:-}" ]] || echo pg ;;
 rm | image | login | logout) ;;
 *)
 	echo "unexpected docker $*" >&2
@@ -59,7 +60,22 @@ else
 	exec /usr/bin/stat "$@"
 fi
 FAKE
-chmod 0755 "$work/bin/docker" "$work/bin/stat"
+cat >"$work/bin/systemctl" <<'FAKE'
+#!/usr/bin/env bash
+printf 'systemctl %s\n' "$*" >>"$FAKE/calls"
+case "${FAKE_BACKUP:-ok}" in
+ok) printf 'family_manager_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" >"$METRICS_DIR/backup.prom" ;;
+silent) ;;
+fail) exit 1 ;;
+esac
+FAKE
+cat >"$work/bin/sudo" <<'FAKE'
+#!/usr/bin/env bash
+[[ "$1 $2" == "-n /usr/bin/systemctl" ]] || exit 64
+shift 2
+exec systemctl "$@"
+FAKE
+chmod 0755 "$work/bin/docker" "$work/bin/stat" "$work/bin/systemctl" "$work/bin/sudo"
 
 config_image() {
 	local dir="$work/images/config:$1"
@@ -73,6 +89,9 @@ config_image() {
 config_image "$old"
 config_image "$new" changed
 config_image "$bad" broken
+echo "auth 000001 aaa" >"$work/images/config:$old/migrations.txt"
+printf 'auth 000001 aaa\nauth 000002 bbb\n' >"$work/images/config:$new/migrations.txt"
+echo "auth 000001 aaa" >"$work/images/config:$bad/migrations.txt"
 
 box() {
 	rm -rf -- "$work/box"
@@ -130,6 +149,46 @@ echo "CONFIG_SYNC=1" >"$work/deploy.env"
 check "the host switch file turns syncing on" deploy bash "$here/deploy.sh" "$new"
 check "the switch file reached the deploy" content "$work/box/current/Caddyfile" "caddy changed"
 rm -f -- "$work/deploy.env"
+
+synced_from_old() {
+	box
+	echo "$old" >"$work/box/.deployed-tag"
+	mkdir -p "$work/box/releases"
+	cp -a "$work/images/config:$old" "$work/box/releases/$old"
+	: >"$work/calls"
+}
+gated=(CONFIG_SYNC=1 BACKUP_BEFORE_MIGRATIONS=1)
+
+synced_from_old
+check "the backup switch is off by default" deploy CONFIG_SYNC=1 bash "$here/deploy.sh" "$new"
+check "no backup is taken when it is off" not_called '^systemctl'
+
+synced_from_old
+check "a release with a new migration deploys after a backup" deploy "${gated[@]}" bash "$here/deploy.sh" "$new"
+check "the backup unit was started" called '^systemctl start family-manager-backup.service$'
+check "the backup came before the stack" test "$(grep -nE '^systemctl|up -d' "$work/calls" | head -n1 | cut -d: -f2 | cut -c1-9)" = systemctl
+
+synced_from_old
+check "a release without new migrations deploys" deploy "${gated[@]}" bash "$here/deploy.sh" "$bad"
+check "and takes no backup" not_called '^systemctl'
+
+synced_from_old
+check "a failed backup stops the deploy" refused "${gated[@]}" FAKE_BACKUP=fail bash "$here/deploy.sh" "$new"
+check "nothing was started after a failed backup" not_called ' up -d'
+check "the running config is left alone" test ! -e "$work/box/current/Caddyfile"
+
+synced_from_old
+check "a backup that records nothing stops the deploy" refused "${gated[@]}" FAKE_BACKUP=silent bash "$here/deploy.sh" "$new"
+check "nothing was started without a recorded backup" not_called ' up -d'
+
+box
+echo "$old" >"$work/box/.deployed-tag"
+check "unknown migrations are backed up first" deploy BACKUP_BEFORE_MIGRATIONS=1 bash "$here/deploy.sh" "$new"
+check "the backup ran without config sync" called '^systemctl start'
+
+box
+check "a box with no database skips the backup" deploy BACKUP_BEFORE_MIGRATIONS=1 FAKE_NO_DATABASE=1 bash "$here/deploy.sh" "$new"
+check "no backup without a database" not_called '^systemctl'
 
 if ((failures)); then
 	printf 'test-deploy: %s failure(s); last output:\n' "$failures" >&2
