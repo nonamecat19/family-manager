@@ -18,6 +18,8 @@ being a deploy. CI builds; the VPS only pulls.
 | `nats.conf` | VPS | JetStream store limits — they have no command-line equivalent |
 | `.env.example` | template | copied to `/opt/family-manager/.env` and filled in there |
 | `deploy.sh` | VPS, every deploy | pull, up, health-check, roll back on failure |
+| `deploy-gate.sh` | VPS, optional | the only command the restricted deploy key can run |
+| `config.Dockerfile` | CI, optional | the image that ships a release's configuration |
 | `backup.sh` | VPS, nightly at 03:20 | `pg_dump` every database, verify it reads back, prune old runs |
 | `restore.sh` | VPS, on demand | restore one database, or `--drill` to rehearse without touching it |
 | `wizards/r2-setup.sh` | your workstation | walks Cloudflare's dashboard, validates the credentials |
@@ -275,6 +277,43 @@ old containers are still serving. After `up -d` it waits on the container health
 service in its `SERVICES=` list — the services publish no ports and their distroless images have
 no shell, so `/server -healthcheck` inside the container is the only vantage point — and rolls
 back to the previously deployed tag if any of them does not become healthy.
+
+## Restricted deploy user and versioned config
+
+Both are optional and off by default: CI then logs in as root and the box runs the files copied by
+hand. Each switch is separate.
+
+### Versioned config
+
+With this on, `deploy.sh <sha>` takes `docker-compose.prod.yml`, `Caddyfile`, `nats.conf` and
+`init-services.sh` from the image `config:<sha>`, keeps them in `releases/<sha>/`, runs the copy in
+`current/`, and rolls them back together with the images. `.env` and `secrets/` stay where they are.
+
+1. Set the repository variable `DEPLOY_CONFIG_SYNC` to `true`, so CI publishes `config:<sha>`. Let
+   one deploy finish.
+2. Copy the new `deploy.sh` to the box.
+3. Put `CONFIG_SYNC=1` into `/etc/family-manager/deploy.env`, owned by root.
+
+The first synced deploy recreates `postgres`, `nats` and `caddy` once, because their mounted files
+move into `current/`. Volumes are untouched. After that, a change to `Caddyfile` or `nats.conf`
+recreates only that container, and editing the files at the top of `/opt/family-manager` has no
+effect. A redeploy of a SHA from before step 1 has no config image: it works only when that release
+is already in `releases/`.
+
+### Restricted user
+
+The `deploy` user can run one command over SSH, `deploy <sha>`. It is in the `docker` group, which
+is root-equivalent, so the forced command is the boundary: the key must have no other way in.
+
+1. Create a new key pair for it. Copy `bootstrap-vps.sh` and `deploy-gate.sh` into the same
+   directory on the box and run `DEPLOY_PUBLIC_KEY="<public key line>" bash bootstrap-vps.sh`.
+2. Replace the `VPS_SSH_KEY` secret with the private half and set the repository variable
+   `DEPLOY_RESTRICTED` to `true`.
+3. After one successful deploy, remove the old public key from `/root/.ssh/authorized_keys`.
+
+The user cannot repair the signing key's ownership, so `deploy.sh` fails instead if it is wrong.
+`deploy.sh` and `deploy-gate` are root-owned and are updated by hand. The nightly backup still runs
+as root from its timer.
 
 ## Rollback
 
