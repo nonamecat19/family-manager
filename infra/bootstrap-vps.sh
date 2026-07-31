@@ -122,6 +122,40 @@ chown root:root "${DEPLOY_DIR}" "${DEPLOY_DIR}/postgres-init" "${DEPLOY_DIR}/sec
 chmod 0700 "${DEPLOY_DIR}/secrets"
 find "${DEPLOY_DIR}/secrets" -type f -exec chown 65532:65532 {} + -exec chmod 0400 {} +
 
+if [[ -n ${DEPLOY_PUBLIC_KEY:-} ]]; then
+  log "Creating the restricted deploy user"
+  gate_source="$(dirname "${BASH_SOURCE[0]}")/deploy-gate.sh"
+  gate=/usr/local/lib/family-manager/deploy-gate
+  deploy_home=/var/lib/family-manager/deploy-home
+  [[ -r ${gate_source} ]] || die "copy deploy-gate.sh next to this script first"
+  [[ ${DEPLOY_PUBLIC_KEY} != *$'\n'* && ${DEPLOY_PUBLIC_KEY} =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256)\  ]] ||
+    die "DEPLOY_PUBLIC_KEY must be one line holding one public key"
+
+  id deploy >/dev/null 2>&1 ||
+    useradd --system --home-dir "${deploy_home}" --no-create-home --shell /bin/bash deploy
+  usermod -aG docker deploy
+
+  install -d -o root -g root -m 0755 /usr/local/lib/family-manager /var/lib/family-manager "${deploy_home}"
+  install -o root -g root -m 0755 "${gate_source}" "${gate}"
+  install -d -o root -g deploy -m 0750 "${deploy_home}/.ssh"
+  printf 'restrict,command="%s" %s\n' "${gate}" "${DEPLOY_PUBLIC_KEY}" >"${deploy_home}/.ssh/authorized_keys"
+  chown root:deploy "${deploy_home}/.ssh/authorized_keys"
+  chmod 0640 "${deploy_home}/.ssh/authorized_keys"
+
+  install -d -o deploy -g deploy -m 0755 "${DEPLOY_DIR}/releases" "${DEPLOY_DIR}/current"
+  install -d -o root -g deploy -m 0775 /var/lib/family-manager/metrics
+  touch "${DEPLOY_DIR}/.deployed-tag"
+  chown deploy:deploy "${DEPLOY_DIR}/.deployed-tag"
+  chown root:deploy "${DEPLOY_DIR}/secrets"
+  chmod 0750 "${DEPLOY_DIR}/secrets"
+  if [[ -e ${DEPLOY_DIR}/.env ]]; then
+    chown root:deploy "${DEPLOY_DIR}/.env"
+    chmod 0640 "${DEPLOY_DIR}/.env"
+  else
+    warn "after creating ${DEPLOY_DIR}/.env, run this again so the deploy user can read it"
+  fi
+fi
+
 log "Installing the weekly image prune timer"
 cat >/etc/systemd/system/docker-image-prune.service <<'EOF'
 [Unit]
