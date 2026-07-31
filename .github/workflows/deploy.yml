@@ -153,13 +153,85 @@ jobs:
           tags: ${{ env.IMAGE_PREFIX }}/config:${{ github.event.workflow_run.head_sha || github.sha }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
+  migration-risk:
+    needs: build
+    if: vars.DEPLOY_MIGRATION_GATE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      new: ${{ steps.compare.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+          path: target
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.4'
+
+      - name: Require reviewers on the approval environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/production-migrations" --jq '.protection_rules[].type')"
+          grep -qx required_reviewers <<<"$rules" || {
+            echo "environment production-migrations has no required reviewers" >&2
+            exit 1
+          }
+
+      - name: Compare migrations with the deployed release
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          go build -o "$RUNNER_TEMP/release-manifest" ./tools/release
+          (cd target && "$RUNNER_TEMP/release-manifest" generate "$TARGET" "$RUNNER_TEMP/candidate.json")
+          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=deployed-manifest&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | .id')"
+          if [ -z "$id" ]; then
+            echo "No record of the deployed release; approval is required." >>"$GITHUB_STEP_SUMMARY"
+            echo "new=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" >"$RUNNER_TEMP/deployed.zip"
+          unzip -o -q "$RUNNER_TEMP/deployed.zip" -d "$RUNNER_TEMP/deployed"
+          added="$("$RUNNER_TEMP/release-manifest" new-migrations \
+            "$RUNNER_TEMP/candidate.json" "$RUNNER_TEMP/deployed/deployed-manifest.json")"
+          if [ -n "$added" ]; then
+            printf '%s\n' 'New or changed migrations:' '' "$added" >>"$GITHUB_STEP_SUMMARY"
+            echo "new=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "new=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  approve-migrations:
+    needs: migration-risk
+    if: needs.migration-risk.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production-migrations
+    permissions: {}
+    steps:
+      - run: echo "migrations approved"
+
   deploy:
-    needs: [build, release-manifest, config]
+    needs: [build, release-manifest, config, migration-risk, approve-migrations]
     if: >-
       !cancelled() &&
       needs.build.result == 'success' &&
       needs.release-manifest.result == 'success' &&
-      (needs.config.result == 'success' || needs.config.result == 'skipped')
+      (needs.config.result == 'success' || needs.config.result == 'skipped') &&
+      (needs.migration-risk.result == 'success' || needs.migration-risk.result == 'skipped') &&
+      (needs.approve-migrations.result == 'success' ||
+       (needs.approve-migrations.result == 'skipped' && needs.migration-risk.outputs.new != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -211,3 +283,36 @@ jobs:
           printf '%s\n%s\n' "$GHCR_USER" "$GHCR_TOKEN" |
             ssh -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$work/known_hosts" "deploy@$VPS_HOST" "deploy $IMAGE_TAG"
+
+  record-deployed-manifest:
+    needs: deploy
+    if: >-
+      !cancelled() && vars.DEPLOY_MIGRATION_GATE == 'true' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+          path: target
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.4'
+
+      - name: Describe the deployed release
+        env:
+          TARGET: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          go build -o "$RUNNER_TEMP/release-manifest" ./tools/release
+          (cd target && "$RUNNER_TEMP/release-manifest" generate "$TARGET" "$GITHUB_WORKSPACE/deployed-manifest.json")
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deployed-manifest
+          path: deployed-manifest.json
+          retention-days: 90
