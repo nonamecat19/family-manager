@@ -487,8 +487,11 @@ from escrow for the session only and removed afterwards. Restoring `capture` add
 the matching `CAPTURE_SEAL_KEY` in the service environment, or the raw text stays unreadable.
 
 `--drill` restores into a scratch database, compares every table's row count against the live
-one, prints the result and drops the scratch copy. Run it after any change to the schema or the
-backup script. It caught a bug in itself on the first run: `docker exec -i` inside the
+one, prints the result and drops the scratch copy. It exits non-zero when any count differs. The
+comparison is with the live database as it is now, so a database written since the dump differs for
+that reason alone: either stop its service, run `backup.sh` and drill that run, or add
+`--allow-drift`, which accepts differences but still fails when a table restored empty. Run the
+drill after any change to the schema or the backup script. It caught a bug in itself on the first run: `docker exec -i` inside the
 comparison loop was consuming the list of tables from stdin, so the drill compared one table and
 reported success.
 
