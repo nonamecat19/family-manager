@@ -194,6 +194,7 @@ run_restore() { "$REPO/infra/restore.sh" --drill capture latest >"$T/restore.out
 rm -f "$FAKE_RESTORE_OUT"
 BACKUP_AGE_IDENTITY="$IDENTITY" run_restore || { cat "$T/restore.out" >&2; fail "restore drill failed"; }
 grep -qa -- "$MARKER" "$FAKE_RESTORE_OUT" || fail "restore.sh did not feed the decrypted dump to pg_restore"
+grep -q "from $(basename "$NEW") into" "$T/restore.out" || fail "restore.sh did not name the archive that 'latest' resolved to"
 [[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "restore left plaintext in the staging directory"
 if BACKUP_AGE_IDENTITY="$WRONG_IDENTITY" run_restore; then fail "restore succeeded with the wrong identity"; fi
 if BACKUP_AGE_IDENTITY="" run_restore; then fail "restore ran without an identity"; fi
