@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -71,6 +72,8 @@ func main() {
 		fmt.Fprintf(os.Stderr, "commands:\n")
 		fmt.Fprintf(os.Stderr, "  generate <commit-sha> <output-file>\n")
 		fmt.Fprintf(os.Stderr, "  check-compatibility <manifest-file> <previous-manifest-file>\n")
+		fmt.Fprintf(os.Stderr, "  migrations\n")
+		fmt.Fprintf(os.Stderr, "  new-migrations <manifest-file> <previous-manifest-file>\n")
 		os.Exit(1)
 	}
 
@@ -81,6 +84,24 @@ func main() {
 			os.Exit(1)
 		}
 		generateManifest(os.Args[2], os.Args[3])
+	case "migrations":
+		writeMigrationList(os.Stdout, extractMigrations(filepath.Join(findRepoRoot(), "services")))
+	case "new-migrations":
+		if len(os.Args) < 4 {
+			fmt.Fprintf(os.Stderr, "usage: %s new-migrations <manifest-file> <previous-manifest-file>\n", os.Args[0])
+			os.Exit(1)
+		}
+		current, err := readManifest(os.Args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		previous, err := readManifest(os.Args[3])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		writeMigrationList(os.Stdout, newMigrations(current.Migrations, previous.Migrations))
 	case "check-compatibility":
 		if len(os.Args) < 4 {
 			fmt.Fprintf(os.Stderr, "usage: %s check-compatibility <manifest-file> <previous-manifest-file>\n", os.Args[0])
@@ -285,6 +306,41 @@ func extractMigrations(servicesDir string) []MigrationInfo {
 		os.Exit(1)
 	}
 	return migrations
+}
+
+func readManifest(path string) (ReleaseManifest, error) {
+	var manifest ReleaseManifest
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return manifest, fmt.Errorf("read manifest: %w", err)
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return manifest, fmt.Errorf("parse manifest %s: %w", path, err)
+	}
+	if len(manifest.Migrations) == 0 {
+		return manifest, fmt.Errorf("manifest %s lists no migrations", path)
+	}
+	return manifest, nil
+}
+
+func newMigrations(current, previous []MigrationInfo) []MigrationInfo {
+	known := make(map[string]string, len(previous))
+	for _, m := range previous {
+		known[m.Service+"/"+m.Version] = m.Checksum
+	}
+	var added []MigrationInfo
+	for _, m := range current {
+		if checksum, ok := known[m.Service+"/"+m.Version]; !ok || checksum != m.Checksum {
+			added = append(added, m)
+		}
+	}
+	return added
+}
+
+func writeMigrationList(w io.Writer, migrations []MigrationInfo) {
+	for _, m := range migrations {
+		_, _ = fmt.Fprintf(w, "%s %s %s\n", m.Service, m.Version, m.Checksum)
+	}
 }
 
 var flywayMigration = regexp.MustCompile(`^V\d+__.*\.sql$`)
