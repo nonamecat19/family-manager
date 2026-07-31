@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM eclipse-temurin:26-jdk-alpine AS build
+FROM eclipse-temurin:26-jdk-alpine@sha256:7cc9b8649a735f80bb5216e135306c4b9ab428db2893d770c4516f469fa08623 AS build
 
 WORKDIR /src
 
@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 
 RUN java -Djarmode=tools -jar /app.jar extract --layers --launcher --destination /layers
 
-FROM eclipse-temurin:26-jre-alpine
+FROM eclipse-temurin:26-jre-alpine@sha256:158186ab168dc35e5a8e799f6195eef61d57a86a73348fc3a1188317fc40f01c
 
 RUN apk add --no-cache curl \
  && addgroup -S app && adduser -S -G app app
