@@ -210,10 +210,10 @@
         "l08"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "done-except-apps-home-selector-waits-for-l09",
       "id": "l11",
       "title": "Let people choose a language before sign-in and everywhere in settings",
       "kind": "app",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T10:11:23.597Z"
+  "updated_at": "2026-12-08T10:11:23.650Z"
 }
