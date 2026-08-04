@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { AA_TEXT_CONTRAST, contrastRatio, textPairs } from "./contrast.ts";
+import { organicDarkTheme } from "./dark.ts";
 import type { Theme } from "./theme.ts";
 import { organicTheme } from "./themes.ts";
 
@@ -25,4 +26,8 @@ test("light theme: only the recorded pairs are below AA", () => {
     "accent on surface",
     "accentFg on accent",
   ]);
+});
+
+test("dark theme: every pair meets AA", () => {
+  assert.deepEqual(failing(organicDarkTheme), []);
 });
