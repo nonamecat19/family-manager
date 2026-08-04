@@ -1,0 +1,41 @@
+import { accent, accent2, alpha, coral, ink } from "./palette.ts";
+import { colors } from "./roles.ts";
+import type { AccentRamp, Ramp, Theme } from "./theme.ts";
+import { organicTheme } from "./themes.ts";
+
+function inverted(ramp: Ramp): Ramp {
+  return {
+    100: ramp[900],
+    200: ramp[800],
+    300: ramp[700],
+    400: ramp[600],
+    500: ramp[500],
+    600: ramp[400],
+    700: ramp[300],
+    800: ramp[200],
+    900: ramp[100],
+  };
+}
+
+function invertedAccent(ramp: AccentRamp): AccentRamp {
+  return { ...inverted(ramp), DEFAULT: ramp[400] };
+}
+
+export const organicDarkTheme: Theme = {
+  ...organicTheme,
+  scheme: "dark",
+
+  bg: colors.bgDark,
+  surface: colors.surfaceDark,
+  text: colors.fgDark,
+  muted: colors.mutedDark,
+  divider: alpha(colors.fgDark, 0.16),
+
+  neutral: inverted(organicTheme.neutral),
+  accent: invertedAccent(accent),
+  accent2: invertedAccent(accent2),
+
+  danger: coral,
+  accentFg: ink,
+  dangerFg: ink,
+};
