@@ -111,9 +111,9 @@
         "n02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "262e674",
       "blocked_reason": null,
       "id": "n06",
       "title": "Give each family a shared Home notebook",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T08:57:35.000Z"
+  "updated_at": "2026-12-08T08:57:35.301Z"
 }
