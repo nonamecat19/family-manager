@@ -152,9 +152,9 @@
         "n07"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0cf5757",
       "blocked_reason": null,
       "id": "n08",
       "title": "Merge block operations on the server",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T08:57:35.514Z"
+  "updated_at": "2026-12-08T08:57:35.669Z"
 }
