@@ -518,9 +518,9 @@
         "g17"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d1d3c229",
       "blocked_reason": null,
       "id": "g21",
       "title": "Serve notebook rpcs",
@@ -553,9 +553,9 @@
         "g18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "021850bc",
       "blocked_reason": null,
       "id": "g22",
       "title": "Serve note CRUD, move, archive, star and task-link rpcs",
@@ -584,9 +584,9 @@
         "g20"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a67cb1b5",
       "blocked_reason": null,
       "id": "g23",
       "title": "Serve sharing rpcs",
@@ -615,9 +615,9 @@
         "g20"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "64b255bd",
       "blocked_reason": null,
       "id": "g24",
       "title": "Serve comment and activity rpcs",
@@ -644,9 +644,9 @@
         "g17"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8ae38153",
       "blocked_reason": null,
       "id": "g25",
       "title": "Serve trash rpcs",
@@ -673,9 +673,9 @@
         "g18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e3e270d7",
       "blocked_reason": null,
       "id": "g26",
       "title": "Serve version rpcs",
@@ -700,9 +700,9 @@
         "g17"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "16a86133",
       "blocked_reason": null,
       "id": "g27",
       "title": "Serve the change feed",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:27:20.775Z"
+  "updated_at": "2026-12-09T18:56:06.571Z"
 }
