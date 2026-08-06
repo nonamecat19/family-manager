@@ -121,3 +121,46 @@ func TestEveryNotesProcedureIsImplemented(t *testing.T) {
 		}
 	}
 }
+
+func TestMalformedBodiesAnswerLikeJava(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	mux := publicMux(handler.New(handler.Options{Log: log}), oneToken{}, okPinger{}, log)
+	cases := []struct {
+		contentType string
+		body        string
+	}{
+		{"application/json", "{"},
+		{"application/json", "[]"},
+		{"application/json; charset=utf-8", `{"blocks": "x"}`},
+		{"application/proto", "\x0a\x05a"},
+	}
+	for _, c := range cases {
+		for _, token := range []string{"good", ""} {
+			req := httptest.NewRequest(http.MethodPost, notesv1connect.NotesServiceCreateNoteProcedure, strings.NewReader(c.body))
+			req.Header.Set("Content-Type", c.contentType)
+			if token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			var body struct {
+				Code    string            `json:"code"`
+				Message string            `json:"message"`
+				Details []json.RawMessage `json:"details"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("%s %q: %d %s", c.contentType, c.body, rec.Code, rec.Body.String())
+			}
+			if token == "" {
+				if rec.Code != http.StatusUnauthorized || body.Code != "unauthenticated" {
+					t.Errorf("%s %q without a token = %d %s, want unauthenticated first", c.contentType, c.body, rec.Code, rec.Body.String())
+				}
+				continue
+			}
+			if rec.Code != http.StatusBadRequest || body.Code != "invalid_argument" ||
+				body.Message != "the request body does not match this procedure" || len(body.Details) != 0 {
+				t.Errorf("%s %q = %d %s", c.contentType, c.body, rec.Code, rec.Body.String())
+			}
+		}
+	}
+}

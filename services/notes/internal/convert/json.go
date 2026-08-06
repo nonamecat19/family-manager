@@ -64,12 +64,12 @@ func JSONCodecs() []connect.Codec {
 }
 
 func CodecOptions() []connect.HandlerOption {
-	codecs := JSONCodecs()
-	opts := make([]connect.HandlerOption, 0, len(codecs))
+	codecs := append(JSONCodecs(), protoCodec{})
+	opts := make([]connect.HandlerOption, 0, len(codecs)+1)
 	for _, c := range codecs {
-		opts = append(opts, connect.WithCodec(c))
+		opts = append(opts, connect.WithCodec(markingCodec{c}))
 	}
-	return opts
+	return append(opts, connect.WithInterceptors(RejectMalformed()))
 }
 
 var errUnsupported = errors.New("convert: no Java-compatible JSON form")

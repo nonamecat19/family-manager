@@ -234,8 +234,8 @@ func TestCodecRefusesNonMessages(t *testing.T) {
 	if err := codec.Unmarshal([]byte("{}"), "x"); err == nil {
 		t.Error("unmarshal into a string should fail")
 	}
-	if len(CodecOptions()) != 2 {
-		t.Error("CodecOptions should replace both JSON codecs")
+	if len(CodecOptions()) != 4 {
+		t.Error("CodecOptions should replace both JSON codecs and the binary codec and add the malformed-body check")
 	}
 }
 
