@@ -22,6 +22,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
+	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	commonv1 "github.com/nnc/family-manager/sdk/go/common/v1"
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
@@ -428,6 +429,64 @@ func TestCallerPassesTheGenerationAndSkipsNonUUIDSubjects(t *testing.T) {
 	caller, err = New(Options{Membership: stub}).Caller(withClaims(&fmauth.Claims{UserID: "telegram:42", FamilyID: family}))
 	if err != nil || caller.User.Valid || stub.got != nil {
 		t.Fatalf("non-uuid subject: %+v %v, Ended called with %v", caller, err, stub.got)
+	}
+}
+
+func TestCallerReadsUUIDsLikeJavaUUIDFromString(t *testing.T) {
+	cases := []struct {
+		name, subject, family string
+		user, familyOut      string
+		refused              bool
+	}{
+		{"short groups", "1-2-3-4-5", family, "00000001-0002-0003-0004-000000000005", family, false},
+		{"upper case", strings.ToUpper(user), family, user, family, false},
+		{"lenient family", user, "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f6", user, "6f1d0a52-6b8e-4c43-9a2e-02f1c3d4e5f6", false},
+		{"braces subject", "{" + user + "}", family, "", family, false},
+		{"urn subject", "urn:uuid:" + user, family, "", family, false},
+		{"no dashes subject", strings.ReplaceAll(user, "-", ""), family, "", family, false},
+		{"braces family", user, "{" + family + "}", "", "", true},
+		{"no dashes family", user, strings.ReplaceAll(family, "-", ""), "", "", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			stub := &endedStub{}
+			caller, err := New(Options{Membership: stub}).Caller(withClaims(&fmauth.Claims{UserID: c.subject, FamilyID: c.family}))
+			if c.refused {
+				if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+					t.Fatalf("Caller = %+v %v, want the family_id refusal", caller, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if caller.UserID != c.subject || caller.Family() != c.familyOut {
+				t.Fatalf("caller = %+v", caller)
+			}
+			got := ""
+			if caller.User.Valid {
+				got = pgconv.UUIDString(caller.User)
+			}
+			if got != c.user {
+				t.Fatalf("user = %q, want %q", got, c.user)
+			}
+			if (c.user != "") != (stub.got != nil) {
+				t.Fatalf("Ended called with %v for user %q", stub.got, c.user)
+			}
+		})
+	}
+}
+
+func TestCallerReadsABlankSubjectLikeJavaIsBlank(t *testing.T) {
+	for _, subject := range []string{"", " ", "\u2003\t", "\u001c"} {
+		_, err := New(Options{}).Caller(withClaims(&fmauth.Claims{UserID: subject, FamilyID: family}))
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("subject %q: %v, want the no-subject refusal", subject, err)
+		}
+	}
+	caller, err := New(Options{}).Caller(withClaims(&fmauth.Claims{UserID: "\u00a0", FamilyID: family}))
+	if err != nil || caller.User.Valid {
+		t.Fatalf("a no-break space is not blank to Java: %+v %v", caller, err)
 	}
 }
 
