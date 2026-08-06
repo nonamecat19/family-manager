@@ -13,9 +13,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
@@ -24,6 +26,8 @@ import (
 	"github.com/nnc/family-manager/services/notes/internal/convert"
 	dbfs "github.com/nnc/family-manager/services/notes/internal/db"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
+	"github.com/nnc/family-manager/services/notes/internal/members"
+	"github.com/nnc/family-manager/services/notes/internal/outbox"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
@@ -98,6 +102,7 @@ func run() error {
 	}
 
 	h := handler.New(handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool})
+	defer startEvents(ctx, cfg, pool, log)()
 
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
@@ -142,6 +147,31 @@ func internalMux(pool database.Pinger) *http.ServeMux {
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 	database.RegisterProbes(mux, pool)
 	return mux
+}
+
+func startEvents(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, log *slog.Logger) (stop func()) {
+	if cfg.NATSURL == "" {
+		log.Warn("events disabled: no NATS url")
+		return func() {}
+	}
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "notes", RetryOnFailedConnect: true})
+	if err != nil {
+		log.Warn("events disabled", slog.String("error", err.Error()))
+		return func() {}
+	}
+	relayCtx, stopRelay := context.WithCancel(context.WithoutCancel(ctx))
+	relayDone := make(chan struct{})
+	go func() {
+		defer close(relayDone)
+		outbox.NewRelay(pool, bus, log).Run(relayCtx)
+	}()
+	stopMembers := members.NewSubscriber(members.NewProjection(pool, log), members.DialNATS(cfg.NATSURL), log).Start(ctx)
+	return func() {
+		stopMembers()
+		stopRelay()
+		<-relayDone
+		bus.Close()
+	}
 }
 
 type membership struct {
