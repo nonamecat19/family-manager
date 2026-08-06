@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
@@ -80,5 +82,42 @@ func TestInternalMuxServesMetricsButNotTheContract(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("the internal listener answered a notes procedure with %d", rec.Code)
+	}
+}
+
+func TestEveryNotesProcedureIsImplemented(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	mux := publicMux(handler.New(handler.Options{Log: log}), oneToken{}, okPinger{}, log)
+	service := notesv1.File_notes_v1_notes_proto.Services().ByName("NotesService")
+	if service == nil {
+		t.Fatal("notes.v1 declares no NotesService")
+	}
+	methods := service.Methods()
+	if methods.Len() != 35 {
+		t.Errorf("NotesService declares %d procedures, want 35", methods.Len())
+	}
+	for i := range methods.Len() {
+		procedure := "/" + string(service.FullName()) + "/" + string(methods.Get(i).Name())
+		req := httptest.NewRequest(http.MethodPost, procedure, strings.NewReader("{}"))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer good")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code == http.StatusNotFound {
+			t.Errorf("%s is not routed: %d %s", procedure, rec.Code, rec.Body.String())
+			continue
+		}
+		var body struct {
+			Code string `json:"code"`
+		}
+		if rec.Code != http.StatusOK {
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Errorf("%s answered %d with a body that is not a Connect error: %s", procedure, rec.Code, rec.Body.String())
+				continue
+			}
+		}
+		if body.Code == "unimplemented" {
+			t.Errorf("%s answers unimplemented", procedure)
+		}
 	}
 }
