@@ -31,25 +31,28 @@ type Membership interface {
 
 type Handler struct {
 	notesv1connect.UnimplementedNotesServiceHandler
-	log        *slog.Logger
-	now        func() time.Time
-	membership Membership
-	pool       *pgxpool.Pool
+	attachments AttachmentStore
+	log         *slog.Logger
+	now         func() time.Time
+	membership  Membership
+	pool        *pgxpool.Pool
 }
 
 type Options struct {
-	Log        *slog.Logger
-	Now        func() time.Time
-	Membership Membership
-	Pool       *pgxpool.Pool
+	Attachments AttachmentStore
+	Log         *slog.Logger
+	Now         func() time.Time
+	Membership  Membership
+	Pool        *pgxpool.Pool
 }
 
 func New(opts Options) *Handler {
 	h := &Handler{
-		log:        opts.Log,
-		now:        opts.Now,
-		membership: opts.Membership,
-		pool:       opts.Pool,
+		attachments: opts.Attachments,
+		log:         opts.Log,
+		now:         opts.Now,
+		membership:  opts.Membership,
+		pool:        opts.Pool,
 	}
 	if h.log == nil {
 		h.log = slog.Default()

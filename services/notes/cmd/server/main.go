@@ -20,6 +20,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/storage"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/config"
@@ -101,7 +102,22 @@ func run() error {
 		return err
 	}
 
-	h := handler.New(handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool})
+	opts := handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool}
+	if cfg.Storage.Enabled() {
+		objects, err := storage.NewPrivate(storage.Config{
+			Provider:  storage.Provider(cfg.Storage.Provider),
+			Endpoint:  cfg.Storage.Endpoint,
+			AccessKey: cfg.Storage.AccessKey,
+			SecretKey: cfg.Storage.SecretKey,
+			UseSSL:    cfg.Storage.UseSSL,
+			PublicURL: cfg.Storage.PublicURL,
+		}, cfg.Storage.AttachmentsBucket)
+		if err != nil {
+			return err
+		}
+		opts.Attachments = objects
+	}
+	h := handler.New(opts)
 	defer startEvents(ctx, cfg, pool, log)()
 
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))

@@ -26,6 +26,9 @@ linters:
     rules:
       - path: _test\.go
         linters: [noctx]
+      - path: services/notes/internal/handler/
+        linters: [staticcheck]
+        text: "ST1003: method GetAttachmentUrl should be GetAttachmentURL"
 
   settings:
     errcheck:
