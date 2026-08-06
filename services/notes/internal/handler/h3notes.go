@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 	"unicode"
 	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
 	"github.com/nnc/family-manager/services/notes/db"
@@ -223,4 +225,8 @@ func h3Present(ctx context.Context, tx pgx.Tx, caller Caller, note db.Note, gran
 		}
 	}
 	return convert.Note(note, convert.Access{CanEdit: grant.CanEdit, Shared: grant.Shared, Shares: grant.Shares}, starred), nil
+}
+
+func h3Timestamp(t time.Time) *timestamppb.Timestamp {
+	return timestamppb.New(t)
 }
