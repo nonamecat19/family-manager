@@ -729,9 +729,9 @@
         "g19"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e392f048",
       "blocked_reason": null,
       "id": "g28",
       "title": "Serve ApplyNoteOps with server-side merge",
@@ -762,9 +762,9 @@
         "g17"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f84a3e85",
       "blocked_reason": null,
       "id": "g29",
       "title": "Serve attachment and image rpcs",
@@ -789,9 +789,9 @@
         "g18"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fa301148",
       "blocked_reason": null,
       "id": "g30",
       "title": "Serve search",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:56:06.571Z"
+  "updated_at": "2026-12-09T18:58:53.201Z"
 }
