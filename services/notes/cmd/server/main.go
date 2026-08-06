@@ -27,12 +27,15 @@ import (
 	"github.com/nnc/family-manager/services/notes/internal/convert"
 	dbfs "github.com/nnc/family-manager/services/notes/internal/db"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
+	"github.com/nnc/family-manager/services/notes/internal/maintenance"
 	"github.com/nnc/family-manager/services/notes/internal/members"
 	"github.com/nnc/family-manager/services/notes/internal/outbox"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
 	"probe this container's own /healthz over loopback and exit")
+
+const maxHeaderBytes = 8 << 10
 
 var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
 
@@ -103,8 +106,9 @@ func run() error {
 	}
 
 	opts := handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}, Pool: pool}
+	var objects maintenance.Objects
 	if cfg.Storage.Enabled() {
-		objects, err := storage.NewPrivate(storage.Config{
+		private, err := storage.NewPrivate(storage.Config{
 			Provider:  storage.Provider(cfg.Storage.Provider),
 			Endpoint:  cfg.Storage.Endpoint,
 			AccessKey: cfg.Storage.AccessKey,
@@ -115,10 +119,12 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		opts.Attachments = objects
+		opts.Attachments = private
+		objects = private
 	}
 	h := handler.New(opts)
 	defer startEvents(ctx, cfg, pool, log)()
+	defer startMaintenance(ctx, pool, objects, log)()
 
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
@@ -190,6 +196,19 @@ func startEvents(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, lo
 	}
 }
 
+func startMaintenance(ctx context.Context, pool *pgxpool.Pool, objects maintenance.Objects, log *slog.Logger) (stop func()) {
+	jobsCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		maintenance.New(maintenance.Options{Pool: pool, Objects: objects, Log: log, Now: time.Now}).Run(jobsCtx)
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
+}
+
 type membership struct {
 	q *db.Queries
 }
@@ -204,6 +223,7 @@ func newServer(port string, root http.Handler) *http.Server {
 		Handler:           root,
 		Protocols:         h1AndUnencryptedH2(),
 		ReadHeaderTimeout: 10 * time.Second,
+		MaxHeaderBytes:    maxHeaderBytes,
 		IdleTimeout:       120 * time.Second,
 	}
 }
