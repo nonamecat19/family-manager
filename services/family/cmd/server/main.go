@@ -188,7 +188,7 @@ func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Ping
 	path, svc := familyv1connect.NewFamilyServiceHandler(
 		h,
 		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier)),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), fmauth.Interceptor(verifier), rpc.RejectNUL()),
 	)
 	mux.Handle(path, svc)
 	for _, procedure := range internalOnly {
@@ -204,7 +204,7 @@ func internalMux(h *handler.Handler, pool database.Pinger, log *slog.Logger) *ht
 	mux := http.NewServeMux()
 	path, svc := familyv1connect.NewFamilyServiceHandler(h,
 		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), rpc.RejectNUL()),
 	)
 	mux.Handle(path, svc)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
