@@ -221,6 +221,9 @@ func (h *Handler) CreateRecipe(
 		len(req.Msg.GetIngredients()), len(req.Msg.GetSteps())); err != nil {
 		return nil, err
 	}
+	if err := checkDurations(req.Msg.GetPrepSeconds(), req.Msg.GetCookSeconds(), req.Msg.GetSteps()); err != nil {
+		return nil, err
+	}
 	servings := atLeastOneServing(req.Msg.GetServings())
 
 	famUUID, err := pgconv.UUID(familyID)
@@ -457,6 +460,9 @@ func (h *Handler) UpdateRecipe(
 	}
 	if err := checkRecipeSize(title, req.Msg.GetDescription(), req.Msg.GetNotes(),
 		len(req.Msg.GetIngredients()), len(req.Msg.GetSteps())); err != nil {
+		return nil, err
+	}
+	if err := checkDurations(req.Msg.GetPrepSeconds(), req.Msg.GetCookSeconds(), req.Msg.GetSteps()); err != nil {
 		return nil, err
 	}
 
@@ -1014,7 +1020,30 @@ const (
 	maxIngredients      = 200
 	maxSteps            = 200
 	maxCommentRunes     = 2000
+	maxDurationSeconds  = 365 * 24 * 60 * 60
 )
+
+func checkDurations(prep, cook int32, steps []*recipesv1.Step) error {
+	check := func(field string, seconds int32) error {
+		if seconds < 0 || seconds > maxDurationSeconds {
+			return connect.NewError(connect.CodeInvalidArgument,
+				fmt.Errorf("%s must be between 0 and %d seconds", field, maxDurationSeconds))
+		}
+		return nil
+	}
+	if err := check("prep_seconds", prep); err != nil {
+		return err
+	}
+	if err := check("cook_seconds", cook); err != nil {
+		return err
+	}
+	for _, step := range steps {
+		if err := check("step duration_seconds", step.GetDurationSeconds()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func checkRecipeSize(title, description, notes string, ingredients, steps int) error {
 	tooLong := func(field string, value string, limit int) error {
