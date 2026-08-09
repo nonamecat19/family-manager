@@ -69,6 +69,9 @@ public class ConnectController {
 
             ConnectService.Procedure<?, ?> procedure = target.procedure(method);
             Message request = parse(procedure.prototype(), body(http), binary);
+            if (NulText.in(request)) {
+                throw ConnectException.invalidArgument("text must not contain the NUL character");
+            }
             Message response = procedure.invoke(request);
 
             return binary

@@ -3,6 +3,9 @@ package com.example.notesjava.common.connect;
 import com.example.notesjava.common.security.SecurityConfig;
 import com.jayway.jsonpath.JsonPath;
 import com.nnc.familymanager.common.v1.ErrorReason;
+import com.nnc.familymanager.notes.v1.Block;
+import com.nnc.familymanager.notes.v1.CreateNoteRequest;
+import com.nnc.familymanager.notes.v1.CreateNoteResponse;
 import com.nnc.familymanager.notes.v1.ListNotebooksRequest;
 import com.nnc.familymanager.notes.v1.ListNotebooksResponse;
 import com.nnc.familymanager.notes.v1.Notebook;
@@ -206,13 +209,52 @@ class ConnectControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void textWithANulCharacterIsAnInvalidArgumentBeforeItReachesAProcedure() throws Exception {
+        notes.created.set(0);
+
+        mockMvc.perform(post("/notes.v1.NotesService/CreateNote").with(CALLER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"notebookId\":\"1\",\"title\":\"bad\\u0000title\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_argument"));
+
+        byte[] nested = CreateNoteRequest.newBuilder().setNotebookId("1").setTitle("fine")
+                .addBlocks(Block.newBuilder().setId("b1").setText("a\u0000b")).build().toByteArray();
+        mockMvc.perform(post("/notes.v1.NotesService/CreateNote").with(CALLER)
+                        .contentType("application/proto").content(nested))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_argument"));
+
+        assertThat(notes.created.get()).isZero();
+    }
+
+    @Test
+    void ordinaryTextStillReachesTheProcedure() throws Exception {
+        notes.created.set(0);
+
+        mockMvc.perform(post("/notes.v1.NotesService/CreateNote").with(CALLER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"notebookId\":\"1\",\"title\":\"Борщ\\tз\\nсметаною\",\"blocks\":[{\"id\":\"b1\",\"text\":\"✓\"}]}"))
+                .andExpect(status().isOk());
+
+        assertThat(notes.created.get()).isEqualTo(1);
+    }
+
     static class FakeNotesService extends ConnectService {
 
         private volatile java.util.function.Function<ListNotebooksRequest, ListNotebooksResponse> handler;
 
+        final java.util.concurrent.atomic.AtomicInteger created = new java.util.concurrent.atomic.AtomicInteger();
+
         FakeNotesService() {
             register("ListNotebooks", ListNotebooksRequest.getDefaultInstance(),
                     (ListNotebooksRequest request) -> handler.apply(request));
+            register("CreateNote", CreateNoteRequest.getDefaultInstance(),
+                    (CreateNoteRequest request) -> {
+                        created.incrementAndGet();
+                        return CreateNoteResponse.getDefaultInstance();
+                    });
         }
 
         void answer(java.util.function.Function<ListNotebooksRequest, ListNotebooksResponse> next) {
