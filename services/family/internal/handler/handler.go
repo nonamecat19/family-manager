@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/rpc"
 
@@ -80,7 +81,7 @@ func (h *Handler) CreateFamily(
 	}
 
 	if _, err := h.q.GetMembership(ctx, pgconv.MustUUID(claims.UserID)); err == nil {
-		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonAlreadyInFamily, errors.New("already in a family"), nil)
+		return nil, alreadyInFamily()
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, h.internal(ctx, err, "check membership")
 	}
@@ -107,6 +108,9 @@ func (h *Handler) CreateFamily(
 			Email:       claims.Email,
 			Role:        roleAdmin,
 		})
+		if isUniqueViolation(err) {
+			return alreadyInFamily()
+		}
 		if err != nil {
 			return h.internal(ctx, err, "add owner as member")
 		}
@@ -410,7 +414,7 @@ func (h *Handler) AcceptInvitation(
 	}
 
 	if _, err := h.q.GetMembership(ctx, pgconv.MustUUID(claims.UserID)); err == nil {
-		return nil, rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonAlreadyInFamily, errors.New("already in a family"), nil)
+		return nil, alreadyInFamily()
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, h.internal(ctx, err, "check membership")
 	}
@@ -422,6 +426,14 @@ func (h *Handler) AcceptInvitation(
 
 	var member db.FamilyMember
 	if err := h.tx.InTx(ctx, func(q db.Querier) error {
+		if _, err := q.MarkInvitationAccepted(ctx, db.MarkInvitationAcceptedParams{
+			ID: inv.ID, AcceptedBy: userID,
+		}); errors.Is(err, pgx.ErrNoRows) {
+			return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonInvitationNotPending,
+				errors.New("invitation is no longer pending"), nil)
+		} else if err != nil {
+			return h.internal(ctx, err, "mark invitation accepted")
+		}
 		var err error
 		member, err = q.AddMember(ctx, db.AddMemberParams{
 			FamilyID:    inv.FamilyID,
@@ -430,13 +442,11 @@ func (h *Handler) AcceptInvitation(
 			Email:       claims.Email,
 			Role:        inv.Role,
 		})
+		if isUniqueViolation(err) {
+			return alreadyInFamily()
+		}
 		if err != nil {
 			return h.internal(ctx, err, "add member")
-		}
-		if _, err := q.MarkInvitationAccepted(ctx, db.MarkInvitationAcceptedParams{
-			ID: inv.ID, AcceptedBy: userID,
-		}); err != nil {
-			return h.internal(ctx, err, "mark invitation accepted")
 		}
 		if err := h.enqueueMemberEvent(ctx, q, member.UserID, events.SubjectFamilyMemberJoined,
 			&familyv1.MemberJoinedEvent{
@@ -612,6 +622,15 @@ func (h *Handler) requireAdmin(ctx context.Context, familyID string) (db.FamilyM
 			errors.New("admin role required"), nil)
 	}
 	return member, nil
+}
+
+func alreadyInFamily() error {
+	return rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonAlreadyInFamily, errors.New("already in a family"), nil)
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (h *Handler) internal(ctx context.Context, err error, what string) error {
