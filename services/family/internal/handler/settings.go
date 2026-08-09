@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -87,6 +88,12 @@ func (h *Handler) UpdateMySettings(
 	timezone := strings.TrimSpace(req.Msg.GetTimezone())
 	if len(timezone) > maxTimezoneSize {
 		return nil, rpc.TooLong("timezone", maxTimezoneSize, errors.New("timezone is too long"))
+	}
+	if timezone != "" {
+		if _, err := time.LoadLocation(timezone); err != nil {
+			return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonInvalidTimezone,
+				errors.New("timezone is not an IANA time zone name"), nil)
+		}
 	}
 
 	row, err := h.q.UpsertUserSettings(ctx, db.UpsertUserSettingsParams{

@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 )
 
@@ -110,5 +111,28 @@ func TestGetUserSettingsIsLookedUpByID(t *testing.T) {
 	if _, err := f.h.GetUserSettings(context.Background(),
 		connect.NewRequest(&familyv1.GetUserSettingsRequest{})); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("code = %v, want invalid_argument for a missing user id", connect.CodeOf(err))
+	}
+}
+
+func TestUpdateRejectsAnUnknownTimezone(t *testing.T) {
+	f := newFixture(t)
+
+	if _, err := f.h.UpdateMySettings(callerCtx(settingsUser),
+		connect.NewRequest(&familyv1.UpdateMySettingsRequest{Timezone: "Europe/Kyiv"})); err != nil {
+		t.Fatalf("UpdateMySettings with a real zone: %v", err)
+	}
+	for _, zone := range []string{"Mars/Olympus", "Europe/Kyiv/Extra", "../../etc/passwd"} {
+		_, err := f.h.UpdateMySettings(callerCtx(settingsUser),
+			connect.NewRequest(&familyv1.UpdateMySettingsRequest{Timezone: zone}))
+		if reason, _, _ := rpc.ReasonOf(err); connect.CodeOf(err) != connect.CodeInvalidArgument || reason != rpc.ReasonInvalidTimezone {
+			t.Fatalf("%q: error = %v (reason %q), want invalid_argument %q", zone, err, reason, rpc.ReasonInvalidTimezone)
+		}
+	}
+	res, err := f.h.GetMySettings(callerCtx(settingsUser), connect.NewRequest(&familyv1.GetMySettingsRequest{}))
+	if err != nil {
+		t.Fatalf("GetMySettings: %v", err)
+	}
+	if got := res.Msg.GetSettings().GetTimezone(); got != "Europe/Kyiv" {
+		t.Fatalf("timezone = %q, want the earlier Europe/Kyiv kept", got)
 	}
 }
