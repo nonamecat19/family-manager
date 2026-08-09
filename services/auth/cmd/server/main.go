@@ -204,6 +204,7 @@ func newMux(h authv1connect.AuthServiceHandler, keys sessionVerifier, pool datab
 			rpc.Recover(log),
 			rpc.Observe(log),
 			fmauth.Interceptor(keys, publicProcedures...),
+			rpc.RejectNUL(),
 		),
 	)
 	mux.Handle(path, withoutProcedures(svc, privateProcedures...))
@@ -226,7 +227,7 @@ func internalMux(h authv1connect.AuthServiceHandler, pool database.Pinger, log *
 
 	_, svc := authv1connect.NewAuthServiceHandler(h,
 		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
+		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log), rpc.RejectNUL()),
 	)
 	for _, procedure := range privateProcedures {
 		mux.Handle(procedure, svc)
