@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -258,7 +259,7 @@ func (h *Handler) CreateTask(
 	}
 
 	msg := req.Msg
-	if err := checkText("title", msg.GetTitle(), maxTitleRunes); err != nil {
+	if err := checkTitle(msg.GetTitle()); err != nil {
 		return nil, err
 	}
 	if err := checkText("notes", msg.GetNotes(), maxNotesRunes); err != nil {
@@ -372,7 +373,7 @@ func (h *Handler) UpdateTask(
 		return nil, err
 	}
 	if msg.Title != nil {
-		if err := checkText("title", msg.GetTitle(), maxTitleRunes); err != nil {
+		if err := checkTitle(msg.GetTitle()); err != nil {
 			return nil, err
 		}
 	}
@@ -944,4 +945,11 @@ func (h *Handler) household(ctx context.Context, c caller) (household, error) {
 		loc = time.UTC
 	}
 	return household{settings: row, loc: loc}, nil
+}
+
+func checkTitle(title string) error {
+	if strings.TrimSpace(title) == "" {
+		return reject(rpc.ReasonTitleRequired, nil, "title is required")
+	}
+	return checkText("title", title, maxTitleRunes)
 }
