@@ -186,7 +186,7 @@ export function Button({ title, onPress, tone = "primary", disabled = false, bus
   const t = useTheme();
   const inert = disabled || busy;
   const bg = tone === "primary" ? t.accent.DEFAULT : tone === "danger" ? t.danger : "transparent";
-  const fg = tone === "primary" ? t.accentFg : tone === "danger" ? t.dangerFg : t.accent.DEFAULT;
+  const fg = tone === "primary" ? t.accentFg : tone === "danger" ? t.dangerFg : t.accent[700];
   return (
     <Pressable
       accessibilityRole="button"
