@@ -115,10 +115,10 @@
         "d04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "icons-and-glyph-test-done-single-font-loader-waits-for-expo-upgrade-0008-v13",
       "id": "d06",
       "title": "Unify fonts and icons with Cyrillic support",
       "kind": "package",
@@ -833,5 +833,5 @@
       "notes": "Drop packages/ui from each app's Tailwind content if apps no longer need Tailwind themselves; NativeWind still has to compile library classes. Fresh-context review of the final rule set. Unblocks 0008/v19."
     }
   ],
-  "updated_at": "2026-12-08T08:58:13.398Z"
+  "updated_at": "2026-12-08T08:58:13.606Z"
 }
