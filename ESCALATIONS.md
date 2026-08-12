@@ -593,3 +593,33 @@ W4 one lane per app. W5 cross-cutting. justfile hunks append-only; one writer pe
 - Older, unfixed: 100+ permanently failing reminders starve later ones; consumer handlers get a
   cancelled context at shutdown; the tasks member-removed subscriber stays off if NATS is down at
   boot.
+
+## E33 — 0011: light theme fails WCAG AA (open, owner approval needed for d42)
+
+AGENT DECISION, 2026-12-08. Made by a delegated decision agent, not by the owner. It is not an
+owner approval and authorizes no gate-check STOP.
+
+Failures: muted on bg 3.61, on surface 3.92; accent text on bg 3.03, surface 3.30; white on the
+accent button 3.61; TextLink (accent[400]) 1.74 on bg, 1.89 on surface, and 3.19 / 3.14 in dark.
+Not accepted as permanent: brief 0011 and docs/design/principles.md require AA.
+
+d41 (agent decided, no STOP): in packages/ui/src/primitives.tsx, TextLink and the two places that
+draw text in accent.DEFAULT use accent[700] (light 5.72 / 6.22, dark 9.46 / 9.32). Blast radius:
+finance, home, notes, recipes, tasks.
+
+d42 (blocked, owner): regenerates packages/config presets (STOP, repo-wide blast radius). E31 does
+not cover it. Proposed:
+- colors.muted neutral[600] -> neutral[700] (#645c50): 5.53 on bg, 6.02 on surface.
+- colors.primary and the light accent.DEFAULT -> accent[700] (#8c491a): white on it 6.81, as text
+  5.72 / 6.22. Palette ramps, chart series and dark theme unchanged.
+- Closer to today's look instead: muted #6f675a (4.69 / 5.10), primary #9d592d (4.52 / 4.92,
+  white 5.38).
+- Same unit: DateStrip selected text (text-accent-700 on bg-accent) becomes text-white, every
+  other bg-accent use is checked, `just theme-presets`, contrast test expects no failures.
+- Not fixed by d42: hardcoded text-neutral-600 (same #82796a) stays below AA until the app
+  migrations move it to the muted role.
+- Should land before d10 records screenshots.
+
+To unblock: the owner writes "d42: approved" (or "approved, closer values") here and runs
+/escalations. The approval would cover the two generated presets in packages/config for d42 only,
+with no push or deploy.
