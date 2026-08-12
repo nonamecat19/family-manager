@@ -236,7 +236,7 @@ export function InlineAction({
       hitSlop={8}
       style={{ opacity: disabled ? 0.4 : 1 }}
     >
-      <Text style={{ color: tone === "danger" ? t.danger : t.accent.DEFAULT, fontSize: 13, fontWeight: "600", fontFamily: t.fonts?.semibold }}>
+      <Text style={{ color: tone === "danger" ? t.danger : t.accent[700], fontSize: 13, fontWeight: "600", fontFamily: t.fonts?.semibold }}>
         {label}
       </Text>
     </Pressable>
