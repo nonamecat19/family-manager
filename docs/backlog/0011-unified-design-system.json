@@ -839,9 +839,9 @@
         "d05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "aff9500",
       "blocked_reason": null,
       "id": "d41",
       "title": "Draw accent-coloured text in @fm/ui with accent 700",
@@ -867,5 +867,5 @@
       "notes": "ESCALATIONS E33. Owner approval required: regenerates packages/config presets."
     }
   ],
-  "updated_at": "2026-12-08T08:59:56.842Z"
+  "updated_at": "2026-12-08T09:04:08.852Z"
 }
