@@ -368,7 +368,7 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   const t = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
-      <Text style={{ color: t.accent[400], fontSize: 13.5, fontWeight: "500", textAlign: "center", fontFamily: t.fonts?.medium }}>
+      <Text style={{ color: t.accent[700], fontSize: 13.5, fontWeight: "500", textAlign: "center", fontFamily: t.fonts?.medium }}>
         {label}
       </Text>
     </Pressable>
