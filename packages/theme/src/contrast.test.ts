@@ -31,3 +31,11 @@ test("light theme: only the recorded pairs are below AA", () => {
 test("dark theme: every pair meets AA", () => {
   assert.deepEqual(failing(organicDarkTheme), []);
 });
+
+test("accent text drawn with accent 700 meets AA in both themes", () => {
+  for (const theme of [organicTheme, organicDarkTheme]) {
+    for (const bg of [theme.bg, theme.surface]) {
+      assert.ok(contrastRatio(theme.accent[700], bg) >= AA_TEXT_CONTRAST, `${theme.scheme}: ${theme.accent[700]} on ${bg}`);
+    }
+  }
+});
