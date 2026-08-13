@@ -99,7 +99,7 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
         shares.saveAndFlush(Share.forNote(FAMILY, noteId, OTHER, Share.EDIT, OWNER));
         updateNote(OTHER, noteId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("updated"));
-        connect(OTHER, "UpdateNote", updateNoteBody(noteId)).andExpect(status().isOk())
+        connect(OTHER, "UpdateNote", updateNoteBody(noteId, 1)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.note.title").value("updated"));
         mockMvc.perform(delete("/api/notes/{id}", noteId).with(caller(OTHER)))
                 .andExpect(status().isNotFound());
@@ -159,7 +159,7 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.note.canEdit").value(true));
         updateNoteInNotebook(OTHER, noteId, notebook.getId()).andExpect(status().isOk());
-        connect(OTHER, "UpdateNote", updateNoteBody(noteId)).andExpect(status().isOk());
+        connect(OTHER, "UpdateNote", updateNoteBody(noteId, 1)).andExpect(status().isOk());
         createNote(OTHER, "REST filed note", notebook.getId());
         connect(OTHER, "CreateNote", "{\"notebookId\":\"" + notebook.getId()
                         + "\",\"title\":\"Connect filed note\"}")
@@ -232,7 +232,7 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.note.canEdit").value(true));
         updateNote(OTHER, noteId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("updated"));
-        connect(OTHER, "UpdateNote", updateNoteBody(noteId)).andExpect(status().isOk());
+        connect(OTHER, "UpdateNote", updateNoteBody(noteId, 1)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/notes/{id}", noteId).with(caller(OTHER)))
                 .andExpect(status().isNoContent());
     }
@@ -304,5 +304,10 @@ class LegacyNoteAccessIT extends AbstractIntegrationTest {
     private static String updateNoteBody(long noteId) {
         return "{\"noteId\":\"" + noteId
                 + "\",\"title\":\"updated\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"updated\"}]}";
+    }
+
+    private static String updateNoteBody(long noteId, long expectedVersion) {
+        return "{\"noteId\":\"" + noteId + "\",\"expectedVersion\":" + expectedVersion
+                + ",\"title\":\"updated\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"updated\"}]}";
     }
 }

@@ -119,7 +119,11 @@ export default function NoteScreen() {
     draft.state === "conflict" ? (
       <ConflictBanner
         onReload={() => void query.refetch().then((result) => draft.reload(result.data ?? undefined))}
-        onOverwrite={draft.overwrite}
+        onOverwrite={() => {
+          void query.refetch().then((result) => {
+            if (result.data) draft.overwrite(result.data);
+          });
+        }}
       />
     ) : null;
 

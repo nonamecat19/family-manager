@@ -25,7 +25,7 @@ export interface NoteDraft {
   setBlocks: (next: Block[]) => void;
   flush: () => void;
   reload: (from?: Note) => void;
-  overwrite: () => void;
+  overwrite: (latest: Note) => void;
 }
 
 export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): NoteDraft {
@@ -78,7 +78,7 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
           },
           onError: (error) => {
             const code = (error as { code?: Code }).code;
-            setState(code === Code.Aborted ? "conflict" : "error");
+            setState(code === Code.Aborted || code === Code.FailedPrecondition ? "conflict" : "error");
           },
         },
       );
@@ -140,9 +140,11 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
     [clearTimer, hydrate, note],
   );
 
-  const overwrite = useCallback(() => {
+  const overwrite = useCallback((latestNote: Note) => {
     clearTimer();
-    send(0n);
+    if (latestNote.id !== latest.current.noteId) return;
+    versionRef.current = latestNote.version;
+    send(latestNote.version);
   }, [clearTimer, send]);
 
   useEffect(() => clearTimer, [clearTimer]);

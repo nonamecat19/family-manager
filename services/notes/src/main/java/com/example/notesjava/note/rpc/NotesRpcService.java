@@ -282,12 +282,10 @@ public class NotesRpcService extends ConnectService {
         Note note = seen.note();
 
         long expectedVersion = request.getExpectedVersion();
-        if (expectedVersion > 0) {
-            long currentVersion = note.getVersion() == null ? 0 : note.getVersion();
-            if (currentVersion != expectedVersion) {
-                throw ConnectException.failedPrecondition(
-                        "note version mismatch: expected %d, current %d", expectedVersion, currentVersion);
-            }
+        long currentVersion = note.getVersion() == null ? 0 : note.getVersion();
+        if (currentVersion != expectedVersion) {
+            throw ConnectException.failedPrecondition(
+                    "note version mismatch: expected %d, current %d", expectedVersion, currentVersion);
         }
 
         String title = request.getTitle().trim();

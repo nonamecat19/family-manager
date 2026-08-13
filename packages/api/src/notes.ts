@@ -150,7 +150,7 @@ export interface UpdateNoteInput {
   noteId: string;
   title: string;
   blocks: Block[];
-  expectedVersion?: bigint;
+  expectedVersion: bigint;
   optimistic?: boolean;
 }
 
@@ -163,7 +163,7 @@ export function useUpdateNote() {
         noteId: input.noteId,
         title: input.title,
         blocks: input.blocks,
-        expectedVersion: input.expectedVersion ?? 0n,
+        expectedVersion: input.expectedVersion,
       });
       return res.note;
     },
