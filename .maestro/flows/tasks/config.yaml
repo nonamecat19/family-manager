@@ -1,0 +1,9 @@
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - "Smoke: app launches"
+    - "Auth: register, create a family, land on tasks"
+    - "Tasks: create, assign to family members, filter and complete"
+    - "Birthdays: create birthday and show age"

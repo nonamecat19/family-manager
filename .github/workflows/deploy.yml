@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth, family, finance, notes, notifications, recipes, telegram]
+        service: [auth, family, finance, notes, notifications, recipes, tasks, telegram]
     steps:
       - uses: actions/checkout@v7
         with:

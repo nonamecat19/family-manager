@@ -1,0 +1,30 @@
+appId: dev.familymanager.tasks
+name: "Birthdays: create birthday and show age"
+tags:
+  - birthdays
+---
+- launchApp
+- tapOn: "Birthdays|Дні народження"
+- extendedWaitUntil:
+    visible: "Add birthday|Додати день народження"
+    timeout: 15000
+- tapOn: "Add birthday|Додати день народження"
+- extendedWaitUntil:
+    visible: "Name|Ім'я"
+    timeout: 15000
+- tapOn: "Name|Ім'я"
+- inputText: "Birthday Tester"
+- tapOn: "Pick a date|Обрати дату"
+- eraseText: 1
+- inputText: "15"
+- tapOn: "Pick a month|Обрати місяць"
+- eraseText: 1
+- inputText: "6"
+- tapOn: "Year|Рік"
+- inputText: "1990"
+- hideKeyboard
+- tapOn: "Save|Зберегти"
+- extendedWaitUntil:
+    visible: "Birthday Tester"
+    timeout: 15000
+- assertVisible: ".*turns [0-9]+.*|.*виповнюється [0-9]+.*"

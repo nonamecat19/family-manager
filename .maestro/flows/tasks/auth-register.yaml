@@ -1,0 +1,31 @@
+appId: dev.familymanager.tasks
+name: "Auth: register, create a family, land on tasks"
+tags:
+  - auth
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Sign in to Family Tasks|Увійдіть у Сімейні завдання"
+    timeout: 20000
+- tapOn: 'New here\? Create an account|Ще не маєте акаунту\? Створіть його'
+- tapOn: "Name|Ім'я"
+- inputText: "Task Tester"
+- tapOn: "Email"
+- inputText: ${TEST_EMAIL || 'tasks-tester@example.com'}
+- tapOn: "Password|Пароль"
+- inputText: "testpass123"
+- hideKeyboard
+- tapOn: "Create account|Створити акаунт"
+- tapOn: "Create family|Створити сім'ю"
+- extendedWaitUntil:
+    visible: "Family name|Назва сім'ї"
+    timeout: 30000
+- tapOn: "Family name|Назва сім'ї"
+- inputText: "Task Test Family"
+- hideKeyboard
+- tapOn: "Continue|Продовжити"
+- extendedWaitUntil:
+    visible: "Tasks|Завдання"
+    timeout: 30000
+- assertVisible: "No tasks yet.*|Завдань поки немає.*"

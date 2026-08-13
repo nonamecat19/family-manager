@@ -1,0 +1,11 @@
+appId: dev.familymanager.tasks
+name: "Smoke: app launches"
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Sign in to Family Tasks|Увійдіть у Сімейні завдання"
+    timeout: 20000
+- assertVisible: "Sign in|Увійти"
