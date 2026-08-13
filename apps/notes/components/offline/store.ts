@@ -73,32 +73,37 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
   }
 
   async function load(ownerId: string, forGeneration: number): Promise<void> {
+    const contents = await storage.read(ownerId);
+    if (forGeneration !== generation) return;
+    if (contents === null) return;
+    let parsed: unknown;
     try {
-      const contents = await storage.read(ownerId);
-      if (forGeneration !== generation) return;
-      if (contents === null) return;
-      const parsed: unknown = JSON.parse(contents);
-      const file = asQueueFile(parsed);
-      if (!file) {
-        console.warn("[notes] ignoring a capture queue file this app cannot attribute");
-        return;
-      }
-      if (file.ownerId !== ownerId) {
-        console.warn("[notes] capture queue file belongs to another account — not adopted");
-        return;
-      }
-      publish(file.notes);
-    } catch (error) {
-      console.warn("[notes] could not read the capture queue", error);
+      parsed = JSON.parse(contents);
+    } catch {
+      console.warn("[notes] ignoring a capture queue file this app cannot parse");
+      return;
     }
+    const file = asQueueFile(parsed);
+    if (!file) {
+      console.warn("[notes] ignoring a capture queue file this app cannot attribute");
+      return;
+    }
+    if (file.ownerId !== ownerId) {
+      console.warn("[notes] capture queue file belongs to another account — not adopted");
+      return;
+    }
+    publish(file.notes);
   }
 
   function hydrate(ownerId: string): Promise<void> {
     if (owner === ownerId && hydration) return hydration;
     owner = ownerId;
-    generation += 1;
+    const forGeneration = ++generation;
     publish([]);
-    hydration = load(ownerId, generation);
+    hydration = load(ownerId, forGeneration).catch((error: unknown) => {
+      if (generation === forGeneration) hydration = null;
+      throw error;
+    });
     return hydration;
   }
 
@@ -113,6 +118,7 @@ export function createQueueStore(storage: QueueStorage): QueueStore {
 
   function mutate(ownerId: string, next: (current: QueuedNote[]) => QueuedNote[]): Promise<void> {
     return serialise(async () => {
+      if (owner === null) await hydrate(ownerId);
       requireOwner(ownerId);
       await hydrate(ownerId);
       requireOwner(ownerId);

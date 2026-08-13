@@ -31,12 +31,13 @@ function handle(ownerId: string): File | null {
 const fileStorage: QueueStorage = {
   read: async (ownerId) => {
     const file = handle(ownerId);
-    if (!file || !file.exists) return null;
+    if (!file) throw new Error("capture queue storage is unavailable");
+    if (!file.exists) return null;
     return await file.text();
   },
   write: async (ownerId, contents) => {
     const file = handle(ownerId);
-    if (!file) return;
+    if (!file) throw new Error("capture queue storage is unavailable");
     if (!file.exists) file.create({ intermediates: true, overwrite: true });
     file.write(contents);
   },

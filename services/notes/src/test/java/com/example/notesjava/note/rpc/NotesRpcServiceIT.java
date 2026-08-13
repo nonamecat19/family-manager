@@ -238,10 +238,12 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
 
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
+                .setExpectedVersion(0)
                 .addBlocks(Block.newBuilder().setId("t1").setType(BlockType.BLOCK_TYPE_TODO).setText("Buy milk").setChecked(true))
                 .build());
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
+                .setExpectedVersion(1)
                 .setTitle("Groceries for Sunday")
                 .addBlocks(Block.newBuilder().setId("t1").setType(BlockType.BLOCK_TYPE_TODO).setText("Buy milk").setChecked(true))
                 .build());
@@ -414,7 +416,7 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
 
         actAs(OTHER);
         var updated = (com.nnc.familymanager.notes.v1.UpdateNoteResponse) rpc.procedure("UpdateNote").invoke(
-                UpdateNoteRequest.newBuilder().setNoteId(noteId).setTitle("recipes we tried").build());
+                UpdateNoteRequest.newBuilder().setNoteId(noteId).setTitle("recipes we tried").setExpectedVersion(0).build());
         assertThat(updated.getNote().getTitle()).isEqualTo("recipes we tried");
         assertThat(updated.getNote().getCanEdit()).isTrue();
         assertThat(sharesOf(ListSharesRequest.newBuilder().setNoteId(noteId).build())).hasSize(1);
@@ -680,14 +682,23 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
         long version = note.getVersion();
         assertThat(version).isEqualTo(0);
 
-        // First update without expected_version succeeds (backward compatibility)
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
                 .setTitle("updated")
+                .setExpectedVersion(0)
                 .build());
         note = getNote(noteId);
         assertThat(note.getTitle()).isEqualTo("updated");
         assertThat(note.getVersion()).isEqualTo(1);
+
+        ConnectException staleZero = catchThrowableOfType(ConnectException.class, () ->
+                rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
+                        .setNoteId(noteId)
+                        .setTitle("stale zero")
+                        .setExpectedVersion(0)
+                        .build()));
+        assertThat(staleZero.code()).isEqualTo(ConnectCode.FAILED_PRECONDITION);
+        assertThat(getNote(noteId).getTitle()).isEqualTo("updated");
 
         // Second update with expected_version=1 succeeds (version goes to 2)
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
@@ -719,16 +730,21 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void updateNoteWithoutExpectedVersionSkipsCheck() {
+    void updateNoteWithoutExpectedVersionUsesImplicitZeroAndRejectsStaleVersion() {
         String noteId = createNote("no-version-check");
         com.nnc.familymanager.notes.v1.Note note = getNote(noteId);
         long version = note.getVersion();
 
-        // Update without expected_version should succeed (backward compatibility)
         rpc.procedure("UpdateNote").invoke(UpdateNoteRequest.newBuilder()
                 .setNoteId(noteId)
                 .setTitle("updated without version")
                 .build());
+        assertThat(getNote(noteId).getTitle()).isEqualTo("updated without version");
+        assertThat(getNote(noteId).getVersion()).isEqualTo(version + 1);
+
+        ConnectException refused = catchThrowableOfType(ConnectException.class, () -> rpc.procedure("UpdateNote").invoke(
+                UpdateNoteRequest.newBuilder().setNoteId(noteId).setTitle("stale zero").build()));
+        assertThat(refused.code()).isEqualTo(ConnectCode.FAILED_PRECONDITION);
         assertThat(getNote(noteId).getTitle()).isEqualTo("updated without version");
         assertThat(getNote(noteId).getVersion()).isEqualTo(version + 1);
     }

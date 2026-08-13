@@ -127,6 +127,27 @@ test("an enqueue whose write fails rejects instead of reporting the note as save
   assert.deepEqual(ids((JSON.parse(contents ?? "null") as QueueFile).notes), ["kept"]);
 });
 
+test("a startup read failure blocks writes until the existing queue can be loaded", async () => {
+  const existing = fileFor(ALICE, [note("kept-on-disk")]);
+  let failing = true;
+  const store = createQueueStore({
+    read: async () => {
+      if (failing) throw new Error("storage unavailable");
+      return existing;
+    },
+    write: async () => {
+      throw new Error("unexpected overwrite");
+    },
+  });
+
+  await assert.rejects(store.enqueue(ALICE, note("new-draft")), /storage unavailable/);
+  assert.deepEqual(store.snapshot(), []);
+
+  failing = false;
+  await store.hydrate(ALICE);
+  assert.deepEqual(ids(store.snapshot()), ["kept-on-disk"]);
+});
+
 test("a dequeue after a capture leaves the other queued notes alone", async () => {
   const disk = slowStorage({ [ALICE]: fileFor(ALICE, [note("on-disk")]) });
   const store = createQueueStore(disk.storage);
