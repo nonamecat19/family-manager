@@ -28,9 +28,11 @@ type Verifier struct {
 	client *http.Client
 	parser *jwt.Parser
 
-	mu        sync.RWMutex
-	keys      map[string]*ecdsa.PublicKey
-	fetchedAt time.Time
+	mu          sync.RWMutex
+	keys        map[string]*ecdsa.PublicKey
+	fetchedAt   time.Time
+	refreshGate chan struct{}
+	refreshAt   time.Time
 }
 
 func NewVerifier(cfg VerifierConfig) (*Verifier, error) {
@@ -53,7 +55,7 @@ func NewVerifier(cfg VerifierConfig) (*Verifier, error) {
 		opts = append(opts, jwt.WithAudience(cfg.Audience))
 	}
 
-	return &Verifier{cfg: cfg, client: client, parser: jwt.NewParser(opts...), keys: map[string]*ecdsa.PublicKey{}}, nil
+	return &Verifier{cfg: cfg, client: client, parser: jwt.NewParser(opts...), keys: map[string]*ecdsa.PublicKey{}, refreshGate: make(chan struct{}, 1)}, nil
 }
 
 func (v *Verifier) Verify(ctx context.Context, token string) (*Claims, error) {
@@ -76,6 +78,19 @@ func (v *Verifier) keyForKID(ctx context.Context, kid string) (*ecdsa.PublicKey,
 	if key, ok := v.cachedKey(kid); ok {
 		return key, nil
 	}
+	select {
+	case v.refreshGate <- struct{}{}:
+		defer func() { <-v.refreshGate }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	if key, ok := v.cachedKey(kid); ok {
+		return key, nil
+	}
+	if time.Since(v.refreshAt) < min(5*time.Second, v.cfg.CacheTTL) {
+		return nil, fmt.Errorf("auth: key refresh temporarily unavailable")
+	}
+	v.refreshAt = time.Now()
 	if err := v.refresh(ctx); err != nil {
 		return nil, err
 	}
