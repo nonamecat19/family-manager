@@ -1,5 +1,5 @@
 # Caddy is the only process on this box that listens on a public port. It terminates TLS for the
-# five API subdomains and reverse-proxies to the compose-internal service names; nothing else is
+# API subdomains and reverse-proxies to the compose-internal service names; nothing else is
 # published. Mounted read-only at /etc/caddy/Caddyfile.
 #
 # One subdomain per service rather than one host with /auth, /family, … path prefixes: the apps
@@ -88,4 +88,8 @@
 
 {$NOTIFICATIONS_HOST} {
 	import api notifications:8080
+}
+
+{$TASKS_HOST} {
+	import api tasks:8080
 }

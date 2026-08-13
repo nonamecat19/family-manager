@@ -40,13 +40,14 @@ laptop and production except the hostnames.
   finance.nonamecat.pp.ua       ─┼─→ caddy (TLS) ──────→┼─ finance       :8080  (+ :9090 internal gRPC)
   recipes.nonamecat.pp.ua       ─┤                      ├─ recipes       :8080
   notes.nonamecat.pp.ua         ─┤                      ├─ notes         :8080
-  notifications.nonamecat.pp.ua ─┘                      └─ notifications :8080  (→ exp.host push API)
+  notifications.nonamecat.pp.ua ─┐                      ├─ notifications :8080  (→ exp.host push API)
+  tasks.nonamecat.pp.ua          ─┘                      └─ tasks         :8080  (→ family, NATS)
                                                              │
                                           postgres ──────────┤
                                           nats ──────────────┘
 ```
 
-Caddy is the only container that publishes a host port. Postgres, NATS and all six services
+Caddy is the only container that publishes a host port. Postgres, NATS and all eight services
 are reachable only on the compose network — `ufw` would not save us if they were published,
 because Docker writes its own iptables chain ahead of ufw's.
 
@@ -60,7 +61,7 @@ Steps 1 and 2 are yours; the rest is mechanical.
 
 ### 1. Point DNS at the box
 
-All six A records must resolve **before** the first start. Caddy issues certificates over the
+All eight A records must resolve **before** the first start. Caddy issues certificates over the
 ACME HTTP-01 challenge, so a hostname that does not yet resolve to this box cannot get one, and
 repeated failed issuance counts against Let's Encrypt rate limits.
 
@@ -71,6 +72,7 @@ finance.nonamecat.pp.ua   A  79.108.160.103
 recipes.nonamecat.pp.ua   A  79.108.160.103
 notes.nonamecat.pp.ua     A  79.108.160.103
 notifications.nonamecat.pp.ua  A  79.108.160.103
+tasks.nonamecat.pp.ua          A  79.108.160.103
 ```
 
 They currently point at `135.181.41.169`. Verify with `getent ahostsv4 auth.nonamecat.pp.ua`
@@ -218,15 +220,14 @@ The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap 
 | postgres | 320m | `shared_buffers=128MB`, `max_connections=50`, `work_mem=4MB` |
 | nats | 128m | JetStream capped at 512MB file / 32MB memory store |
 | caddy | 96m | |
-| auth, family, finance, recipes, notes, notifications | 160m each | `GOMEMLIMIT=140MiB`, `GOGC=50` |
+| auth, family, finance, recipes, notifications, tasks | 160m each | `GOMEMLIMIT=140MiB`, `GOGC=50` |
+| notes | 448m | JVM heap capped at 55% of the cgroup |
+| telegram | 96m | `GOMEMLIMIT=80MiB`, `GOGC=50` |
 
-≈1.5 GiB committed against 1.6 GiB, leaving ~80 MiB for the OS. That is over the line the
-previous entry drew: finance was the fourth service onto a box sized for three and the note
-here said the next one needs either a bigger box or a smaller limit somewhere. notes is the
-fifth and neither has happened yet, so the stack now leans on the 2 GiB swapfile under any
-concurrent load. Before or shortly after the first notes deploy, either resize the box or drop
-the per-service limit (140m/`GOMEMLIMIT=120MiB` for all five buys back 100 MiB). The honest
-number belongs here rather than in a surprise OOM kill.
+The configured container limits total 2 GiB, above the VPS's 1.6 GiB physical RAM. The box
+therefore relies on its 2 GiB swapfile when services approach their limits together. Adding
+tasks raises the Go service count to six; resize the VPS or lower service limits before expecting
+headroom under concurrent load.
 
 Two settings that look redundant and are not. `mem_limit` rather than
 `deploy.resources.limits`: the latter is a swarm key that `docker compose up` ignores outside
@@ -295,9 +296,10 @@ is exactly the state the box is in mid-deploy.
 - **No rolling deploys.** A service restart is a brief outage; mobile clients retry. Not
   acceptable during a migration, which is why migrations get a human gate.
 - **Observability** is `docker compose logs` and nothing else. See ADR 0006 for the intent.
-- **Adding a service touches five files, not one.** A service belongs in
+- **Adding a service touches several files, not one.** A service belongs in
   `docker-compose.prod.yml`, in the `service:` matrix of `.github/workflows/deploy.yml`, in
-  `SERVICES=` in `deploy.sh`, in `Caddyfile`, and in `.env.example`. Miss the matrix and the
+  `SERVICES=` in `deploy.sh`, in `Caddyfile`, in `.env.example`, and in
+  `postgres/init/init-services.sh` when it needs its own database. Miss the matrix and the
   image is never pushed, so `deploy.sh`'s `compose pull` — the first thing it does, under
   `set -euo pipefail` — aborts on "manifest unknown" and the WHOLE deploy fails before
   anything is replaced. Miss `SERVICES=` and the opposite happens: the new container is never
@@ -327,6 +329,10 @@ is exactly the state the box is in mid-deploy.
 
   The same applies to `notifications`: the script's list now includes it, and the same one-off
   `exec` above creates it on the live cluster before the first notifications deploy.
+
+  The tasks database is also in the init script. Before its first deploy, run the same command
+  once on the VPS if the database does not already exist; the local init container does not
+  change an existing production volume.
 
 - **The live `finance` database still holds the OLD finance schema, and that blocks the
   rebuilt service from starting correctly.** finance was deleted from the repo and has now

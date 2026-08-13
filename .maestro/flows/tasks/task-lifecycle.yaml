@@ -1,0 +1,37 @@
+appId: dev.familymanager.tasks
+name: "Tasks: create, assign to family members, filter and complete"
+tags:
+  - tasks
+---
+- launchApp
+- runScript:
+    file: setup-second-member.js
+    env:
+      testEmail: ${TEST_EMAIL || 'tasks-tester@example.com'}
+      testPassword: testpass123
+- tapOn: "Add task|Додати завдання"
+- extendedWaitUntil:
+    visible: "Title|Назва"
+    timeout: 15000
+- tapOn: "Title|Назва"
+- inputText: "Shared family task"
+- hideKeyboard
+- tapOn: "Assignees|Виконавці"
+- extendedWaitUntil:
+    visible: "${TEST_EMAIL}|${TEST_PARTNER_EMAIL}"
+    timeout: 15000
+- tapOn: ${TEST_EMAIL}
+- tapOn: ${TEST_PARTNER_EMAIL}
+- tapOn: "Done|Готово"
+- tapOn: "Save|Зберегти"
+- extendedWaitUntil:
+    visible: "Shared family task"
+    timeout: 15000
+- tapOn: "All|Усі"
+- assertVisible: "Shared family task"
+- tapOn: "Mine|Мої"
+- assertVisible: "Shared family task"
+- tapOn:
+    text: "Mark done"
+- tapOn: "Done|Виконані"
+- assertVisible: "Shared family task"
