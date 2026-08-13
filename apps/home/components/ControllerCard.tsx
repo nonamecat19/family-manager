@@ -1,0 +1,161 @@
+import { ColorPicker } from "./ColorPicker.tsx";
+import { PICKER_WHITE, PRESET_COLORS, type ControllerSettings, type LedCommand, type LedConnection } from "../lib/index.ts";
+import { Badge, Body, Button, Card, Display, ErrorText, Field, InlineAction, Title, useTheme } from "@fm/ui";
+import { useEffect, useState } from "react";
+import { Keyboard, Pressable, Text, View } from "react-native";
+
+interface Props {
+  settings: ControllerSettings;
+  connection?: LedConnection;
+  error?: string;
+  busy: boolean;
+  working: boolean;
+  saving: boolean;
+  onSaveSettings: (change: Partial<ControllerSettings>) => Promise<boolean>;
+  onConnect: () => void;
+  onDisconnect: () => void;
+  onCommand: (command: LedCommand) => void;
+}
+
+export function ControllerCard({ settings, connection, error, busy, working, saving, onSaveSettings, onConnect, onDisconnect, onCommand }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(settings.name);
+  const [draftAddress, setDraftAddress] = useState(settings.address);
+  const [selectedColor, setSelectedColor] = useState<string>(PICKER_WHITE);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [brightness, setBrightness] = useState("");
+
+  useEffect(() => {
+    setDraftName(settings.name);
+    setDraftAddress(settings.address);
+  }, [settings.name, settings.address]);
+
+  function cancelEdit() {
+    Keyboard.dismiss();
+    setDraftName(settings.name);
+    setDraftAddress(settings.address);
+    setEditing(false);
+  }
+
+  async function saveEdit() {
+    Keyboard.dismiss();
+    if (await onSaveSettings({ name: draftName, address: draftAddress })) setEditing(false);
+  }
+
+  async function addColor() {
+    if (await onSaveSettings({ customColors: [...settings.customColors, selectedColor] })) setPickerOpen(false);
+  }
+
+  function selectColor(color: string) {
+    setSelectedColor(color);
+    if (connection) onCommand({ kind: "set", color });
+  }
+
+  const savedColor = settings.customColors.includes(selectedColor) || PRESET_COLORS.some((preset) => preset.hex === selectedColor);
+
+  return (
+    <Card>
+      <View className="gap-4 p-4">
+        <View className="flex-row items-center justify-between gap-3">
+          <Display size={20}>{settings.name}</Display>
+          <InlineAction label={editing ? "Cancel" : "Edit"} onPress={editing ? cancelEdit : () => setEditing(true)} disabled={busy} />
+        </View>
+        <Badge label={connection ? `Connected · ${connection.profile}` : working ? "Connecting..." : "Disconnected"} tone={connection ? "accent" : "neutral"} />
+        {editing ? (
+          <View className="gap-3">
+            <Field label="Controller name" value={draftName} onChangeText={setDraftName} maxLength={32} returnKeyType="done" />
+            <Field
+              label="Bluetooth address"
+              value={draftAddress}
+              onChangeText={setDraftAddress}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={17}
+              editable={!connection && !busy}
+              returnKeyType="done"
+            />
+            {connection ? <Body>Disconnect to change the Bluetooth address.</Body> : null}
+            <Button title="Save settings" onPress={() => void saveEdit()} disabled={busy} busy={saving} />
+          </View>
+        ) : (
+          <>
+            <Button
+              title={connection ? "Disconnect" : "Connect"}
+              tone={connection ? "quiet" : "primary"}
+              onPress={connection ? onDisconnect : onConnect}
+              disabled={busy}
+              busy={working}
+            />
+            {connection ? (
+              <View className="gap-5">
+                <View className="flex-row gap-3">
+                  <View className="flex-1"><Button title="On" onPress={() => onCommand({ kind: "on" })} disabled={busy} /></View>
+                  <View className="flex-1"><Button title="Off" tone="quiet" onPress={() => onCommand({ kind: "off" })} disabled={busy} /></View>
+                </View>
+                <View className="gap-3">
+                  <Title>Colors</Title>
+                  <View className="flex-row flex-wrap gap-2">
+                    {PRESET_COLORS.map((preset) => (
+                      <ColorChoice key={preset.name} name={preset.name} color={preset.hex} selected={selectedColor === preset.hex} disabled={busy} onPress={() => selectColor(preset.hex)} />
+                    ))}
+                  </View>
+                  {settings.customColors.length > 0 ? (
+                    <View className="gap-2">
+                      <Body>Saved colors</Body>
+                      <View className="flex-row flex-wrap gap-2">
+                        {settings.customColors.map((color) => (
+                          <ColorChoice key={color} name={color} color={color} selected={selectedColor === color} disabled={busy} onPress={() => selectColor(color)} />
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+                  <Button title={pickerOpen ? "Hide color picker" : "Pick a custom color"} tone="quiet" onPress={() => setPickerOpen((current) => !current)} disabled={busy} />
+                  {pickerOpen ? (
+                    <View className="gap-3">
+                      <ColorPicker color={selectedColor} onChange={setSelectedColor} />
+                      <Body>Selected color: {selectedColor}</Body>
+                      <View className="flex-row gap-3">
+                        <View className="flex-1"><Button title="Apply color" onPress={() => onCommand({ kind: "set", color: selectedColor })} disabled={busy} /></View>
+                        <View className="flex-1"><Button title="Save color" tone="quiet" onPress={() => void addColor()} disabled={busy || savedColor || settings.customColors.length >= 12} busy={saving} /></View>
+                      </View>
+                      {settings.customColors.length >= 12 ? <Body>Remove a saved color to add another.</Body> : null}
+                    </View>
+                  ) : null}
+                  {settings.customColors.length > 0 ? (
+                    <View className="flex-row flex-wrap gap-3">
+                      {settings.customColors.map((color) => (
+                        <InlineAction key={color} label={`Remove ${color}`} onPress={() => void onSaveSettings({ customColors: settings.customColors.filter((item) => item !== color) })} disabled={busy} />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                <View className="gap-2">
+                  <Field label="Brightness (0–100%)" placeholder="100" value={brightness} onChangeText={setBrightness} keyboardType="number-pad" maxLength={3} />
+                  <Button title="Set brightness" tone="quiet" onPress={() => onCommand({ kind: "brightness", value: brightness.trim() === "" ? NaN : Number(brightness) })} disabled={busy} />
+                </View>
+              </View>
+            ) : null}
+          </>
+        )}
+        {error ? <ErrorText>{error}</ErrorText> : null}
+      </View>
+    </Card>
+  );
+}
+
+function ColorChoice({ name, color, selected, disabled, onPress }: { name: string; color: string; selected: boolean; disabled: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Set ${name} color`}
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingVertical: 8, borderRadius: theme.radius.md, borderWidth: selected ? 2 : 1, borderColor: selected ? theme.accent.DEFAULT : theme.divider, backgroundColor: theme.surface, opacity: disabled ? 0.5 : 1 }}
+    >
+      <View style={{ width: 18, height: 18, borderRadius: theme.radius.md, backgroundColor: color, borderWidth: 1, borderColor: theme.divider }} />
+      <Text style={{ color: theme.text, fontFamily: theme.fonts?.medium, fontSize: 13 }}>{name}</Text>
+    </Pressable>
+  );
+}

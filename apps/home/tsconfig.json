@@ -1,0 +1,7 @@
+{
+  "extends": "@fm/config/tsconfig.expo.json",
+  "compilerOptions": {
+    "baseUrl": "."
+  },
+  "include": ["app/**/*.ts", "app/**/*.tsx", "lib/**/*.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
+}
