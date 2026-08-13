@@ -1,15 +1,15 @@
 import {
   toDisplayError,
-  useBootstrapHousehold,
   useCreateFamily,
   useFamily,
   useInviteMember,
+  useSetFamilySettings,
 } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
 import { getCalendars } from "expo-localization";
 import { useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic } from "@fm/ui";
@@ -24,7 +24,7 @@ export default function OnboardingScreen() {
   const family = useFamily();
   const createFamily = useCreateFamily();
   const inviteMember = useInviteMember();
-  const bootstrap = useBootstrapHousehold();
+  const setFamilySettings = useSetFamilySettings();
 
   const existing = family.data?.family ?? null;
   const members = family.data?.members ?? [];
@@ -38,7 +38,7 @@ export default function OnboardingScreen() {
   const [errorRef, setErrorRef] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  const busy = createFamily.isPending || inviteMember.isPending || bootstrap.isPending;
+  const busy = createFamily.isPending || inviteMember.isPending || setFamilySettings.isPending;
   const typedName = name.trim();
 
   const addInvite = async () => {
@@ -74,15 +74,12 @@ export default function OnboardingScreen() {
         const created = await createFamily.mutateAsync(typedName);
         familyId = created.family?.id ?? "";
         await refreshNow();
+        await setFamilySettings.mutateAsync(getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE);
         for (const email of invites) {
           await inviteMember.mutateAsync({ familyId, email });
         }
       }
 
-      await bootstrap.mutateAsync({
-        baseCurrencyCode: "UAH",
-        timezone: getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE,
-      });
       await family.refetch();
       router.replace("/(app)");
     } catch (e) {
@@ -127,9 +124,9 @@ export default function OnboardingScreen() {
               <View key={member.userId} className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
                 <Avatar name={member.displayName} index={index} size={32} />
                 <View className="flex-1">
-                  <View className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
+                  <Text className="text-15.5 font-fig-bold text-fg">
                     {member.displayName}
-                  </View>
+                  </Text>
                   <View className="mt-0.5 text-12 text-neutral-600">{member.email}</View>
                 </View>
                 {existing && member.userId === existing.ownerUserId ? (
@@ -142,9 +139,9 @@ export default function OnboardingScreen() {
               <View key={email} className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
                 <Avatar name={email} index={members.length + index} size={32} />
                 <View className="flex-1">
-                  <View className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
+                  <Text className="text-15.5 font-fig-bold text-fg">
                     {email}
-                  </View>
+                  </Text>
                   <View className="mt-0.5 text-12 text-neutral-600">{t("onboarding.pending")}</View>
                 </View>
                 <Icon name="clock" size={15} color={organic.neutral[600]} />

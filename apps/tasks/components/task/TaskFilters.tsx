@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import type { TaskFilter } from "@fm/api";
+import type { TaskListFilters } from "@fm/api";
 
 import { useTheme } from "@fm/ui";
 
@@ -8,6 +8,8 @@ interface TaskFiltersProps {
   onChange: (filter: TaskFilter) => void;
   labels: Record<TaskFilter, string>;
 }
+
+type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
 export function TaskFilters({ filter, onChange, labels }: TaskFiltersProps) {
   const t = useTheme();
@@ -20,6 +22,7 @@ export function TaskFilters({ filter, onChange, labels }: TaskFiltersProps) {
         return (
           <Pressable
             key={option}
+            testID={`tasks-filter-${option}`}
             accessibilityRole="button"
             accessibilityLabel={labels[option]}
             accessibilityState={{ selected: active }}

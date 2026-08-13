@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import type { Task, Priority, TaskStatus } from "@fm/api";
+import { Priority, TaskStatus, type Task } from "@fm/api";
 
 import { useTheme } from "@fm/ui";
 
@@ -10,28 +10,29 @@ interface TaskItemProps {
   memberColors: Map<string, { bg: string; fg: string }>;
   onPress: () => void;
   onToggle: () => void;
+  disabled?: boolean;
 }
 
-export function TaskItem({ task, memberColors, onPress, onToggle }: TaskItemProps) {
+export function TaskItem({ task, memberColors, onPress, onToggle, disabled = false }: TaskItemProps) {
   const t = useTheme();
   const isDone = task.status === TaskStatus.DONE;
   const isOverdue = task.overdue;
   const assignees = task.assigneeUserIds.slice(0, 3);
 
   const priorityColors: Record<Priority, string> = {
+    [Priority.UNSPECIFIED]: t.neutral[600],
     [Priority.LOW]: t.accent2.DEFAULT,
     [Priority.MEDIUM]: t.accent.DEFAULT,
     [Priority.HIGH]: t.danger,
     [Priority.URGENT]: t.danger,
-    [Priority.UNSPECIFIED]: t.neutral[600],
   };
 
   const priorityBgColors: Record<Priority, string> = {
+    [Priority.UNSPECIFIED]: t.neutral[200],
     [Priority.LOW]: t.accent2[200],
     [Priority.MEDIUM]: t.accent[200],
-    [Priority.HIGH]: "#FEE2E2",
-    [Priority.URGENT]: "#FEE2E2",
-    [Priority.UNSPECIFIED]: t.neutral[200],
+    [Priority.HIGH]: t.neutral[100],
+    [Priority.URGENT]: t.neutral[100],
   };
 
   const priorityColor = priorityColors[task.priority];
@@ -39,17 +40,24 @@ export function TaskItem({ task, memberColors, onPress, onToggle }: TaskItemProp
 
   return (
     <Pressable
+      testID={`task-${task.id}`}
       accessibilityRole="button"
       accessibilityLabel={task.title}
       accessibilityState={{ selected: isDone }}
+      disabled={disabled}
       onPress={onPress}
       className="flex-row items-start gap-3"
     >
       <Pressable
+        testID={`task-toggle-${task.id}`}
         accessibilityRole="button"
         accessibilityLabel={isDone ? "Reopen task" : "Mark done"}
         accessibilityState={{ selected: isDone }}
-        onPress={onToggle}
+        disabled={disabled}
+        onPress={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
         hitSlop={12}
         className={`h-6 w-6 flex-none items-center justify-center rounded-full mt-1.5 ${isDone ? "bg-accent" : "border-2 border-neutral-400"}`}
       >

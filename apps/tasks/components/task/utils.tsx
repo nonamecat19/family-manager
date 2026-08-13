@@ -1,5 +1,5 @@
 import { Priority, TaskStatus } from "@fm/api";
-import { useI18n } from "../../i18n/index.tsx";
+import { useI18n } from "../i18n/index.tsx";
 
 export function priorityLabel(priority: Priority): string {
   const { t } = useI18n();
@@ -53,6 +53,31 @@ export function dueLabel(dueOn: string, dueTime: string, isOverdue: boolean): st
     label += ` ${dueTime.slice(0, 5)}`;
   }
   return label;
+}
+
+export function taskDateForPicker(value: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return new Date();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day, 12);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return new Date();
+  return date;
+}
+
+export function taskTimeForPicker(value: string): Date {
+  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(value);
+  const date = new Date();
+  if (!match) return date;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours < 24 && minutes < 60) date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+export function taskTimeFromPicker(date: Date): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}:00`;
 }
 
 export function memberInitials(userId: string): string {

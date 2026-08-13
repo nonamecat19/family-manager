@@ -1,7 +1,7 @@
 import { toDisplayError, useClients } from "@fm/api";
 import { tokensFromResponse, useAuth } from "@fm/auth";
 import { useState } from "react";
-import { KeyboardAvoidingView } from "react-native";
+import { KeyboardAvoidingView, View } from "react-native";
 
 import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic } from "@fm/ui";
 
@@ -46,7 +46,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-center gap-4.5 px-xl">
         <View>
           <View className="mb-lg h-[44px] w-[44px] items-center justify-center rounded-full border border-accent">
-            <Icon name="check-circle" size={22} color={organic.accent[600]} />
+            <Icon name="check" size={22} color={organic.accent[600]} />
           </View>
           <Display size={36}>{t("auth.title")}</Display>
           <View className="mt-2.5">
