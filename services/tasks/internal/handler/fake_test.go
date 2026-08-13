@@ -262,7 +262,7 @@ func (s *fakeStore) GetTask(_ context.Context, arg db.GetTaskParams) (db.Task, e
 }
 
 func (s *fakeStore) GetTaskForUpdate(ctx context.Context, arg db.GetTaskForUpdateParams) (db.Task, error) {
-	return s.GetTask(ctx, db.GetTaskParams{ID: arg.ID, FamilyID: arg.FamilyID})
+	return s.GetTask(ctx, db.GetTaskParams(arg))
 }
 
 func (s *fakeStore) UpdateTask(_ context.Context, arg db.UpdateTaskParams) (db.Task, error) {
@@ -788,15 +788,6 @@ func (r *recorder) Publish(_ context.Context, subject events.Subject, msg proto.
 	r.subjects = append(r.subjects, string(subject))
 	r.messages = append(r.messages, msg)
 	return nil
-}
-
-func (r *recorder) sawSubject(want string) bool {
-	for _, s := range r.subjects {
-		if s == want {
-			return true
-		}
-	}
-	return false
 }
 
 var _ db.Querier = (*fakeStore)(nil)

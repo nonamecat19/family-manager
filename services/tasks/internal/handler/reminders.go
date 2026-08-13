@@ -309,7 +309,8 @@ func (h *Handler) toProtoReminder(ctx context.Context, c caller, r db.TaskRemind
 	var task *tasksv1.Task
 	var birthday *tasksv1.Birthday
 
-	if r.Kind == kindTaskDue {
+	switch r.Kind {
+	case kindTaskDue:
 		t, err := h.q.GetTask(ctx, db.GetTaskParams{ID: r.ItemID, FamilyID: r.FamilyID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, notFound("reminder item")
@@ -329,7 +330,7 @@ func (h *Handler) toProtoReminder(ctx context.Context, c caller, r db.TaskRemind
 			return nil, err
 		}
 		task = toProtoTask(t, assignees[id(r.ItemID)], now, h.familyLoc(ctx, c))
-	} else if r.Kind == kindBirthday {
+	case kindBirthday:
 		b, err := h.q.GetBirthday(ctx, db.GetBirthdayParams{ID: r.ItemID, FamilyID: r.FamilyID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, notFound("reminder item")

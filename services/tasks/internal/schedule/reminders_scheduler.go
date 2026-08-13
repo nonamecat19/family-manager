@@ -12,8 +12,8 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
-	"github.com/nnc/family-manager/services/tasks/db"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
+	"github.com/nnc/family-manager/services/tasks/db"
 )
 
 type EventBus interface {
@@ -137,12 +137,12 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 
 		subject = events.SubjectTasksTaskDue
 		msg = &tasksv1.TaskDueEvent{
-			FamilyId:           pgconv.UUIDString(r.FamilyID),
-			TaskId:             pgconv.UUIDString(r.ItemID),
-			Title:              task.Title,
-			AssigneeUserIds:    assigneeIDs,
-			DueAt:              timestamppb.New(task.DueAt.Time),
-			OccurredAt:         timestamppb.New(p.now()),
+			FamilyId:        pgconv.UUIDString(r.FamilyID),
+			TaskId:          pgconv.UUIDString(r.ItemID),
+			Title:           task.Title,
+			AssigneeUserIds: assigneeIDs,
+			DueAt:           timestamppb.New(task.DueAt.Time),
+			OccurredAt:      timestamppb.New(p.now()),
 		}
 	case "birthday":
 		birthday, err := p.q.GetBirthday(ctx, db.GetBirthdayParams{ID: r.ItemID, FamilyID: r.FamilyID})
@@ -162,13 +162,13 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 
 		subject = events.SubjectTasksBirthdayUpcoming
 		msg = &tasksv1.BirthdayUpcomingEvent{
-			FamilyId:    pgconv.UUIDString(r.FamilyID),
-			BirthdayId:  pgconv.UUIDString(r.ItemID),
-			Name:        birthday.Name,
-			NextOn:      nextOn,
-			DaysUntil:   daysUntil,
-			TurningAge:  turningAge,
-			OccurredAt:  timestamppb.New(p.now()),
+			FamilyId:   pgconv.UUIDString(r.FamilyID),
+			BirthdayId: pgconv.UUIDString(r.ItemID),
+			Name:       birthday.Name,
+			NextOn:     nextOn,
+			DaysUntil:  daysUntil,
+			TurningAge: turningAge,
+			OccurredAt: timestamppb.New(p.now()),
 		}
 	default:
 		return errors.New("unknown reminder kind: " + kind)
@@ -181,9 +181,9 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 	}
 
 	_, err := p.q.AckReminder(ctx, db.AckReminderParams{
-		ID:        r.ID,
-		FamilyID:  r.FamilyID,
-		UserID:    r.UserID,
+		ID:       r.ID,
+		FamilyID: r.FamilyID,
+		UserID:   r.UserID,
 	})
 	return err
 }

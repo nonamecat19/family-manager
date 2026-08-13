@@ -205,7 +205,7 @@ func (s *calendarStore) GetTaskForUpdate(ctx context.Context, arg db.GetTaskForU
 	if s.taskWrites != nil {
 		s.taskWrites <- struct{}{}
 	}
-	return s.birthdayStore.fakeStore.GetTaskForUpdate(ctx, arg)
+	return s.fakeStore.GetTaskForUpdate(ctx, arg)
 }
 
 func (s *calendarStore) CalendarLinkedInFamily(_ context.Context, arg db.CalendarLinkedInFamilyParams) (bool, error) {

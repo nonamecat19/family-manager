@@ -98,7 +98,9 @@ func (p *Puller) syncAll(ctx context.Context) {
 					)
 				}
 			}()
-			p.syncConnection(ctx, conn)
+			if err := p.syncConnection(ctx, conn); err != nil {
+				p.log.ErrorContext(ctx, "sync calendar connection", slog.String("error", err.Error()))
+			}
 		}()
 	}
 }

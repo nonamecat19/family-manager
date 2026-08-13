@@ -147,7 +147,7 @@ func decodeTaskListCursor(token string, filter tasksv1.TaskFilter) (taskListCurs
 		if cursor.CompletedAt.IsZero() || cursor.DueAt != "" {
 			return taskListCursor{}, false, errors.New("invalid completed task cursor")
 		}
-	} else if cursor.CreatedAt.IsZero() || cursor.CompletedAt.IsZero() == false {
+	} else if cursor.CreatedAt.IsZero() || !cursor.CompletedAt.IsZero() {
 		return taskListCursor{}, false, errors.New("invalid open task cursor")
 	} else if cursor.DueAt != "" {
 		if _, err := time.Parse(time.RFC3339Nano, cursor.DueAt); err != nil {
