@@ -65,13 +65,6 @@ module.exports = {
       "expo-secure-store",
       "expo-localization",
       "expo-notifications",
-      [
-        "expo-auth-session",
-        {
-          provider: "google",
-          iosUrlScheme: "fmtasks",
-        },
-      ],
     ],
     experiments: {
       typedRoutes: true,
@@ -80,6 +73,7 @@ module.exports = {
       "//": "Endpoints come from EXPO_PUBLIC_API_ENV (default: production). See the top of this file.",
       apiEnv: env,
       telegramBot: process.env.EXPO_PUBLIC_TELEGRAM_BOT ?? "",
+      googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "",
       apiBaseUrl,
       serviceUrls: {
         auth: authUrl,

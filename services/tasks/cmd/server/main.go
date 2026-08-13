@@ -20,16 +20,16 @@ import (
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
-	"github.com/nnc/family-manager/services/tasks/internal/config"
 	"github.com/nnc/family-manager/services/tasks/internal/calsync"
+	"github.com/nnc/family-manager/services/tasks/internal/config"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
+	dbfs "github.com/nnc/family-manager/services/tasks/internal/db"
 	"github.com/nnc/family-manager/services/tasks/internal/family"
 	"github.com/nnc/family-manager/services/tasks/internal/gcal"
 	"github.com/nnc/family-manager/services/tasks/internal/handler"
 	"github.com/nnc/family-manager/services/tasks/internal/members"
 	"github.com/nnc/family-manager/services/tasks/internal/schedule"
 	"github.com/nnc/family-manager/services/tasks/internal/store"
-	dbfs "github.com/nnc/family-manager/services/tasks/internal/db"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
@@ -109,12 +109,33 @@ func run() error {
 	familyInternal := family.New(cfg.FamilyAddr, cfg.FamilyAddr, 2*time.Second)
 
 	st := store.New(pool)
+	var googleClient gcal.Client
+	var box *crypto.Box
+	var pusher *calsync.Pusher
+	var calendar handler.CalendarSync
+	if cfg.GoogleClientID != "" {
+		googleClient = gcal.NewHTTP(gcal.HTTPOptions{
+			ClientID:     cfg.GoogleClientID,
+			ClientSecret: cfg.GoogleClientSecret,
+		})
+		box, err = crypto.NewBox(cfg.TokenKey)
+		if err != nil {
+			log.Error("create crypto box", slog.String("error", err.Error()))
+			googleClient = nil
+		} else {
+			pusher = calsync.NewPusher(calsync.Options{
+				Store: st.Queries(), Google: googleClient, Box: box, Log: log, Now: time.Now,
+			})
+			calendar = pusher
+		}
+	}
 	h := handler.New(handler.Options{
 		Queries:      st.Queries(),
 		Tx:           st,
 		Bus:          busOrNil(bus),
 		Family:       familyInternal,
 		FamilyPublic: familyPub,
+		Calendar:     calendar,
 		Log:          log,
 		Now:          time.Now,
 	})
@@ -131,24 +152,16 @@ func run() error {
 	reminderPoster := schedule.NewReminderPoster(st.Queries(), bus, time.Now, log)
 	go schedule.NewReminders(reminderPoster, cfg.ReminderTick, log).Run(ctx)
 
-	if bus != nil && cfg.GoogleClientID != "" {
-		googleClient := gcal.NewHTTP(gcal.HTTPOptions{
-			ClientID:     cfg.GoogleClientID,
-			ClientSecret: cfg.GoogleClientSecret,
-		})
-		box, err := crypto.NewBox(cfg.TokenKey)
-		if err != nil {
-			log.Error("create crypto box", slog.String("error", err.Error()))
-		} else {
-			go calsync.NewPuller(calsync.PullerOptions{
-				Queries: st.Queries(),
-				Bus:     bus,
-				Google:  googleClient,
-				Box:     box,
-				Tick:    cfg.SyncTick,
-				Log:     log,
-			}).Run(ctx)
-		}
+	if pusher != nil {
+		go calsync.NewPuller(calsync.PullerOptions{
+			Queries:      st.Queries(),
+			Bus:          busOrNil(bus),
+			Google:       googleClient,
+			Box:          box,
+			Tick:         cfg.SyncTick,
+			RetryPending: pusher.RetryPending,
+			Log:          log,
+		}).Run(ctx)
 	}
 
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))

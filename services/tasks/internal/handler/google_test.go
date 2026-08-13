@@ -137,7 +137,7 @@ func TestConnectGoogleWithoutOAuthConfigurationReturnsFailedPrecondition(t *test
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("ConnectGoogle error code = %v, want FailedPrecondition: %v", connect.CodeOf(err), err)
 	}
-	if !strings.Contains(googleConnectMessage(err), "Google Calendar not configured") {
+	if !strings.Contains(googleConnectMessage(err), "Google Calendar integration is not configured") {
 		t.Fatalf("ConnectGoogle error = %q, want clear configuration message", googleConnectMessage(err))
 	}
 }

@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tansta
 
 import {
   Priority,
+  TaskStatus,
   TaskFilter as TaskFilterEnum,
   ListTasksRequestSchema,
   GetTaskRequestSchema,
@@ -30,18 +31,16 @@ import type {
   GoogleConnection,
   SnoozeOption,
   Task,
-  TaskStatus,
 } from "@fm/sdk/tasks/v1/tasks_pb";
 // TasksService is used via useClients()
 
 import { useClients } from "./hooks.ts";
-import { queryKeys } from "./queryKeys.ts";
-import { normalizeTaskPageSize } from "./queryKeys.ts";
+import { normalizeTaskPageSize, queryKeys } from "./queryKeys.ts";
 import type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
 
-export type { Task, TaskStatus, Priority, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
+export { Priority, TaskStatus, TaskFilterEnum as TaskFilter };
+export type { Task, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
 export type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
-export type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
 export function taskFilterValue(filter: TaskListFilters["filter"] = "mine"): TaskFilterEnum {
   return filter === "all" ? TaskFilterEnum.ALL : filter === "done" ? TaskFilterEnum.DONE : TaskFilterEnum.MINE;
