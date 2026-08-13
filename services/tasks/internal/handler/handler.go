@@ -149,8 +149,6 @@ type caller struct {
 	userID     pgtype.UUID
 }
 
-func (c caller) memberID() pgtype.UUID { return c.userID }
-
 func (h *Handler) caller(ctx context.Context) (caller, error) {
 	claims, err := fmauth.Require(ctx)
 	if err != nil {

@@ -345,7 +345,10 @@ func TestCreateTask(t *testing.T) {
 	if len(rec.messages) != 1 {
 		t.Fatalf("messages = %d, want 1", len(rec.messages))
 	}
-	assigned := rec.messages[0].(*tasksv1.TaskAssignedEvent)
+	assigned, ok := rec.messages[0].(*tasksv1.TaskAssignedEvent)
+	if !ok {
+		t.Fatalf("event type = %T, want *TaskAssignedEvent", rec.messages[0])
+	}
 	if len(assigned.AssigneeUserIds) != 2 || assigned.TaskId != task.Id || assigned.AssignedByUserId != sergiy {
 		t.Errorf("assignment = %+v", assigned)
 	}
@@ -477,7 +480,10 @@ func TestUpdateTaskPublishesOnlyNewAssignees(t *testing.T) {
 	if len(rec.messages) != 1 {
 		t.Fatalf("events = %d, want 1", len(rec.messages))
 	}
-	assigned := rec.messages[0].(*tasksv1.TaskAssignedEvent)
+	assigned, ok := rec.messages[0].(*tasksv1.TaskAssignedEvent)
+	if !ok {
+		t.Fatalf("event type = %T, want *TaskAssignedEvent", rec.messages[0])
+	}
 	if len(assigned.AssigneeUserIds) != 1 || assigned.AssigneeUserIds[0] != olena {
 		t.Errorf("new assignees = %v, want [%s]", assigned.AssigneeUserIds, olena)
 	}
