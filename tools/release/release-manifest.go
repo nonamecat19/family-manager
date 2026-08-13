@@ -12,15 +12,15 @@ import (
 )
 
 type ReleaseManifest struct {
-	Version          string                 `json:"version"`
-	Commit           string                 `json:"commit"`
-	GeneratedAt      string                 `json:"generated_at"`
-	GoVersion        string                 `json:"go_version"`
-	Services         []ServiceInfo          `json:"services"`
-	Contracts        []ContractInfo         `json:"contracts"`
-	Migrations       []MigrationInfo        `json:"migrations"`
-	ConfigChecksums  map[string]string      `json:"config_checksums,omitempty"`
-	Compatibility    CompatibilityInfo      `json:"compatibility"`
+	Version         string            `json:"version"`
+	Commit          string            `json:"commit"`
+	GeneratedAt     string            `json:"generated_at"`
+	GoVersion       string            `json:"go_version"`
+	Services        []ServiceInfo     `json:"services"`
+	Contracts       []ContractInfo    `json:"contracts"`
+	Migrations      []MigrationInfo   `json:"migrations"`
+	ConfigChecksums map[string]string `json:"config_checksums,omitempty"`
+	Compatibility   CompatibilityInfo `json:"compatibility"`
 }
 
 type ServiceInfo struct {
@@ -32,35 +32,35 @@ type ServiceInfo struct {
 }
 
 type ContractInfo struct {
-	Domain   string   `json:"domain"`
-	Version  string   `json:"version"`
-	ProtoFile string  `json:"proto_file"`
-	Messages []string `json:"messages"`
-	RPCs     []string `json:"rpcs"`
+	Domain    string   `json:"domain"`
+	Version   string   `json:"version"`
+	ProtoFile string   `json:"proto_file"`
+	Messages  []string `json:"messages"`
+	RPCs      []string `json:"rpcs"`
 }
 
 type MigrationInfo struct {
-	Service    string `json:"service"`
-	Version    string `json:"version"`
-	UpFile     string `json:"up_file"`
-	DownFile   string `json:"down_file,omitempty"`
-	Checksum   string `json:"checksum,omitempty"`
+	Service  string `json:"service"`
+	Version  string `json:"version"`
+	UpFile   string `json:"up_file"`
+	DownFile string `json:"down_file,omitempty"`
+	Checksum string `json:"checksum,omitempty"`
 }
 
 type CompatibilityInfo struct {
-	SchemaChecks    []SchemaCheck `json:"schema_checks"`
-	ExpandContract  []string      `json:"expand_contract,omitempty"`
-	SafeToRollback  bool          `json:"safe_to_rollback"`
-	RollbackReason  string        `json:"rollback_reason,omitempty"`
+	SchemaChecks   []SchemaCheck `json:"schema_checks"`
+	ExpandContract []string      `json:"expand_contract,omitempty"`
+	SafeToRollback bool          `json:"safe_to_rollback"`
+	RollbackReason string        `json:"rollback_reason,omitempty"`
 }
 
 type SchemaCheck struct {
-	Service      string `json:"service"`
-	CheckType    string `json:"check_type"` // "expand", "contract", "breaking"
-	Table        string `json:"table,omitempty"`
-	Column       string `json:"column,omitempty"`
-	Description  string `json:"description"`
-	Safe         bool   `json:"safe"`
+	Service     string `json:"service"`
+	CheckType   string `json:"check_type"` // "expand", "contract", "breaking"
+	Table       string `json:"table,omitempty"`
+	Column      string `json:"column,omitempty"`
+	Description string `json:"description"`
+	Safe        bool   `json:"safe"`
 }
 
 func main() {
@@ -94,16 +94,16 @@ func main() {
 func generateManifest(commit, outputFile string) {
 	root := findRepoRoot()
 	manifest := ReleaseManifest{
-		Version:     "0.0.0", // Could be derived from git tags
-		Commit:      commit,
-		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
-		GoVersion:   runtime.Version(),
-		Services:    []ServiceInfo{},
-		Contracts:   []ContractInfo{},
-		Migrations:  []MigrationInfo{},
+		Version:         "0.0.0", // Could be derived from git tags
+		Commit:          commit,
+		GeneratedAt:     time.Now().UTC().Format(time.RFC3339),
+		GoVersion:       runtime.Version(),
+		Services:        []ServiceInfo{},
+		Contracts:       []ContractInfo{},
+		Migrations:      []MigrationInfo{},
 		ConfigChecksums: map[string]string{},
 		Compatibility: CompatibilityInfo{
-			SchemaChecks: []SchemaCheck{},
+			SchemaChecks:   []SchemaCheck{},
 			SafeToRollback: true,
 		},
 	}
@@ -347,7 +347,7 @@ func checkCompatibility(currentManifest, previousManifest string) {
 	}
 
 	// Compare migrations for breaking changes
-	breaking := compareMigrations(current.Migrations, previous.Migrations)
+	breaking := compareMigrations(findRepoRoot(), current.Migrations, previous.Migrations)
 	if len(breaking) > 0 {
 		fmt.Println("BREAKING CHANGES DETECTED:")
 		for _, b := range breaking {
@@ -370,7 +370,7 @@ func checkCompatibility(currentManifest, previousManifest string) {
 	fmt.Println("Compatibility check passed: safe to deploy and rollback")
 }
 
-func compareMigrations(current, previous []MigrationInfo) []SchemaCheck {
+func compareMigrations(root string, current, previous []MigrationInfo) []SchemaCheck {
 	var breaking []SchemaCheck
 	// Build map of previous migrations by service
 	prevByService := make(map[string]map[string]MigrationInfo)
@@ -386,9 +386,10 @@ func compareMigrations(current, previous []MigrationInfo) []SchemaCheck {
 		if !exists {
 			// New migration - could be breaking, need to analyze SQL
 			// For now, flag as requiring review
-			checks := analyzeMigrationSQL(m.UpFile)
+			checks := analyzeMigrationSQL(filepath.Join(root, "services", m.UpFile))
 			for _, c := range checks {
 				if !c.Safe {
+					c.Service = m.Service
 					breaking = append(breaking, c)
 				}
 			}
@@ -408,7 +409,7 @@ func analyzeMigrationSQL(upFile string) []SchemaCheck {
 	var checks []SchemaCheck
 	data, err := os.ReadFile(upFile)
 	if err != nil {
-		return checks
+		return []SchemaCheck{{CheckType: "breaking", Description: "migration SQL could not be read; manual review required", Safe: false}}
 	}
 	sql := string(data)
 
@@ -440,12 +441,18 @@ func analyzeMigrationSQL(upFile string) []SchemaCheck {
 	}
 
 	// Check for NOT NULL without DEFAULT on existing table
-	if regexp.MustCompile(`(?i)ADD\s+COLUMN\s+\w+\s+\w+\s+NOT\s+NULL\s+(?!DEFAULT)`).MatchString(sql) {
+	notNullColumns := regexp.MustCompile(`(?i)\bADD\s+COLUMN\s+\w+\s+\w+\s+NOT\s+NULL\b`).FindAllStringIndex(sql, -1)
+	defaultClause := regexp.MustCompile(`(?i)^\s+DEFAULT\b`)
+	for _, column := range notNullColumns {
+		if defaultClause.MatchString(sql[column[1]:]) {
+			continue
+		}
 		checks = append(checks, SchemaCheck{
 			CheckType:   "breaking",
 			Description: "NOT NULL column added without DEFAULT on existing table",
 			Safe:        false,
 		})
+		break
 	}
 
 	// Safe expand operations
