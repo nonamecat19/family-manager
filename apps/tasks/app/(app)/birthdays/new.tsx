@@ -1,18 +1,18 @@
-import { toDisplayError, useCreateBirthday, useUpdateBirthday, useBirthdays } from "@fm/api";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { toDisplayError, useBirthdays, useCreateBirthday, useUpdateBirthday } from "@fm/api";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Field, Kicker, Screen, ScreenHeader, Stepper } from "@fm/ui";
+import { Button, Field, Kicker, Screen, ScreenHeader, Stepper, useTheme } from "@fm/ui";
 
 export default function BirthdayEditScreen() {
   const { t } = useI18n();
+  const theme = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const birthdayId = params.id;
-
-  const isEditing = !!birthdayId;
+  const isEditing = typeof birthdayId === "string" && birthdayId.length > 0;
   const birthdaysQuery = useBirthdays();
   const createBirthday = useCreateBirthday();
   const updateBirthday = useUpdateBirthday();
@@ -23,59 +23,60 @@ export default function BirthdayEditScreen() {
   const [year, setYear] = useState<number | "">("");
   const [remindDaysBefore, setRemindDaysBefore] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>(null);
 
-  if (isEditing && birthdaysQuery.data) {
-    const existing = birthdaysQuery.data.find((b) => b.id === birthdayId);
-    if (existing) {
-      setName(existing.name);
-      setDay(existing.day);
-      setMonth(existing.month);
-      setYear(existing.year > 0 ? existing.year : "");
-      setRemindDaysBefore(existing.remindDaysBefore);
-    }
-  }
+  useEffect(() => {
+    if (!isEditing || !birthdaysQuery.data) return;
+    const existing = birthdaysQuery.data.find((birthday) => birthday.id === birthdayId);
+    if (!existing) return;
+    setName(existing.name);
+    setDay(existing.day);
+    setMonth(existing.month);
+    setYear(existing.year > 0 ? existing.year : "");
+    setRemindDaysBefore(existing.remindDaysBefore);
+  }, [birthdayId, birthdaysQuery.data, isEditing]);
 
-  const pending = birthdaysQuery.isPending;
-  const failed = birthdaysQuery.isError ? birthdaysQuery : null;
-
-  if (pending) {
+  if (birthdaysQuery.isPending) {
     return (
       <Screen>
         <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
         <View className="flex-1 items-center justify-center">
-          <View className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+          <ActivityIndicator color={theme.accent.DEFAULT} />
         </View>
       </Screen>
     );
   }
 
-  if (failed) {
-    const shown = toDisplayError(failed.error, t("common.loadFailed"));
+  if (birthdaysQuery.isError) {
+    const shown = toDisplayError(birthdaysQuery.error, t("common.loadFailed"));
     return (
       <Screen>
         <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
-        <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
-          <View className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</View>
-          {shown.reference ? <View className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</View> : null}
-          <View onPress={() => void birthdaysQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <View className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</View>
-          </View>
+        <View className="flex-1 justify-center gap-2.8 px-5.6">
+          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
+          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
+          <Pressable accessibilityRole="button" onPress={() => void birthdaysQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
+            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
+          </Pressable>
         </View>
       </Screen>
     );
   }
 
+  const existingBirthday = isEditing ? birthdaysQuery.data?.find((birthday) => birthday.id === birthdayId) : undefined;
+
   const handleSave = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || busy) return;
     setBusy(true);
+    setSaveError(null);
     try {
-      if (isEditing) {
+      if (isEditing && birthdayId) {
         await updateBirthday.mutateAsync({
-          id: birthdayId!,
+          id: birthdayId,
           name: name.trim(),
           day,
           month,
-          year: year ? Number(year) : undefined,
+          year: year === "" ? 0 : year,
           remindDaysBefore,
         });
       } else {
@@ -83,15 +84,19 @@ export default function BirthdayEditScreen() {
           name: name.trim(),
           day,
           month,
-          year: year ? Number(year) : 0,
+          year: year === "" ? 0 : year,
           remindDaysBefore,
         });
       }
       router.back();
+    } catch (error) {
+      setSaveError(error);
     } finally {
       setBusy(false);
     }
   };
+
+  const error = saveError ? toDisplayError(saveError, t("common.loadFailed")) : null;
 
   return (
     <Screen>
@@ -99,19 +104,23 @@ export default function BirthdayEditScreen() {
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, gap: 16 }}>
           <ScreenHeader title={isEditing ? t("common.edit") : t("birthdays.add")} onBack={() => router.back()} />
 
-          <Field label={t("birthdays.nameLabel")} value={name} onChangeText={setName} placeholder={t("birthdays.nameLabel")} autoFocus />
+          {isEditing && !existingBirthday ? (
+            <Text className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</Text>
+          ) : null}
+
+          <Field label={t("birthdays.nameLabel")} value={name} onChangeText={setName} placeholder={t("birthdays.nameLabel")} autoFocus={!isEditing} />
 
           <View className="gap-2">
             <Kicker>{t("birthdays.dateLabel")}</Kicker>
             <View className="flex-row gap-3">
               <View className="flex-1">
-                <Field label={t("date.pickDate")} value={String(day)} onChangeText={(v) => setDay(Math.max(1, Math.min(31, Number(v) || 1)))} keyboardType="numeric" />
+                <Field label={t("date.pickDate")} value={String(day)} onChangeText={(value) => setDay(Math.max(1, Math.min(31, Number(value) || 1)))} keyboardType="numeric" />
               </View>
               <View className="flex-1">
-                <Field label={t("date.pickMonth")} value={String(month)} onChangeText={(v) => setMonth(Math.max(1, Math.min(12, Number(v) || 1)))} keyboardType="numeric" />
+                <Field label={t("date.pickMonth")} value={String(month)} onChangeText={(value) => setMonth(Math.max(1, Math.min(12, Number(value) || 1)))} keyboardType="numeric" />
               </View>
               <View className="flex-1">
-                <Field label={t("common.year")} value={String(year)} onChangeText={(v) => setYear(v)} keyboardType="numeric" placeholder="2000" />
+                <Field label={t("common.year")} value={String(year)} onChangeText={(value) => setYear(value === "" ? "" : Math.max(1, Math.min(9999, Number(value) || 1)))} keyboardType="numeric" placeholder={t("common.year")} />
               </View>
             </View>
           </View>
@@ -127,9 +136,16 @@ export default function BirthdayEditScreen() {
             />
           </View>
 
-          <View className="flex-row gap-3 mt-4">
+          {error ? (
+            <View className="gap-1">
+              <Text className="text-13.5 leading-[21px] text-error">{error.message}</Text>
+              {error.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: error.reference })}</Text> : null}
+            </View>
+          ) : null}
+
+          <View className="mt-4 flex-row gap-3">
             <Button title={t("common.cancel")} tone="quiet" onPress={() => router.back()} disabled={busy} />
-            <Button title={t("common.save")} onPress={handleSave} disabled={busy || !name.trim()} />
+            <Button title={t("common.save")} onPress={() => void handleSave()} disabled={busy || !name.trim() || (isEditing && !existingBirthday)} busy={busy} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

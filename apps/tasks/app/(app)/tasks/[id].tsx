@@ -1,17 +1,19 @@
-import { toDisplayError, useMembers, useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask, type Task } from "@fm/api";
+import { toDisplayError, useMembers, useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, Icon, Screen, ScreenHeader, memberColor } from "@fm/ui";
-import { Priority, TaskStatus } from "@fm/sdk/tasks/v1/tasks_pb";
+import { Button, Card, Icon, Screen, ScreenHeader, useTheme } from "@fm/ui";
+import { Priority, TaskStatus } from "@fm/api";
+import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
-import { TaskForm } from "../../../components/task/TaskForm.tsx";
+import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.tsx";
 
 export default function TaskDetailScreen() {
   const { t } = useI18n();
+  const theme = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
   const taskId = params.id;
@@ -25,7 +27,7 @@ export default function TaskDetailScreen() {
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditSheet, setShowEditSheet] = useState(false);
-  const [editData, setEditData] = useState<Partial<Task> & { assigneeUserIds: string[] }>({ assigneeUserIds: [] });
+  const [editData, setEditData] = useState<TaskFormData>({ title: "", assigneeUserIds: [] });
 
   const pending = taskQuery.isPending || members.isPending;
   const failed = taskQuery.isError ? taskQuery : members.isError ? members : null;
@@ -49,9 +51,9 @@ export default function TaskDetailScreen() {
           <ScreenHeader title={t("tasks.title")} onBack={() => router.back()} />
           <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
             <View className="text-13.5 leading-[21px] text-neutral-600">{t("common.loadFailed")}</View>
-            <View onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-              <View className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</View>
-            </View>
+            <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
+              <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
+            </Pressable>
           </View>
         </Screen>
       );
@@ -63,9 +65,9 @@ export default function TaskDetailScreen() {
         <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
           <View className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</View>
           {shown.reference ? <View className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</View> : null}
-          <View onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <View className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</View>
-          </View>
+          <Pressable accessibilityRole="button" onPress={() => void taskQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
+            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
+          </Pressable>
         </View>
       </Screen>
     );
@@ -74,7 +76,7 @@ export default function TaskDetailScreen() {
   const task = taskQuery.data;
   if (!task) return null;
 
-  const memberList = members.data ?? [];
+  const memberList = members.data?.members ?? [];
   const memberMap = new Map(memberList.map((m) => [m.userId, m]));
   const assignees = task.assigneeUserIds.map((id) => memberMap.get(id)).filter(Boolean);
 
@@ -106,25 +108,29 @@ export default function TaskDetailScreen() {
   };
 
   const handleSave = async (data: typeof editData) => {
-    await updateTask.mutateAsync({ id: task.id, ...data });
-    await taskQuery.refetch();
-    setShowEditSheet(false);
+    try {
+      await updateTask.mutateAsync({ id: task.id, ...data });
+      await taskQuery.refetch();
+      setShowEditSheet(false);
+    } catch {
+      return;
+    }
   };
 
   const priorityColors: Record<number, string> = {
-    [Priority.LOW]: "#8FBC8F",
-    [Priority.MEDIUM]: "#E07A5F",
-    [Priority.HIGH]: "#EF4444",
-    [Priority.URGENT]: "#DC2626",
-    [Priority.UNSPECIFIED]: "#9CA3AF",
+    [Priority.LOW]: theme.accent2.DEFAULT,
+    [Priority.MEDIUM]: theme.accent.DEFAULT,
+    [Priority.HIGH]: theme.danger,
+    [Priority.URGENT]: theme.danger,
+    [Priority.UNSPECIFIED]: theme.neutral[600],
   };
 
   const priorityBgColors: Record<number, string> = {
-    [Priority.LOW]: "#ECFDF5",
-    [Priority.MEDIUM]: "#FEF3E2",
-    [Priority.HIGH]: "#FEF2F2",
-    [Priority.URGENT]: "#FEF2F2",
-    [Priority.UNSPECIFIED]: "#F3F4F6",
+    [Priority.LOW]: theme.accent2[100],
+    [Priority.MEDIUM]: theme.accent[100],
+    [Priority.HIGH]: theme.neutral[100],
+    [Priority.URGENT]: theme.neutral[100],
+    [Priority.UNSPECIFIED]: theme.neutral[100],
   };
 
   const priorityColor = priorityColors[task.priority];
@@ -171,7 +177,7 @@ export default function TaskDetailScreen() {
                   <View className="mt-3 flex-row items-center gap-2.5 flex-wrap">
                     {task.dueOn && (
                       <View className="flex-row items-center gap-1">
-                        <Icon name="calendar" size={14} color="#9CA3AF" />
+                        <Icon name="calendar-dots" size={14} color={theme.muted} />
                         <Text className={`text-13 ${isOverdue && !isDone ? "text-error" : "text-neutral-600"}`}>
                           {dueLabel(task.dueOn, task.dueTime, isOverdue)}
                         </Text>
@@ -180,11 +186,11 @@ export default function TaskDetailScreen() {
 
                     {assignees.length > 0 && (
                       <View className="flex-row items-center gap-1">
-                        <Icon name="user" size={14} color="#9CA3AF" />
+                        <Icon name="user" size={14} color={theme.muted} />
                         <View className="flex-row items-center -ml-1">
                           {assignees.slice(0, 3).map((member, index) => (
-                            <View key={member!.userId} className="h-7 w-7 flex-none items-center justify-center rounded-full border-2 border-bg" style={{ backgroundColor: memberColor(index).bg, marginLeft: index > 0 ? -8 : 0 }}>
-                              <Text className="text-11 font-fig-bold" style={{ color: memberColor(index).fg }}>
+                            <View key={member!.userId} className="h-7 w-7 flex-none items-center justify-center rounded-full border-2 border-bg" style={{ backgroundColor: memberColor(index), marginLeft: index > 0 ? -8 : 0 }}>
+                              <Text className="text-11 font-fig-bold" style={{ color: theme.neutral[100] }}>
                                 {member!.displayName.slice(0, 2).toUpperCase()}
                               </Text>
                             </View>
@@ -211,8 +217,8 @@ export default function TaskDetailScreen() {
         </View>
       </ScrollView>
 
-      <Modal visible={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)}>
-        <View className="rounded-2xl bg-white p-6 gap-4">
+      <Modal visible={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} accessibilityLabel={t("common.cancel")}>
+        <View className="rounded-2xl bg-bg p-6 gap-4">
           <Text className="text-19 font-fig-bold text-fg">{t("tasks.deleteConfirm")}</Text>
           <Text className="text-15 text-neutral-600">{t("tasks.deleteConfirmMessage")}</Text>
           <View className="flex-row gap-3">
@@ -225,21 +231,24 @@ export default function TaskDetailScreen() {
       <EditTaskSheet
         visible={showEditSheet}
         onClose={() => setShowEditSheet(false)}
-        task={task}
         members={memberList}
         initialData={editData}
         onSave={handleSave}
+        errorMessage={updateTask.isError ? toDisplayError(updateTask.error, t("common.loadFailed")).message : undefined}
       />
     </Screen>
   );
 }
 
-function Modal({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+function Modal({ visible, onClose, accessibilityLabel, children }: { visible: boolean; onClose: () => void; accessibilityLabel: string; children: React.ReactNode }) {
   if (!visible) return null;
   return (
-    <View className="flex-1 bg-black/50 items-center justify-center p-4" onStartShouldSetResponder={onClose}>
-      <View onStartShouldSetResponder={() => true}>{children}</View>
-    </View>
+    <NativeModal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View className="flex-1 items-center justify-center p-4">
+        <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onClose} className="absolute inset-0 bg-neutral-900/50" />
+        <View className="w-full">{children}</View>
+      </View>
+    </NativeModal>
   );
 }
 
@@ -249,23 +258,27 @@ function EditTaskSheet({
   members,
   initialData,
   onSave,
+  errorMessage,
 }: {
   visible: boolean;
   onClose: () => void;
   members: Array<{ userId: string; displayName: string; email: string }>;
-  initialData: Partial<Task> & { assigneeUserIds: string[] };
-  onSave: (data: typeof initialData) => Promise<void>;
+  initialData: TaskFormData;
+  onSave: (data: TaskFormData) => Promise<void>;
+  errorMessage?: string;
 }) {
+  const { t } = useI18n();
+  const theme = useTheme();
   if (!visible) return null;
 
   return (
-    <Modal visible={true} onClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" className="w-full max-h-[90%] bg-white rounded-t-[28px] rounded-b-none">
+    <Modal visible onClose={onClose} accessibilityLabel={t("common.cancel")}>
+      <KeyboardAvoidingView behavior="padding" className="w-full max-h-[90%] rounded-t-[28px] bg-bg">
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
           <View className="flex-row items-center justify-between">
             <Text className="text-19 font-fig-bold text-fg">{t("common.edit")}</Text>
             <Pressable onPress={onClose} hitSlop={16}>
-              <Icon name="x" size={24} color="#9CA3AF" />
+              <Icon name="x" size={24} color={theme.muted} />
             </Pressable>
           </View>
           <TaskForm
@@ -274,6 +287,7 @@ function EditTaskSheet({
             onSave={onSave}
             onClose={onClose}
           />
+          {errorMessage ? <Text className="text-13 text-error">{errorMessage}</Text> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>

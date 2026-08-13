@@ -1,3 +1,5 @@
+import type { Translations } from "./schema.ts";
+
 export const en = {
   "common.cancel": "Cancel",
   "common.save": "Save",
@@ -88,10 +90,18 @@ export const en = {
 
   "auth.title": "Sign in to Family Tasks",
   "auth.subtitle": "Enter your credentials to continue",
+  "auth.signInBody": "Enter your credentials to continue",
+  "auth.registerBody": "Create an account to get started",
+  "auth.name": "Name",
   "auth.email": "Email",
   "auth.password": "Password",
   "auth.signIn": "Sign in",
   "auth.register": "Create account",
+  "auth.createAccount": "Create account",
+  "auth.switchToRegister": "New here? Create an account",
+  "auth.switchToLogin": "Already have an account? Sign in",
+  "auth.loginError": "Could not sign in",
+  "auth.registerError": "Could not create your account",
   "auth.forgotPassword": "Forgot password?",
   "auth.noAccount": "Don't have an account?",
   "auth.hasAccount": "Already have an account?",
@@ -113,11 +123,25 @@ export const en = {
   "onboarding.inviteCodePlaceholder": "Enter invite code",
   "onboarding.inviteByLink": "Invite by link",
   "onboarding.pending": "Pending invitation",
+  "onboarding.owner": "Owner",
+  "onboarding.next": "Continue",
   "onboarding.nameRequired": "Family name is required",
   "onboarding.createError": "Failed to create family",
   "onboarding.members": "Members",
 
   "household.inviteError": "Failed to send invitation",
+
+  "notifications.topic.family": "Family",
+  "notifications.topic.finance": "Money",
+  "notifications.topic.recipes": "Recipes",
+  "notifications.topic.family.member.joined": "Someone joins the family",
+  "notifications.topic.family.member.removed": "Someone leaves the family",
+  "notifications.topic.finance.budget.exceeded": "A budget is overspent",
+  "notifications.topic.recipes.recipe.created": "A new recipe is added",
+  "notifications.topic.tasks": "Tasks",
+  "notifications.topic.tasks.task.assigned": "A task is assigned to you",
+  "notifications.topic.tasks.task.due": "A task is due",
+  "notifications.topic.tasks.birthday.upcoming": "A birthday is coming up",
 
   "app.tasks": "Tasks",
   "app.birthdays": "Birthdays",
@@ -166,6 +190,8 @@ export const en = {
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.languageHint": "Choose your preferred language",
+  "settings.english": "English",
+  "settings.ukrainian": "Ukrainian",
   "settings.notifications": "Notifications",
   "settings.notificationsHint": "Manage notification preferences",
   "settings.pushNotifications": "Push notifications",
@@ -199,4 +225,4 @@ export const en = {
   "date.pickTime": "Pick a time",
   "date.pickMonth": "Pick a month",
   "common.year": "Year",
-};
+} as const satisfies Translations;

@@ -1,3 +1,6 @@
+import type { TranslationShape } from "./schema.ts";
+import { en } from "./en.ts";
+
 export const uk = {
   "common.cancel": "Скасувати",
   "common.save": "Зберегти",
@@ -88,10 +91,18 @@ export const uk = {
 
   "auth.title": "Увійдіть у Сімейні завдання",
   "auth.subtitle": "Введіть свої дані для входу",
+  "auth.signInBody": "Введіть свої дані для входу",
+  "auth.registerBody": "Створіть акаунт, щоб почати",
+  "auth.name": "Ім'я",
   "auth.email": "Email",
   "auth.password": "Пароль",
   "auth.signIn": "Увійти",
   "auth.register": "Створити акаунт",
+  "auth.createAccount": "Створити акаунт",
+  "auth.switchToRegister": "Ще не маєте акаунту? Створіть його",
+  "auth.switchToLogin": "Вже маєте акаунт? Увійдіть",
+  "auth.loginError": "Не вдалося увійти",
+  "auth.registerError": "Не вдалося створити акаунт",
   "auth.forgotPassword": "Забули пароль?",
   "auth.noAccount": "Немає акаунту?",
   "auth.hasAccount": "Вже є акаунт?",
@@ -113,11 +124,25 @@ export const uk = {
   "onboarding.inviteCodePlaceholder": "Введіть код запрошення",
   "onboarding.inviteByLink": "Запросити по посиланню",
   "onboarding.pending": "Очікує запрошення",
+  "onboarding.owner": "Власник",
+  "onboarding.next": "Продовжити",
   "onboarding.nameRequired": "Назва сім'ї обов'язкова",
   "onboarding.createError": "Не вдалося створити сім'ю",
   "onboarding.members": "Учасники",
 
   "household.inviteError": "Не вдалося надіслати запрошення",
+
+  "notifications.topic.family": "Родина",
+  "notifications.topic.finance": "Фінанси",
+  "notifications.topic.recipes": "Рецепти",
+  "notifications.topic.family.member.joined": "Хтось приєднався до родини",
+  "notifications.topic.family.member.removed": "Хтось покинув родину",
+  "notifications.topic.finance.budget.exceeded": "Бюджет перевищено",
+  "notifications.topic.recipes.recipe.created": "Додано новий рецепт",
+  "notifications.topic.tasks": "Завдання",
+  "notifications.topic.tasks.task.assigned": "Вам призначено завдання",
+  "notifications.topic.tasks.task.due": "Настав термін виконання завдання",
+  "notifications.topic.tasks.birthday.upcoming": "Наближається день народження",
 
   "app.tasks": "Завдання",
   "app.birthdays": "Дні народження",
@@ -166,6 +191,8 @@ export const uk = {
   "settings.title": "Налаштування",
   "settings.language": "Мова",
   "settings.languageHint": "Оберіть бажану мову",
+  "settings.english": "Англійська",
+  "settings.ukrainian": "Українська",
   "settings.notifications": "Сповіщення",
   "settings.notificationsHint": "Керування сповіщеннями",
   "settings.pushNotifications": "Push-сповіщення",
@@ -199,4 +226,4 @@ export const uk = {
   "date.pickTime": "Обрати час",
   "date.pickMonth": "Обрати місяць",
   "common.year": "Рік",
-};
+} as const satisfies TranslationShape<typeof en>;
