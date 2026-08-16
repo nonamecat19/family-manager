@@ -28,11 +28,6 @@
     "style": 7,
     "visual-import": 6
   },
-  "app/(app)/tasks/new.tsx": {
-    "class-name": 9,
-    "style": 1,
-    "visual-import": 5
-  },
   "app/(auth)/login.tsx": {
     "class-name": 2,
     "visual-import": 1

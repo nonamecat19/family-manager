@@ -1,15 +1,18 @@
 import { toDisplayError, toErrorText } from "@fm/api";
 import { useCreateTask } from "@fm/api/tasks";
 import { useRouter } from "expo-router";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
-import { useI18n } from "../../../components/i18n/index.tsx";
-import { Screen, ScreenHeader } from "@fm/ui";
-import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.tsx";
+import { Button, KeyboardArea, Loading, Screen, ScreenHeader, ScrollArea, Stack, Text } from "@fm/ui";
+import { TaskForm, type TaskFormValue } from "@fm/ui/tasks";
+
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
+import { memberViews, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { wireTime } from "../../../components/task/wire.ts";
+
+const EMPTY: TaskFormValue = { title: "", notes: "", priority: "medium", dueOn: "", dueTime: "", assigneeIds: [] };
 
 export default function NewTaskScreen() {
-  const { t } = useI18n();
+  const { t, locale, form } = useTaskText();
   const router = useRouter();
   const { members, state, retry } = useTaskMembers();
   const createTask = useCreateTask();
@@ -17,10 +20,10 @@ export default function NewTaskScreen() {
   if (state === "loading") {
     return (
       <Screen>
-        <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
-        <View className="flex-1 items-center justify-center">
-          <View className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-        </View>
+        <Stack padding="xl">
+          <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
+        </Stack>
+        <Loading />
       </Screen>
     );
   }
@@ -29,21 +32,34 @@ export default function NewTaskScreen() {
     const shown = state === "failed" ? toDisplayError(members.error, t("common.loadFailed")) : { message: t("common.loadFailed"), reference: undefined };
     return (
       <Screen>
-        <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
-        <View className="flex-1 justify-center gap-2.8 px-5.6 items-center">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
-          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={retry} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
-          </Pressable>
-        </View>
+        <Stack padding="xl">
+          <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
+        </Stack>
+        <Stack grow justify="center" align="center" gap="md" paddingX="xl">
+          <Text variant="small" tone="muted" align="center">
+            {shown.message}
+          </Text>
+          {shown.reference ? (
+            <Text variant="caption" tone="muted">
+              {t("common.errorReference", { ref: shown.reference })}
+            </Text>
+          ) : null}
+          <Button title={t("common.tryAgain")} size="lg" onPress={retry} />
+        </Stack>
       </Screen>
     );
   }
 
-  const handleSave = async (data: TaskFormData) => {
+  const save = async (value: TaskFormValue) => {
     try {
-      await createTask.mutateAsync(data);
+      await createTask.mutateAsync({
+        title: value.title,
+        notes: value.notes,
+        priority: priorityValue(value.priority),
+        dueOn: value.dueOn,
+        dueTime: wireTime(value.dueTime, ""),
+        assigneeUserIds: [...value.assigneeIds],
+      });
       router.back();
     } catch {
       return;
@@ -52,18 +68,21 @@ export default function NewTaskScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, gap: 16 }}>
+      <KeyboardArea>
+        <ScrollArea padding="xl" gap="lg">
           <ScreenHeader title={t("tasks.add")} onBack={() => router.back()} />
           <TaskForm
-            members={members.data?.members ?? []}
-            initialData={{ title: "", assigneeUserIds: [] }}
-            onSave={handleSave}
-            onClose={() => router.back()}
+            initial={EMPTY}
+            members={memberViews(members.data?.members ?? [])}
+            strings={form}
+            locale={locale}
+            autoFocus
+            onSave={save}
+            onCancel={() => router.back()}
+            error={createTask.isError ? toErrorText(createTask.error, t("common.loadFailed")) : undefined}
           />
-          {createTask.isError ? <Text className="text-13 text-error">{toErrorText(createTask.error, t("common.loadFailed"))}</Text> : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }
