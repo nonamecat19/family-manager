@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+
+import { clampReminder, memberInitials, shownPriority, toggleAssignee, visibleAssignees, type TaskPriority } from "./types.ts";
+
+describe("tasks blocks", () => {
+  it("shows a badge only for priorities that differ from the default", () => {
+    const all: TaskPriority[] = ["none", "low", "medium", "high", "urgent"];
+    expect(all.filter(shownPriority)).toEqual(["low", "high", "urgent"]);
+  });
+
+  it("takes two upper-case letters for initials", () => {
+    expect(memberInitials(" olena ")).toBe("OL");
+    expect(memberInitials("я")).toBe("Я");
+  });
+
+  it("adds and removes an assignee without touching the others", () => {
+    expect(toggleAssignee(["a", "b"], "c")).toEqual(["a", "b", "c"]);
+    expect(toggleAssignee(["a", "b", "c"], "b")).toEqual(["a", "c"]);
+  });
+
+  it("caps the stack at three and counts the rest", () => {
+    expect(visibleAssignees([1, 2, 3, 4, 5])).toEqual({ shown: [1, 2, 3], more: 2 });
+    expect(visibleAssignees([1])).toEqual({ shown: [1], more: 0 });
+  });
+
+  it("keeps a reminder inside its range", () => {
+    expect(clampReminder(-1, 0, 30)).toBe(0);
+    expect(clampReminder(31, 0, 30)).toBe(30);
+    expect(clampReminder(3, 0, 30)).toBe(3);
+  });
+});

@@ -1,0 +1,83 @@
+import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { AssigneePicker } from "./AssigneePicker.tsx";
+import { TaskForm, type TaskFormStrings } from "./TaskForm.tsx";
+import type { TaskMemberView } from "./types.ts";
+
+const strings: TaskFormStrings = {
+  title: "Title",
+  notes: "Notes",
+  priority: "Priority",
+  priorities: { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" },
+  dueDate: "Due date",
+  dueTime: "Due time",
+  assignees: "Assignees",
+  none: "None",
+  done: "Done",
+  cancel: "Cancel",
+  save: "Save",
+};
+
+const members: TaskMemberView[] = [
+  { id: "olena", name: "Olena", email: "olena@example.com" },
+  { id: "andrii", name: "Andrii", email: "andrii@example.com" },
+];
+
+const meta = {
+  title: "Tasks/TaskForm",
+  component: TaskForm,
+  subcomponents: { AssigneePicker },
+  args: {
+    initial: { title: "", notes: "", priority: "medium", dueOn: "", dueTime: "", assigneeIds: [] },
+    members,
+    strings,
+    locale: "en",
+    onSave: fn(),
+    onCancel: fn(),
+    error: undefined,
+    autoFocus: false,
+  },
+} satisfies Meta<typeof TaskForm>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Edit: Story = {
+  args: {
+    initial: { title: "Water the tomatoes", notes: "Use the rain barrel", priority: "high", dueOn: "2026-06-15", dueTime: "18:30", assigneeIds: ["olena"] },
+    error: "Could not save the task.",
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "High" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear Due date" }));
+    await expect(canvas.queryByRole("button", { name: "Clear Due time" })).toBeNull();
+    await userEvent.click(canvas.getByTestId("task-save"));
+    await waitFor(() =>
+      expect(args.onSave).toHaveBeenCalledWith({
+        title: "Water the tomatoes",
+        notes: "Use the rain barrel",
+        priority: "urgent",
+        dueOn: "",
+        dueTime: "",
+        assigneeIds: ["olena"],
+      }),
+    );
+  },
+};
+
+export const Assignees: Story = {
+  render: () => (
+    <AssigneePicker visible title={strings.assignees} doneLabel={strings.done} members={members} selected={["olena"]} onChange={fn()} onClose={fn()} />
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const andrii = await page.findByRole("checkbox", { name: /Andrii/ });
+    await expect(andrii).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("checkbox", { name: /Olena/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("assignees-done")).toBeVisible();
+  },
+};
