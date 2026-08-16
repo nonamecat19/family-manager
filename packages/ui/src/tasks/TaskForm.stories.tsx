@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AssigneePicker } from "./AssigneePicker.tsx";
@@ -70,14 +71,21 @@ export const Edit: Story = {
 };
 
 export const Assignees: Story = {
-  render: () => (
-    <AssigneePicker visible title={strings.assignees} doneLabel={strings.done} members={members} selected={["olena"]} onChange={fn()} onClose={fn()} />
-  ),
+  render: function Render() {
+    const [selected, setSelected] = useState<string[]>(["olena"]);
+    return <AssigneePicker visible title={strings.assignees} doneLabel={strings.done} members={members} selected={selected} onChange={setSelected} onClose={fn()} />;
+  },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     const andrii = await page.findByRole("checkbox", { name: /Andrii/ });
     await expect(andrii).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByRole("checkbox", { name: /Olena/ })).toHaveAttribute("aria-checked", "true");
+    andrii.focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(page.getByRole("checkbox", { name: /Andrii/ })).toHaveAttribute("aria-checked", "true"));
+    const olena = page.getByRole("checkbox", { name: /Olena/ });
+    olena.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(page.getByRole("checkbox", { name: /Olena/ })).toHaveAttribute("aria-checked", "false"));
     await expect(page.getByTestId("assignees-done")).toBeVisible();
   },
 };

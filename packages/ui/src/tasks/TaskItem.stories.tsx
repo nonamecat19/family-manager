@@ -16,7 +16,7 @@ const strings: TaskItemStrings = {
 const filters: Record<TaskFilter, string> = { mine: "Mine", all: "All", done: "Done" };
 
 const people = [
-  { id: "a", initials: "OL" },
+  { id: "a", initials: "OL", tint: 3 },
   { id: "b", initials: "AN" },
   { id: "c", initials: "MA" },
   { id: "d", initials: "TA" },
@@ -76,5 +76,9 @@ export const List: Story = {
     all.focus();
     await userEvent.keyboard(" ");
     await expect(all).toHaveAttribute("aria-selected", "true");
+    const done = canvas.getByRole("tab", { name: filters.done });
+    done.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(done).toHaveAttribute("aria-selected", "true");
   },
 };
