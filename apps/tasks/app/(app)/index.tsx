@@ -1,35 +1,23 @@
 import { toDisplayError, toErrorText, useFamily, useMembers } from "@fm/api";
-import {
-  TaskStatus,
-  useCompleteTask,
-  useReopenTask,
-  useTasks,
-  type Task,
-  type TaskListFilters,
-} from "@fm/api/tasks";
-import type { Theme } from "@fm/theme";
+import { TaskStatus, useCompleteTask, useReopenTask, useTasks, type TaskListFilters } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
-import { useI18n } from "../../components/i18n/index.tsx";
-import { ErrorText, Fab, Screen, ScreenHeader, useTheme } from "@fm/ui";
+import { Button, Display, ErrorText, Fab, List, Loading, Screen, ScreenHeader, Spacer, Stack, Text } from "@fm/ui";
+import { TaskFilters, TaskItem } from "@fm/ui/tasks";
 
-import { TaskItem } from "../../components/task/TaskItem.tsx";
-import { TaskFilters } from "../../components/task/TaskFilters.tsx";
+import { useTaskText } from "../../components/task/view.ts";
 
 type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
 export default function TaskListScreen() {
-  const { t } = useI18n();
-  const theme = useTheme();
+  const { t, view, item } = useTaskText();
   const router = useRouter();
   const family = useFamily();
   const members = useMembers(family.data?.family?.id ?? "");
   const completeTask = useCompleteTask();
   const reopenTask = useReopenTask();
-
   const [filter, setFilter] = useState<TaskFilter>("mine");
 
   const tasksQuery = useTasks({ filter });
@@ -39,119 +27,105 @@ export default function TaskListScreen() {
   if (pending) {
     return (
       <Screen>
-        <ScreenHeader title={t("tasks.title")} />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={theme.accent.DEFAULT} />
-        </View>
+        <Stack paddingX="xl" paddingY="sm">
+          <ScreenHeader title={t("tasks.title")} />
+        </Stack>
+        <Loading />
       </Screen>
     );
   }
 
   if (failed) {
     const code = (failed.error as { code?: Code }).code;
-    if (code === Code.FailedPrecondition) {
-      return (
-        <Screen>
-          <ScreenHeader title={t("tasks.title")} />
-          <View className="flex-1 justify-center gap-4.5 px-5.5">
-            <Text className="text-30 font-fig-bold text-fg">{t("gate.noHouseholdTitle")}</Text>
-            <Text className="text-15.5 leading-[23px] text-neutral-700">{t("gate.noHouseholdBody")}</Text>
-            <View className="items-center">
-              <Pressable testID="tasks-create-household" accessibilityRole="button" onPress={() => router.push("/(app)/onboarding")} className="items-center rounded-full bg-accent py-3.75 px-6">
-                <Text className="text-15.5 text-white font-fig-heavy">{t("gate.createHousehold")}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </Screen>
-      );
-    }
-
+    const missingFamily = code === Code.FailedPrecondition;
     const shown = toDisplayError(failed.error, t("common.loadFailed"));
     return (
       <Screen>
-        <ScreenHeader title={t("tasks.title")} />
-        <View className="flex-1 justify-center gap-2.8 px-5.6">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
-          {shown.reference ? <Text className="text-12 text-neutral-600">{t("common.errorReference", { ref: shown.reference })}</Text> : null}
-          <Pressable testID="tasks-retry" accessibilityRole="button" onPress={() => void tasksQuery.refetch()} className="items-center rounded-full bg-accent py-3.75 px-6">
-            <Text className="text-15.5 text-white font-fig-heavy">{t("common.tryAgain")}</Text>
-          </Pressable>
-        </View>
+        <Stack paddingX="xl" paddingY="sm">
+          <ScreenHeader title={t("tasks.title")} />
+        </Stack>
+        <Stack grow justify="center" gap="lg" paddingX="xl">
+          {missingFamily ? (
+            <>
+              <Display size={30}>{t("gate.noHouseholdTitle")}</Display>
+              <Text variant="small" tone="muted">
+                {t("gate.noHouseholdBody")}
+              </Text>
+              <Button testID="tasks-create-household" title={t("gate.createHousehold")} size="lg" onPress={() => router.push("/(app)/onboarding")} />
+            </>
+          ) : (
+            <>
+              <Text variant="small" tone="muted">
+                {shown.message}
+              </Text>
+              {shown.reference ? (
+                <Text variant="caption" tone="muted">
+                  {t("common.errorReference", { ref: shown.reference })}
+                </Text>
+              ) : null}
+              <Button testID="tasks-retry" title={t("common.tryAgain")} size="lg" onPress={() => void tasksQuery.refetch()} />
+            </>
+          )}
+        </Stack>
       </Screen>
     );
   }
 
   const toggleError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : null;
   const tasks = tasksQuery.data?.pages.flatMap((page) => page.tasks) ?? [];
-  const memberList = members.data?.members ?? [];
-  const memberColorMap = new Map(memberList.map((member, index) => [member.userId, memberColor(index, theme)]));
-
-  const handleTaskPress = (task: Task) => {
-    router.push(`/tasks/${task.id}`);
-  };
-
-  const renderItem = ({ item }: { item: Task }) => (
-    <TaskItem
-      task={item}
-      memberColors={memberColorMap}
-      onPress={() => handleTaskPress(item)}
-      disabled={completeTask.isPending || reopenTask.isPending}
-      onToggle={() => {
-        completeTask.reset();
-        reopenTask.reset();
-        if (item.status === TaskStatus.OPEN) {
-          completeTask.mutate(item.id);
-        } else {
-          reopenTask.mutate(item.id);
-        }
-      }}
-    />
-  );
-
-  const filterLabels: Record<TaskFilter, string> = {
-    mine: t("tasks.filter.mine"),
-    all: t("tasks.filter.all"),
-    done: t("tasks.filter.done"),
-  };
+  const busy = completeTask.isPending || reopenTask.isPending;
 
   return (
     <Screen>
-      <FlatList
+      <List
         testID="tasks-list"
-        data={tasks}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: 8.4, paddingHorizontal: 22, paddingBottom: 112 }}
+        items={tasks}
+        keyOf={(task) => task.id}
+        padding="xl"
+        gap="sm"
         refreshing={tasksQuery.isRefetching}
         onRefresh={() => void tasksQuery.refetch()}
         onEndReached={() => {
           if (tasksQuery.hasNextPage && !tasksQuery.isFetchingNextPage) void tasksQuery.fetchNextPage();
         }}
-        onEndReachedThreshold={0.4}
-        ListHeaderComponent={
-          <View className="gap-5 pt-sm pb-1">
+        loadingMore={tasksQuery.isFetchingNextPage}
+        header={
+          <Stack gap="lg" paddingY="xs">
             <ScreenHeader title={t("tasks.title")} />
-            <TaskFilters filter={filter} onChange={setFilter} labels={filterLabels} />
-            {toggleError ? (
-              <View testID="tasks-toggle-error" accessibilityRole="alert">
-                <ErrorText>{toErrorText(toggleError, t("tasks.toggleFailed"))}</ErrorText>
-              </View>
-            ) : null}
-          </View>
+            <TaskFilters
+              value={filter}
+              onChange={setFilter}
+              labels={{ mine: t("tasks.filter.mine"), all: t("tasks.filter.all"), done: t("tasks.filter.done") }}
+            />
+            {toggleError ? <ErrorText testID="tasks-toggle-error">{toErrorText(toggleError, t("tasks.toggleFailed"))}</ErrorText> : null}
+          </Stack>
         }
-        ListEmptyComponent={
-          <View testID="tasks-empty" className="flex-1 items-center justify-center py-10">
-            <Text className="text-27 font-fig-med text-fg">{t("tasks.empty")}</Text>
-          </View>
+        empty={
+          <Stack testID="tasks-empty" grow align="center" justify="center" paddingY="2xl">
+            <Display size={27}>{t("tasks.empty")}</Display>
+          </Stack>
         }
-        ListFooterComponent={tasksQuery.isFetchingNextPage ? <ActivityIndicator /> : undefined}
+        footer={
+          <Stack paddingY="2xl">
+            <Spacer size="2xl" />
+          </Stack>
+        }
+        renderItem={(task) => (
+          <TaskItem
+            task={view(task)}
+            strings={item}
+            disabled={busy}
+            onPress={() => router.push(`/tasks/${task.id}`)}
+            onToggle={() => {
+              completeTask.reset();
+              reopenTask.reset();
+              if (task.status === TaskStatus.OPEN) completeTask.mutate(task.id);
+              else reopenTask.mutate(task.id);
+            }}
+          />
+        )}
       />
       <Fab testID="tasks-add" label={t("tasks.add")} onPress={() => router.push("/tasks/new")} />
     </Screen>
   );
-}
-
-function memberColor(index: number, theme: Theme) {
-  const colors = [theme.accent.DEFAULT, theme.accent2.DEFAULT, theme.neutral[700], theme.neutral[600], theme.neutral[500]];
-  return { bg: colors[index % colors.length] ?? theme.neutral[700], fg: theme.neutral[100] };
 }
