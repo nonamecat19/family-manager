@@ -22,12 +22,6 @@
     "class-name": 7,
     "visual-import": 2
   },
-  "app/(app)/tasks/[id].tsx": {
-    "class-name": 39,
-    "component": 2,
-    "style": 7,
-    "visual-import": 6
-  },
   "app/(auth)/login.tsx": {
     "class-name": 2,
     "visual-import": 1
@@ -47,11 +41,5 @@
     "component": 1,
     "style": 2,
     "visual-import": 5
-  },
-  "components/task/TaskForm.tsx": {
-    "class-name": 39,
-    "component": 5,
-    "style": 7,
-    "visual-import": 6
   }
 }
