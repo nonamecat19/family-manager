@@ -52,7 +52,7 @@ export function AssigneeStack({ assignees, size }: { assignees: readonly TaskAss
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       {shown.map((assignee, index) => (
         <View key={assignee.id} style={{ marginLeft: index > 0 ? -8 : 0, zIndex: shown.length - index }}>
-          <Initials text={assignee.initials} index={index} size={size} ring />
+          <Initials text={assignee.initials} index={assignee.tint ?? index} size={size} ring />
         </View>
       ))}
       {more > 0 ? (

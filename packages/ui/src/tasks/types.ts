@@ -11,6 +11,7 @@ export const PRIORITY_CHOICES: readonly TaskChoice[] = ["low", "medium", "high",
 export interface TaskAssigneeView {
   id: string;
   initials: string;
+  tint?: number;
 }
 
 export interface TaskView {
