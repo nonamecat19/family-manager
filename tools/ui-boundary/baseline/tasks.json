@@ -13,12 +13,6 @@
     "style": 1,
     "visual-import": 6
   },
-  "app/(app)/index.tsx": {
-    "class-name": 15,
-    "component": 1,
-    "style": 1,
-    "visual-import": 5
-  },
   "app/(app)/onboarding.tsx": {
     "class-name": 24,
     "style": 3,
@@ -59,22 +53,10 @@
     "style": 2,
     "visual-import": 5
   },
-  "components/task/TaskFilters.tsx": {
-    "class-name": 3,
-    "component": 1,
-    "style": 1,
-    "visual-import": 3
-  },
   "components/task/TaskForm.tsx": {
     "class-name": 39,
     "component": 5,
     "style": 7,
     "visual-import": 6
-  },
-  "components/task/TaskItem.tsx": {
-    "class-name": 17,
-    "component": 1,
-    "style": 6,
-    "visual-import": 3
   }
 }
