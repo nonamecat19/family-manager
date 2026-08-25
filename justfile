@@ -384,3 +384,16 @@ storybook-build:
 
 ui-test *filter:
     STORYBOOK_DISABLE_TELEMETRY=1 UI_TEST_BROWSERS="${UI_TEST_BROWSERS:-chromium,webkit}" pnpm --filter @fm/ui exec vitest run {{filter}}
+
+ui-visual *args: storybook-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(node -p "require('./packages/ui/node_modules/@playwright/test/package.json').version")"
+    docker run --rm --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+      -v "$PWD":/work -w /work/packages/ui \
+      "mcr.microsoft.com/playwright:v${version}-noble" \
+      node node_modules/@playwright/test/cli.js test -c visual/playwright.config.ts {{args}}
+    node tools/ui-stories/screenshot-budget.mjs
+
+ui-stories-check *args:
+    node tools/ui-stories/ui-stories-check.mjs {{args}}
