@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
+export const EXEMPT_COMPONENTS = new Set(["ThemeProvider", "UiLabelsProvider"]);
 export const SKIPPED_PROPS = new Set(["children", "key", "ref"]);
 const STORY = /\.stories\.[tj]sx?$/;
 const IGNORED_DIRS = new Set(["node_modules", "dist", ".storybook"]);
@@ -21,21 +22,39 @@ export function storyFiles(dir) {
 
 export function readStory(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const imported = new Set();
-  const mentioned = new Set();
+  const covered = new Set();
+  const documented = new Set();
+  const attributes = new Map();
+  let stories = 0;
+  const nameOf = (name) => (ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null);
+  const keysOf = (node) => {
+    let value = node;
+    while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) value = value.expression;
+    if (!value || !ts.isObjectLiteralExpression(value)) return [];
+    return value.properties.map((property) => (property.name ? nameOf(property.name) : null)).filter(Boolean);
+  };
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
-      for (const element of node.importClause.namedBindings.elements) imported.add((element.propertyName ?? element.name).text);
+    if (ts.isVariableStatement(node) && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) stories += 1;
+    if (ts.isPropertyAssignment(node)) {
+      const key = nameOf(node.name);
+      if (key === "component" && ts.isIdentifier(node.initializer)) covered.add(node.initializer.text);
+      if (key === "subcomponents" && ts.isObjectLiteralExpression(node.initializer)) {
+        for (const property of node.initializer.properties) {
+          if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)) covered.add(property.initializer.text);
+        }
+      }
+      if (key === "args" || key === "argTypes") for (const name of keysOf(node.initializer)) documented.add(name);
     }
-    if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isMethodDeclaration(node)) {
-      const name = node.name;
-      if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) mentioned.add(name.text);
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(source);
+      const names = attributes.get(tag) ?? new Set();
+      for (const attribute of node.attributes.properties) if (ts.isJsxAttribute(attribute)) names.add(attribute.name.getText(source));
+      attributes.set(tag, names);
     }
-    if (ts.isJsxAttribute(node)) mentioned.add(node.name.getText(source));
     ts.forEachChild(node, visit);
   };
   visit(source);
-  return { imported, mentioned };
+  return { covered: stories > 0 ? covered : new Set(), documented, attributes };
 }
 
 function isOwn(declaration, packageDir) {
@@ -59,10 +78,10 @@ export function components(root) {
   for (const entry of entries) {
     const source = program.getSourceFile(entry);
     const moduleSymbol = source && checker.getSymbolAtLocation(source);
-    if (!moduleSymbol) continue;
+    if (!moduleSymbol) throw new Error(`${entry} is not part of the @fm/ui program`);
     for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       const name = exported.getName();
-      if (!/^[A-Z][A-Za-z0-9]*$/.test(name) || /Provider$/.test(name) || found.has(name)) continue;
+      if (!/^[A-Z][A-Za-z0-9]*$/.test(name) || EXEMPT_COMPONENTS.has(name) || found.has(name)) continue;
       const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
       if (!(symbol.flags & (ts.SymbolFlags.Function | ts.SymbolFlags.Variable | ts.SymbolFlags.Class))) continue;
       const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
@@ -74,14 +93,16 @@ export function components(root) {
       const props = [];
       if (parameter) {
         const propsType = checker.getTypeOfSymbolAtLocation(parameter, parameter.valueDeclaration ?? declaration);
-        for (const prop of checker.getPropertiesOfType(propsType)) {
+        const members = propsType.isUnion() ? propsType.types : [propsType];
+        for (const prop of members.flatMap((member) => checker.getPropertiesOfType(member))) {
           const own = (prop.declarations ?? []).some((d) => isOwn(d, packageDir));
-          if (own && !SKIPPED_PROPS.has(prop.getName())) props.push(prop.getName());
+          if (own && !SKIPPED_PROPS.has(prop.getName()) && !props.includes(prop.getName())) props.push(prop.getName());
         }
       }
       found.set(name, { name, source: path.relative(root, declaration.getSourceFile().fileName).split(path.sep).join("/"), props: props.sort() });
     }
   }
+  if (found.size === 0) throw new Error("no exported component found in @fm/ui");
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -92,14 +113,14 @@ export function check(root) {
   }));
   const findings = [];
   for (const component of components(root)) {
-    const covering = stories.filter((story) => story.imported.has(component.name));
+    const covering = stories.filter((story) => story.covered.has(component.name));
     if (covering.length === 0) {
       findings.push({ key: component.name, rule: "no-story", detail: component.source });
       continue;
     }
     for (const prop of component.props) {
-      if (!covering.some((story) => story.mentioned.has(prop))) {
-        findings.push({ key: component.name, rule: "undocumented-prop", detail: prop });
+      if (!covering.some((story) => story.documented.has(prop) || story.attributes.get(component.name)?.has(prop))) {
+        findings.push({ key: component.name, rule: `undocumented-prop:${prop}`, detail: prop });
       }
     }
   }
