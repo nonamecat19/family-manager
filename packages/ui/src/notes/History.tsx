@@ -72,7 +72,6 @@ export function VersionList({
           <Pressable
             key={entry.id}
             accessibilityRole="button"
-            accessibilityLabel={`${entry.title}, ${entry.detail}`}
             accessibilityState={{ selected }}
             onPress={() => onSelect(entry.id)}
             className={`gap-0.5 rounded-xl px-3 py-sm ${selected ? "bg-accent-100" : "bg-surface"}`}
