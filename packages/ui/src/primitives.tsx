@@ -208,7 +208,13 @@ export function Button({ title, onPress, tone = "primary", disabled = false, bus
         opacity: inert ? 0.5 : 1,
       }}
     >
-      {busy ? <ActivityIndicator size="small" color={fg} /> : null}
+      {busy ? (
+        <ActivityIndicator
+          size="small"
+          color={fg}
+          accessibilityLabel={title}
+        />
+      ) : null}
       <Text style={{ color: fg, fontSize: 14, fontWeight: "600", fontFamily: t.fonts?.semibold }}>{title}</Text>
     </Pressable>
   );

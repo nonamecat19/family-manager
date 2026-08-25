@@ -1,4 +1,4 @@
 {
   "extends": "@fm/config/tsconfig.expo.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx", ".storybook/*.ts", ".storybook/*.tsx", "nativewind-env.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", ".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "nativewind-env.d.ts"]
 }
