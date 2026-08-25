@@ -12,7 +12,7 @@ const required = [...ukrainian, ...ukrainian.toUpperCase(), "’", "«", "»", "
 function fontFile(face: string): Buffer {
   const [family, weight] = face.split("_") as [string, string];
   const slug = family.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
-  return readFileSync(new URL(`apps/home/node_modules/@expo-google-fonts/${slug}/${weight}/${face}.ttf`, root));
+  return readFileSync(new URL(`packages/ui/node_modules/@expo-google-fonts/${slug}/${weight}/${face}.ttf`, root));
 }
 
 function tableOffset(font: Buffer, tag: string): number {
@@ -59,13 +59,18 @@ for (const face of faces) {
   });
 }
 
-test("every app loads every font face", () => {
+test("the shared loader loads every font face", () => {
+  const loader = readFileSync(new URL("packages/ui/src/fonts.ts", root), "utf8");
+  assert.deepEqual(
+    faces.filter((face) => !new RegExp(`^\\s+${face},$`, "m").test(loader)),
+    [],
+  );
+});
+
+test("every app uses the shared loader and no other", () => {
   for (const app of ["finance", "home", "notes", "recipes", "tasks"]) {
     const layout = readFileSync(new URL(`apps/${app}/app/_layout.tsx`, root), "utf8");
-    assert.deepEqual(
-      faces.filter((face) => !new RegExp(`^\\s+${face},$`, "m").test(layout)),
-      [],
-      app,
-    );
+    assert.match(layout, /const fontsLoaded = useAppFonts\(\);/, app);
+    assert.doesNotMatch(layout, /expo-font|@expo-google-fonts/, app);
   }
 });

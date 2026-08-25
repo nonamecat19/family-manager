@@ -16,8 +16,6 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@connectrpc/connect": "^2.3.0",
     "@connectrpc/connect-web": "^2.3.0",
-    "@expo-google-fonts/alegreya": "^0.4.2",
-    "@expo-google-fonts/nunito-sans": "^0.4.2",
     "@expo/metro-runtime": "~58.0.18",
     "@fm/api": "workspace:*",
     "@fm/auth": "workspace:*",
