@@ -17,7 +17,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        optimizeDeps: { include: ["react-native-css-interop/jsx-runtime"] },
+        optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
         plugins: [storybookTest({ configDir: path.join(dirname, ".storybook") })],
         test: {
           name: "storybook",
