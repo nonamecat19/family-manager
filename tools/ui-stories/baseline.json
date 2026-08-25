@@ -1,0 +1,227 @@
+{
+  "ApproveDeviceForm": {
+    "no-story": 1
+  },
+  "Avatar": {
+    "no-story": 1
+  },
+  "Badge": {
+    "no-story": 1
+  },
+  "Body": {
+    "no-story": 1
+  },
+  "BootSplash": {
+    "no-story": 1
+  },
+  "Caption": {
+    "no-story": 1
+  },
+  "CaptureBar": {
+    "no-story": 1
+  },
+  "Card": {
+    "no-story": 1
+  },
+  "CardHeader": {
+    "no-story": 1
+  },
+  "CheckIcon": {
+    "no-story": 1
+  },
+  "ChecklistProgress": {
+    "no-story": 1
+  },
+  "Chip": {
+    "no-story": 1
+  },
+  "ClockIcon": {
+    "no-story": 1
+  },
+  "ConflictChoice": {
+    "no-story": 1
+  },
+  "DangerLink": {
+    "no-story": 1
+  },
+  "DashedButton": {
+    "no-story": 1
+  },
+  "Display": {
+    "no-story": 1
+  },
+  "Divider": {
+    "no-story": 1
+  },
+  "EmptyState": {
+    "no-story": 1
+  },
+  "ErrorBoundary": {
+    "no-story": 1
+  },
+  "ErrorText": {
+    "no-story": 1
+  },
+  "Fab": {
+    "no-story": 1
+  },
+  "FamilyInvitationsCard": {
+    "no-story": 1
+  },
+  "FamilyMembersCard": {
+    "no-story": 1
+  },
+  "FamilyNameCard": {
+    "no-story": 1
+  },
+  "Field": {
+    "undocumented-prop": 1
+  },
+  "GateMessage": {
+    "no-story": 1
+  },
+  "Heading": {
+    "no-story": 1
+  },
+  "HeartIcon": {
+    "no-story": 1
+  },
+  "Icon": {
+    "no-story": 1
+  },
+  "IconButton": {
+    "no-story": 1
+  },
+  "InlineAction": {
+    "no-story": 1
+  },
+  "Kicker": {
+    "no-story": 1
+  },
+  "LanguageSection": {
+    "no-story": 1
+  },
+  "LeaveFamilyCard": {
+    "no-story": 1
+  },
+  "LinkSection": {
+    "no-story": 1
+  },
+  "Loading": {
+    "no-story": 1
+  },
+  "Muted": {
+    "no-story": 1
+  },
+  "NoteRow": {
+    "no-story": 1
+  },
+  "NotificationsSection": {
+    "no-story": 1
+  },
+  "NutritionStrip": {
+    "no-story": 1
+  },
+  "OutlineButton": {
+    "no-story": 1
+  },
+  "Panel": {
+    "no-story": 1
+  },
+  "PieChart": {
+    "no-story": 1
+  },
+  "PillButton": {
+    "no-story": 1
+  },
+  "PinnedCard": {
+    "no-story": 1
+  },
+  "PrimaryButton": {
+    "no-story": 1
+  },
+  "RatingMark": {
+    "no-story": 1
+  },
+  "RoundButton": {
+    "no-story": 1
+  },
+  "Row": {
+    "no-story": 1
+  },
+  "Screen": {
+    "no-story": 1
+  },
+  "ScreenHeader": {
+    "no-story": 1
+  },
+  "ScrollBody": {
+    "no-story": 1
+  },
+  "SearchIcon": {
+    "no-story": 1
+  },
+  "SegTabs": {
+    "no-story": 1
+  },
+  "SettingsChoiceRow": {
+    "no-story": 1
+  },
+  "SettingsGroup": {
+    "no-story": 1
+  },
+  "SettingsLinkRow": {
+    "no-story": 1
+  },
+  "SettingsSection": {
+    "no-story": 1
+  },
+  "SettingsToggleRow": {
+    "no-story": 1
+  },
+  "SharePanel": {
+    "no-story": 1
+  },
+  "Sheet": {
+    "no-story": 1
+  },
+  "StarIcon": {
+    "no-story": 1
+  },
+  "StarPicker": {
+    "no-story": 1
+  },
+  "StatTile": {
+    "no-story": 1
+  },
+  "Stepper": {
+    "no-story": 1
+  },
+  "SyncState": {
+    "no-story": 1
+  },
+  "Tag": {
+    "no-story": 1
+  },
+  "TelegramSection": {
+    "no-story": 1
+  },
+  "TextLink": {
+    "no-story": 1
+  },
+  "Title": {
+    "no-story": 1
+  },
+  "TrashList": {
+    "no-story": 1
+  },
+  "UndoBar": {
+    "no-story": 1
+  },
+  "VersionCompare": {
+    "no-story": 1
+  },
+  "VersionList": {
+    "no-story": 1
+  }
+}
