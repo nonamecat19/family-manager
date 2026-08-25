@@ -378,3 +378,6 @@ k8s-deploy-test:
 
 k8s-monitoring action:
     bash infra/k8s/monitoring.sh {{action}}
+
+storybook-build:
+    pnpm --filter @fm/ui build-storybook
