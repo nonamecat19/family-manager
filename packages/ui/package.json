@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./notes": "./src/notes/index.ts",
-    "./core": "./src/core.ts"
+    "./core": "./src/core.ts",
+    "./fonts": "./src/fonts.ts"
   },
   "scripts": {
     "lint": "eslint src",
@@ -17,10 +18,13 @@
     "test": "echo \"presentational components are covered by the apps that render them\""
   },
   "dependencies": {
+    "@expo-google-fonts/alegreya": "^0.4.2",
+    "@expo-google-fonts/nunito-sans": "^0.4.2",
     "@fm/config": "workspace:*",
     "@fm/theme": "workspace:*"
   },
   "peerDependencies": {
+    "expo-font": "*",
     "nativewind": "*",
     "react": "*",
     "react-native": "*",
@@ -29,6 +33,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "expo-font": "~58.0.12",
     "nativewind": "^4.2.6",
     "react": "19.3.0",
     "react-native": "0.88.1",

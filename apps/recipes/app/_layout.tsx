@@ -4,13 +4,7 @@ import { ApiProvider, isRefreshRejection, usePushRegistration } from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
 import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui";
-import { Alegreya_800ExtraBold } from "@expo-google-fonts/alegreya/800ExtraBold";
-import { NunitoSans_400Regular } from "@expo-google-fonts/nunito-sans/400Regular";
-import { NunitoSans_500Medium } from "@expo-google-fonts/nunito-sans/500Medium";
-import { NunitoSans_600SemiBold } from "@expo-google-fonts/nunito-sans/600SemiBold";
-import { NunitoSans_700Bold } from "@expo-google-fonts/nunito-sans/700Bold";
-import { NunitoSans_800ExtraBold } from "@expo-google-fonts/nunito-sans/800ExtraBold";
-import { useFonts } from "expo-font";
+import { useAppFonts } from "@fm/ui/fonts";
 
 import { useBootT } from "../components/i18n/index.tsx";
 import { createClient } from "@connectrpc/connect";
@@ -50,14 +44,7 @@ async function revoke(refreshToken: string): Promise<void> {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    Alegreya_800ExtraBold,
-    NunitoSans_400Regular,
-    NunitoSans_500Medium,
-    NunitoSans_600SemiBold,
-    NunitoSans_700Bold,
-    NunitoSans_800ExtraBold,
-  });
+  const fontsLoaded = useAppFonts();
   const bootT = useBootT();
 
   if (!fontsLoaded) {
