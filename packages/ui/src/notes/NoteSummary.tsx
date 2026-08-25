@@ -18,7 +18,9 @@ export function ChecklistProgress({ done, total, label }: ChecklistProgressProps
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: total, now: done }}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
       className="flex-row items-center gap-sm"
     >
       <View className="h-1.25 w-[56px] overflow-hidden rounded-full bg-neutral-300">
@@ -46,7 +48,6 @@ export function NoteRow({ title, preview, meta, access, accessLabel, progress, o
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${accessLabel}`}
       onPress={onPress}
       className="gap-xs border-b border-neutral-300 py-3"
     >
@@ -54,7 +55,9 @@ export function NoteRow({ title, preview, meta, access, accessLabel, progress, o
         <Text numberOfLines={1} className="flex-1 text-14.5 text-fg" style={{ fontFamily: t.fonts?.semibold }}>
           {title}
         </Text>
-        <Icon name={access === "private" ? "lock-simple" : "users-three"} size={13} color={t.neutral[600]} />
+        <View accessibilityRole="image" accessibilityLabel={accessLabel}>
+          <Icon name={access === "private" ? "lock-simple" : "users-three"} size={13} color={t.neutral[600]} />
+        </View>
       </View>
       {preview ? (
         <Text numberOfLines={2} className="text-12.5 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
@@ -63,7 +66,7 @@ export function NoteRow({ title, preview, meta, access, accessLabel, progress, o
       ) : null}
       {progress ? <ChecklistProgress {...progress} /> : null}
       {meta ? (
-        <Text className="text-11 text-neutral-600" style={{ fontFamily: t.fonts?.body }}>
+        <Text className="text-11 text-neutral-700" style={{ fontFamily: t.fonts?.body }}>
           {meta}
         </Text>
       ) : null}
@@ -86,7 +89,6 @@ export function PinnedCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
       onPress={onPress}
       className="min-w-[150px] gap-xs rounded-2xl bg-surface p-3"
     >
