@@ -41,3 +41,4 @@ infra/observability/secrets/
 .k8s-tools/
 infra/migrations.txt
 packages/ui/storybook-static/
+packages/ui/test-results/

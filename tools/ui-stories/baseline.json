@@ -75,7 +75,7 @@
     "no-story": 1
   },
   "Field": {
-    "undocumented-prop": 1
+    "undocumented-prop:className": 1
   },
   "GateMessage": {
     "no-story": 1

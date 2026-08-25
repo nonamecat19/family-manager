@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { compare, count, readStory } from "./lib.mjs";
+import { compare, components, count, readStory } from "./lib.mjs";
 import { audit, EACH_BYTES } from "./screenshot-budget.mjs";
 import { run } from "./ui-stories-check.mjs";
 
@@ -19,13 +19,28 @@ function setup(initial) {
   return { dir, baseline, lines, io };
 }
 
-test("a story file reports the components it imports and the props it mentions", () => {
-  const story = readStory(
-    "/x/Button.stories.tsx",
-    'import { Button as B, type Props } from "./primitives.tsx";\nconst meta = { component: B, args: { title: "a", busy: true } };\nconst r = () => <B tone="danger" disabled />;',
-  );
-  assert.deepEqual([...story.imported], ["B", "Props"].map((n) => (n === "B" ? "Button" : n)));
-  for (const name of ["title", "busy", "tone", "disabled", "component", "args"]) assert.ok(story.mentioned.has(name), name);
+test("a story covers only the component named in its meta, and only when it exports a story", () => {
+  const meta = 'const meta = { title: "Components/B", component: B, args: { label: "a", busy: true }, argTypes: { tone: {} } };\n';
+  const covered = readStory("/x/B.stories.tsx", `import { B, Unused } from "./b.tsx";\n${meta}export default meta;\nexport const One = {};`);
+  assert.deepEqual([...covered.covered], ["B"]);
+  assert.deepEqual([...covered.documented].sort(), ["busy", "label", "tone"]);
+  assert.equal(covered.documented.has("title"), false);
+  const empty = readStory("/x/B.stories.tsx", `${meta}export default meta;`);
+  assert.equal(empty.covered.size, 0);
+});
+
+test("JSX attributes count only for their own element", () => {
+  const story = readStory("/x/B.stories.tsx", "export const One = { render: () => <B tone=\"a\"><C size={1} /></B> };");
+  assert.deepEqual([...story.attributes.get("B")], ["tone"]);
+  assert.deepEqual([...story.attributes.get("C")], ["size"]);
+});
+
+test("the real library resolves its components", () => {
+  const found = components(path.resolve(import.meta.dirname, "../.."));
+  const names = found.map((c) => c.name);
+  assert.ok(names.includes("Button") && names.includes("Field") && names.includes("NoteRow"));
+  assert.deepEqual(found.find((c) => c.name === "Button").props, ["busy", "disabled", "onPress", "title", "tone"]);
+  assert.ok(!names.includes("ThemeProvider"));
 });
 
 test("a new finding fails and lists it", () => {
@@ -61,10 +76,10 @@ test("--init refuses to overwrite a baseline", () => {
 });
 
 test("counts and comparison are per component and rule", () => {
-  const current = count([finding("A", "undocumented-prop", "x"), finding("A", "undocumented-prop", "y")]);
-  assert.deepEqual(current, { A: { "undocumented-prop": 2 } });
-  assert.deepEqual(compare({ A: { "undocumented-prop": 1 } }, current).grown, [
-    { key: "A", rule: "undocumented-prop", was: 1, is: 2 },
+  const current = count([finding("A", "undocumented-prop:x"), finding("A", "undocumented-prop:y")]);
+  assert.deepEqual(current, { A: { "undocumented-prop:x": 1, "undocumented-prop:y": 1 } });
+  assert.deepEqual(compare({ A: { "undocumented-prop:x": 1 } }, current).grown, [
+    { key: "A", rule: "undocumented-prop:y", was: 0, is: 1 },
   ]);
 });
 
@@ -75,4 +90,17 @@ test("screenshots over 300 KB or a missing directory fail the budget", () => {
   fs.writeFileSync(path.join(dir, "big.png"), Buffer.alloc(EACH_BYTES + 1));
   assert.equal(audit(dir).problems.length, 1);
   assert.equal(audit(path.join(dir, "missing")).problems.length, 1);
+});
+
+test("the screenshot set must equal the story set", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-set-"));
+  const index = path.join(dir, "index.json");
+  fs.writeFileSync(index, JSON.stringify({ entries: { a: { id: "a--one", type: "story" }, b: { id: "a--docs", type: "docs" } } }));
+  const shots = path.join(dir, "shots");
+  fs.mkdirSync(shots);
+  for (const scheme of ["light", "dark"]) for (const size of ["phone", "desktop"]) fs.writeFileSync(path.join(shots, `a--one-${scheme}-${size}.png`), "x");
+  assert.deepEqual(audit(shots, index).problems, []);
+  fs.rmSync(path.join(shots, "a--one-dark-phone.png"));
+  fs.writeFileSync(path.join(shots, "old--story-light-phone.png"), "x");
+  assert.deepEqual(audit(shots, index).problems, ["missing screenshot a--one-dark-phone.png", "orphan screenshot old--story-light-phone.png"]);
 });
