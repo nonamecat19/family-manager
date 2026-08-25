@@ -381,3 +381,6 @@ k8s-monitoring action:
 
 storybook-build:
     pnpm --filter @fm/ui build-storybook
+
+ui-test *filter:
+    STORYBOOK_DISABLE_TELEMETRY=1 UI_TEST_BROWSERS="${UI_TEST_BROWSERS:-chromium,webkit}" pnpm --filter @fm/ui exec vitest run {{filter}}
