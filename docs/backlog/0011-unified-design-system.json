@@ -876,9 +876,9 @@
         "d10"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "87f9b748",
       "blocked_reason": null,
       "id": "d43",
       "title": "Move @fm/ui colour classes to the theme so dark mode is readable",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T00:09:36.263Z"
+  "updated_at": "2026-12-09T06:22:30.233Z"
 }
