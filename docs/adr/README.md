@@ -31,6 +31,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0022](0022-localization.md) | Ukrainian and English everywhere, Ukrainian fallback, errors as codes | accepted |
 | [0023](0023-notes-sync.md) | Notes sync by block operations, conflict copies, trash and versions | accepted |
 | [0024](0024-seaweedfs-dev-object-store.md) | SeaweedFS replaces the MinIO server in development and tests | accepted |
+| [0025](0025-notes-rich-text-input.md) | Rich text input in notes: `react-native-enriched-html`, behind dependency and size gates | proposed |
 
 Write a new ADR when a change would displace a row in [../stack.md](../stack.md), add a
 container to `docker-compose.yml`, or alter a boundary rule in
