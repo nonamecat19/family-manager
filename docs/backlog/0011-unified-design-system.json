@@ -241,9 +241,9 @@
         "d09"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "19afca24",
       "blocked_reason": null,
       "id": "d12",
       "title": "Build layout primitives",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T06:22:30.233Z"
+  "updated_at": "2026-12-09T06:22:30.296Z"
 }
