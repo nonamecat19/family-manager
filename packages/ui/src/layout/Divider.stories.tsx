@@ -4,6 +4,14 @@ import { Title } from "../text/deprecated.tsx";
 import { Inline, Stack } from "./Box.tsx";
 import { Divider } from "./Divider.tsx";
 
+const words = {
+  milk: "Milk",
+  bread: "Bread",
+  apples: "Apples",
+  income: "Income",
+  expense: "Expense",
+};
+
 const meta = { title: "Layout/Divider", component: Divider } satisfies Meta<typeof Divider>;
 
 export default meta;
@@ -13,11 +21,11 @@ type Story = StoryObj<typeof meta>;
 export const Horizontal: Story = {
   render: (args) => (
     <Stack gap="md">
-      <Title>Milk</Title>
+      <Title>{words.milk}</Title>
       <Divider {...args} />
-      <Title>Bread</Title>
+      <Title>{words.bread}</Title>
       <Divider inset="lg" />
-      <Title>Apples</Title>
+      <Title>{words.apples}</Title>
     </Stack>
   ),
 };
@@ -26,9 +34,9 @@ export const Vertical: Story = {
   args: { vertical: true, inset: "xs" },
   render: (args) => (
     <Inline gap="md">
-      <Title>Income</Title>
+      <Title>{words.income}</Title>
       <Divider {...args} />
-      <Title>Expense</Title>
+      <Title>{words.expense}</Title>
     </Inline>
   ),
 };

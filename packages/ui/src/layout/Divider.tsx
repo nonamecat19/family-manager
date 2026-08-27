@@ -24,10 +24,12 @@ export function Divider({ vertical = false, inset = "none" }: DividerProps) {
 
 export interface SpacerProps {
   size?: Responsive<Space>;
+  horizontal?: boolean;
 }
 
-export function Spacer({ size }: SpacerProps) {
+export function Spacer({ size, horizontal = false }: SpacerProps) {
   const at = useBreakpoint();
   if (size === undefined) return <View style={{ flexGrow: 1 }} />;
-  return <View style={{ flexBasis: space(size, at), flexGrow: 0, flexShrink: 0 }} />;
+  const length = space(size, at);
+  return <View style={horizontal ? { width: length, flexShrink: 0 } : { height: length, flexShrink: 0 }} />;
 }
