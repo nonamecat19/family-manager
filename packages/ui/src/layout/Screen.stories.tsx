@@ -11,6 +11,11 @@ import { KeyboardArea, ScrollArea } from "./ScrollArea.tsx";
 
 const DAYS = Array.from({ length: 14 }, (_, day) => `${day + 1} грудня`);
 
+const words = {
+  name: "Name",
+  save: "Save",
+};
+
 const meta = {
   title: "Layout/Screen",
   component: Screen,
@@ -98,9 +103,9 @@ export const FormAboveKeyboard: Story = {
     <Screen {...args}>
       <KeyboardArea>
         <Stack grow padding="lg" gap="md" justify="end">
-          <Field label="Name" />
+          <Field label={words.name} />
           <Inline gap="sm" justify="end">
-            <Button title="Save" onPress={() => undefined} />
+            <Button title={words.save} onPress={() => undefined} />
           </Inline>
         </Stack>
       </KeyboardArea>

@@ -5,6 +5,20 @@ import { Title } from "../text/deprecated.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Spacer } from "./Divider.tsx";
 
+const words = {
+  milk: "Milk",
+  bread: "Bread",
+  apples: "Apples",
+  grow: "grow",
+  total: "Total",
+  before: "Before",
+  after: "After",
+  above: "Above",
+  below: "Below",
+  left: "Left",
+  right: "Right",
+};
+
 const meta = {
   title: "Layout/Stack",
   component: Stack,
@@ -23,9 +37,9 @@ export const Column: Story = {
     radius: "md",
     border: true,
     children: [
-      <Title key="milk">Milk</Title>,
-      <Title key="bread">Bread</Title>,
-      <Title key="apples">Apples</Title>,
+      <Title key="milk">{words.milk}</Title>,
+      <Title key="bread">{words.bread}</Title>,
+      <Title key="apples">{words.apples}</Title>,
     ],
   },
   play: async ({ canvasElement }) => {
@@ -52,7 +66,7 @@ export const RowOnDesktop: Story = {
         </Box>
       ))}
       <Box grow padding="md">
-        <Title>grow</Title>
+        <Title>{words.grow}</Title>
       </Box>
     </Stack>
   ),
@@ -71,7 +85,7 @@ export const InlineWithSpacer: Story = {
   render: () => (
     <Stack gap="lg">
       <Inline testID="inline" gap="sm" padding="md" background="sunken" radius="full" align="center" justify="start">
-        <Title>Total</Title>
+        <Title>{words.total}</Title>
         <Spacer />
         <Title>240</Title>
       </Inline>
@@ -83,9 +97,9 @@ export const InlineWithSpacer: Story = {
         ))}
       </Inline>
       <Stack>
-        <Title>Before</Title>
+        <Title>{words.before}</Title>
         <Spacer size="2xl" />
-        <Title>After</Title>
+        <Title>{words.after}</Title>
       </Stack>
     </Stack>
   ),
@@ -93,5 +107,27 @@ export const InlineWithSpacer: Story = {
     const inline = within(canvasElement).getByTestId("inline").getBoundingClientRect();
     const total = within(canvasElement).getByText("240").getBoundingClientRect();
     await expect(Math.round(inline.right - total.right)).toBe(12);
+  },
+};
+
+export const SizedSpacer: Story = {
+  render: () => (
+    <Stack gap="lg">
+      <Stack>
+        <Title>{words.above}</Title>
+        <Spacer size="2xl" />
+        <Title>{words.below}</Title>
+      </Stack>
+      <Inline>
+        <Title>{words.left}</Title>
+        <Spacer horizontal size="2xl" />
+        <Title>{words.right}</Title>
+      </Inline>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const at = (text: string) => within(canvasElement).getByText(text).getBoundingClientRect();
+    await expect(Math.round(at("Below").top - at("Above").bottom)).toBe(32);
+    await expect(Math.round(at("Right").left - at("Left").right)).toBe(32);
   },
 };

@@ -14,7 +14,7 @@ export function Grid({ children, columns, gap = "md", testID }: GridProps) {
   const at = useBreakpoint();
   const perRow = Math.max(1, Math.floor(pick(columns, at)));
   const between = space(gap, at);
-  const width = `${Math.floor(1_000_000 / perRow) / 10_000}%` as const;
+  const width = `${100 / perRow - 0.001}%` as const;
   return (
     <View testID={testID} style={{ flexDirection: "row", flexWrap: "wrap", rowGap: between }}>
       {Children.toArray(children).map((item, index) => {
