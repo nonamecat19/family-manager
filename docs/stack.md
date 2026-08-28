@@ -15,7 +15,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | service↔service | gRPC | same protos, `:9090` | [0001](adr/0001-connectrpc.md) |
 | contracts + codegen | protobuf + buf | `libs/proto/buf.yaml`, `buf.gen.yaml` | [0001](adr/0001-connectrpc.md) |
 | events | NATS JetStream | `docker-compose.yml`, `libs/go/events` | [0003](adr/0003-nats-jetstream.md) |
-| database | Postgres 16 + pgx/v5 | `docker-compose.yml`, service `go.mod` | — |
+| database | Postgres 18 + pgx/v5 | `docker-compose.yml`, service `go.mod` | — |
 | SQL → Go | sqlc | `services/*/sqlc.yaml` | — |
 | migrations | golang-migrate, numbered SQL | `services/*/internal/db/migrations` | — |
 | object storage | SeaweedFS (dev, tests) · Cloudflare R2 (prod), S3 via `minio-go` and `minio-java` | `docker-compose.yml`, `infra/` | [0007](adr/0007-object-storage.md), [0024](adr/0024-seaweedfs-dev-object-store.md) |
@@ -32,7 +32,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | sign-in rate limiting | in-process, per account | `services/auth/internal/throttle` | — |
 | Go linting | golangci-lint | `.golangci.yml`, `just lint-go` | — |
 | vulnerability scanning | govulncheck, weekly | `.github/workflows/vuln.yml`, `just vuln` | — |
-| dependency updates | Dependabot, monthly | `.github/dependabot.yml` | — |
+| dependency updates | Dependabot, monthly, one grouped pull request per ecosystem | `.github/dependabot.yml` | — |
 | CI | GitHub Actions running the verify node | `.github/workflows/verify.yml` | [0006](adr/0006-observability.md) |
 | Go hot reload | air | `services/*/.air.toml` | — |
 | Telegram bots | one Go service, one bot per app, inline-keyboard panels edited in place, hand-written Bot API client, polling in dev and webhook in prod | `services/telegram` | [0010](adr/0010-telegram-bots.md) |
@@ -45,7 +45,9 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | desktop shell | Tauri v2 wrapping the Expo web export, gated by `just check-desktop` (CI only; skips without cargo) | `apps/notes/desktop/src-tauri/tauri.conf.json`, `just check-desktop` | [0009](adr/0009-tauri-desktop.md) |
 | deployment | Docker Compose on a VPS + Caddy | `infra/` | [0004](adr/0004-compose-vps.md) |
 | second deployment target | Kubernetes: Kustomize base with k3d and k3s overlays, Caddy ingress, SOPS + age secrets (decided, not built) | `infra/` | [0020](adr/0020-kubernetes.md) |
-| language versions | Go 1.27.4 · Node ≥22 · pnpm 11 | `go.work`, `package.json` | — |
+| notes service | Java 26 · Spring Boot 4.2 · Gradle 9.9, serving `notes.v1` over Connect | `services/notes/.java-version`, `services/notes/build.gradle` | [0012](adr/0012-notes-connect-java.md) |
+| component tests | Storybook 11 stories as Vitest browser tests (Chromium, WebKit) and Playwright screenshots in a pinned container | `packages/ui/vitest.config.ts`, `packages/ui/visual/container.sh` | [0021](adr/0021-design-system.md) |
+| language versions | Go 1.27.4 · Node 22.18+ or 24.3+ (CI uses 24) · pnpm 12 | `go.work`, `package.json` | — |
 | Go module paths | `github.com/nnc/family-manager/{services,libs/go,sdk/go}/<name>` | each `go.mod` | — |
 | TS package names | `@fm/<name>` | each `package.json` | — |
 
@@ -162,16 +164,18 @@ someone looking for a harness that does not exist.
 |---|---|---|
 | Go unit | stdlib `testing`, no assertion library | handlers are tested against an in-memory `db.Querier` fake, not a database |
 | Go race/order | `just check-go` runs `-race -shuffle=on` | the concurrency here is small and load-bearing |
-| Go integration | **none yet** | the fakes cover handler rules; nothing exercises real SQL |
-| TS unit | `node --test` over `*.test.ts` | no Jest, no React Native Testing Library |
-| TS components | **none** | `@fm/ui` is covered only by the apps that render it |
+| Go integration | `just check-integration`, against Postgres URLs you supply | capture and tasks stores, family and finance handlers; not part of `verify` |
+| TS unit | `node --test` over `*.test.ts`; Vitest in the orchestrator | no Jest, no React Native Testing Library |
+| TS components | Storybook stories run by Vitest in Chromium and WebKit, light and dark, with axe errors failing (`just ui-test`); screenshots compared byte for byte (`just ui-visual`) | `packages/ui`; long-text stories under `src/longText` test Ukrainian, a +40% pseudo-locale, a 320 px phone and 200% text |
 | mobile end-to-end | Maestro flows (`just test-mobile`) | `.maestro/flows/` |
 | contract | `buf lint`, `buf breaking` against `master` | — |
 
 ## Versions and upgrades
 
 Language and tool versions are pinned in `go.work`, `package.json` (`packageManager`,
-`engines`) and `docker-compose.yml` image tags. Bumping any of them is a change of its own —
+`engines`) and `docker-compose.yml` image tags and digests. The versions in use after the
+December 2026 refresh, and how they compare with the baseline before it, are in
+[docs/upgrades/2026-12-final.md](upgrades/2026-12-final.md). Bumping any of them is a change of its own —
 `packages/config` and shared `libs/go/*` bumps go through the human gate because their blast
 radius is the whole repo (`just impact pkg:@fm/config`).
 
