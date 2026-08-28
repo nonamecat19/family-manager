@@ -8,12 +8,17 @@ import { View } from "react-native";
 import { interpolate, selectPlural, withShared } from "@fm/i18n";
 
 import { loadAppFonts } from "../src/fonts.ts";
+import { pseudo } from "../src/longText/pseudo.ts";
 import { appTheme, defaultUiTranslate, ThemeProvider, UiLabelsProvider, useTheme } from "../src/index.ts";
 
 const dictionaries = withShared({ en: {}, uk: {} });
-type Locale = keyof typeof dictionaries;
+type Locale = keyof typeof dictionaries | "pseudo";
 
-function translator(locale: Locale) {
+function translator(locale: Locale): (key: string, vars?: Record<string, string | number>) => string {
+  if (locale === "pseudo") {
+    const english = translator("en");
+    return (key: string, vars?: Record<string, string | number>) => pseudo(english(key, vars));
+  }
   const dictionary: Record<string, unknown> = dictionaries[locale];
   return (key: string, vars?: Record<string, string | number>) => {
     if (!Object.hasOwn(dictionary, key)) return defaultUiTranslate(key, vars);
@@ -45,7 +50,7 @@ function Frame({
   children: ReactNode;
 }) {
   useEffect(() => {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = locale === "pseudo" ? "en" : locale;
   }, [locale]);
   useEffect(() => {
     document.body.style.setProperty("zoom", String(textSize));
@@ -70,6 +75,7 @@ const preview: Preview = {
     a11y: { test: "error" },
     viewport: {
       options: {
+        narrow: { name: "Phone 320", styles: { width: "320px", height: "640px" }, type: "mobile" },
         phone: { name: "Phone 390", styles: { width: "390px", height: "844px" }, type: "mobile" },
         tablet: { name: "Tablet 768", styles: { width: "768px", height: "1024px" }, type: "tablet" },
         desktop: { name: "Desktop 1240", styles: { width: "1240px", height: "800px" }, type: "desktop" },
@@ -96,6 +102,7 @@ const preview: Preview = {
         items: [
           { value: "en", title: "English" },
           { value: "uk", title: "Українська" },
+          { value: "pseudo", title: "Pseudo +40%" },
         ],
       },
     },
@@ -117,7 +124,7 @@ const preview: Preview = {
     (Story, context) => (
       <Frame
         scheme={context.globals.scheme === "dark" ? "dark" : "light"}
-        locale={context.globals.locale === "uk" ? "uk" : "en"}
+        locale={context.globals.locale === "uk" || context.globals.locale === "pseudo" ? context.globals.locale : "en"}
         textSize={Number(context.globals.textSize) || 1}
       >
         <Story />
