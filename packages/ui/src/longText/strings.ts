@@ -72,7 +72,7 @@ export const longText = {
     uk: "День платежу кожного періоду. Скориговується для коротших місяців.",
   },
   recurringTitle: { en: "Recurring payments", uk: "Регулярні платежі" },
-  householdKicker: { en: "Household budget", uk: "Бюджет домогосподарства" },
+  signInTitle: { en: "Open app to sign in", uk: "Відкрийте застосунок, щоб увійти" },
   savedOnDevice: {
     en: "Saved on this device, sends when online",
     uk: "Збережено на пристрої, буде надіслано, коли з’явиться зв’язок",

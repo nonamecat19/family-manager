@@ -68,14 +68,21 @@ export async function expectTextFits(
     for (const key of matched) used.add(key);
     return matched.length === 0;
   });
-  await expect(problems.map((problem) => problem.message)).toEqual([]);
+  await expect(problems.map((problem) => problem.message), wordBreaks === "amounts" ? LARGE_TEXT_WORD_BREAKS : undefined).toEqual([]);
   await expect([...exempt.keys()].filter((key) => !used.has(key)), "exemptions that matched nothing").toEqual([]);
+}
+
+export const LARGE_TEXT_WORD_BREAKS =
+  "At 200% text a word longer than the line may wrap inside the word, which keeps it readable (WCAG 1.4.10 reflow); an amount must still never break.";
+
+export function wordBreaksFor(globals: Record<string, unknown>): WordBreaks {
+  return globals.textSize === "2" ? "amounts" : "any";
 }
 
 export function fits(exemptions: Exemptions = {}) {
   return async ({ canvasElement, globals }: { canvasElement: HTMLElement; globals: Record<string, unknown> }) => {
     if (globals.textSize === "2") await expect(document.body.style.getPropertyValue("zoom")).toBe("2");
-    await expectTextFits(canvasElement, textsFor(globals), exemptions, globals.textSize === "2" ? "amounts" : "any");
+    await expectTextFits(canvasElement, textsFor(globals), exemptions, wordBreaksFor(globals));
   };
 }
 

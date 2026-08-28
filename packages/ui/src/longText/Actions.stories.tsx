@@ -47,7 +47,7 @@ const meta = {
           <InlineAction label={s.rename} onPress={press} />
           <TextLink label={s.connectedAccounts} onPress={press} />
           <Badge label={s.spent} tone="accent" />
-          <Tag label={s.dairy} />
+          <Tag label={s.batches} />
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Chip label={s.topRated} active onPress={press} />

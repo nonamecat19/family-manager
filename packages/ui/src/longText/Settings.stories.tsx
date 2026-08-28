@@ -22,7 +22,7 @@ const meta = {
     const s = textsFor(globals);
     return (
       <LongTextFrame narrow={narrow}>
-        <SettingsSection title={s.householdKicker} hint={s.timezoneHint}>
+        <SettingsSection title={s.signInTitle} hint={s.timezoneHint}>
           <SettingsGroup>
             <SettingsToggleRow label={s.taskDue} value onValueChange={press} divider />
             <SettingsToggleRow label={s.memberJoined} value={false} onValueChange={press} divider indent={16} />
