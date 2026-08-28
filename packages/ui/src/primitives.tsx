@@ -55,6 +55,7 @@ export function CardHeader({ title, action }: { title: string; action?: ReactNod
     <View
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: 16,
@@ -64,7 +65,7 @@ export function CardHeader({ title, action }: { title: string; action?: ReactNod
       }}
     >
       <Text
-        style={{ color: t.muted, fontSize: 12, fontFamily: t.fonts?.medium, ...labelCase(t, 0.8) }}
+        style={{ flexShrink: 1, color: t.muted, fontSize: 12, fontFamily: t.fonts?.medium, ...labelCase(t, 0.8) }}
       >
         {title}
       </Text>
