@@ -29,7 +29,7 @@ const meta = {
         <KnownLowContrast finding="headerKicker">
           <ScreenHeader
             title={s.recurringTitle}
-            kicker={s.householdKicker}
+            kicker={s.signInTitle}
             onBack={press}
             actions={<IconButton icon="plus" label={s.post} onPress={press} />}
           />
