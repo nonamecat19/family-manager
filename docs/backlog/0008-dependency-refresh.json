@@ -508,9 +508,9 @@
         "v23"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "73e7e856",
       "blocked_reason": null,
       "id": "v24",
       "title": "Final verification and stack documentation",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-08T20:00:30.797Z"
+  "updated_at": "2026-12-09T07:30:33.431Z"
 }
