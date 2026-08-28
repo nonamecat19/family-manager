@@ -430,9 +430,9 @@
         "l11"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "00538f13",
       "blocked_reason": null,
       "id": "l22",
       "title": "Test layouts with long text in both languages",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T20:48:50.148Z"
+  "updated_at": "2026-12-09T07:02:25.439Z"
 }
