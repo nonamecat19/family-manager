@@ -2,18 +2,16 @@ package handler_test
 
 import (
 	"context"
-	"os"
 	"sync"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
-	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/database/pgtest"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/family/db"
 	dbfs "github.com/nnc/family-manager/services/family/internal/db"
@@ -36,22 +34,8 @@ func (s slowStore) InTx(ctx context.Context, fn func(db.Querier) error) error {
 }
 
 func TestConcurrentAdminsCannotBothLeaveAgainstPostgres(t *testing.T) {
-	url := os.Getenv("FAMILY_TEST_DATABASE_URL")
-	if url == "" {
-		if os.Getenv("REQUIRE_INTEGRATION") != "" {
-			t.Fatal("FAMILY_TEST_DATABASE_URL not set")
-		}
-		t.Skip("FAMILY_TEST_DATABASE_URL not set")
-	}
+	pool := pgtest.Pool(t, "FAMILY_TEST_DATABASE_URL", dbfs.Migrations, dbfs.MigrationsDir)
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if _, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir); err != nil {
-		t.Fatal(err)
-	}
 
 	var admins [2]string
 	var member, family string
