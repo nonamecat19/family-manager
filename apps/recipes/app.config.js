@@ -1,42 +1,12 @@
-const ENDPOINTS = {
-  production: {
-    auth: "https://auth.nonamecat.pp.ua",
-    family: "https://family.nonamecat.pp.ua",
-    recipes: "https://recipes.nonamecat.pp.ua",
-    notifications: "https://notifications.nonamecat.pp.ua",
-  },
-  local: {
-    auth: "http://localhost:8081",
-    family: "http://localhost:8082",
-    recipes: "http://localhost:8084",
-    notifications: "http://localhost:8087",
-  },
-  emulator: {
-    auth: "http://10.0.2.2:8081",
-    family: "http://10.0.2.2:8082",
-    recipes: "http://10.0.2.2:8084",
-    notifications: "http://10.0.2.2:8087",
-  },
-};
+const { apiEnv, resolveEndpoints } = require("@fm/config/endpoints.cjs");
 
 const widgets = require("./components/widgets/widgets.json").widgets.map(
   ({ id, label, description, sizes }) => ({ name: id, label, description, sizes }),
 );
 
-const env = process.env.EXPO_PUBLIC_API_ENV ?? "production";
-const endpoints = ENDPOINTS[env];
-if (!endpoints) {
-  throw new Error(
-    `EXPO_PUBLIC_API_ENV must be one of ${Object.keys(ENDPOINTS).join(", ")}, got "${env}". ` +
-      `A typo here would otherwise silently fall back to a backend you did not mean to use.`,
-  );
-}
-
-const authUrl = process.env.EXPO_PUBLIC_AUTH_URL ?? endpoints.auth;
-const familyUrl = process.env.EXPO_PUBLIC_FAMILY_URL ?? endpoints.family;
-const notificationsUrl = process.env.EXPO_PUBLIC_NOTIFICATIONS_URL ?? endpoints.notifications;
-const recipesUrl = process.env.EXPO_PUBLIC_RECIPES_URL ?? endpoints.recipes;
-const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? recipesUrl;
+const env = apiEnv();
+const serviceUrls = resolveEndpoints(env, ["auth", "family", "notifications", "recipes"]);
+const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? serviceUrls.recipes;
 
 module.exports = {
   expo: {
@@ -71,12 +41,7 @@ module.exports = {
       apiEnv: env,
       telegramBot: process.env.EXPO_PUBLIC_TELEGRAM_BOT ?? "",
       apiBaseUrl,
-      serviceUrls: {
-        auth: authUrl,
-        family: familyUrl,
-        notifications: notificationsUrl,
-        recipes: recipesUrl,
-      },
+      serviceUrls,
     },
     ios: {
       supportsTablet: true,
