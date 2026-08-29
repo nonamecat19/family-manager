@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T20:58:31.014Z",
+  "updated_at": "2026-12-09T21:26:42.610Z",
   "units": [
     {
       "nodes": [
@@ -810,9 +810,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f3789a30",
       "blocked_reason": null,
       "id": "s32",
       "title": "Move the Go notes service onto service/serve and service/config",
@@ -840,9 +840,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "55f1e823",
       "blocked_reason": null,
       "id": "s33",
       "title": "Move the Go notes outbox, caller, membership check and shared reasons onto the libraries",
