@@ -11,7 +11,7 @@
   "ts-login-register": 4,
   "ts-refresh-client": 4,
   "ts-approve-device-error": 3,
-  "ts-endpoints-table": 4,
+  "ts-endpoints-table": 0,
   "ts-widget-runtime": 3,
   "ts-minor-units-table": 2
 }
