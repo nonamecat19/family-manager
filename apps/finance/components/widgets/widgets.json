@@ -1,0 +1,11 @@
+{
+  "scheme": "fmfinance",
+  "widgets": [
+    { "id": "FinanceQuickAdd", "kind": "quickAdd", "sizes": ["4x1", "4x2"], "deepLink": "add", "label": "Quick add", "description": "Log a saved template, or open the app to add a custom amount." },
+    { "id": "FinanceMonth", "kind": "month", "sizes": ["2x2", "4x2"], "deepLink": "transactions", "label": "Month", "description": "This month's income, spending and the running total." },
+    { "id": "FinanceCategory", "kind": "category", "sizes": ["2x1", "2x2"], "deepLink": "transactions", "label": "Category", "description": "How much of each category's budget is used this month." },
+    { "id": "FinanceBudgets", "kind": "budgetsAndFamily", "sizes": ["4x2", "4x3"], "deepLink": "widgets", "label": "Budgets + family", "description": "Budget progress across the family." },
+    { "id": "FinanceRecent", "kind": "recentTransactions", "sizes": ["4x2", "4x3"], "deepLink": "transactions", "label": "Recent transactions", "description": "The latest transactions as they're logged." },
+    { "id": "FinanceAccounts", "kind": "accounts", "sizes": ["2x2", "4x2"], "deepLink": "accounts", "label": "Accounts", "description": "Balances across your accounts." }
+  ]
+}
