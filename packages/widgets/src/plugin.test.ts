@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
 const withWidgets = require("../plugin/withWidgets.cjs");
 const projectRoot = fileURLToPath(new URL("../../../apps/finance", import.meta.url));
 
-function baseConfig() {
+type BaseConfig = {
+  name: string;
+  slug: string;
+  ios: { bundleIdentifier: string; entitlements?: Record<string, string[]> };
+  android: { package: string };
+  _internal: { projectRoot: string };
+};
+
+function baseConfig(): BaseConfig {
   return {
     name: "Family Money",
     slug: "fm-finance",
@@ -58,9 +66,15 @@ test("shared group adds entitlements, the info key and the extra entry", () => {
   const group = "group.dev.familymanager.finance";
   assert.deepEqual(config.ios.entitlements["com.apple.security.application-groups"], [group]);
   assert.deepEqual(config.ios.entitlements["keychain-access-groups"], [
+    "$(AppIdentifierPrefix)dev.familymanager.finance",
     `$(AppIdentifierPrefix)${group}`,
   ]);
   assert.equal(config.ios.infoPlist.FMWidgetAppGroup, group);
+  assert.equal(config.ios.infoPlist.FMKeychainPrefix, "$(AppIdentifierPrefix)");
+  assert.equal(
+    config.ios.infoPlist.FMKeychainLegacyGroup,
+    "$(AppIdentifierPrefix)dev.familymanager.finance",
+  );
   assert.equal(config.extra.widgets.appGroup, group);
 });
 

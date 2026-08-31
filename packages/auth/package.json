@@ -18,6 +18,7 @@
   },
   "peerDependencies": {
     "expo-crypto": "*",
+    "expo-modules-core": "*",
     "expo-secure-store": "*",
     "react": "*"
   },

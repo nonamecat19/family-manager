@@ -30,6 +30,38 @@ public class FmWidgetStoreModule: Module {
     Function("reload") {
       FmWidgetStoreModule.reloadTimelines()
     }
+
+    Function("keychainAccessGroup") { () -> String? in
+      return FmWidgetStoreModule.keychainAccessGroup()
+    }
+
+    Function("legacyKeychainGroup") { () -> String? in
+      return FmWidgetStoreModule.legacyKeychainGroup()
+    }
+  }
+
+  static func legacyKeychainGroup() -> String? {
+    guard
+      appGroup() != nil,
+      let group = Bundle.main.object(forInfoDictionaryKey: "FMKeychainLegacyGroup") as? String,
+      !group.isEmpty,
+      !group.contains("$(")
+    else {
+      return nil
+    }
+    return group
+  }
+
+  static func keychainAccessGroup() -> String? {
+    guard
+      let group = appGroup(),
+      let prefix = Bundle.main.object(forInfoDictionaryKey: "FMKeychainPrefix") as? String,
+      !prefix.isEmpty,
+      !prefix.contains("$(")
+    else {
+      return nil
+    }
+    return prefix + group
   }
 
   static func appGroup() -> String? {

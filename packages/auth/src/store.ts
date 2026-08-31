@@ -1,39 +1,32 @@
 import { getRandomBytes } from "expo-crypto";
+import { requireOptionalNativeModule } from "expo-modules-core";
 import * as SecureStore from "expo-secure-store";
 
 import { readOrCreateInstallId } from "./installId.ts";
+import { createTokenStore } from "./sharedAccess.ts";
 import type { TokenStore, Tokens } from "./session.ts";
 
 const KEY = "fm.session";
 
+interface SharedKeychainModule {
+  keychainAccessGroup?: () => string | null | undefined;
+  legacyKeychainGroup?: () => string | null | undefined;
+}
+
+function currentStore(): TokenStore {
+  const native = requireOptionalNativeModule<SharedKeychainModule>("FmWidgetStore");
+  return createTokenStore(
+    SecureStore,
+    KEY,
+    native?.keychainAccessGroup?.() || null,
+    native?.legacyKeychainGroup?.() || null,
+  );
+}
+
 export const secureTokenStore: TokenStore = {
-  async read(): Promise<Tokens | null> {
-    const raw = await SecureStore.getItemAsync(KEY);
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw) as Partial<Tokens>;
-      if (
-        typeof parsed.accessToken !== "string" ||
-        typeof parsed.refreshToken !== "string" ||
-        typeof parsed.expiresAt !== "number"
-      ) {
-        await SecureStore.deleteItemAsync(KEY);
-        return null;
-      }
-      return parsed as Tokens;
-    } catch {
-      await SecureStore.deleteItemAsync(KEY);
-      return null;
-    }
-  },
-
-  async write(tokens: Tokens): Promise<void> {
-    await SecureStore.setItemAsync(KEY, JSON.stringify(tokens));
-  },
-
-  async clear(): Promise<void> {
-    await SecureStore.deleteItemAsync(KEY);
-  },
+  read: () => currentStore().read(),
+  write: (tokens: Tokens) => currentStore().write(tokens),
+  clear: () => currentStore().clear(),
 };
 
 let installId: Promise<string> | null = null;
