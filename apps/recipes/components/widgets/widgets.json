@@ -1,0 +1,6 @@
+{
+  "scheme": "fmrecipes",
+  "widgets": [
+    { "id": "RecipesToday", "kind": "mealPlan", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "meal-plan", "label": "Today's meals", "description": "What's planned on the menu for today." }
+  ]
+}
