@@ -58,6 +58,7 @@ function withSharedGroup(config) {
   const groups = new Set(entitlements["com.apple.security.application-groups"] || []);
   groups.add(appGroup);
   const keychain = new Set(entitlements["keychain-access-groups"] || []);
+  keychain.add(`$(AppIdentifierPrefix)${config.ios.bundleIdentifier}`);
   keychain.add(`$(AppIdentifierPrefix)${appGroup}`);
   return {
     ...config,
@@ -71,6 +72,8 @@ function withSharedGroup(config) {
       infoPlist: {
         ...((config.ios && config.ios.infoPlist) || {}),
         FMWidgetAppGroup: appGroup,
+        FMKeychainPrefix: "$(AppIdentifierPrefix)",
+        FMKeychainLegacyGroup: `$(AppIdentifierPrefix)${config.ios.bundleIdentifier}`,
       },
     },
     extra: {
