@@ -5,3 +5,5 @@ export * from "./actions.ts";
 export * from "./session.ts";
 export * from "./mutationRefresh.ts";
 export * from "./refresh.ts";
+export * from "./tile.ts";
+export * from "./controller.ts";
