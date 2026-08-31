@@ -84,6 +84,7 @@ export * from "./pushToken.ts";
 export * from "./notifications.ts";
 export * from "./widgetData.ts";
 export * from "./widgetActions.ts";
+export * from "./widgetTasks.ts";
 export * from "./captureUtils.ts";
 export * from "./captureQueue.ts";
 export * from "./captureBanks.ts";
