@@ -1,8 +1,6 @@
 import type { Translations } from "./schema.ts";
 
 export const en = {
-  "common.loadingEllipsis": "…",
-
   "gate.appName": "Family Tasks",
   "gate.restoringSession": "Restoring session…",
   "gate.renderError": "Something went wrong",
@@ -22,7 +20,6 @@ export const en = {
 
   "onboarding.title": "Welcome to Family Tasks",
   "onboarding.subtitle": "Create your family and start organizing tasks together",
-  "onboarding.familyName": "Family name",
   "onboarding.familyNamePlaceholder": "Smith Family",
   "onboarding.inviteByLink": "Invite by link",
   "onboarding.pending": "Pending invitation",
@@ -122,9 +119,7 @@ export const en = {
   "widgets.todayTitle": "Today and overdue",
   "widgets.birthdaysTitle": "Upcoming birthdays",
   "widgets.markDone": "Mark done",
-  "widgets.signIn": "Open app to sign in",
   "widgets.errorTitle": "Couldn’t load this widget",
-  "widgets.retry": "Retry",
   "widgets.emptyTitle": "All clear",
   "widgets.emptyBody": "Nothing is due today.",
   "widgets.birthdaysEmptyTitle": "No birthdays yet",
@@ -156,7 +151,6 @@ export const en = {
   "common.none": "None",
   "common.tryAgain": "Try again",
   "common.loadFailed": "Could not load this. Check your connection and try again.",
-  "auth.name": "Name",
   "notifications.topic.finance": "Money",
   "notifications.topic.family.member.joined": "Someone joins the family",
   "notifications.topic.family.member.removed": "Someone leaves the family",
@@ -167,8 +161,6 @@ export const en = {
   "titles.birthdays": "Birthdays",
   "titles.birthdayNew": "New birthday",
   "titles.onboarding": "Welcome",
-  "titles.settings": "Settings",
   "titles.taskNew": "New task",
   "titles.task": "Task",
-  "titles.login": "Sign in",
 } as const satisfies Translations;
