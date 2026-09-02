@@ -2,8 +2,6 @@ import type { TranslationShape } from "./schema.ts";
 import { en } from "./en.ts";
 
 export const uk = {
-  "common.loadingEllipsis": "…",
-
   "gate.appName": "Родинні завдання",
   "gate.restoringSession": "Відновлення сесії…",
   "gate.renderError": "Щось пішло не так",
@@ -23,7 +21,6 @@ export const uk = {
 
   "onboarding.title": "Ласкаво просимо до Родинних завдань",
   "onboarding.subtitle": "Створіть родину і почніть організовувати завдання разом",
-  "onboarding.familyName": "Назва родини",
   "onboarding.familyNamePlaceholder": "Родина Коваль",
   "onboarding.inviteByLink": "Запросити за посиланням",
   "onboarding.pending": "Очікує запрошення",
@@ -138,9 +135,7 @@ export const uk = {
   "widgets.todayTitle": "Сьогодні та прострочені",
   "widgets.birthdaysTitle": "Найближчі дні народження",
   "widgets.markDone": "Виконано",
-  "widgets.signIn": "Відкрийте застосунок, щоб увійти",
   "widgets.errorTitle": "Віджет не завантажився",
-  "widgets.retry": "Повторити",
   "widgets.emptyTitle": "Все зроблено",
   "widgets.emptyBody": "На сьогодні нічого немає.",
   "widgets.birthdaysEmptyTitle": "Днів народження ще немає",
@@ -174,7 +169,6 @@ export const uk = {
   "common.none": "Жодного",
   "common.tryAgain": "Спробуйте знову",
   "common.loadFailed": "Не вдалося завантажити. Перевірте з’єднання і спробуйте знову.",
-  "auth.name": "Ім’я",
   "notifications.topic.finance": "Фінанси",
   "notifications.topic.family.member.joined": "Хтось приєднався до родини",
   "notifications.topic.family.member.removed": "Хтось покинув родину",
@@ -185,8 +179,6 @@ export const uk = {
   "titles.birthdays": "Дні народження",
   "titles.birthdayNew": "Новий день народження",
   "titles.onboarding": "Вітаємо",
-  "titles.settings": "Налаштування",
   "titles.taskNew": "Нове завдання",
   "titles.task": "Завдання",
-  "titles.login": "Вхід",
 } as const satisfies TranslationShape<typeof en>;
