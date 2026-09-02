@@ -9,8 +9,9 @@ export function wireTime(picked: string, original: string): string {
   return `${picked}:00`;
 }
 
-export function memberInitials(userId: string): string {
-  return userId.slice(0, 2).toUpperCase();
+export function assigneeInitials(members: readonly { userId: string; displayName: string }[]): (userId: string) => string {
+  const names = new Map(members.map((member) => [member.userId, member.displayName]));
+  return (userId) => (names.get(userId) ?? "").trim().slice(0, 2).toUpperCase();
 }
 
 export function daysUntilBirthday(day: number, month: number, now: Date = new Date()): number {
