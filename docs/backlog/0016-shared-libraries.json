@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-10T23:48:19.832Z",
+  "updated_at": "2026-12-11T00:17:33.087Z",
   "units": [
     {
       "nodes": [
@@ -1411,9 +1411,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a0304c39",
       "blocked_reason": null,
       "id": "s54",
       "title": "Move the tasks app's session, gate and account screens onto the shared hooks",

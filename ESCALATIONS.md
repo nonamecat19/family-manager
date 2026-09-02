@@ -1353,3 +1353,19 @@ and E60.
   and composite actions untouched. `just check-desktop` passes for both shells.
 - **Owner follow-up for k19:** review both hunks before any push. The gate-check STOP on
   `.github/**` is covered by this entry for that commit only.
+
+## E63 — 0016 s54 bundle size: delegated decision
+
+AGENT DECISION, not the owner's. Local master only. Nothing here permits a push, a deploy or a
+relaxed gate rule. Cites E31, E55, E56 and E61.
+
+- **Approved: s54 lands without the `@fm/api/account/sign-in` subpath** (worktree commit b4582db3,
+  not cherry-picked). That variant grew finance, notes and recipes by about 160–170 B Android and
+  124 B web, against E55's "notes byte-equal or smaller" and E61's "equal or smaller for every
+  app". The landed s54 commits touch only `apps/tasks` and the dup-report baseline, so finance,
+  notes, recipes and home are byte-equal by construction.
+- **Tasks grows** by the shared code s54 adopts: about +7.9 KB Android and +3.1 KB web before the
+  widget runtime move. Measured on master after landing: Android +2.03%, web +4.02% of the
+  ad114794 baseline (limit +5%). No zero-growth variant exists without copying sign-in code.
+- **Follow-up:** a sign-in subpath returns only as its own unit, and only if every app stays equal
+  or smaller. **Owner follow-up:** tasks web has about 1% of its limit left.
