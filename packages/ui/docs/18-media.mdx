@@ -14,12 +14,13 @@ Story: [Image](?path=/docs/media-image--docs). Note photos and files have their 
 - `alt` is required. Describe what the picture shows for someone who cannot see it. Pass `""` only
   when the picture is decoration next to text that already says the same thing; it is then hidden
   from assistive technology.
-- While loading, the frame is the sunken ground with the initial of `fallback`, and the image is
+- While loading, the frame is the sunken ground with the initial of `fallback` (an image icon when
+  there is no `fallback`), and the image is
   announced as busy. If it fails, the frame shows an image icon and "Image did not load", and the
   accessible name says so; a failed image is announced even when `alt` is empty.
 - `aspectRatio` (default 1) and `width` fix the frame; `fit` is `cover` or `contain`; `radius` is a
   corner token.
-- A missing `uri` shows the initial of `fallback` straight away: a recipe without a photo, a person without an
+- A missing `uri` shows that placeholder straight away: a recipe without a photo, a person without an
   avatar.
 
 ## Icons

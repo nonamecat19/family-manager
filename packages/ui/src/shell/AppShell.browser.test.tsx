@@ -35,7 +35,7 @@ const items: ShellItem[] = [
 
 function mount() {
   root = createRoot(host!);
-  flushSync(() => root!.render(createElement(ThemeProvider, { theme: organicTheme, children: createElement(AppShell, { title: "Notes", items, current: "all", onSelect: () => {}, layout: "rail", children: createElement(View, { testID: "raised", style: { zIndex: 5, width: 400, height: 400, backgroundColor: "#ffffff" } }) }) })));
+  flushSync(() => root!.render(createElement(ThemeProvider, { theme: organicTheme, children: createElement(AppShell, { title: "Notes", items, current: "all", onSelect: () => {}, layout: "rail", children: createElement(View, { testID: "raised", style: { zIndex: 5, width: 400, height: 400, backgroundColor: organicTheme.surface } }) }) })));
 }
 
 const tips = () => document.querySelectorAll('[data-testid="shell-rail-tip"]');
@@ -64,6 +64,7 @@ it("names every rail item in full and shows its label on hover or keyboard focus
   await userEvent.unhover(settings);
   await expect.poll(() => tips()).toHaveLength(0);
   await userEvent.keyboard("{Shift}");
+  if (document.activeElement === settings) await expect.poll(() => tips()[0]?.textContent).toBe("Налаштування");
   document.querySelector<HTMLElement>('[data-testid="shell-nav-all"]')!.focus();
   await expect.poll(() => tips()).toHaveLength(1);
 });

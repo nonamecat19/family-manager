@@ -5,25 +5,6 @@ import { useTheme } from "../theme.tsx";
 
 const MAX_WIDTH = 320;
 
-let keyboard = false;
-
-if (typeof document !== "undefined") {
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (!event.metaKey && !event.altKey && !event.ctrlKey) keyboard = true;
-    },
-    true,
-  );
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      keyboard = false;
-    },
-    true,
-  );
-}
-
 export function RailTip({
   label,
   hovered,
@@ -34,7 +15,7 @@ export function RailTip({
   focused: boolean;
 }) {
   const t = useTheme();
-  const wanted = hovered || (focused && keyboard);
+  const wanted = hovered || focused;
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     if (!wanted) {

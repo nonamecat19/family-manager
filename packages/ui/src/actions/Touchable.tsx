@@ -76,6 +76,7 @@ export interface InteractionState {
   pressed: boolean;
   hovered: boolean;
   focused: boolean;
+  keyboard: boolean;
 }
 
 export function focusRing(t: Theme, focused: boolean): ViewStyle | null {
@@ -229,7 +230,7 @@ export function Touchable({
       {...webProps}
     >
       {(raw) => {
-        const current = { pressed: raw.pressed, hovered, focused };
+        const current = { pressed: raw.pressed, hovered, focused, keyboard };
         const tint = layer && !disabled ? stateLayer(t, current) : null;
         return (
           <>

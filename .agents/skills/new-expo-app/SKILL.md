@@ -57,8 +57,8 @@ needed. Run `pnpm install` from the repo root, never from inside the app.
   with `Screen`, `Stack`, `Inline`, `Grid` and their token props. A missing variant is added in
   `packages/ui` first, with a story.
 - Wrap the root layout in `ThemeProvider theme={appTheme}` from `@fm/ui`; colour comes from the
-  theme, never from the app. Leave `preference` at `"light"` until the app's migration unit is done; earlier needs the
-  owner's written approval (E43).
+  theme, never from the app. Leave `preference` at `"light"` until the app's migration unit is
+  done; earlier needs the owner's written approval (E43).
 - Words: `en.ts` and `uk.ts` catalogs, the provider from `createAppI18n` (or `createDeviceI18n`
   from `@fm/i18n/device` for an app without an account), given
   `labels: { Provider: UiLabelsProvider, fallback: defaultUiTranslate }`;
