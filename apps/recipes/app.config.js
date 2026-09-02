@@ -17,7 +17,7 @@ module.exports = {
     version: "0.1.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
-    userInterfaceStyle: "automatic",
+    userInterfaceStyle: "light",
     newArchEnabled: true,
     plugins: [
       ...(env === "production" ? [] : [require("@fm/config/cleartext.plugin.cjs")]),
