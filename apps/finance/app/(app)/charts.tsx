@@ -11,7 +11,8 @@ import {
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SpendingBars } from "@fm/ui/finance";
-import { BudgetBar, Card, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Stack, Text, type BarPoint } from "@fm/ui";
+import { Card, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Stack, Text } from "@fm/ui";
+import { BudgetBar, type BarPoint } from "@fm/ui/charts";
 
 import { useI18n } from "@/i18n";
 import { monthNameInline } from "@/lib/format.ts";

@@ -19,7 +19,10 @@
     "./recipes": "./src/recipes/index.ts",
     "./tasks": "./src/tasks/index.ts",
     "./tasks": "./src/tasks/index.ts",
-    "./home": "./src/home/index.tsx"
+    "./home": "./src/home/index.tsx",
+    "./charts": "./src/charts/index.ts",
+    "./family": "./src/family/index.ts",
+    "./media": "./src/media/index.ts"
   },
   "scripts": {
     "lint": "eslint src .storybook vitest.config.ts",
