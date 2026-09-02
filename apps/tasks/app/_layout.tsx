@@ -1,13 +1,12 @@
 import "../global.css";
 
 import { ApiProvider, isRefreshRejection, usePushRegistration } from "@fm/api";
-import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
+import { appExtra, authUrlOf } from "@fm/api/app-extra";
+import { createSessionRefresher, sessionRedirect } from "@fm/api/session";
+import { AuthProvider, secureTokenStore, useAuth } from "@fm/auth";
 import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
 import { appTheme, BootSplash, ErrorBoundary, ThemeProvider } from "@fm/ui";
 import { useAppFonts } from "@fm/ui/fonts";
-import { createClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-web";
-import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
 import Constants from "expo-constants";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,29 +15,8 @@ import { useCallback, useEffect } from "react";
 import { useBootT } from "../components/i18n/index.tsx";
 import { tasksWidgetController } from "../components/widgets/runtime.ts";
 
-const extra = Constants.expoConfig?.extra as
-  | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
-  | undefined;
-
-const API_BASE_URL = extra?.apiBaseUrl ?? "http://localhost:8088";
-const SERVICE_URLS = extra?.serviceUrls;
-
-const refreshClient = createClient(
-  AuthService,
-  createConnectTransport({
-    baseUrl: SERVICE_URLS?.auth ?? API_BASE_URL,
-    useBinaryFormat: false,
-  }),
-);
-
-async function refresh(refreshToken: string): Promise<Tokens> {
-  const res = await refreshClient.refresh({ refreshToken });
-  return tokensFromResponse(res, Date.now());
-}
-
-async function revoke(refreshToken: string): Promise<void> {
-  await refreshClient.logout({ refreshToken });
-}
+const extra = appExtra(Constants.expoConfig?.extra, "http://localhost:8088");
+const { refresh, revoke } = createSessionRefresher({ authUrl: authUrlOf(extra) });
 
 const theme = { ...appTheme, fieldStyle: "underline" as const };
 
@@ -86,14 +64,8 @@ function ApiGate() {
   const memberId = claims?.userId ?? "";
 
   useEffect(() => {
-    if (status === "loading") return;
-    const inAuthGroup = segments[0] === "(auth)";
-
-    if (status === "anonymous" && !inAuthGroup) {
-      router.replace("/(auth)/login");
-    } else if (status === "authenticated" && inAuthGroup) {
-      router.replace("/(app)");
-    }
+    const target = sessionRedirect(status, segments[0]);
+    if (target) router.replace(target);
   }, [status, segments, router]);
 
   if (status === "loading") {
@@ -101,7 +73,7 @@ function ApiGate() {
   }
 
   return (
-    <ApiProvider baseUrl={API_BASE_URL} serviceUrls={SERVICE_URLS} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
+    <ApiProvider baseUrl={extra.apiBaseUrl} serviceUrls={extra.serviceUrls} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
       <PushRegistration />
       <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
       <Slot />
