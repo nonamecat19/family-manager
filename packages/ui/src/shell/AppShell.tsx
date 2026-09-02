@@ -116,14 +116,14 @@ function NavRow({ item, on, compact, onPress }: { item: ShellItem; on: boolean; 
       radius={12}
       style={{ flexDirection: compact ? "column" : "row", alignItems: "center", justifyContent: "center", gap: 12, minHeight: compact ? 48 : 40, paddingHorizontal: compact ? 0 : 12, borderRadius: 12, backgroundColor: on ? t.accentSoft : undefined }}
     >
-      {({ hovered, focused }) => (
+      {({ hovered, focused, keyboard }) => (
         <>
           <View>
             <Icon name={item.icon} size={compact ? 22 : 18} color={on ? t.accent[700] : t.muted} />
             {item.badge ? <Dot /> : null}
           </View>
           {compact ? (
-            <RailTip label={item.label} hovered={hovered} focused={focused} />
+            <RailTip label={item.label} hovered={hovered} focused={focused && keyboard} />
           ) : (
             <>
               <Text style={{ flexShrink: 1, flexGrow: 1, color: on ? t.accent[800] : t.text, fontSize: 14.5, fontFamily: on ? t.fonts?.bold : t.fonts?.medium }}>{item.label}</Text>
