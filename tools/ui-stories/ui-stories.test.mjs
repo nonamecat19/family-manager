@@ -67,7 +67,7 @@ test("the real library resolves its components", () => {
   const found = components(path.resolve(import.meta.dirname, "../.."));
   const names = found.map((c) => c.name);
   assert.ok(names.includes("Button") && names.includes("Field") && names.includes("NoteRow"));
-  assert.deepEqual(found.find((c) => c.name === "Button").props, ["busy", "disabled", "onPress", "title", "tone"]);
+  assert.deepEqual(found.find((c) => c.name === "Button").props, ["busy", "disabled", "icon", "loading", "onPress", "size", "testID", "title", "tone"]);
   assert.ok(!names.includes("ThemeProvider"));
 });
 
