@@ -1,6 +1,5 @@
-import { toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
+import { useFamilyGate } from "@fm/api";
 import { useFamilySettings } from "@fm/api/tasks";
-import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
 import { tasksSideBySide } from "@fm/ui/tasks";
@@ -23,16 +22,15 @@ function Gate() {
   const { t } = useI18n();
   const tabScreenOptions = useTabScreenOptions();
   useScreenTitle();
-  const family = useFamily();
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
-  const view = useFamilyGateView(family.status, isOnboarding);
+  const gate = useFamilyGate({ isOnboarding, loadFailed: t("common.loadFailed") });
   const { width } = useWindowDimensions();
   const creating = segments[segments.length - 1] === "new";
-  useTaskShortcuts({ new: () => router.push("/tasks/new") }, view === "navigator" && !isOnboarding && !creating);
+  useTaskShortcuts({ new: () => router.push("/tasks/new") }, gate.view === "ready" && !isOnboarding && !creating);
 
-  if (view === "loading") {
+  if (gate.view === "loading") {
     return (
       <Screen>
         <GateMessage title={t("gate.appName")} body={t("gate.preparing")} />
@@ -40,30 +38,28 @@ function Gate() {
     );
   }
 
-  if (view === "blocked") {
-    const code = (family.error as { code?: Code }).code;
-    if (code === Code.FailedPrecondition) {
-      return (
-        <Screen>
-          <GateMessage
-            title={t("gate.noHouseholdTitle")}
-            body={t("gate.noHouseholdBody")}
-            actionTitle={t("gate.createHousehold")}
-            onAction={() => router.push("/(app)/onboarding")}
-          />
-        </Screen>
-      );
-    }
+  if (gate.view === "noFamily") {
+    return (
+      <Screen>
+        <GateMessage
+          title={t("gate.noHouseholdTitle")}
+          body={t("gate.noHouseholdBody")}
+          actionTitle={t("gate.createHousehold")}
+          onAction={() => router.push("/(app)/onboarding")}
+        />
+      </Screen>
+    );
+  }
 
-    const shown = toDisplayError(family.error, t("common.loadFailed"));
+  if (gate.view === "error") {
     return (
       <Screen>
         <GateMessage
           title={t("gate.errorTitle")}
-          body={shown.message}
-          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          body={gate.error?.message ?? t("common.loadFailed")}
+          reference={gate.error?.reference ? t("common.errorReference", { ref: gate.error.reference }) : undefined}
           actionTitle={t("common.tryAgain")}
-          onAction={() => void family.refetch()}
+          onAction={gate.retry}
         />
       </Screen>
     );
@@ -71,7 +67,7 @@ function Gate() {
 
   return (
     <>
-      {family.status === "success" ? <FamilySettingsWarmup /> : null}
+      {gate.family.status === "success" ? <FamilySettingsWarmup /> : null}
       {tasksSideBySide(width) && !isOnboarding ? (
         <TasksShell />
       ) : (
