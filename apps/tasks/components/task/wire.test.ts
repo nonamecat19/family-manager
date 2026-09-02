@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { daysUntilBirthday, dueWord, isBirthdayToday, memberInitials, pickerTime, wireTime } from "./wire.ts";
+import { assigneeInitials, daysUntilBirthday, dueWord, isBirthdayToday, pickerTime, wireTime } from "./wire.ts";
 
 test("a picked time goes to the server as HH:mm:00, as the native picker sent it", () => {
   assert.equal(wireTime("09:05", ""), "09:05:00");
@@ -24,8 +24,14 @@ test("the picker reads HH:mm out of the wire value", () => {
   assert.equal(pickerTime("7pm"), "");
 });
 
-test("initials stay the first two characters of the user id", () => {
-  assert.equal(memberInitials("ab12cd"), "AB");
+test("assignee initials come from the member's name, never from the user id", () => {
+  const initials = assigneeInitials([
+    { userId: "2d9f6c1e-0000-4000-8000-000000000001", displayName: " olena " },
+    { userId: "46b1a2c3-0000-4000-8000-000000000002", displayName: "Я" },
+  ]);
+  assert.equal(initials("2d9f6c1e-0000-4000-8000-000000000001"), "OL");
+  assert.equal(initials("46b1a2c3-0000-4000-8000-000000000002"), "Я");
+  assert.equal(initials("ab12cd00-0000-4000-8000-000000000003"), "");
 });
 
 test("birthdays count the days to the next one", () => {

@@ -72,7 +72,7 @@ export function TasksShell() {
             list.tasks.map((task) => (
               <TaskItem
                 key={task.id}
-                task={view(task, undefined, list.tint)}
+                task={view(task, list.memberList)}
                 strings={item}
                 disabled={list.busy}
                 selected={task.id === openId}

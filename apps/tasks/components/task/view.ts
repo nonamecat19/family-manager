@@ -2,7 +2,7 @@ import { Difficulty, Priority, TaskStatus, type Task } from "@fm/api/tasks";
 import type { TaskChoice, TaskDetailStrings, TaskDifficulty, TaskFormStrings, TaskItemStrings, TaskMemberView, TaskPriority, TaskView } from "@fm/ui/tasks";
 
 import { useI18n } from "../i18n/index.tsx";
-import { dueWord, memberInitials } from "./wire.ts";
+import { assigneeInitials, dueWord } from "./wire.ts";
 
 const PRIORITY_VIEW: Record<Priority, TaskPriority> = {
   [Priority.UNSPECIFIED]: "none",
@@ -86,17 +86,22 @@ export function useTaskText() {
     return dueTime ? `${label} ${dueTime.slice(0, 5)}` : label;
   };
 
-  const view = (task: Task, initials: (userId: string) => string = memberInitials, tint?: (userId: string) => number | undefined): TaskView => ({
-    id: task.id,
-    title: task.title,
-    notes: task.notes,
-    priority: priorityView(task.priority),
-    difficulty: difficultyView(task.difficulty),
-    done: task.status === TaskStatus.DONE,
-    overdue: task.overdue,
-    due: due(task.dueOn, task.dueTime, task.overdue),
-    assignees: task.assigneeUserIds.map((id) => ({ id, initials: initials(id), tint: tint?.(id) })),
-  });
+  const view = (task: Task, members: readonly { userId: string; displayName: string }[]): TaskView => {
+    const initials = assigneeInitials(members);
+    const tint = tintsOf(members);
+    const known = new Set(members.map((member) => member.userId));
+    return {
+      id: task.id,
+      title: task.title,
+      notes: task.notes,
+      priority: priorityView(task.priority),
+      difficulty: difficultyView(task.difficulty),
+      done: task.status === TaskStatus.DONE,
+      overdue: task.overdue,
+      due: due(task.dueOn, task.dueTime, task.overdue),
+      assignees: task.assigneeUserIds.filter((id) => known.has(id)).map((id) => ({ id, initials: initials(id), tint: tint(id) })),
+    };
+  };
 
   const item: TaskItemStrings = { markDone: t("tasks.markDone"), reopen: t("tasks.reopenTask"), priority, difficulty };
 

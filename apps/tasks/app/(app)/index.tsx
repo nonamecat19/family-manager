@@ -12,7 +12,7 @@ import { useTaskText } from "../../components/task/view.ts";
 export default function TaskListScreen() {
   const { t, view, item } = useTaskText();
   const router = useRouter();
-  const { tasksQuery, filter, setFilter, pending, failed, toggleError, tasks, busy, tint, toggle, loadMore } = useTaskList();
+  const { tasksQuery, filter, setFilter, pending, failed, toggleError, tasks, busy, memberList, toggle, loadMore } = useTaskList();
   const { width } = useWindowDimensions();
 
   if (tasksSideBySide(width)) {
@@ -105,7 +105,7 @@ export default function TaskListScreen() {
         }
         renderItem={(task) => (
           <TaskItem
-            task={view(task, undefined, tint)}
+            task={view(task, memberList)}
             strings={item}
             disabled={busy}
             onPress={() => router.push(`/tasks/${task.id}`)}

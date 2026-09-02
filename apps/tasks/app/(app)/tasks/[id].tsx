@@ -10,7 +10,7 @@ import { TaskDetail, TaskForm, type TaskFormValue } from "@fm/ui/tasks";
 import { isMissingTask, isTaskId, queryableTaskId } from "../../../components/task/taskLink.ts";
 import { useTaskMembers } from "../../../components/task/useTaskMembers.ts";
 import { changedDifficulty } from "../../../components/task/difficulty.ts";
-import { difficultyValue, difficultyView, memberViews, priorityChoice, tintsOf, priorityValue, useTaskText } from "../../../components/task/view.ts";
+import { difficultyValue, difficultyView, memberViews, priorityChoice, priorityValue, useTaskText } from "../../../components/task/view.ts";
 import { pressSave, useTaskShortcuts } from "../../../components/task/shortcuts.ts";
 import { pickerTime, wireTime } from "../../../components/task/wire.ts";
 
@@ -126,9 +126,7 @@ export default function TaskDetailScreen() {
   if (!task) return null;
 
   const memberList = members.data?.members ?? [];
-  const names = new Map(memberList.map((member) => [member.userId, member.displayName]));
-  const shownTask = view(task, (userId) => (names.get(userId) ?? "").slice(0, 2).toUpperCase(), tintsOf(memberList));
-  const taskView = { ...shownTask, assignees: shownTask.assignees.filter((assignee) => names.has(assignee.id)) };
+  const taskView = view(task, memberList);
 
   const handleDelete = async () => {
     clearActionErrors();
