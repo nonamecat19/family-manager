@@ -1,6 +1,8 @@
+import { toDisplayError } from "@fm/api";
 import { useRecipe } from "@fm/api/recipes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
+import { ErrorState, Loading, Screen } from "@fm/ui";
 import { CookMode, StepTimer } from "@fm/ui/recipes";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
@@ -12,12 +14,36 @@ export default function CookScreen() {
   const { t } = useI18n();
   const recipe = useRecipe(id);
 
-  const [index, setIndex] = useState(0);
+  const [at, setAt] = useState({ id, index: 0 });
+  const index = at.id === id ? at.index : 0;
   const steps = recipe.data?.steps ?? [];
   const step = steps[index];
   const seconds = step?.durationSeconds ?? 0;
-  const timer = useStepTimer(seconds, `${index}-${seconds}`);
+  const timer = useStepTimer(seconds, `${id}-${index}-${seconds}`);
   const last = index >= steps.length - 1;
+
+  if (recipe.isPending) {
+    return (
+      <Screen>
+        <Loading label={t("recipeDetail.fetching")} />
+      </Screen>
+    );
+  }
+  if (recipe.isError) {
+    const shown = toDisplayError(recipe.error, t("common.loadFailed"));
+    return (
+      <Screen>
+        <ErrorState
+          testID="cook-error"
+          title={t("recipeDetail.gotAway")}
+          body={shown.message}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          retryLabel={t("common.tryAgain")}
+          onRetry={() => void recipe.refetch()}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <CookMode
@@ -43,10 +69,10 @@ export default function CookScreen() {
         nextLabel: last ? t("cook.finishCooking") : t("cook.nextStep"),
       }}
       onClose={() => router.back()}
-      onPrevious={() => setIndex((i) => Math.max(0, i - 1))}
+      onPrevious={() => setAt({ id, index: Math.max(0, index - 1) })}
       onNext={() => {
         if (last) router.back();
-        else setIndex((i) => i + 1);
+        else setAt({ id, index: index + 1 });
       }}
     />
   );
