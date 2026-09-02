@@ -8,3 +8,13 @@ tags:
     env:
       APP_ID: dev.familymanager.recipes
       SCHEME: fmrecipes
+- openLink: "fmrecipes://cook/00000000-0000-4000-8000-000000000000"
+- extendedWaitUntil:
+    visible:
+      id: "cook-error"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
