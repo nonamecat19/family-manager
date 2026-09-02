@@ -728,9 +728,9 @@
         "d21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "80b55c0d",
       "blocked_reason": null,
       "id": "d36",
       "title": "Write the design system guide in Storybook",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-10T22:49:14.969Z"
+  "updated_at": "2026-12-11T00:08:26.024Z"
 }
