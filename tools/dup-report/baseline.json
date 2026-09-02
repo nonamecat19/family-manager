@@ -12,6 +12,6 @@
   "ts-refresh-client": 0,
   "ts-approve-device-error": 0,
   "ts-endpoints-table": 0,
-  "ts-widget-runtime": 1,
+  "ts-widget-runtime": 0,
   "ts-minor-units-table": 1
 }

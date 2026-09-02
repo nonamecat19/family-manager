@@ -1,29 +1,15 @@
+import { appExtra } from "@fm/api/app-extra";
 import { subscribeSavedLocale } from "@fm/i18n";
-import {
-  createWidgetClientsProvider,
-  createWidgetController,
-  publishSnapshot,
-  redrawWidgets,
-} from "@fm/widgets";
+import { createAppWidgetRuntime } from "@fm/widgets/runtime";
 import Constants from "expo-constants";
 
 import { tasksWidgetIds } from "./declarations.ts";
 import { loadTasksWidgets } from "./snapshot.ts";
 
-const extra = Constants.expoConfig?.extra as
-  | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
-  | undefined;
-
-export const tasksWidgetController = createWidgetController({
+export const tasksWidgetController = createAppWidgetRuntime({
   widgetIds: tasksWidgetIds,
-  getClients: createWidgetClientsProvider({
-    baseUrl: extra?.apiBaseUrl ?? "http://localhost:8088",
-    serviceUrls: extra?.serviceUrls,
-  }),
   load: loadTasksWidgets,
-  publish: publishSnapshot,
-});
-
-subscribeSavedLocale(() => {
-  void redrawWidgets(tasksWidgetIds).catch(() => undefined);
+  defaultBaseUrl: "http://localhost:8088",
+  extra: appExtra(Constants.expoConfig?.extra, "http://localhost:8088"),
+  subscribeLocale: subscribeSavedLocale,
 });
