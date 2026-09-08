@@ -40,7 +40,10 @@ export function createWidgetClientsProvider(
       isRefreshRejection,
     );
     const tokens = await manager.ensureFresh();
-    if (!tokens) return null;
+    if (!tokens) {
+      if (await secureTokenStore.read()) throw new Error("the widget session could not be refreshed");
+      return null;
+    }
     return createClients({
       baseUrl: options.baseUrl,
       serviceUrls: options.serviceUrls,
