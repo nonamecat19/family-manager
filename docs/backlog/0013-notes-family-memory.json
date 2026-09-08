@@ -621,9 +621,9 @@
         "n13"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0dff82e1",
       "blocked_reason": null,
       "id": "n30",
       "title": "Update widgets and the Telegram bot",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T21:08:16.978Z"
+  "updated_at": "2026-12-08T23:53:46.162Z"
 }
