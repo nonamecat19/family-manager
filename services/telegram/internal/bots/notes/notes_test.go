@@ -48,6 +48,7 @@ type fakeNotes struct {
 	uploads   int
 	uploadErr error
 	failOnce  bool
+	onUpload  func()
 	ops       []*notesv1.NoteOp
 }
 
@@ -106,6 +107,10 @@ func (f *fakeNotes) UploadNoteImage(
 ) (*connect.Response[notesv1.UploadNoteImageResponse], error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.onUpload != nil {
+		f.onUpload()
+		return nil, connect.NewError(connect.CodeCanceled, errors.New("stopped"))
+	}
 	if f.failOnce {
 		f.failOnce = false
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("restarting"))
@@ -508,6 +513,29 @@ func TestOneFailedAlbumPhotoIsReportedAndTheRestAreSaved(t *testing.T) {
 		}) {
 			t.Fatalf("photo %d failed without a reply", failing)
 		}
+	}
+}
+
+func TestPhotoInterruptedByARestartIsSavedOnRedelivery(t *testing.T) {
+	h := newHarness(t)
+	h.send(ann, map[string]any{"photo": jpeg})
+	update := telegram.Update{Message: &telegram.Message{
+		MessageID: 100, Photo: []telegram.PhotoSize{{FileID: "photo-42-1"}},
+		From: &telegram.User{ID: ann}, Chat: telegram.Chat{ID: ann, Type: "private"},
+	}}
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	h.notes.onUpload = stop
+	h.bot.Handle(ctx, update)
+	if ctx.Err() == nil {
+		t.Fatal("the upload never started")
+	}
+	h.notes.mu.Lock()
+	h.notes.onUpload = nil
+	h.notes.mu.Unlock()
+	h.bot.Handle(context.Background(), update)
+	if got := h.savedImages(); got != 2 {
+		t.Fatalf("%d saved, want 2", got)
 	}
 }
 

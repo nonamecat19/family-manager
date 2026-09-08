@@ -22,7 +22,7 @@ import (
 const (
 	maxMessageRunes = 3500
 	defaultTimeout  = 15 * time.Second
-	contentTimeout  = 45 * time.Second
+	contentTimeout  = 24 * time.Second
 	replyTimeout    = 5 * time.Second
 )
 
