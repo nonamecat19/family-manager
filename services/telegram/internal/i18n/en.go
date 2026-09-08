@@ -148,6 +148,7 @@ var en = map[Key]string{
 	NotesLong:             "The note is longer. Open the app to read the rest.",
 	NotesReadOnly:         "You can only read this note.",
 	NotesItemGone:         "That item is gone.",
+	NotesPrivateOnly:      "Notes open only in a private chat with the bot.",
 
 	FamilyIntro:       "I am the family bot. I answer who is in the family and send invitations.",
 	FamilyTitle:       "👪 Family",

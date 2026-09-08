@@ -47,6 +47,7 @@ type fakeNotes struct {
 	created   []*notesv1.CreateNoteRequest
 	uploads   int
 	uploadErr error
+	failOnce  bool
 	ops       []*notesv1.NoteOp
 }
 
@@ -105,6 +106,10 @@ func (f *fakeNotes) UploadNoteImage(
 ) (*connect.Response[notesv1.UploadNoteImageResponse], error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.failOnce {
+		f.failOnce = false
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("restarting"))
+	}
 	if f.uploadErr != nil {
 		return nil, f.uploadErr
 	}
@@ -358,12 +363,14 @@ func (h *harness) list(blocks ...*notesv1.Block) *notesv1.Note {
 func (h *harness) open(note *notesv1.Note) shown {
 	h.t.Helper()
 	h.send(ann, map[string]any{"text": "hello"})
-	ctx := context.Background()
-	h.bot.Handle(ctx, telegram.Update{CallbackQuery: &telegram.CallbackQuery{
-		ID: "x", From: telegram.User{ID: ann}, Data: "open:" + note.GetId(),
-		Message: &telegram.Message{Chat: telegram.Chat{ID: ann, Type: "private"}},
-	}})
+	h.tap(ann, telegram.Chat{ID: ann, Type: "private"}, "open:"+note.GetId())
 	return h.last(ann)
+}
+
+func (h *harness) tap(user int64, chat telegram.Chat, data string) {
+	h.bot.Handle(context.Background(), telegram.Update{CallbackQuery: &telegram.CallbackQuery{
+		ID: "x", From: telegram.User{ID: user}, Data: data, Message: &telegram.Message{Chat: chat},
+	}})
 }
 
 func todo(id, text string, checked bool, taskID string) *notesv1.Block {
@@ -474,6 +481,80 @@ func TestAlbumWithoutStorageKeepsALaterCaption(t *testing.T) {
 	}
 }
 
+func (h *harness) savedImages() int {
+	images := 0
+	for _, n := range h.notes.notes {
+		for _, b := range n.GetBlocks() {
+			if n.GetDeletedAt() == nil && b.GetType() == notesv1.BlockType_BLOCK_TYPE_IMAGE {
+				images++
+			}
+		}
+	}
+	return images
+}
+
+func TestOneFailedAlbumPhotoIsReportedAndTheRestAreSaved(t *testing.T) {
+	for failing := range 3 {
+		h := newHarness(t)
+		for i := range 3 {
+			h.notes.failOnce = i == failing
+			h.send(ann, map[string]any{"photo": jpeg, "media_group_id": "g"})
+		}
+		if got := h.savedImages(); got != 2 {
+			t.Fatalf("photo %d failed: %d saved, want 2", failing, got)
+		}
+		if !slices.ContainsFunc(h.replies(ann), func(s shown) bool {
+			return strings.Contains(s.text, en(i18n.NotesPhotoUnavailable))
+		}) {
+			t.Fatalf("photo %d failed without a reply", failing)
+		}
+	}
+}
+
+func TestParallelAlbumKeepsEverySavedPhoto(t *testing.T) {
+	h := newHarness(t)
+	h.send(ann, map[string]any{"photo": jpeg})
+	file := "photo-42-1"
+	if _, err := h.api.Download(context.Background(), file, maxPhotoBytes); err != nil {
+		t.Fatal(err)
+	}
+	h.notes.failOnce = true
+	var group sync.WaitGroup
+	for i := range 6 {
+		group.Go(func() {
+			h.bot.Handle(context.Background(), telegram.Update{Message: &telegram.Message{
+				MessageID: int64(100 + i), MediaGroupID: "g", Photo: []telegram.PhotoSize{{FileID: file}},
+				From: &telegram.User{ID: ann}, Chat: telegram.Chat{ID: ann, Type: "private"},
+			}})
+		})
+	}
+	group.Wait()
+	if got := h.savedImages(); got != 6 {
+		t.Fatalf("%d saved, want the first photo and 5 of the album", got)
+	}
+}
+
+func TestNotesAreNotShownInGroups(t *testing.T) {
+	h := newHarness(t)
+	note := h.list(todo("a", "Private words", false, ""))
+	tick := h.open(note).buttons["☐ Private words"]
+	h.send(ann, map[string]any{"text": "/notes", "chat": map[string]any{"id": -5, "type": "group"}})
+	for _, data := range []string{"list", "open:7", tick} {
+		h.tap(ann, telegram.Chat{ID: -5, Type: "group"}, data)
+	}
+	if len(h.replies(-5)) == 0 {
+		t.Fatal("the group got no answer")
+	}
+	for _, reply := range h.replies(-5) {
+		if !strings.Contains(reply.text, en(i18n.NotesPrivateOnly)) {
+			t.Fatalf("group saw %q", reply.text)
+		}
+	}
+	if len(h.notes.ops) != 0 {
+		t.Fatalf("ops %v", h.notes.ops)
+	}
+}
+
 func TestOversizedAndUnsupportedPhotosAreRefused(t *testing.T) {
 	h := newHarness(t)
 	h.send(ann, map[string]any{"photo": append(slices.Clone(jpeg), make([]byte, maxPhotoBytes)...)})
@@ -563,11 +644,12 @@ func TestAnotherPersonCannotTickOrReadThroughAButton(t *testing.T) {
 	h := newHarness(t)
 	note := h.list(todo("a", "Private words", false, ""))
 	data := h.open(note).buttons["☐ Private words"]
-	h.press(bob, ann, data)
+	h.send(bob, map[string]any{"text": "hello"})
+	h.tap(bob, telegram.Chat{ID: bob, Type: "private"}, data)
 	if len(h.notes.ops) != 0 {
 		t.Fatalf("ops %v", h.notes.ops)
 	}
-	if got := h.last(ann).text; !strings.Contains(got, en(i18n.NotesGone)) {
+	if got := h.last(bob).text; !strings.Contains(got, en(i18n.NotesGone)) {
 		t.Fatalf("reply %q", got)
 	}
 }

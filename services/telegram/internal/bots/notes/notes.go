@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 
 	"connectrpc.com/connect"
 
@@ -29,11 +30,17 @@ const (
 type client struct {
 	rpc   notesv1connect.NotesServiceClient
 	tasks tasksv1connect.TasksServiceClient
+
+	mu    sync.Mutex
+	chats map[int64]chan struct{}
 }
 
 func Bot(httpClient *http.Client, addr, tasksAddr string) bot.Options {
 	observe := connect.WithInterceptors(rpc.ObserveClient())
-	c := &client{rpc: notesv1connect.NewNotesServiceClient(httpClient, addr, observe)}
+	c := &client{
+		rpc:   notesv1connect.NewNotesServiceClient(httpClient, addr, observe),
+		chats: map[int64]chan struct{}{},
+	}
 	if tasksAddr != "" {
 		c.tasks = tasksv1connect.NewTasksServiceClient(httpClient, tasksAddr, observe)
 	}
@@ -42,21 +49,30 @@ func Bot(httpClient *http.Client, addr, tasksAddr string) bot.Options {
 		Intro: intro,
 		Home:  c.home,
 		Commands: []bot.Command{
-			{Name: "notes", Help: string(i18n.NotesRecent), Run: c.showNotes},
-			{Name: "note", Args: "<text>", Help: string(i18n.NotesNew), Run: c.note},
-			{Name: "find", Args: "<query>", Help: string(i18n.NotesSearch), Run: c.find},
-			{Name: "notebooks", Help: string(i18n.NotesBooks), Run: c.showNotebooks},
+			{Name: "notes", Help: string(i18n.NotesRecent), Run: private(c.showNotes)},
+			{Name: "note", Args: "<text>", Help: string(i18n.NotesNew), Run: private(c.note)},
+			{Name: "find", Args: "<query>", Help: string(i18n.NotesSearch), Run: private(c.find)},
+			{Name: "notebooks", Help: string(i18n.NotesBooks), Run: private(c.showNotebooks)},
 		},
 		Callbacks: []bot.Callback{
-			{Prefix: "list", Run: c.showNotes},
-			{Prefix: "books", Run: c.showNotebooks},
-			{Prefix: "new", Run: c.askCapture},
-			{Prefix: "search", Run: c.askSearch},
-			{Prefix: "open", Run: c.open},
-			{Prefix: tickPrefix, Run: c.tick},
+			{Prefix: "list", Run: private(c.showNotes)},
+			{Prefix: "books", Run: private(c.showNotebooks)},
+			{Prefix: "new", Run: private(c.askCapture)},
+			{Prefix: "search", Run: private(c.askSearch)},
+			{Prefix: "open", Run: private(c.open)},
+			{Prefix: tickPrefix, Run: private(c.tick)},
 		},
-		OnText:    c.onText,
+		OnText:    private(c.onText),
 		OnContent: c.onContent,
+	}
+}
+
+func private(run bot.Handler) bot.Handler {
+	return func(ctx context.Context, cc *bot.Context) error {
+		if !cc.Private() {
+			return bot.Invalid("%s", cc.T(i18n.NotesPrivateOnly))
+		}
+		return run(ctx, cc)
 	}
 }
 
