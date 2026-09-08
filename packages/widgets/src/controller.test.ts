@@ -90,21 +90,35 @@ test("a refresh that was in flight at sign-out cannot republish data", async () 
   assert.deepEqual(published.map((s) => s.state), ["signedOut", "signedOut"]);
 });
 
-test("a run that finds no session redraws every widget and keeps the other snapshots", async () => {
+test("a run that finds no session signs every widget out", async () => {
   for (const attempt of ["refresh", "act"] as const) {
-    const published: string[] = [];
-    let redraws = 0;
-    const controller = createWidgetController({
-      widgetIds: ["a", "b"],
-      getClients: async () => null,
-      load: async () => ({}),
-      publish: (snapshot) => void published.push(`${snapshot.widgetId} ${snapshot.state}`),
-      redraw: async () => void redraws++,
-    });
+    const { controller, published } = setup(async () => null);
     await (attempt === "refresh" ? controller.refresh("a") : controller.act("a", async () => {}));
-    assert.deepEqual(published, ["a signedOut"]);
-    assert.equal(redraws, 1);
+    assert.deepEqual(new Set(published.map((s) => `${s.widgetId} ${s.state}`)), new Set(["a signedOut", "b signedOut"]));
   }
+});
+
+test("a session that cannot be refreshed leaves the other widgets alone", async () => {
+  const { controller, published } = setup(async () => {
+    throw new Error("offline");
+  });
+  assert.equal(await controller.refresh("a"), "error");
+  assert.deepEqual(published.map((s) => `${s.widgetId} ${s.state}`), ["a error"]);
+});
+
+test("signing out stops when a new session starts", async () => {
+  const published: string[] = [];
+  const controller = createWidgetController({
+    widgetIds: ["a", "b"],
+    getClients: async () => clients,
+    load: async () => ({}),
+    publish: (snapshot) => {
+      published.push(snapshot.widgetId);
+      controller.invalidate();
+    },
+  });
+  await controller.signOut();
+  assert.deepEqual(published, ["a"]);
 });
 
 test("invalidate redraws at once and survives a failing redraw", () => {

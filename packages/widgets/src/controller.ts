@@ -66,9 +66,10 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
   }
 
   async function signOut(): Promise<void> {
-    epoch++;
+    const startedAt = ++epoch;
     const at = now?.() ?? new Date();
     for (const widgetId of widgetIds) {
+      if (startedAt !== epoch) return;
       try {
         await options.publish(signedOutSnapshot(widgetId, at));
       } catch {
@@ -85,9 +86,10 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     }
   }
 
-  async function redrawWithoutSession(attempt: () => Promise<WidgetOutcome>): Promise<WidgetOutcome> {
+  async function signOutEverywhere(attempt: () => Promise<WidgetOutcome>): Promise<WidgetOutcome> {
+    const startedAt = epoch;
     const outcome = await attempt();
-    if (outcome === "signedOut") await redraw();
+    if (outcome === "signedOut" && startedAt === epoch) await signOut();
     return outcome;
   }
 
@@ -96,7 +98,7 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     signOut,
 
     refresh(widgetId) {
-      return redrawWithoutSession(() => refreshWidget(run(widgetId, options.getClients, options.load)));
+      return signOutEverywhere(() => refreshWidget(run(widgetId, options.getClients, options.load)));
     },
 
     async refreshAll(getClients = options.getClients) {
@@ -110,7 +112,7 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     },
 
     act(widgetId, perform) {
-      return redrawWithoutSession(() =>
+      return signOutEverywhere(() =>
         runWidgetAction({ ...run(widgetId, options.getClients, options.load), perform }),
       );
     },
