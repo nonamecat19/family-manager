@@ -130,6 +130,10 @@ func (c *Context) Show(ctx context.Context, text string, keyboard Keyboard) erro
 	})
 }
 
+func (c *Context) Private() bool {
+	return inPrivateChat(c)
+}
+
 func (c *Context) Download(ctx context.Context, fileID string, limit int64) ([]byte, error) {
 	return c.Bot.api.Download(ctx, fileID, limit)
 }

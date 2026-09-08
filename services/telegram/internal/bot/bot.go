@@ -22,6 +22,8 @@ import (
 const (
 	maxMessageRunes = 3500
 	defaultTimeout  = 15 * time.Second
+	contentTimeout  = 45 * time.Second
+	replyTimeout    = 5 * time.Second
 )
 
 type Handler func(ctx context.Context, c *Context) error
@@ -216,7 +218,12 @@ func (b *Bot) menuCommands(locale i18n.Locale) []telegram.BotCommand {
 }
 
 func (b *Bot) Handle(parent context.Context, update telegram.Update) {
-	ctx, cancel := context.WithTimeout(parent, b.timeout)
+	content := b.onContent != nil && update.Message != nil && hasContent(update.Message)
+	timeout := b.timeout
+	if content {
+		timeout = max(timeout, contentTimeout)
+	}
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
 	if q := update.CallbackQuery; q != nil {
@@ -224,7 +231,7 @@ func (b *Bot) Handle(parent context.Context, update telegram.Update) {
 		return
 	}
 
-	if b.onContent != nil && update.Message != nil && hasContent(update.Message) {
+	if content {
 		b.handleContent(ctx, update.Message)
 		return
 	}
@@ -246,7 +253,7 @@ func hasContent(msg *telegram.Message) bool {
 }
 
 func (b *Bot) handleContent(ctx context.Context, msg *telegram.Message) {
-	if msg.From == nil || msg.From.IsBot || msg.Chat.Type != "private" {
+	if msg.From == nil || msg.From.IsBot || msg.Chat.Type != privateChat {
 		return
 	}
 	c := &Context{
@@ -389,7 +396,9 @@ func (b *Bot) run(ctx context.Context, log *slog.Logger, c *Context, run Handler
 	}
 	if err != nil {
 		log.ErrorContext(ctx, "handler failed", slog.String("error", err.Error()))
-		b.say(ctx, log, c, friendly(c.Locale(), err))
+		replyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), replyTimeout)
+		defer cancel()
+		b.say(replyCtx, log, c, friendly(c.Locale(), err))
 	}
 }
 
