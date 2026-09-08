@@ -201,6 +201,10 @@ func (c *Client) Download(ctx context.Context, fileID string, limit int64) ([]by
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	res, err := client.Do(req)
 	if err != nil {
+		var failed *url.Error
+		if errors.As(err, &failed) {
+			err = failed.Err
+		}
 		return nil, c.sanitize(fmt.Errorf("telegram: download file: %w", err))
 	}
 	defer func() { _ = res.Body.Close() }()

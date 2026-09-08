@@ -48,7 +48,7 @@ func TestDownloadIsBoundedAndNeverLeaksTheToken(t *testing.T) {
 	for _, next := range []string{"photos/moved", "photos/cut", "../getMe", ""} {
 		path.Store(next)
 		_, err := client.Download(context.Background(), "f", 5)
-		if err == nil || strings.Contains(err.Error(), "secret-token") {
+		if err == nil || strings.Contains(err.Error(), "secret-token") || strings.Contains(err.Error(), "photos/") {
 			t.Fatalf("%q: err = %v", next, err)
 		}
 	}
