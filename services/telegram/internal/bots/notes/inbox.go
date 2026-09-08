@@ -125,7 +125,7 @@ func (c *client) savePhoto(
 	apply := connect.NewRequest(&notesv1.ApplyNoteOpsRequest{NoteId: note.GetId(), Ops: ops})
 	cc.Authorize(apply)
 	if _, err := c.rpc.ApplyNoteOps(ctx, apply); err != nil {
-		return c.photoRefused(ctx, cc, note, body, messageID, err)
+		return err
 	}
 	if !first {
 		return nil
@@ -136,6 +136,9 @@ func (c *client) savePhoto(
 func (c *client) photoRefused(
 	parent context.Context, cc *bot.Context, note *notesv1.Note, body, messageID string, cause error,
 ) error {
+	if errors.Is(parent.Err(), context.Canceled) {
+		return cause
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), cleanupLimit)
 	defer cancel()
 	if body != "" {
