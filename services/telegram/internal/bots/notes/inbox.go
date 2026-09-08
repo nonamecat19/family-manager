@@ -125,7 +125,12 @@ func (c *client) savePhoto(
 	apply := connect.NewRequest(&notesv1.ApplyNoteOpsRequest{NoteId: note.GetId(), Ops: ops})
 	cc.Authorize(apply)
 	if _, err := c.rpc.ApplyNoteOps(ctx, apply); err != nil {
-		return err
+		if body == "" || holdsText(note, body) || errors.Is(ctx.Err(), context.Canceled) {
+			return err
+		}
+		captionCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupLimit)
+		defer cancel()
+		return c.withoutPhoto(captionCtx, cc, body, messageID, i18n.NotesPhotoUnavailable)
 	}
 	if !first {
 		return nil

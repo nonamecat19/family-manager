@@ -49,6 +49,7 @@ type fakeNotes struct {
 	uploadErr error
 	failOnce  bool
 	onUpload  func()
+	opsErr    error
 	ops       []*notesv1.NoteOp
 }
 
@@ -136,6 +137,9 @@ func (f *fakeNotes) ApplyNoteOps(
 	}
 	if !n.GetCanEdit() {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("read only"))
+	}
+	if f.opsErr != nil {
+		return nil, f.opsErr
 	}
 	for _, op := range req.Msg.GetOps() {
 		f.ops = append(f.ops, op)
@@ -536,6 +540,19 @@ func TestPhotoInterruptedByARestartIsSavedOnRedelivery(t *testing.T) {
 	h.bot.Handle(context.Background(), update)
 	if got := h.savedImages(); got != 2 {
 		t.Fatalf("%d saved, want 2", got)
+	}
+}
+
+func TestLaterAlbumCaptionSurvivesAFailedInsert(t *testing.T) {
+	h := newHarness(t)
+	h.send(ann, map[string]any{"photo": jpeg, "media_group_id": "g"})
+	h.notes.opsErr = connect.NewError(connect.CodeInternal, errors.New("boom"))
+	h.send(ann, map[string]any{"photo": jpeg, "media_group_id": "g", "text": "Beach"})
+	if len(h.notes.notes) != 2 || h.notes.notes[1].GetBlocks()[0].GetText() != "Beach" {
+		t.Fatalf("caption lost: %v", h.notes.notes)
+	}
+	if h.notes.notes[0].GetDeletedAt() != nil || h.savedImages() != 1 {
+		t.Fatal("the saved album photo was lost")
 	}
 }
 
