@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -19,6 +20,7 @@ import (
 const (
 	maxPhotoBytes = 8 << 20
 	maxBodyRunes  = 4096
+	cleanupLimit  = 5 * time.Second
 )
 
 var imageTypes = []string{"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -54,25 +56,50 @@ func (c *client) onContent(ctx context.Context, cc *bot.Context) error {
 	if !slices.Contains(imageTypes, contentType) {
 		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoType)
 	}
+	release, err := c.lockChat(ctx, msg.Chat.ID)
+	if err != nil {
+		return err
+	}
+	defer release()
 	return c.savePhoto(ctx, cc, body, messageID, image, contentType)
+}
+
+func (c *client) lockChat(ctx context.Context, chat int64) (func(), error) {
+	c.mu.Lock()
+	slot, ok := c.chats[chat]
+	if !ok {
+		slot = make(chan struct{}, 1)
+		c.chats[chat] = slot
+	}
+	c.mu.Unlock()
+	select {
+	case slot <- struct{}{}:
+		return func() { <-slot }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (c *client) photoNote(ctx context.Context, cc *bot.Context, body, messageID string) (*notesv1.Note, error) {
+	if group := cc.Message.MediaGroupID; group != "" {
+		album := fmt.Sprintf("telegram:%d:album:%s", cc.Message.Chat.ID, group)
+		note, err := c.saveText(ctx, cc, body, album)
+		if err != nil || note.GetDeletedAt() == nil {
+			return note, err
+		}
+	}
+	return c.saveText(ctx, cc, body, messageID)
 }
 
 func (c *client) savePhoto(
 	ctx context.Context, cc *bot.Context, body, messageID string, image []byte, contentType string,
 ) error {
-	clientID := messageID
-	if group := cc.Message.MediaGroupID; group != "" {
-		clientID = fmt.Sprintf("telegram:%d:album:%s", cc.Message.Chat.ID, group)
-	}
-	note, err := c.saveText(ctx, cc, body, clientID)
+	note, err := c.photoNote(ctx, cc, body, messageID)
 	if err != nil {
 		return err
 	}
 	if note.GetDeletedAt() != nil {
-		if body == "" {
-			return nil
-		}
-		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoUnavailable)
+		return bot.Invalid("%s", cc.T(i18n.NotesPhotoUnavailable))
 	}
 	first := !slices.ContainsFunc(note.GetBlocks(), func(b *notesv1.Block) bool {
 		return b.GetType() == notesv1.BlockType_BLOCK_TYPE_IMAGE
@@ -87,19 +114,18 @@ func (c *client) savePhoto(
 		return c.photoRefused(ctx, cc, note, body, messageID, err)
 	}
 
-	var ops []*notesv1.NoteOp
+	ops := []*notesv1.NoteOp{appended(note, messageID+":photo", &notesv1.Block{
+		Type: notesv1.BlockType_BLOCK_TYPE_IMAGE, ImageUrl: uploaded.Msg.GetImageUrl(),
+	})}
 	if body != "" && !holdsText(note, body) {
 		ops = append(ops, appended(note, messageID+":text", &notesv1.Block{
 			Type: notesv1.BlockType_BLOCK_TYPE_PARAGRAPH, Text: body,
 		}))
 	}
-	ops = append(ops, appended(note, messageID+":photo", &notesv1.Block{
-		Type: notesv1.BlockType_BLOCK_TYPE_IMAGE, ImageUrl: uploaded.Msg.GetImageUrl(),
-	}))
 	apply := connect.NewRequest(&notesv1.ApplyNoteOpsRequest{NoteId: note.GetId(), Ops: ops})
 	cc.Authorize(apply)
 	if _, err := c.rpc.ApplyNoteOps(ctx, apply); err != nil {
-		return err
+		return c.photoRefused(ctx, cc, note, body, messageID, err)
 	}
 	if !first {
 		return nil
@@ -108,28 +134,34 @@ func (c *client) savePhoto(
 }
 
 func (c *client) photoRefused(
-	ctx context.Context, cc *bot.Context, note *notesv1.Note, body, messageID string, cause error,
+	parent context.Context, cc *bot.Context, note *notesv1.Note, body, messageID string, cause error,
 ) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), cleanupLimit)
+	defer cancel()
 	if body != "" {
 		if !holdsText(note, body) {
 			return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoUnavailable)
 		}
 		return saved(ctx, cc, note, cc.T(i18n.NotesPhotoUnavailable))
 	}
-	if len(note.GetBlocks()) == 0 {
-		remove := connect.NewRequest(&notesv1.DeleteNoteRequest{NoteId: note.GetId()})
-		cc.Authorize(remove)
-		if _, err := c.rpc.DeleteNote(ctx, remove); err != nil {
-			return errors.Join(cause, err)
-		}
+	if err := c.trashIfEmpty(ctx, cc, note.GetId()); err != nil {
+		return errors.Join(cause, err)
 	}
 	if connect.CodeOf(cause) == connect.CodeUnavailable {
-		if len(note.GetBlocks()) > 0 {
-			return nil
-		}
 		return bot.Invalid("%s", cc.T(i18n.NotesPhotoUnavailable))
 	}
 	return cause
+}
+
+func (c *client) trashIfEmpty(ctx context.Context, cc *bot.Context, noteID string) error {
+	note, err := c.getNote(ctx, cc, noteID)
+	if err != nil || len(note.GetBlocks()) > 0 {
+		return err
+	}
+	req := connect.NewRequest(&notesv1.DeleteNoteRequest{NoteId: noteID})
+	cc.Authorize(req)
+	_, err = c.rpc.DeleteNote(ctx, req)
+	return err
 }
 
 func (c *client) withoutPhoto(

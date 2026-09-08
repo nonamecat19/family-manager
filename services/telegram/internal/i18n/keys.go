@@ -141,6 +141,7 @@ const (
 	NotesLong             Key = "notes.long"
 	NotesReadOnly         Key = "notes.readonly"
 	NotesItemGone         Key = "notes.itemgone"
+	NotesPrivateOnly      Key = "notes.privateonly"
 
 	FamilyIntro       Key = "family.intro"
 	FamilyTitle       Key = "family.title"
