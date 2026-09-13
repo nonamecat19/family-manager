@@ -1,9 +1,11 @@
+import { HomeError } from "./errors.ts";
+
 export const PRESET_COLORS = [
-  { name: "White", hex: "#FFFFFF" },
-  { name: "Red", hex: "#FF0000" },
-  { name: "Violet", hex: "#8A2BE2" },
-  { name: "Light blue", hex: "#80D8FF" },
-  { name: "Blue", hex: "#0000FF" },
+  { key: "color.white", hex: "#FFFFFF" },
+  { key: "color.red", hex: "#FF0000" },
+  { key: "color.violet", hex: "#8A2BE2" },
+  { key: "color.lightBlue", hex: "#80D8FF" },
+  { key: "color.blue", hex: "#0000FF" },
 ] as const;
 
 export const HUE_STOPS = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"] as const;
@@ -12,7 +14,7 @@ export const PICKER_BLACK = "#000000";
 
 export function normalizeColor(value: string): string {
   const hex = value.trim().replace(/^#/, "").toUpperCase();
-  if (!/^[0-9A-F]{6}$/.test(hex)) throw new Error("Choose a valid color.");
+  if (!/^[0-9A-F]{6}$/.test(hex)) throw new HomeError("error.color");
   return `#${hex}`;
 }
 

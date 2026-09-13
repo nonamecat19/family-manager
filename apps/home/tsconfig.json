@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "expo/types"]
   },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "lib/**/*.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
+  "include": ["app/**/*.ts", "app/**/*.tsx", "components/**/*.ts", "components/**/*.tsx", "lib/**/*.ts", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"]
 }

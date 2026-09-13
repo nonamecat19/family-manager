@@ -1,6 +1,4 @@
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+import { HomeError } from "./errors.ts";
 
 async function connectWithin(address: string, connect: (address: string) => Promise<void>, timeoutMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -8,7 +6,7 @@ async function connectWithin(address: string, connect: (address: string) => Prom
     await Promise.race([
       connect(address),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Bluetooth connection timed out.")), timeoutMs);
+        timer = setTimeout(() => reject(new HomeError("error.timeout")), timeoutMs);
       }),
     ]);
   } finally {
@@ -32,7 +30,8 @@ export async function connectByAddress(
     try {
       scannedAddress = await scan(address);
     } catch (scanError) {
-      throw new Error(`Direct Bluetooth connection failed: ${message(directError)}. Scan failed: ${message(scanError)}`, { cause: scanError });
+      if (scanError instanceof HomeError) throw scanError;
+      throw new HomeError("error.connectFailed", { cause: [directError, scanError] });
     }
     try {
       await connectWithin(scannedAddress, connect, timeoutMs);

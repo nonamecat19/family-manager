@@ -3,6 +3,7 @@ import BleManager, { BleScanMode } from "react-native-ble-manager";
 
 import { normalizeAddress } from "./address.ts";
 import { connectByAddress } from "./connect-flow.ts";
+import { HomeError } from "./errors.ts";
 import { identifyProfile, type LedTarget } from "./profile.ts";
 
 export interface LedConnection extends LedTarget {
@@ -12,7 +13,7 @@ export interface LedConnection extends LedTarget {
 
 async function requestBluetoothPermissions(): Promise<void> {
   if (Platform.OS !== "android") {
-    throw new Error("Bluetooth address connections are available on Android only.");
+    throw new HomeError("error.androidOnly");
   }
   const version = Number(Platform.Version);
   if (version >= 31) {
@@ -26,13 +27,13 @@ async function requestBluetoothPermissions(): Promise<void> {
       results[PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT] !== PermissionsAndroid.RESULTS.GRANTED ||
       results[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION] !== PermissionsAndroid.RESULTS.GRANTED
     ) {
-      throw new Error("Allow Nearby devices and location access to find the LED controller.");
+      throw new HomeError("error.permissions");
     }
     return;
   }
   const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
   if (result !== PermissionsAndroid.RESULTS.GRANTED) {
-    throw new Error("Allow location access to scan for LED controllers on this Android version.");
+    throw new HomeError("error.location");
   }
 }
 
@@ -59,7 +60,7 @@ async function scanForAddress(address: string): Promise<string> {
     stopListener.remove();
     await BleManager.stopScan().catch(() => undefined);
   }
-  if (!found) throw new Error(`LED controller ${address} was not found during the scan.`);
+  if (!found) throw new HomeError("error.notFound", { params: { address } });
   return found;
 }
 
@@ -69,14 +70,14 @@ export async function connectController(value: string): Promise<LedConnection> {
   await BleManager.start();
   const state = await BleManager.checkState();
   if (state !== "on") {
-    throw new Error("Turn on Bluetooth, then try connecting again.");
+    throw new HomeError("error.bluetoothOff");
   }
 
   const deviceId = await connectByAddress(address, (id) => BleManager.connect(id), scanForAddress, (id) => BleManager.disconnect(id));
   try {
     const info = await BleManager.retrieveServices(deviceId);
     const target = identifyProfile(info.characteristics ?? []);
-    if (!target) throw new Error("This device has no supported LED control characteristic.");
+    if (!target) throw new HomeError("error.unsupported");
     return { address, deviceId, ...target };
   } catch (error) {
     await BleManager.disconnect(deviceId).catch(() => undefined);

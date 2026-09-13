@@ -1,5 +1,6 @@
+import { useI18n } from "./i18n/index.ts";
 import { HUE_STOPS, PICKER_BLACK, PICKER_WHITE, hexToHsv, hsvToHex } from "../lib/colors.ts";
-import { useTheme } from "@fm/ui";
+import { useTheme } from "@fm/ui/core";
 import { useEffect, useRef, useState } from "react";
 import { View, type GestureResponderEvent } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -12,6 +13,7 @@ interface Hsv {
 
 export function ColorPicker({ color, onChange }: { color: string; onChange: (color: string) => void }) {
   const theme = useTheme();
+  const { t } = useI18n();
   const [current, setCurrent] = useState<Hsv>(() => hexToHsv(color));
   const currentRef = useRef(current);
   const [squareWidth, setSquareWidth] = useState(1);
@@ -48,7 +50,7 @@ export function ColorPicker({ color, onChange }: { color: string; onChange: (col
   return (
     <View className="gap-4">
       <View
-        accessibilityLabel="Color saturation and brightness"
+        accessibilityLabel={t("color.shade")}
         onLayout={(event) => setSquareWidth(event.nativeEvent.layout.width)}
         style={{ width: "100%", aspectRatio: 1, borderRadius: theme.radius.md, overflow: "hidden" }}
       >
@@ -80,7 +82,7 @@ export function ColorPicker({ color, onChange }: { color: string; onChange: (col
         />
       </View>
       <View
-        accessibilityLabel="Color hue"
+        accessibilityLabel={t("color.hue")}
         onLayout={(event) => setHueWidth(event.nativeEvent.layout.width)}
         style={{ width: "100%", height: 32, borderRadius: theme.radius.md, overflow: "hidden" }}
       >
