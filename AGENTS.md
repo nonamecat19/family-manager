@@ -224,6 +224,25 @@ React Native imports. Arbitrary-value utilities (`px-[18px]`) are written only i
 `packages/ui`. Code that predates this is counted by the `just ui-boundary` baseline, which only
 goes down. Cross-package imports use `workspace:*`.
 
+**Localization** ([ADR 0022](docs/adr/0022-localization.md), terms and tone in
+[docs/i18n/glossary.md](docs/i18n/glossary.md)): Ukrainian and English, nothing else typed into a
+component. `just i18n-check` runs in `just verify` and in CI with no baseline; a finding fails the
+build.
+
+- *A string*: add the key to the app's `components/i18n/translations/en.ts` and to `uk.ts` (same
+  placeholders; a count gets `one`, `few`, `many` and `other` in `uk`), then read it with `t("key")`.
+  Words every app uses go in `packages/i18n/src/catalog`. Dates, numbers and money come from the
+  formatters in `@fm/i18n`, never `toLocale…` without a locale. Errors from a service are reason
+  codes the client words itself.
+- *An app*: build the provider with `createAppI18n` (apps with an account) or `createDeviceI18n` from
+  `@fm/i18n/device` (apps without one, which also keeps the web bundle small), add the app to
+  `tools/i18n-check/targets.mjs`, give `app.config.js` `locales/en.json` and `locales/uk.json` for the
+  app name, and put a `{ en, uk }` label and description on every widget in `widgets.json`.
+- *A language*: add the tag to `LOCALES` in `packages/i18n/src/languages.ts` and
+  `tools/i18n-check/targets.mjs`, its plural rule to `plural.ts` and `PLURAL_FORMS`, a catalog beside
+  every `en.ts`/`uk.ts` (the check lists what is missing), a column in the glossary, and the Go
+  catalogs in `services/telegram` and `services/notifications`.
+
 **Every new module registers itself**: a Go module in `go.work`, a TS package in
 `pnpm-workspace.yaml` globs (automatic under `apps/`, `packages/`). Then `just graph`.
 
