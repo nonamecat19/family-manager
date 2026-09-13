@@ -1,7 +1,7 @@
 {
   "scheme": "fmtasks",
   "widgets": [
-    { "id": "TasksToday", "kind": "today", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "", "label": "Today and overdue", "description": "Tasks due today and anything overdue, ready to mark done." },
-    { "id": "TasksBirthdays", "kind": "birthdays", "sizes": ["4x2", "2x2"], "deepLink": "birthdays", "label": "Upcoming birthdays", "description": "The next birthdays in the family." }
+    {"id": "TasksToday", "kind": "today", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "", "label": {"en": "Today and overdue", "uk": "Сьогодні та прострочені"}, "description": {"en": "Tasks due today and anything overdue, ready to mark done.", "uk": "Завдання на сьогодні й прострочені, які можна швидко позначити виконаними."}},
+    {"id": "TasksBirthdays", "kind": "birthdays", "sizes": ["4x2", "2x2"], "deepLink": "birthdays", "label": {"en": "Upcoming birthdays", "uk": "Найближчі дні народження"}, "description": {"en": "The next birthdays in the family.", "uk": "Найближчі дні народження в родині."}}
   ]
 }

@@ -43,6 +43,7 @@ const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? notesUrl;
 module.exports = {
   expo: {
     name: "Commonplace",
+    locales: { en: "./locales/en.json", uk: "./locales/uk.json" },
     slug: "fm-notes",
     scheme: "fmnotes",
     version: "0.1.0",
@@ -55,7 +56,7 @@ module.exports = {
       ...(env === "production" ? [] : [require("@fm/config/cleartext.plugin.cjs")]),
       "expo-router",
       "expo-secure-store",
-      "expo-localization",
+      ["expo-localization", { supportedLocales: ["uk", "en"] }],
       "expo-notifications",
       ["@fm/widgets", { widgets }],
     ],

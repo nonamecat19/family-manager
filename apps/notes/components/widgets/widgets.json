@@ -1,8 +1,8 @@
 {
   "scheme": "fmnotes",
   "widgets": [
-    { "id": "NotesRecent", "kind": "recent", "sizes": ["4x2", "4x3"], "deepLink": "", "label": "Recent notes", "description": "Your most recently edited notes." },
-    { "id": "NotesStarred", "kind": "starred", "sizes": ["4x2", "4x3"], "deepLink": "", "label": "Starred notes", "description": "The notes you starred, at a glance." },
-    { "id": "NotesNew", "kind": "newNote", "sizes": ["2x1", "4x1"], "deepLink": "", "label": "New note", "description": "Start a note straight from your home screen." }
+    {"id": "NotesRecent", "kind": "recent", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Recent notes", "uk": "Останні нотатки"}, "description": {"en": "Your most recently edited notes.", "uk": "Нотатки, які ви змінювали останніми."}},
+    {"id": "NotesStarred", "kind": "starred", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Starred notes", "uk": "Позначені нотатки"}, "description": {"en": "The notes you starred, at a glance.", "uk": "Нотатки із зірочкою завжди під рукою."}},
+    {"id": "NotesNew", "kind": "newNote", "sizes": ["2x1", "4x1"], "deepLink": "", "label": {"en": "New note", "uk": "Нова нотатка"}, "description": {"en": "Start a note straight from your home screen.", "uk": "Створіть нотатку просто з головного екрана."}}
   ]
 }

@@ -40,7 +40,8 @@ const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? recipesUrl;
 
 module.exports = {
   expo: {
-    name: "Family Recipes",
+    name: "Родинні рецепти",
+    locales: { en: "./locales/en.json", uk: "./locales/uk.json" },
     slug: "fm-recipes",
     scheme: "fmrecipes",
     version: "0.1.0",
@@ -52,7 +53,7 @@ module.exports = {
       ...(env === "production" ? [] : [require("@fm/config/cleartext.plugin.cjs")]),
       "expo-router",
       "expo-secure-store",
-      "expo-localization",
+      ["expo-localization", { supportedLocales: ["uk", "en"] }],
       "expo-notifications",
       [
         "expo-image-picker",

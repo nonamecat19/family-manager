@@ -1,7 +1,7 @@
 {
   "scheme": "fmrecipes",
   "widgets": [
-    { "id": "RecipesToday", "kind": "mealPlan", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "meal-plan", "label": "Today's meals", "description": "What's planned on the menu for today." },
-    { "id": "RecipesBasket", "kind": "basket", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "basket", "label": "Basket", "description": "Your shopping basket, ready to tick off as you shop." }
+    {"id": "RecipesToday", "kind": "mealPlan", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "meal-plan", "label": {"en": "Today's meals", "uk": "Страви на сьогодні"}, "description": {"en": "What's planned on the menu for today.", "uk": "Що заплановано в меню на сьогодні."}},
+    {"id": "RecipesBasket", "kind": "basket", "sizes": ["4x2", "4x3", "2x2"], "deepLink": "basket", "label": {"en": "Basket", "uk": "Кошик"}, "description": {"en": "Your shopping basket, ready to tick off as you shop.", "uk": "Ваш кошик покупок, у якому можна відзначати куплене."}}
   ]
 }

@@ -49,7 +49,8 @@ const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? financeUrl;
 
 module.exports = {
   expo: {
-    name: "Family Money",
+    name: "Родинні гроші",
+    locales: { en: "./locales/en.json", uk: "./locales/uk.json" },
     slug: "fm-finance",
     scheme: "fmfinance",
     version: "0.1.0",
@@ -62,7 +63,7 @@ module.exports = {
       ...(env === "production" ? [] : [require("@fm/config/cleartext.plugin.cjs")]),
       "expo-router",
       "expo-secure-store",
-      "expo-localization",
+      ["expo-localization", { supportedLocales: ["uk", "en"] }],
       "expo-notifications",
       "./plugins/withNotificationListener.cjs",
       ["@fm/widgets", { widgets }],
