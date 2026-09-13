@@ -293,10 +293,10 @@
         "v13"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "google-signin-and-ble-landed-datetimepicker-waits-for-v13-E38",
+      "commit": "96849341",
+      "blocked_reason": null,
       "id": "v14",
       "title": "Upgrade native modules outside the Expo release train",
       "kind": "app",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-08T20:00:30.633Z"
+  "updated_at": "2026-12-08T20:00:30.714Z"
 }
