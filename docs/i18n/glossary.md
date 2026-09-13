@@ -39,6 +39,7 @@ One concept, one word in each language.
 | recipe | recipe | рецепт | |
 | push or bank notification | notification | сповіщення | повідомлення, нотифікація |
 | home-screen widget | widget | віджет | |
+| light controller (home) | controller | контролер | |
 | settings | Settings | Налаштування | |
 | sign in / sign out | Sign in / Sign out | Увійти / Вийти | log in · залогінитися |
 

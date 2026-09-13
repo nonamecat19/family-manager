@@ -1,5 +1,6 @@
 import { DEFAULT_ADDRESSES, normalizeAddress } from "./address.ts";
 import { normalizeColor } from "./colors.ts";
+import { HomeError } from "./errors.ts";
 
 export interface ControllerSettings {
   name: string;
@@ -22,15 +23,15 @@ export function defaultControllers(): [ControllerSettings, ControllerSettings] {
 export function normalizeControllers(values: readonly [ControllerSettings, ControllerSettings]): [ControllerSettings, ControllerSettings] {
   const controllers = values.map((value) => {
     const name = value.name.trim();
-    if (!name || name.length > 32) throw new Error("Controller names must be 1 to 32 characters.");
-    if (!Array.isArray(value.customColors) || value.customColors.length > 12) throw new Error("Save up to 12 custom colors per controller.");
+    if (!name || name.length > 32) throw new HomeError("error.name");
+    if (!Array.isArray(value.customColors) || value.customColors.length > 12) throw new HomeError("error.colorLimit");
     return {
       name,
       address: normalizeAddress(value.address),
       customColors: [...new Set(value.customColors.map(normalizeColor))],
     };
   }) as [ControllerSettings, ControllerSettings];
-  if (controllers[0].address === controllers[1].address) throw new Error("Each controller needs a different Bluetooth address.");
+  if (controllers[0].address === controllers[1].address) throw new HomeError("error.sameAddress");
   return controllers;
 }
 

@@ -1,33 +1,35 @@
 import { ControllerCard } from "../components/ControllerCard.tsx";
+import { useI18n } from "../components/i18n/index.ts";
 import {
   connectController,
   defaultControllers,
+  describeError,
   disconnectController,
+  HomeError,
   loadControllers,
   onControllerDisconnected,
   saveControllers,
   sendCommand,
+  shownName,
+  storedName,
   type ControllerSettings,
   type LedCommand,
   type LedConnection,
+  type Slot,
 } from "../lib/index.ts";
-import { Body, Display, Loading, Screen, ScrollBody } from "@fm/ui";
+import { Body, Display, Loading, Screen, ScrollBody } from "@fm/ui/core";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 
-type Slot = 0 | 1;
-
 const SLOTS = [0, 1] as const;
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Bluetooth operation failed. Try again.";
-}
-
 export default function HomeScreen() {
+  const { t } = useI18n();
   const [controllers, setControllers] = useState<[ControllerSettings, ControllerSettings]>(defaultControllers);
   const [connections, setConnections] = useState<Partial<Record<Slot, LedConnection>>>({});
-  const [errors, setErrors] = useState<Partial<Record<Slot, string>>>({});
-  const [notice, setNotice] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<Slot, unknown>>>({});
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [savedSlot, setSavedSlot] = useState<Slot | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [savingSlot, setSavingSlot] = useState<Slot | null>(null);
   const [busySlot, setBusySlot] = useState<Slot | null>(null);
@@ -39,7 +41,7 @@ export default function HomeScreen() {
         if (active) setControllers(values);
       })
       .catch((error: unknown) => {
-        if (active) setNotice(`Could not load saved controllers: ${errorMessage(error)}`);
+        if (active) setLoadError(error);
       })
       .finally(() => {
         if (active) setLoaded(true);
@@ -59,21 +61,30 @@ export default function HomeScreen() {
     };
   }, []);
 
+  function reason(error: unknown): string {
+    const { key, params } = describeError(error);
+    return t(key, params);
+  }
+
+  const nameOf = (slot: Slot) => shownName(slot, controllers[slot].name, t);
+
   async function updateController(slot: Slot, change: Partial<ControllerSettings>): Promise<boolean> {
     setSavingSlot(slot);
     setErrors((current) => ({ ...current, [slot]: undefined }));
     try {
       const next: [ControllerSettings, ControllerSettings] = [...controllers];
       next[slot] = { ...controllers[slot], ...change };
+      if (change.name !== undefined) next[slot].name = storedName(slot, change.name, t);
       if (connections[slot] && next[slot].address !== controllers[slot].address) {
-        throw new Error("Disconnect before changing the Bluetooth address.");
+        throw new HomeError("error.disconnectFirst");
       }
       const saved = await saveControllers(next);
       setControllers(saved);
-      setNotice(`${saved[slot].name} settings saved on this phone.`);
+      setLoadError(null);
+      setSavedSlot(slot);
       return true;
     } catch (error) {
-      setErrors((current) => ({ ...current, [slot]: errorMessage(error) }));
+      setErrors((current) => ({ ...current, [slot]: error }));
       return false;
     } finally {
       setSavingSlot(null);
@@ -87,7 +98,7 @@ export default function HomeScreen() {
       const connection = await connectController(controllers[slot].address);
       setConnections((current) => ({ ...current, [slot]: connection }));
     } catch (error) {
-      setErrors((current) => ({ ...current, [slot]: errorMessage(error) }));
+      setErrors((current) => ({ ...current, [slot]: error }));
     } finally {
       setBusySlot(null);
     }
@@ -102,7 +113,7 @@ export default function HomeScreen() {
       await disconnectController(connection.address);
       setConnections((current) => ({ ...current, [slot]: undefined }));
     } catch (error) {
-      setErrors((current) => ({ ...current, [slot]: errorMessage(error) }));
+      setErrors((current) => ({ ...current, [slot]: error }));
     } finally {
       setBusySlot(null);
     }
@@ -116,28 +127,28 @@ export default function HomeScreen() {
     try {
       await sendCommand(connection, value);
     } catch (error) {
-      setErrors((current) => ({ ...current, [slot]: errorMessage(error) }));
+      setErrors((current) => ({ ...current, [slot]: error }));
     } finally {
       setBusySlot(null);
     }
   }
 
-  if (!loaded) return <Screen><Loading label="Loading controllers..." /></Screen>;
+  if (!loaded) return <Screen><Loading label={t("screen.loading")} /></Screen>;
 
   return (
     <Screen>
       <KeyboardAvoidingView className="flex-1" behavior="height">
         <ScrollBody>
           <View className="gap-2">
-            <Display>Home</Display>
-            <Body>Connect and control your lights.</Body>
+            <Display>{t("app.title")}</Display>
+            <Body>{t("screen.intro")}</Body>
           </View>
           {SLOTS.map((slot) => (
             <ControllerCard
               key={slot}
-              settings={controllers[slot]}
+              settings={{ ...controllers[slot], name: nameOf(slot) }}
               connection={connections[slot]}
-              error={errors[slot]}
+              error={errors[slot] === undefined ? undefined : reason(errors[slot])}
               busy={busySlot !== null || savingSlot !== null}
               working={busySlot === slot}
               saving={savingSlot === slot}
@@ -147,7 +158,8 @@ export default function HomeScreen() {
               onCommand={(value) => void command(slot, value)}
             />
           ))}
-          {notice ? <Body>{notice}</Body> : null}
+          {loadError === null ? null : <Body>{t("screen.loadFailed", { reason: reason(loadError) })}</Body>}
+          {savedSlot === null ? null : <Body>{t("screen.saved", { name: nameOf(savedSlot) })}</Body>}
         </ScrollBody>
       </KeyboardAvoidingView>
     </Screen>

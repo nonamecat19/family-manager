@@ -1,3 +1,4 @@
+import { HomeError } from "./errors.ts";
 import type { LedProfile } from "./profile.ts";
 
 export type LedCommand =
@@ -9,7 +10,7 @@ export type LedCommand =
 function parseColor(value: string): [number, number, number] {
   const color = value.trim().replace(/^#/, "");
   if (!/^[0-9a-fA-F]{6}$/.test(color)) {
-    throw new Error("Enter a color as six hexadecimal digits, such as FF0080.");
+    throw new HomeError("error.hex");
   }
   return [
     Number.parseInt(color.slice(0, 2), 16),
@@ -29,7 +30,7 @@ export function commandFrame(profile: LedProfile, command: LedCommand): number[]
         return [0x55, 0x07, 0x01, ...parseColor(command.color)];
       case "brightness":
         if (!Number.isInteger(command.value) || command.value < 0 || command.value > 100) {
-          throw new Error("Brightness must be a whole number from 0 to 100.");
+          throw new HomeError("error.brightness");
         }
         return [0x55, 0x03, 0x01, 0xff, Math.trunc(command.value * 153 / 1000)];
     }
@@ -43,7 +44,7 @@ export function commandFrame(profile: LedProfile, command: LedCommand): number[]
       return [0x7e, 0x07, 0x05, 0x03, ...parseColor(command.color), 0x10, 0xef];
     case "brightness":
       if (!Number.isInteger(command.value) || command.value < 0 || command.value > 100) {
-        throw new Error("Brightness must be a whole number from 0 to 100.");
+        throw new HomeError("error.brightness");
       }
       return [0x7e, 0x04, 0x01, command.value, 0xff, 0xff, 0xff, 0x00, 0xef];
   }
