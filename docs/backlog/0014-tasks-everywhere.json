@@ -1,0 +1,460 @@
+{
+  "brief": "0014-tasks-everywhere",
+  "base": null,
+  "created_at": "2026-12-08T20:05:15.533Z",
+  "units": [
+    {
+      "nodes": [
+        "proto:libs/proto/tasks/v1/tasks.proto"
+      ],
+      "files": [
+        "libs/proto/tasks/v1/tasks.proto",
+        "sdk/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k01",
+      "title": "Add task difficulty to tasks.v1",
+      "kind": "contract",
+      "acceptance": "just proto && just proto-check",
+      "notes": "Enum Difficulty: UNSPECIFIED, EASY, MEDIUM, HARD. Add it to Task and CreateTaskRequest, and as optional to UpdateTaskRequest, where UNSPECIFIED clears it. Fresh field numbers only; 0013/n27 also adds fields."
+    },
+    {
+      "nodes": [
+        "service:tasks"
+      ],
+      "files": [
+        "services/tasks/internal/db/migrations/000006_task_difficulty.up.sql",
+        "services/tasks/internal/db/queries/tasks.sql",
+        "services/tasks/db/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k02",
+      "title": "Store task difficulty",
+      "kind": "migration",
+      "acceptance": "just sqlc tasks && just check-go",
+      "notes": "Nullable text column with a check for easy, medium, hard. No backfill. Local database only."
+    },
+    {
+      "nodes": [
+        "service:tasks"
+      ],
+      "files": [
+        "services/tasks/internal/handler/"
+      ],
+      "depends_on": [
+        "k01",
+        "k02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k03",
+      "title": "Read and write difficulty in the tasks service",
+      "kind": "service",
+      "acceptance": "just check-go",
+      "notes": "Test create, change, clear, an unknown value, and that an update without the field keeps it."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/tasks.ts",
+        "packages/api/src/tasksEntry.ts",
+        "packages/api/src/tasks.test.ts"
+      ],
+      "depends_on": [
+        "k01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k04",
+      "title": "Expose difficulty in @fm/api",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "Include optimistic updates."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/ui"
+      ],
+      "files": [
+        "packages/ui/src/tasks/",
+        "packages/ui/src/index.ts"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k05",
+      "title": "Add difficulty picker and task badges to @fm/ui",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/ui",
+      "notes": "Picker can be cleared. Priority and difficulty badges use text or an icon as well as colour. Same folder as 0011/d32."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/components/task/TaskForm.tsx",
+        "apps/tasks/components/task/TaskItem.tsx",
+        "apps/tasks/app/(app)/tasks/",
+        "apps/tasks/components/i18n/translations/"
+      ],
+      "depends_on": [
+        "k03",
+        "k04",
+        "k05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k06",
+      "title": "Set and show difficulty in the tasks app",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just i18n-check && just ui-boundary",
+      "notes": "Create, edit and list, in en and uk."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/widgets"
+      ],
+      "files": [
+        "packages/widgets/src/declare.ts",
+        "packages/widgets/src/tile.ts",
+        "packages/widgets/src/android.tsx",
+        "packages/widgets/src/tile.test.ts"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k07",
+      "title": "Support 4x4 and size-dependent layouts in @fm/widgets",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/widgets",
+      "notes": "Choose the layout from the real width and height: count, compact, single row, list, grouped list. Rows gain optional badges and assignee initials. Lift the five-row cap for tall sizes. Other apps' widgets must look the same. Test the choice at each size in the brief."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/widgetTasks.ts",
+        "packages/api/src/widgetTasks.test.ts"
+      ],
+      "depends_on": [
+        "k04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k08",
+      "title": "Build the task list widget snapshot",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "Open tasks in the order overdue, today, upcoming, no deadline, then priority. Include difficulty, assignee initials and counts. Counts must not stop at the first page of 100. Keep only what the widget shows."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/components/widgets/",
+        "apps/tasks/components/i18n/translations/"
+      ],
+      "depends_on": [
+        "k07",
+        "k08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k09",
+      "title": "Add the TasksList Android widget",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just i18n-check && just build-apk-release emulator tasks",
+      "notes": "Sizes 2x1, 2x2, 4x1, 4x2, 4x3, 4x4. Reuse the FM_COMPLETE_TASK action. Row tap opens the task. Keep TasksToday and TasksBirthdays."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        ".maestro/flows/tasks/task-lifecycle.yaml",
+        ".maestro/flows/widgets/"
+      ],
+      "depends_on": [
+        "k06",
+        "k09",
+        "k12"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k10",
+      "title": "Test difficulty and the widget on Android",
+      "kind": "test",
+      "acceptance": "just test-android tasks && just test-android widgets",
+      "notes": "Needs a device or a booting emulator. Add the widget, resize it, mark a task done. Check every shape by eye in light and dark."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/ui"
+      ],
+      "files": [
+        "packages/ui/src/pickers/",
+        "packages/ui/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k11",
+      "title": "Build date and time fields for native and web",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/ui",
+      "notes": "First part of 0011/d16, without the colour picker. Native wraps datetimepicker; web has keyboard support. Load through a subpath so other apps skip the native module. Week starts on Monday for uk. Lockfile gate."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/components/task/TaskForm.tsx",
+        "apps/tasks/components/task/utils.tsx"
+      ],
+      "depends_on": [
+        "k06",
+        "k11"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k12",
+      "title": "Use the shared date and time fields in the task form",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just ui-boundary && pnpm --filter @fm/app-tasks exec expo export --platform web",
+      "notes": "A deadline can be set, changed and cleared in a browser."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/components/settings/",
+        "apps/tasks/components/i18n/translations/"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k13",
+      "title": "Make Google Calendar settings safe on web",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just i18n-check && pnpm --filter @fm/app-tasks exec expo export --platform web",
+      "notes": "On web and desktop, show the status, calendar choice and disconnect, and say that connecting is done on the phone. Keep the native module out of the web bundle."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/ui"
+      ],
+      "files": [
+        "packages/ui/src/tasks/"
+      ],
+      "depends_on": [
+        "k05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k14",
+      "title": "Add a wide tasks layout to @fm/ui",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/ui",
+      "notes": "Navigation, list and open task side by side from 1024 px, the breakpoint in ADR 0009. 0011/d19 later takes over the shell."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/app/(app)/"
+      ],
+      "depends_on": [
+        "k12",
+        "k14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k15",
+      "title": "Use the wide layout and keyboard shortcuts in the tasks app",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just ui-boundary && pnpm --filter @fm/app-tasks exec expo export --platform web",
+      "notes": "Shortcuts for new task, save, done and close. They must not fire while typing, except save and close. The phone layout stays the same."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0005-auth.md"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_decides_desktop_session_storage",
+      "id": "k16",
+      "title": "Decide whether the desktop app keeps its session",
+      "kind": "docs",
+      "acceptance": "git diff --check",
+      "notes": "Owner decision. Memory-only means signing in on every launch. The alternative is the system keyring, which gives the Tauri webview a capability ADR 0009 avoids. Implementation, if chosen, becomes its own units."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "justfile"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k17",
+      "title": "Let the desktop recipes cover every Tauri shell",
+      "kind": "infra",
+      "acceptance": "just check-desktop",
+      "notes": "check-desktop loops over apps/*/desktop/src-tauri; desktop-dev and desktop-build take an app, default notes."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/desktop/",
+        "docs/adr/0009-tauri-desktop.md",
+        "docs/stack.md",
+        "docs/architecture.md"
+      ],
+      "depends_on": [
+        "k15",
+        "k17"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k18",
+      "title": "Add the tasks Tauri app",
+      "kind": "app",
+      "acceptance": "just check-desktop && just desktop-build tasks",
+      "notes": "Follow apps/notes/desktop, including no webview capabilities, minimum width 1024 and the PKGBUILD. Ctrl+Alt+Space opens a new task; notes uses Ctrl+Shift+Space. Needs cargo: a skipped check does not count."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml",
+        ".github/dependabot.yml"
+      ],
+      "depends_on": [
+        "k18"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k19",
+      "title": "Cover the tasks desktop app in CI",
+      "kind": "infra",
+      "acceptance": "just check-desktop",
+      "notes": "Add the Rust cache workspace and the dependabot directory."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/"
+      ],
+      "depends_on": [
+        "k13",
+        "k15"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_chooses_web_address_and_reviews_E39",
+      "id": "k20",
+      "title": "Host the tasks web client",
+      "kind": "infra",
+      "acceptance": "just infra-check",
+      "notes": "Owner chooses the address, sets DNS and CORS_ALLOWED_ORIGINS, and reviews E39 first. Static files need their own Caddy site with a content security policy; the api snippet is for JSON only."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/architecture.md",
+        "docs/graph/"
+      ],
+      "depends_on": [
+        "k03",
+        "k09",
+        "k13",
+        "k18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k21",
+      "title": "Finish documentation and verification",
+      "kind": "docs",
+      "acceptance": "just verify && just check-desktop",
+      "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
+    }
+  ],
+  "updated_at": "2026-12-08T20:05:17.667Z"
+}
