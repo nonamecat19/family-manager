@@ -17,14 +17,14 @@ import {
   type LedConnection,
   type Slot,
 } from "../lib/index.ts";
-import { Body, Display, Loading, Screen, ScrollBody } from "@fm/ui/core";
+import { Body, Display, LanguageSection, Loading, Screen, ScrollBody } from "@fm/ui/core";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 
 const SLOTS = [0, 1] as const;
 
 export default function HomeScreen() {
-  const { t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const [controllers, setControllers] = useState<[ControllerSettings, ControllerSettings]>(defaultControllers);
   const [connections, setConnections] = useState<Partial<Record<Slot, LedConnection>>>({});
   const [errors, setErrors] = useState<Partial<Record<Slot, unknown>>>({});
@@ -142,6 +142,7 @@ export default function HomeScreen() {
           <View className="gap-2">
             <Display>{t("app.title")}</Display>
             <Body>{t("screen.intro")}</Body>
+            <LanguageSection compact value={locale} onChange={setLocale} />
           </View>
           {SLOTS.map((slot) => (
             <ControllerCard
