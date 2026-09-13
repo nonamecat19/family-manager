@@ -13,6 +13,27 @@ function cellsToDp(cells) {
   return `${cells * CELL_DP - CELL_INSET_DP}dp`;
 }
 
+const DEFAULT_LANGUAGE = "uk";
+const OTHER_LANGUAGES = ["en"];
+
+function isLocalized(value) {
+  return value !== null && typeof value === "object";
+}
+
+function stringName(widget, field) {
+  return `widget_${widget.name.toLowerCase()}_${field}`;
+}
+
+function androidText(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"');
+}
+
 function androidWidget(widget) {
   if (!widget.name) throw new Error("widget name is required");
   if (!Array.isArray(widget.sizes) || widget.sizes.length === 0) {
@@ -31,8 +52,8 @@ function androidWidget(widget) {
   else if (vertical) resizeMode = "vertical";
   return {
     name: widget.name,
-    label: widget.label ?? widget.name,
-    description: widget.description,
+    label: isLocalized(widget.label) ? `@string/${stringName(widget, "label")}` : (widget.label ?? widget.name),
+    description: isLocalized(widget.description) ? widget.description[DEFAULT_LANGUAGE] : widget.description,
     minWidth: cellsToDp(minCols),
     minHeight: cellsToDp(minRows),
     targetCellWidth: minCols,
@@ -86,6 +107,49 @@ function withSharedGroup(config) {
   };
 }
 
+function localizedStrings(widgets, language) {
+  const items = [];
+  for (const widget of widgets) {
+    if (isLocalized(widget.label)) items.push([stringName(widget, "label"), widget.label[language]]);
+    if (isLocalized(widget.description)) items.push([stringName(widget, "description"), widget.description[language]]);
+  }
+  return items;
+}
+
+function stringsFile(items) {
+  const lines = items.map(([name, text]) => `    <string name="${name}">${androidText(text)}</string>`);
+  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lines.join("\n")}\n</resources>\n`;
+}
+
+function withLocalizedWidgetStrings(config, widgets) {
+  const { withStringsXml, withDangerousMod, AndroidConfig } = require("expo/config-plugins");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const defaults = localizedStrings(widgets, DEFAULT_LANGUAGE).filter(([name]) => name.endsWith("_label"));
+  if (localizedStrings(widgets, DEFAULT_LANGUAGE).length === 0) return config;
+  let next = withStringsXml(config, (stringsConfig) => {
+    for (const [name, text] of defaults) {
+      stringsConfig.modResults = AndroidConfig.Strings.setStringItem(
+        [{ $: { name, translatable: "false" }, _: androidText(text) }],
+        stringsConfig.modResults,
+      );
+    }
+    return stringsConfig;
+  });
+  next = withDangerousMod(next, [
+    "android",
+    (dangerousConfig) => {
+      for (const language of OTHER_LANGUAGES) {
+        const directory = path.join(dangerousConfig.modRequest.platformProjectRoot, "app/src/main/res", `values-${language}`);
+        fs.mkdirSync(directory, { recursive: true });
+        fs.writeFileSync(path.join(directory, "strings.xml"), stringsFile(localizedStrings(widgets, language)));
+      }
+      return dangerousConfig;
+    },
+  ]);
+  return next;
+}
+
 function resolveFrom(config, request) {
   const root = config._internal && config._internal.projectRoot;
   const paths = root ? [root, __dirname] : [__dirname];
@@ -104,6 +168,7 @@ function withWidgets(config, params) {
   next = (androidPlugin.default || androidPlugin)(next, {
     widgets: widgets.map(androidWidget),
   });
+  next = withLocalizedWidgetStrings(next, widgets);
   const targetProps = process.env.FM_APPLE_TEAM_ID
     ? { appleTeamId: process.env.FM_APPLE_TEAM_ID }
     : {};
@@ -114,6 +179,8 @@ function withWidgets(config, params) {
 
 module.exports = withWidgets;
 module.exports.androidWidget = androidWidget;
+module.exports.localizedStrings = localizedStrings;
+module.exports.stringsFile = stringsFile;
 module.exports.appGroupFor = appGroupFor;
 module.exports.withSharedGroup = withSharedGroup;
 module.exports.cellsToDp = cellsToDp;

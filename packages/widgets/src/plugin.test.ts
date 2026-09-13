@@ -101,3 +101,21 @@ test("the composed plugin returns a config carrying the app group and widgets", 
   assert.equal(typeof config.mods, "object");
   assert.throws(() => withWidgets(baseConfig(), { widgets: [] }));
 });
+
+test("a localized widget points the label at a string resource and keeps Ukrainian as the default", () => {
+  const widget = {
+    name: "FinanceMonth",
+    sizes: ["2x2"],
+    label: { en: "Month", uk: "Місяць" },
+    description: { en: "This month's total", uk: "Підсумок місяця" },
+  };
+  const android = withWidgets.androidWidget(widget);
+  assert.equal(android.label, "@string/widget_financemonth_label");
+  assert.equal(android.description, "Підсумок місяця");
+  assert.deepEqual(withWidgets.localizedStrings([widget], "en"), [
+    ["widget_financemonth_label", "Month"],
+    ["widget_financemonth_description", "This month's total"],
+  ]);
+  const file = withWidgets.stringsFile(withWidgets.localizedStrings([widget], "en"));
+  assert.match(file, /<string name="widget_financemonth_description">This month\\'s total<\/string>/);
+});
