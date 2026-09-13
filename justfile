@@ -178,7 +178,7 @@ backlog *args:
     node tools/backlog/backlog.mjs {{args}}
 
 
-verify: check-go check-java check-ts graph
+verify: check-go check-java check-ts i18n-check graph
 
 
 tg-up:
