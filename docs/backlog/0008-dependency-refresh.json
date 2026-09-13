@@ -272,9 +272,9 @@
         "v12"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "96849341",
       "blocked_reason": null,
       "id": "v13",
       "title": "Upgrade to Expo 58, React Native 0.88.1 and React 19.3.0",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-08T18:51:25.576Z"
+  "updated_at": "2026-12-08T20:00:30.633Z"
 }
