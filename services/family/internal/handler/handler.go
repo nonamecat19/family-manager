@@ -119,7 +119,7 @@ func (h *Handler) CreateFamily(
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, h.txError(ctx, err)
 	}
 
 	return connect.NewResponse(&familyv1.CreateFamilyResponse{Family: toProtoFamily(fam)}), nil
@@ -258,7 +258,7 @@ func (h *Handler) RemoveMember(
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, h.txError(ctx, err)
 	}
 
 	return connect.NewResponse(&familyv1.RemoveMemberResponse{}), nil
@@ -301,7 +301,7 @@ func (h *Handler) LeaveFamily(
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, h.txError(ctx, err)
 	}
 
 	return connect.NewResponse(&familyv1.LeaveFamilyResponse{}), nil
@@ -373,7 +373,7 @@ func (h *Handler) InviteMember(
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, h.txError(ctx, err)
 	}
 
 	return connect.NewResponse(&familyv1.InviteMemberResponse{
@@ -447,7 +447,7 @@ func (h *Handler) AcceptInvitation(
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, h.txError(ctx, err)
 	}
 
 	fam, err := h.q.GetFamily(ctx, inv.FamilyID)
@@ -616,6 +616,14 @@ func (h *Handler) requireAdmin(ctx context.Context, familyID string) (db.FamilyM
 
 func (h *Handler) internal(ctx context.Context, err error, what string) error {
 	return rpc.Internal(ctx, h.log, err, what)
+}
+
+func (h *Handler) txError(ctx context.Context, err error) error {
+	var connectErr *connect.Error
+	if errors.As(err, &connectErr) {
+		return err
+	}
+	return h.internal(ctx, err, "run transaction")
 }
 
 type withoutTx struct{ q db.Querier }
