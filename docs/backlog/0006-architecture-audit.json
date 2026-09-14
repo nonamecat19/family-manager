@@ -171,9 +171,9 @@
         "a05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b3319a2",
       "blocked_reason": null,
       "id": "a07",
       "title": "Serialize membership changes that could remove the last administrator",
@@ -343,9 +343,9 @@
         "a05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "54d25d5",
       "blocked_reason": null,
       "id": "a15",
       "title": "Outbox robustness follow-ups: start outbox workers and retry the first NATS connection at boot in finance and recipes; JetStream Duplicates window covers relay backoff; max attempts plus dead-letter for poison outbox rows keeping per-member ordering",
@@ -354,5 +354,5 @@
       "notes": "From E27 decision. Regression test per item: worker starts and publishes after NATS comes up late; Duplicates >= max backoff in EnsureStream (review the live stream-config change); poison row dead-lettered after N attempts without blocking other members."
     }
   ],
-  "updated_at": "2026-12-06T11:04:36.050Z"
+  "updated_at": "2026-12-07T14:08:10.240Z"
 }
