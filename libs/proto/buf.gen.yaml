@@ -5,14 +5,14 @@ managed:
     - file_option: go_package_prefix
       value: github.com/nnc/family-manager/sdk/go
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go:v1.36.12
     out: ../../sdk/go
     opt: paths=source_relative
   - remote: buf.build/connectrpc/go:v1.18.1
     out: ../../sdk/go
     opt: paths=source_relative
 
-  - remote: buf.build/bufbuild/es
+  - remote: buf.build/bufbuild/es:v2.17.0
     out: ../../sdk/typescript/src
     opt:
       - target=ts

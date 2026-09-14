@@ -50,8 +50,12 @@ func TestInTxCommitsAndRollsBack(t *testing.T) {
 	ctx := context.Background()
 	fam := uuid(t)
 	user := uuid(t)
+	if _, err := p.Exec(ctx, "INSERT INTO capture_memberships (family_id, user_id) VALUES ($1, $2)", fam, user); err != nil {
+		t.Fatal(err)
+	}
 
 	params := db.InsertCapturedNotificationParams{
+		ID:              uuid(t),
 		FamilyID:        fam,
 		UserID:          user,
 		DeviceID:        "tx-test-device",
