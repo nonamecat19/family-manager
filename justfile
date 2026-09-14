@@ -1,5 +1,8 @@
 set dotenv-load := true
 
+buf_version := "1.72.0"
+sqlc_version := "v1.31.1"
+
 default:
     @just --list
 
@@ -92,20 +95,65 @@ proto:
     cd libs/proto && buf generate --template buf.gen.java.yaml --path notes
 
 proto-check:
-    cd libs/proto && buf lint && buf breaking --against '../../.git#branch=master,subdir=libs/proto'
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base="${PROTO_BASE:-$(git merge-base HEAD origin/master)}"
+    repo="$(realpath "$(git rev-parse --git-common-dir)")"
+    cd libs/proto
+    buf lint
+    buf breaking --against "$repo#ref=$base,subdir=libs/proto"
 
-proto-clean:
-    cd libs/proto && buf generate
-    cd libs/proto && buf generate --template buf.gen.java.yaml --path notes
-    git diff --exit-code -- sdk/ libs/proto/
+proto-clean: tool-versions proto
+    #!/usr/bin/env bash
+    set -euo pipefail
+    drift="$(git status --porcelain -- sdk libs/proto)"
+    [ -z "$drift" ] || {
+      echo "generated protobuf output differs from the committed tree:" >&2
+      echo "$drift" >&2; exit 1; }
+
+sqlc-clean: tool-versions
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for config in services/*/sqlc.yaml; do
+      echo "--- ${config%/sqlc.yaml}"
+      (cd "${config%/sqlc.yaml}" && sqlc diff)
+    done
+
+tool-versions:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ "$(buf --version)" = "{{buf_version}}" ] || {
+      echo "buf {{buf_version}} required, found $(buf --version)" >&2; exit 1; }
+    [ "$(sqlc version)" = "{{sqlc_version}}" ] || {
+      echo "sqlc {{sqlc_version}} required, found $(sqlc version)" >&2; exit 1; }
+
+check-integration:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for name in CAPTURE FAMILY FINANCE TASKS; do
+      var="${name}_TEST_DATABASE_URL"
+      [ -n "${!var:-}" ] || { echo "$var is required" >&2; exit 1; }
+    done
+    export REQUIRE_INTEGRATION=1
+    log="$(mktemp)"
+    trap 'rm -f "$log"' EXIT
+    for suite in capture:store:. family:handler:AgainstPostgres tasks:store:. finance:handler:AgainstPostgres; do
+      IFS=: read -r service package pattern <<<"$suite"
+      (cd "services/$service" && go test -race -count=1 -v -run "$pattern" "./internal/$package") | tee "$log"
+      passed="$(grep -c -- '--- PASS' "$log" || true)"
+      skipped="$(grep -c -- '--- SKIP' "$log" || true)"
+      echo "$service integration tests: passed=$passed skipped=$skipped"
+      [ "$passed" -gt 0 ] && [ "$skipped" -eq 0 ] || {
+        echo "$service: required integration tests did not run" >&2; exit 1; }
+    done
 
 sqlc service:
     cd services/{{service}} && sqlc generate
 
 
 tools:
-    go install github.com/bufbuild/buf/cmd/buf@latest
-    go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+    go install github.com/bufbuild/buf/cmd/buf@v{{buf_version}}
+    go install github.com/sqlc-dev/sqlc/cmd/sqlc@{{sqlc_version}}
     go install github.com/air-verse/air@latest
     go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
     go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
