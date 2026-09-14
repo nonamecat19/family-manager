@@ -58,13 +58,15 @@ func (q *Queries) GetCommandResult(ctx context.Context, arg GetCommandResultPara
 	return i, err
 }
 
-const limitCommandLockWait = `-- name: LimitCommandLockWait :exec
-SELECT set_config('lock_timeout', '5s', true)
+const getLockTimeout = `-- name: GetLockTimeout :one
+SELECT current_setting('lock_timeout')::text
 `
 
-func (q *Queries) LimitCommandLockWait(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, limitCommandLockWait)
-	return err
+func (q *Queries) GetLockTimeout(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, getLockTimeout)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const lockCommandKey = `-- name: LockCommandKey :exec
@@ -108,5 +110,14 @@ func (q *Queries) SaveCommandResult(ctx context.Context, arg SaveCommandResultPa
 		arg.CreatedAt,
 		arg.ExpiresAt,
 	)
+	return err
+}
+
+const setLockTimeout = `-- name: SetLockTimeout :exec
+SELECT set_config('lock_timeout', $1::text, true)
+`
+
+func (q *Queries) SetLockTimeout(ctx context.Context, value string) error {
+	_, err := q.db.Exec(ctx, setLockTimeout, value)
 	return err
 }

@@ -18,6 +18,7 @@ import (
 const (
 	CommandRetention       = 30 * 24 * time.Hour
 	maxIdempotencyKeyRunes = 200
+	commandLockTimeout     = "5s"
 )
 
 type keyedRequest[T any] interface {
@@ -59,10 +60,7 @@ func once[Req, Res any, PReq keyedRequest[Req], PRes message[Res]](
 
 	var res *connect.Response[Res]
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
-		if err := q.LimitCommandLockWait(ctx); err != nil {
-			return err
-		}
-		if err := q.LockCommandKey(ctx, c.family+"\x1f"+c.user+"\x1f"+procedure+"\x1f"+key); err != nil {
+		if err := lockCommand(ctx, q, c.family+"\x1f"+c.user+"\x1f"+procedure+"\x1f"+key); err != nil {
 			return err
 		}
 		now := h.now()
@@ -111,6 +109,20 @@ func once[Req, Res any, PReq keyedRequest[Req], PRes message[Res]](
 		return nil, h.internal(ctx, err, "run command")
 	}
 	return res, nil
+}
+
+func lockCommand(ctx context.Context, q db.Querier, scope string) error {
+	previous, err := q.GetLockTimeout(ctx)
+	if err != nil {
+		return err
+	}
+	if err := q.SetLockTimeout(ctx, commandLockTimeout); err != nil {
+		return err
+	}
+	if err := q.LockCommandKey(ctx, scope); err != nil {
+		return err
+	}
+	return q.SetLockTimeout(ctx, previous)
 }
 
 func timestamptz(t time.Time) pgtype.Timestamptz {

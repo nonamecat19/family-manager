@@ -1738,7 +1738,9 @@ func commandScope(family, user pgtype.UUID, rpc, key string) string {
 	return id(family) + "|" + id(user) + "|" + rpc + "|" + key
 }
 
-func (s *fakeStore) LimitCommandLockWait(_ context.Context) error { return nil }
+func (s *fakeStore) GetLockTimeout(_ context.Context) (string, error) { return "0", nil }
+
+func (s *fakeStore) SetLockTimeout(_ context.Context, _ string) error { return nil }
 
 func (s *fakeStore) LockCommandKey(_ context.Context, _ string) error { return nil }
 
