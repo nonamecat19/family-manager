@@ -16,14 +16,8 @@ COPY services/capture/ services/capture/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
     -o /out/server ./services/capture/cmd/server
 
-FROM alpine:3.20
-
-RUN apk add --no-cache ca-certificates tzdata
-
-WORKDIR /app
-
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/server /server
-
-EXPOSE 8080 9090
-
+USER nonroot:nonroot
+EXPOSE 8080
 ENTRYPOINT ["/server"]

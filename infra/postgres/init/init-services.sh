@@ -12,6 +12,7 @@ notifications:notifications:NOTIFICATIONS_DB_PASSWORD
 recipes:recipes:RECIPES_DB_PASSWORD
 telegram:telegram:TELEGRAM_DB_PASSWORD
 tasks:tasks:TASKS_DB_PASSWORD
+capture:capture:CAPTURE_DB_PASSWORD
 "
 
 for entry in ${SERVICE_DATABASES}; do
