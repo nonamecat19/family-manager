@@ -64,6 +64,7 @@ type Querier interface {
 	GetFinanceSettings(ctx context.Context, familyID pgtype.UUID) (FinanceSetting, error)
 	GetInstallmentByID(ctx context.Context, id pgtype.UUID) (Installment, error)
 	GetInvestment(ctx context.Context, arg GetInvestmentParams) (Investment, error)
+	GetLockTimeout(ctx context.Context) (string, error)
 	GetMember(ctx context.Context, arg GetMemberParams) (FinanceMember, error)
 	GetReminder(ctx context.Context, arg GetReminderParams) (Reminder, error)
 	GetSubscriptionByID(ctx context.Context, id pgtype.UUID) (Subscription, error)
@@ -75,7 +76,6 @@ type Querier interface {
 	GetVisibleTransaction(ctx context.Context, arg GetVisibleTransactionParams) (GetVisibleTransactionRow, error)
 	GetWidget(ctx context.Context, arg GetWidgetParams) (WidgetInstance, error)
 	IsCategoryOwned(ctx context.Context, categoryID pgtype.UUID) (bool, error)
-	LimitCommandLockWait(ctx context.Context) error
 	ListBudgets(ctx context.Context, arg ListBudgetsParams) ([]Budget, error)
 	ListBudgetsForCategory(ctx context.Context, arg ListBudgetsForCategoryParams) ([]Budget, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
@@ -111,6 +111,7 @@ type Querier interface {
 	SetAccountVisibility(ctx context.Context, arg SetAccountVisibilityParams) (Account, error)
 	SetCategoryArchived(ctx context.Context, arg SetCategoryArchivedParams) error
 	SetInvestmentValue(ctx context.Context, arg SetInvestmentValueParams) (Investment, error)
+	SetLockTimeout(ctx context.Context, value string) error
 	SetOverspendNotifications(ctx context.Context, arg SetOverspendNotificationsParams) (FinanceSetting, error)
 	SumBudgetSpend(ctx context.Context, arg SumBudgetSpendParams) (int64, error)
 	SumByCategory(ctx context.Context, arg SumByCategoryParams) ([]SumByCategoryRow, error)

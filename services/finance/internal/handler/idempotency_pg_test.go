@@ -6,13 +6,16 @@ import (
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
+	"github.com/nnc/family-manager/sdk/go/finance/v1/financev1connect"
 	"github.com/nnc/family-manager/services/finance/db"
 	dbfs "github.com/nnc/family-manager/services/finance/internal/db"
 	"github.com/nnc/family-manager/services/finance/internal/handler"
@@ -116,5 +119,58 @@ func TestCommandIdempotencyAgainstPostgres(t *testing.T) {
 	}
 	if n := count(); n != 1 {
 		t.Fatalf("transactions = %d, want 1", n)
+	}
+
+	hold := func(statement string, args ...any) pgx.Tx {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = tx.Rollback(ctx) })
+		if _, err := tx.Exec(ctx, statement, args...); err != nil {
+			t.Fatal(err)
+		}
+		return tx
+	}
+	start := func(key string) <-chan error {
+		done := make(chan error, 1)
+		go func() {
+			bounded, cancel := context.WithTimeout(caller, 30*time.Second)
+			defer cancel()
+			_, err := h.CreateTransaction(bounded, command(key))
+			done <- err
+		}()
+		return done
+	}
+
+	holder := hold("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+		family+"\x1f"+user+"\x1f"+financev1connect.FinanceServiceCreateTransactionProcedure+"\x1f"+"held")
+	began := time.Now()
+	err = <-start("held")
+	if err == nil {
+		t.Fatal("expected the wait for a held command key to fail")
+	}
+	if waited := time.Since(began); waited < 4*time.Second || waited > 15*time.Second {
+		t.Fatalf("waited %s for the command lock, want about 5s", waited)
+	}
+	if err := holder.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	blocker := hold("LOCK TABLE transactions IN EXCLUSIVE MODE")
+	done := start("slow")
+	select {
+	case err := <-done:
+		t.Fatalf("command finished while a later statement was blocked: %v", err)
+	case <-time.After(7 * time.Second):
+	}
+	if err := blocker.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("command after a long wait on a later statement: %v", err)
+	}
+	if n := count(); n != 2 {
+		t.Fatalf("transactions = %d, want 2", n)
 	}
 }

@@ -1,5 +1,8 @@
--- name: LimitCommandLockWait :exec
-SELECT set_config('lock_timeout', '5s', true);
+-- name: GetLockTimeout :one
+SELECT current_setting('lock_timeout')::text;
+
+-- name: SetLockTimeout :exec
+SELECT set_config('lock_timeout', sqlc.arg(value)::text, true);
 
 -- name: LockCommandKey :exec
 SELECT pg_advisory_xact_lock(hashtextextended($1, 0));
