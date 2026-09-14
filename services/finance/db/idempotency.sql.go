@@ -58,6 +58,15 @@ func (q *Queries) GetCommandResult(ctx context.Context, arg GetCommandResultPara
 	return i, err
 }
 
+const limitCommandLockWait = `-- name: LimitCommandLockWait :exec
+SELECT set_config('lock_timeout', '5s', true)
+`
+
+func (q *Queries) LimitCommandLockWait(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, limitCommandLockWait)
+	return err
+}
+
 const lockCommandKey = `-- name: LockCommandKey :exec
 SELECT pg_advisory_xact_lock(hashtextextended($1, 0))
 `

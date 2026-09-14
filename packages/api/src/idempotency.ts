@@ -14,6 +14,8 @@ const NOT_APPLIED = new Set<Code>([
   Code.Unauthenticated,
 ]);
 
+const SETS_STATE = /^(Update|Set|Archive|Reorder|Move|Upsert)/;
+
 export function newIdempotencyKey(): string {
   const random = () => Math.random().toString(36).slice(2);
   return `${Date.now().toString(36)}-${random()}-${random()}`;
@@ -38,7 +40,13 @@ export function idempotencyInterceptor(now: () => number = Date.now): Intercepto
     const key = retained?.key ?? newIdempotencyKey();
     const keyed: typeof message = { ...message, idempotencyKey: key };
     try {
-      return await next({ ...req, message: keyed });
+      const response = await next({ ...req, message: keyed });
+      if (SETS_STATE.test(req.method.name)) {
+        for (const other of unresolved.keys()) {
+          if (other.startsWith(`${req.method.name} `)) unresolved.delete(other);
+        }
+      }
+      return response;
     } catch (error) {
       if (retained || !NOT_APPLIED.has(ConnectError.from(error).code)) {
         const entry = { key, expiresAt: retained?.expiresAt ?? now() + AMBIGUOUS_KEY_TTL_MS };

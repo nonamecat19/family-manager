@@ -1738,6 +1738,8 @@ func commandScope(family, user pgtype.UUID, rpc, key string) string {
 	return id(family) + "|" + id(user) + "|" + rpc + "|" + key
 }
 
+func (s *fakeStore) LimitCommandLockWait(_ context.Context) error { return nil }
+
 func (s *fakeStore) LockCommandKey(_ context.Context, _ string) error { return nil }
 
 func (s *fakeStore) GetCommandResult(_ context.Context, arg db.GetCommandResultParams) (db.GetCommandResultRow, error) {
