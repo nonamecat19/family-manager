@@ -16,18 +16,11 @@ export type WidgetCreateNoteInput = Omit<
   "$typeName"
 >;
 
-function idempotencyKey(): string {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
-}
-
 export async function widgetLogTemplate(
   clients: Clients,
   input: WidgetLogTemplateInput,
 ) {
-  const response = await clients.finance.logTemplate({
-    ...input,
-    idempotencyKey: input.idempotencyKey || idempotencyKey(),
-  });
+  const response = await clients.finance.logTemplate(input);
   return response.transaction ?? null;
 }
 
@@ -35,10 +28,7 @@ export async function widgetCreateTransaction(
   clients: Clients,
   input: WidgetCreateTransactionInput,
 ) {
-  const response = await clients.finance.createTransaction({
-    ...input,
-    idempotencyKey: input.idempotencyKey || idempotencyKey(),
-  });
+  const response = await clients.finance.createTransaction(input);
   return response.transaction ?? null;
 }
 

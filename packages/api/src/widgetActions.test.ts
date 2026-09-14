@@ -15,7 +15,7 @@ function fakeClients(overrides: Record<string, unknown>): Clients {
   return overrides as unknown as Clients;
 }
 
-test("widgetLogTemplate forwards the request and supplies an idempotency key", async () => {
+test("widgetLogTemplate forwards the request and leaves the key to the transport", async () => {
   let received: Record<string, unknown> | undefined;
   const transaction = { id: "transaction-1" };
   const clients = fakeClients({
@@ -38,10 +38,7 @@ test("widgetLogTemplate forwards the request and supplies an idempotency key", a
   assert.deepEqual(received, {
     templateId: "template-1",
     occurredOn: "2026-10-10",
-    idempotencyKey: received?.idempotencyKey,
   });
-  assert.equal(typeof received?.idempotencyKey, "string");
-  assert.notEqual(received?.idempotencyKey, "");
   assert.equal(result, transaction);
 });
 

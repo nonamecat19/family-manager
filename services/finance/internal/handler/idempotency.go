@@ -59,6 +59,9 @@ func once[Req, Res any, PReq keyedRequest[Req], PRes message[Res]](
 
 	var res *connect.Response[Res]
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if err := q.LimitCommandLockWait(ctx); err != nil {
+			return err
+		}
 		if err := q.LockCommandKey(ctx, c.family+"\x1f"+c.user+"\x1f"+procedure+"\x1f"+key); err != nil {
 			return err
 		}

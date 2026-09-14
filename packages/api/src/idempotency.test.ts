@@ -10,15 +10,17 @@ function harness() {
   const keys: string[] = [];
   const failures: (Code | undefined)[] = [];
   let clock = 1_000;
+  const record = (key: string) => {
+    keys.push(key);
+    const failure = failures.shift();
+    if (failure !== undefined) throw new ConnectError("failed", failure);
+    return {};
+  };
   const transport = createRouterTransport(
     ({ service }) => {
       service(FinanceService, {
-        deleteTransaction: (request) => {
-          keys.push(request.idempotencyKey);
-          const failure = failures.shift();
-          if (failure !== undefined) throw new ConnectError("failed", failure);
-          return {};
-        },
+        archiveAccount: (request) => record(request.idempotencyKey),
+        deleteTransaction: (request) => record(request.idempotencyKey),
       });
     },
     { transport: { interceptors: [idempotencyInterceptor(() => clock)] } },
@@ -73,4 +75,15 @@ test("concurrent identical intents stay separate and a caller key is preserved",
 
   assert.notEqual(keys[0], keys[1]);
   assert.equal(keys[2], "mine");
+});
+
+test("a later change of the same state setter discards the unresolved key", async () => {
+  const { finance, keys, failures } = harness();
+  failures.push(Code.DeadlineExceeded);
+
+  await assert.rejects(finance.archiveAccount({ accountId: "a", archived: true }));
+  await finance.archiveAccount({ accountId: "a", archived: false });
+  await finance.archiveAccount({ accountId: "a", archived: true });
+
+  assert.notEqual(keys[2], keys[0]);
 });
