@@ -59,6 +59,7 @@ graph LR
     table_category_groups["table:category_groups"]
     table_chains["table:chains"]
     table_chat_states["table:chat_states"]
+    table_command_results["table:command_results"]
     table_deleted_notification_keys["table:deleted_notification_keys"]
     table_digest_sends["table:digest_sends"]
     table_families["table:families"]
@@ -309,6 +310,7 @@ graph LR
   service_finance -->|PERSISTS_TO| table_budgets
   service_finance -->|PERSISTS_TO| table_categories
   service_finance -->|PERSISTS_TO| table_category_groups
+  service_finance -->|PERSISTS_TO| table_command_results
   service_finance -->|PERSISTS_TO| table_finance_event_outbox
   service_finance -->|PERSISTS_TO| table_finance_event_outbox_sequences
   service_finance -->|PERSISTS_TO| table_finance_member_revisions
@@ -440,6 +442,7 @@ graph LR
   table_category_groups -->|OWNED_BY| service_finance
   table_chains -->|OWNED_BY| service_auth
   table_chat_states -->|OWNED_BY| service_telegram
+  table_command_results -->|OWNED_BY| service_finance
   table_deleted_notification_keys -->|OWNED_BY| service_capture
   table_digest_sends -->|OWNED_BY| service_tasks
   table_families -->|OWNED_BY| service_family
