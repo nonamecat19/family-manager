@@ -33,7 +33,24 @@ check-ts:
 check-java:
     #!/usr/bin/env bash
     set -euo pipefail
-    cd services/notes && ./gradlew --no-daemon test
+    cd services/notes
+    want="$(cat .java-version)"
+    grep -qF "JavaLanguageVersion.of($want)" build.gradle || {
+      echo "build.gradle toolchain differs from .java-version ($want)" >&2; exit 1; }
+    for image in jdk jre; do
+      grep -q "^FROM eclipse-temurin:$want-$image" Dockerfile || {
+        echo "Dockerfile $image image differs from .java-version ($want)" >&2; exit 1; }
+    done
+    docker info >/dev/null 2>&1 || {
+      echo "Notes integration tests need a reachable Docker daemon (Testcontainers)" >&2; exit 1; }
+    rm -rf build/test-results/test
+    ./gradlew --no-daemon test
+    reports=(build/test-results/test/TEST-*.xml)
+    [ -e "${reports[0]}" ] || { echo "Gradle reported success but ran no tests" >&2; exit 1; }
+    total() { grep -ho "<testsuite [^>]*>" "${reports[@]}" | grep -o " $1=\"[0-9]*\"" | awk -F'"' '{ n += $2 } END { print n + 0 }'; }
+    echo "notes tests: executed=$(total tests) skipped=$(total skipped)"
+    [ "$(total tests)" -gt 0 ] && [ "$(total skipped)" -eq 0 ] || {
+      echo "Required Notes tests were skipped or none ran" >&2; exit 1; }
 
 
 go-sync:
