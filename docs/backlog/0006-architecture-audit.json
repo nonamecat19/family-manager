@@ -79,9 +79,9 @@
         "a01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b309693",
       "blocked_reason": null,
       "id": "a04",
       "title": "Require Java notes tests in the release gate",
@@ -296,9 +296,9 @@
         "a04"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9f9ad9a",
       "blocked_reason": null,
       "id": "a13",
       "title": "Add seam-focused integration and generated-artifact checks",
@@ -354,5 +354,5 @@
       "notes": "From E27 decision. Regression test per item: worker starts and publishes after NATS comes up late; Duplicates >= max backoff in EnsureStream (review the live stream-config change); poison row dead-lettered after N attempts without blocking other members."
     }
   ],
-  "updated_at": "2026-12-07T14:08:10.240Z"
+  "updated_at": "2026-12-07T14:11:27.201Z"
 }
