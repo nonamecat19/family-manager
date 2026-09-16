@@ -2,6 +2,9 @@ set dotenv-load := true
 
 buf_version := "1.76.0"
 sqlc_version := "v1.31.1"
+turbo_cache_dir := env("TURBO_CACHE_DIR", home_directory() / ".cache/fm-turbo")
+turbo_cache := if env("CI", "") == "" { "--cache-dir=" + quote(turbo_cache_dir) } else { "" }
+turbo_env := if env("CI", "") == "" { "TURBO_CACHE_DIR=" + quote(turbo_cache_dir) } else { "" }
 
 default:
     @just --list
@@ -27,10 +30,13 @@ dev-apps:
     pnpm turbo run dev
 
 build-apps:
-    pnpm turbo run build
+    pnpm turbo run build {{turbo_cache}}
 
 check-ts:
-    pnpm turbo run lint typecheck test
+    pnpm turbo run lint typecheck test {{turbo_cache}}
+
+check-affected *args:
+    {{turbo_env}} node tools/affected/affected.mjs {{args}}
 
 
 go-sync:
@@ -336,8 +342,8 @@ check-desktop:
 perf-smoke:
     python3 tools/perf/perf.py smoke
 
-perf-check name:
-    python3 tools/perf/perf.py check {{name}}
+perf-check name *args:
+    python3 tools/perf/perf.py check {{name}} {{args}}
 
 perf-record name:
     python3 tools/perf/perf.py record {{name}}
