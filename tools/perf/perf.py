@@ -226,7 +226,7 @@ def command_record(args):
 
 
 def check_verify():
-    for script in ("test_report.py", "verify/check_go_inventory.py", "verify/turbo_cache.py"):
+    for script in ("test_report.py", "test_export_cache.py", "verify/check_go_inventory.py", "verify/turbo_cache.py"):
         code = subprocess.run([sys.executable, "-B", str(PERF / script)], cwd=ROOT).returncode
         if code != 0:
             return code
@@ -235,6 +235,8 @@ def check_verify():
 
 
 def command_check(args):
+    if args.no_cache:
+        os.environ["FM_PERF_CACHE"] = "off"
     if args.name == "all":
         sys.stdout.reconfigure(line_buffering=True)
         return report.run()
@@ -309,6 +311,7 @@ def parser():
     profile_parser.set_defaults(run=command_profile)
     check = sub.add_parser("check")
     check.add_argument("name")
+    check.add_argument("--no-cache", action="store_true")
     check.set_defaults(run=command_check)
     record = sub.add_parser("record")
     record.add_argument("name")
