@@ -48,6 +48,7 @@ export default defineConfig({
     projects: [
       { test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" } },
       {
+        optimizeDeps: { force: true },
         plugins: [storybookReactNativeWeb()],
         resolve: {
           alias: {
@@ -67,7 +68,7 @@ export default defineConfig({
         },
       },
       ...schemes.map((scheme) => ({
-      optimizeDeps: { include: cssRuntime, exclude: ["react-native-safe-area-context"] },
+      optimizeDeps: { force: true, include: cssRuntime, exclude: ["react-native-safe-area-context"] },
       plugins: [storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme } })],
       test: {
         name: scheme,
@@ -80,7 +81,7 @@ export default defineConfig({
       },
     })),
       {
-        optimizeDeps: { include: cssRuntime, exclude: ["react-native-safe-area-context"] },
+        optimizeDeps: { force: true, include: cssRuntime, exclude: ["react-native-safe-area-context"] },
         plugins: [withoutPlay(), storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme: "light", locale: "pseudo" } })],
         test: {
           name: "pseudo",
