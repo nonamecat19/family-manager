@@ -45,6 +45,12 @@ and **the loop continues with the next unblocked unit**. A blocked unit is not a
 - Every unit worked in parallel gets its own detached git worktree, so one-writer-per-file is
   enforced by the filesystem rather than by discipline; the coordinator cherry-picks each
   accepted unit onto master.
+- Each check runs once per lane and the full checks run once per batch ([AGENTS.md, "Checking
+  a lane, landing a batch"](../AGENTS.md#checking-a-lane-landing-a-batch)). A worker runs
+  `just check-affected <its base>` in its worktree. A lane cut from the current `master` whose
+  commits cherry-pick cleanly gets only `just check-affected <pre-landing master>` on `master`.
+  A lane that conflicts, needs a hand edit, or was cut from an older `master` is checked again
+  in full as its own lane. The run's completion check (below) is the batch's single full run.
 - A run never pushes. Pushing master triggers the deploy, so it stays a human step.
 - Migrations run against the local compose DB only. The MCP postgres server is read-only
   (`--access-mode=restricted`) and points at localhost. Nothing in this workflow has production
@@ -55,7 +61,8 @@ and **the loop continues with the next unblocked unit**. A blocked unit is not a
 A run is complete when **all** hold:
 
 1. every unit is `done` or `blocked` (and no blocked unit is a dependency of a done one),
-2. `just verify` green locally,
+2. `just verify` and `just check-affected --all <base>` green locally, run once for the whole
+   batch,
 3. `just gate-check-range <base>..HEAD` clean across the whole run, not just the last commit,
 4. at least one `verifier` pass with `VERDICT: pass`.
 
