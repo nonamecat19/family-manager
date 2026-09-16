@@ -150,6 +150,9 @@ impact node:
 graph-check:
     node tools/repo-graph/extract.mjs --check
 
+graph-test:
+    node --test tools/repo-graph/extract.test.mjs
+
 
 gate-check:
     node tools/autonomy/gate-check.mjs
@@ -161,7 +164,7 @@ backlog *args:
     node tools/backlog/backlog.mjs {{args}}
 
 
-verify: check-go check-ts i18n-check graph
+verify: check-go check-ts i18n-check graph-test graph
 
 
 tg-up:

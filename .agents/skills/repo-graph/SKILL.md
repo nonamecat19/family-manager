@@ -44,7 +44,7 @@ Node ids: `app:<dir>` `pkg:<name>` `service:<name>` `golib:<name>` `gomod:<path>
 
 ## Verify before you trust
 
-Every node and edge carries `source`, `line`, `commit`. If a claim matters, open the cited
+Every node and edge carries `source` and `line`. If a claim matters, open the cited
 line. Edges with `confidence < 1` are inferred (contract ownership without `go_package`, infra
 matched from an env file, SQL reads) — verify those before acting on them.
 
@@ -66,4 +66,8 @@ Never hand-edit `docs/graph/*` — it is generated.
 
 ## CI
 
-`node tools/repo-graph/extract.mjs --check` exits 1 when the committed graph is stale.
+`node tools/repo-graph/extract.mjs --check` exits 1 exactly when the committed graph's nodes,
+edges or attributes differ from a fresh extraction (or `graph.mmd` differs). The output is
+deterministic, so a fresh `just graph` on an unchanged tree never produces a diff. On a merge
+conflict in `docs/graph/*`, never hand-merge: take either side, run `just graph`, commit.
+`node --test tools/repo-graph/` covers the determinism guarantees.

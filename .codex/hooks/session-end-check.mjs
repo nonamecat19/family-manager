@@ -19,7 +19,7 @@ const run = (cmd, args) => {
 const problems = [];
 
 const graph = run("node", [path.join(root, "tools/repo-graph/extract.mjs"), "--check"]);
-if (!graph.ok) problems.push("docs/graph/graph.json is stale — run `just graph` and commit it.");
+if (!graph.ok) problems.push("docs/graph is stale — run `just graph` and commit it (on a merge conflict in docs/graph, take either side and rerun `just graph`; never hand-merge).");
 
 const RETIRED = /^(notes-service|.*-android)\//;
 const status = run("git", ["status", "--porcelain"]);

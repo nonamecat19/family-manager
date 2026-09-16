@@ -23,8 +23,9 @@ The 9-stage pipeline, instantiated here (`tools/repo-graph/extract.mjs` implemen
 Rules that are not negotiable:
 
 - **Ontology before extraction.** Extracting first produces a word cloud with arrows.
-- **Provenance on every fact.** `source`, `line`, `commit`, `extracted_at`. If an agent cannot
-  cite the line, the edge does not exist.
+- **Provenance on every fact.** `source`, `line`. If an agent cannot cite the line, the edge
+  does not exist. The commit is the one that holds `docs/graph/graph.json`; the file carries no
+  timestamps or commit stamps, so the same tree always yields the same bytes.
 - **Indirect dependencies stay out.** They are noise, not architecture.
 - **Low-confidence edges are marked, not hidden** (`confidence < 1` on inferred ownership,
   env-file infra matches, and SQL reads).
