@@ -1464,3 +1464,15 @@ app is within +5%. If that is not reachable, the owner decides again.
 OWNER DECISION. apps/storybook (0011/d08) is a developer tool, not a product app. It is left out of
 perf-check targets (tools/perf/apps.py, tools/affected/plan.mjs) with tests pinning the five
 product apps. No baseline was recorded and no budget changed.
+
+## E69 — speed-up batch: one CI line in verify.yml
+
+AGENT DECISION, not the owner's. Local master only; nothing is pushed. Cites E31 and follows E62's
+pattern for a CI-surface STOP. `just gate-check-range df686ba5..HEAD` STOPs only on
+`.github/workflows/verify.yml`, caused entirely by f32f4d6e: one added step
+`node --test tools/repo-graph/extract.test.mjs` after `extract.mjs --check` in the existing `graph`
+job. No permissions, triggers, secrets, env, timeouts, action pins, other jobs, deploy.yml,
+composite actions or dependabot.yml changed. The test is hermetic (Node built-ins, fixtures in
+mkdtemp dirs, local git with throwaway identity, no network, no secrets), passes 7/7 locally and
+only adds checking. **Approved for f32f4d6e only.** **Owner follow-up:** review the one-line hunk
+before any push and confirm the first CI run of the `graph` job passes.
