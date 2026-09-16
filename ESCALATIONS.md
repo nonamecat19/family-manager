@@ -1458,3 +1458,9 @@ passes every check except perf: notes Android Hermes bytecode reaches +7.23% (li
 runtime adds about 150 KB to every Android app. Budgets and the baseline stay unchanged. A lane
 first cuts at least 140 KB from notes Android without behaviour changes; v19 lands only when every
 app is within +5%. If that is not reachable, the owner decides again.
+
+## E68 — storybook is not a perf target
+
+OWNER DECISION. apps/storybook (0011/d08) is a developer tool, not a product app. It is left out of
+perf-check targets (tools/perf/apps.py, tools/affected/plan.mjs) with tests pinning the five
+product apps. No baseline was recorded and no budget changed.

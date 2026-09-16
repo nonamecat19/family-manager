@@ -157,5 +157,10 @@ class ExportCacheTest(unittest.TestCase):
         self.assertEqual(self.builds, 2)
 
 
+
+class ProductAppsTest(unittest.TestCase):
+    def test_only_product_apps_are_measured(self):
+        self.assertEqual(apps.app_names(), ["finance", "home", "notes", "recipes", "tasks"])
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
