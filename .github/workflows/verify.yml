@@ -191,6 +191,7 @@ jobs:
         with:
           node-version: 24
       - run: node tools/repo-graph/extract.mjs --check
+      - run: node --test tools/repo-graph/extract.test.mjs
 
   desktop:
     runs-on: ubuntu-latest
