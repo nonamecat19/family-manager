@@ -95,7 +95,10 @@ parallel. Most hand-written plans carry two or three fake edges.
 Non-negotiable and **in a separate context from the writer**. A model grading its own work in its
 own context misses most of its own mistakes. Verification here is:
 
-1. `just verify` — build, vet, test, lint, typecheck, graph rebuild.
+1. `just verify` — build, vet, test, lint, typecheck, graph rebuild. A lane runs only
+   `just check-affected <base>`, which checks what its diff can change. Landing a clean lane
+   from the current `master` gets only a smoke check, and the full checks run once per batch.
+   See "Checking a lane, landing a batch" in [AGENTS.md](../AGENTS.md).
 2. A reviewer agent that did not write the diff, given a different question than the author's
    ("does the source line actually assert this?", "what breaks that the graph says depends on
    this?", "is the migration reversible?").

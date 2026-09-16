@@ -172,11 +172,64 @@ just sqlc auth     # sqlc generate for services/auth
 just check-go      # go build + vet + race-test across the workspace
 just check-ts      # turbo lint + typecheck + test
 just verify        # everything above + graph rebuild — the verify node
+just check-affected [base]   # the lane check: only what the diff against base can change
 just lint-go       # golangci-lint over every go.work module (.golangci.yml)
 just vuln          # govulncheck: known vulnerabilities this code actually calls
 just hashpw        # argon2id hash for seeding or resetting an account
 just impact <id>   # blast radius
 ```
+
+### Checking a lane, landing a batch
+
+`just check-affected [base]` (base defaults to the merge-base with `master`) checks the working
+tree against `base` and runs only what that diff can change. It always runs `graph --check`,
+`i18n-check`, `ui-boundary`, `ui-stories-check` and `gate-check-range base..HEAD`. On top of
+those it runs:
+
+- turbo `lint typecheck test` on the changed packages and their dependents, plus any package
+  whose `turbo.json` task reads the file through `$TURBO_ROOT$`
+- `check-go` on the changed Go modules and the modules that depend on them
+- `perf-check app-<name>` for each app whose bundle input changed
+- `ui-visual` for the stories that import a changed `@fm/ui` file. It runs every story when a
+  package `@fm/ui` depends on changed, or a `packages/ui` file outside `src/` changed
+
+The scope comes from the knowledge graph. When the diff touches something the graph cannot scope,
+the tool runs everything and prints the reason: the lockfile, a root manifest, `turbo.json`,
+`justfile`, `go.work`, `packages/config`, `tools/`, `libs/proto`, CI, infra, perf budgets, a
+stale graph, or an unknown path. `--all` forces the full set, `--plan` prints the scope without
+running it, and `--no-cache` rebuilds the perf bundles.
+
+`check-affected` is the lane check and does not replace the batch gate. `just verify`, and CI
+(every job on every push), still run everything. The rule for landing:
+
+- **A lane gets checked once, where it is written.** Run `just check-affected <lane base>` in the
+  lane's worktree before you hand the lane in.
+- **Landing gets a smoke check only.** A lane cut from the current `master` whose commits apply
+  cleanly (`git cherry-pick` or a fast-forward with no conflict and no manual edit) gets only
+  `just check-affected <pre-landing master>` on `master` after it lands. Do not run the lane's
+  full checks a second time.
+- **Each batch gets the full checks once.** After the batch's last lane lands, run `just verify`
+  and `just check-affected --all <batch base>` on `master`. The second command adds every app's
+  perf check, every story's `ui-visual` and `gate-check-range <batch base>..HEAD`. Both replay
+  whatever the shared caches already hold, so the full run costs only what changed since the
+  lanes last ran.
+- **When the smoke check does not hold, the lane gets the full checks again.** That covers a lane
+  cut from an older `master`, a conflict, or a hand-resolved pick. Re-check it as its own lane on
+  `master` before the next lane lands.
+
+Caches that make the second run cheap:
+
+- **Turbo.** The cache lives at `$TURBO_CACHE_DIR`, by default `~/.cache/fm-turbo`. Every
+  worktree shares it through the `justfile`, so a task that already passed in a lane is replayed
+  on `master` and not run again. Outside `just` (CI, a bare `pnpm turbo`), turbo keeps its own
+  default.
+- **Perf exports.** `perf-check` keeps each app's export sizes in `~/.cache/fm-perf`
+  (`FM_PERF_CACHE_DIR`), keyed by a hash of every input that can change the bundle bytes: the
+  app, its workspace dependency closure, the lockfile, the root build config, the export
+  environment, and the node, pnpm, expo and platform versions. A cache hit prints `cache hit` and
+  goes through the same baseline comparison and +5% budget. `--no-cache` or
+  `FM_PERF_CACHE=off` rebuilds. With `CI` set, it always builds fresh and never writes the
+  cache. `perf-check record` always builds fresh.
 
 `lint-go` and `vuln` are not inside `verify`: both need a binary `verify` does not, and a
 missing linter must not be indistinguishable from a clean run. CI runs lint-go on every PR and

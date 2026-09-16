@@ -30,11 +30,11 @@ Re-read backlog state at run time; this table is a starting point, not authority
 
 Keep contract/codegen/consumer sequences with one owner. Once u26 is cleared and complete, t7 and p9 have disjoint file lists and may run in parallel, each in its own detached worktree. Spawn at most one implementer per unit, use the matching Go or Expo implementer, and tell each worker its exact writable files, acceptance command, and frozen paths. The coordinator owns backlog state, acceptance reruns, gate checks, cherry-picks, verification, and merge. Never let two workers edit the same file.
 
-Before committing any unit, inspect its diff, run its acceptance command, run the applicable gate check, and update the backlog with the actual commit. Cap retries at three per unit and stop the line after two consecutive unit failures, as specified in `docs/autonomy.md`.
+Before committing any unit, inspect its diff, run its acceptance command, run the applicable gate check, and update the backlog with the actual commit. Each worker runs `just check-affected <its base>` in its worktree. If the lane was cut from the current `master` and its commit cherry-picks cleanly, check it on `master` with `just check-affected <pre-pick master>` only, and do not run its checks again. Run the full checks again only when the lane was cut from an older `master`, or when the pick conflicts or needs a hand edit (see "Checking a lane, landing a batch" in `AGENTS.md`). Cap retries at three per unit and stop the line after two consecutive unit failures, as specified in `docs/autonomy.md`.
 
 ## 4. Verify and report
 
-When all runnable units are done or blocked, run `just verify`, `node tools/autonomy/gate-check.mjs --range <base>..HEAD`, and a fresh-context verifier with one sharp question. Do not push. Report completed and blocked units, acceptance and verification output, graph changes, remaining gates, and the next human action.
+When all runnable units are done or blocked, run the full checks once for the batch: `just verify`, `just check-affected --all <base>`, `node tools/autonomy/gate-check.mjs --range <base>..HEAD`, and a fresh-context verifier with one sharp question. Do not push. Report completed and blocked units, acceptance and verification output, graph changes, remaining gates, and the next human action.
 
 ## Active continuation (2026-10-11)
 
