@@ -4,9 +4,17 @@ set -euo pipefail
 jobs="${CHECK_GO_JOBS:-4}"
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "CHECK_GO_JOBS must be a positive integer, got '$jobs'" >&2; exit 1; }
 
-list="$(go list -m -f '{{.Dir}}')"
-[ -n "$list" ] || { echo "go list found no modules" >&2; exit 1; }
-mapfile -t dirs <<<"$list"
+if [ "$#" -gt 0 ]; then
+  dirs=()
+  for dir in "$@"; do
+    [ -f "$dir/go.mod" ] || { echo "not a Go module: $dir" >&2; exit 1; }
+    dirs+=("$(cd "$dir" && pwd)")
+  done
+else
+  list="$(go list -m -f '{{.Dir}}')"
+  [ -n "$list" ] || { echo "go list found no modules" >&2; exit 1; }
+  mapfile -t dirs <<<"$list"
+fi
 
 logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT

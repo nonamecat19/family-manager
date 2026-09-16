@@ -20,7 +20,7 @@ MODULES = ("one", "two", "three")
 STEPS = ("build ./...", "vet ./...", "test -race -shuffle=on ./...")
 
 
-def scenario(fail, jobs):
+def scenario(fail, jobs, modules=()):
     with tempfile.TemporaryDirectory(prefix="fm-check-go-") as temporary:
         root = Path(temporary)
         for module in MODULES:
@@ -29,7 +29,10 @@ def scenario(fail, jobs):
         shim.write_text(SHIM, encoding="utf-8")
         shim.chmod(0o755)
         environment = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", SHIM_ROOT=str(root), SHIM_FAIL=fail, CHECK_GO_JOBS=str(jobs))
-        process = subprocess.run(["bash", str(SCRIPT)], env=environment, capture_output=True, text=True, timeout=60)
+        arguments = [str(root / module) for module in modules]
+        for module in modules:
+            (root / module / "go.mod").write_text("module example.test/" + module + "\n", encoding="utf-8")
+        process = subprocess.run(["bash", str(SCRIPT), *arguments], env=environment, capture_output=True, text=True, timeout=60)
         return process, (root / "calls").read_text(encoding="utf-8").splitlines()
 
 
@@ -50,6 +53,12 @@ def run():
             for module in ("one", "three"):
                 if f"{module} {STEPS[-1]}" not in calls:
                     problems.append(f"jobs={jobs}: a failing {step} stopped module {module}")
+    for jobs in (1, 4):
+        process, calls = scenario("none", jobs, ("one", "three"))
+        if process.returncode != 0:
+            problems.append(f"jobs={jobs}: an explicit module list exited {process.returncode}: {process.stderr}")
+        problems += [f"jobs={jobs}: explicit list did not run {module} {step}" for module in ("one", "three") for step in STEPS if f"{module} {step}" not in calls]
+        problems += [f"jobs={jobs}: explicit list ran {call}" for call in calls if call.startswith("two ")]
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     if not problems:
