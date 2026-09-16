@@ -1051,10 +1051,10 @@
         "d01"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "waits-on-blocked-ios-and-maestro-units",
+      "commit": "88bdfff6",
+      "blocked_reason": null,
       "id": "g01",
       "title": "Regenerate knowledge graph (pkg:@fm/widgets edges) and run full verify",
       "kind": "docs",
@@ -1062,5 +1062,5 @@
       "notes": "Does not wait on the tasks chain (t00 is gated on brief 0003) or on r07. The tasks tail is m02 + t09 + t07, so run just verify again when they land."
     }
   ],
-  "updated_at": "2026-12-11T19:48:02.034Z"
+  "updated_at": "2026-12-11T22:09:19.497Z"
 }
