@@ -119,7 +119,7 @@ export const Paging: Story = {
   render: (args) => <Paged onEndReached={args.onEndReached ?? (() => undefined)} />,
   play: async ({ args, canvasElement }) => {
     const list = within(canvasElement).getByTestId("list");
-    await waitFor(() => expect(within(list).getByText(words.row(20))).toBeInTheDocument());
+    await expect(within(list).getByText(words.row(1))).toBeInTheDocument();
     await waitFor(
       () => {
         scrollToEnd(list);
@@ -127,6 +127,7 @@ export const Paging: Story = {
       },
       { timeout: 20000, interval: 100 },
     );
+    await expect(within(list).getByText(words.row(40))).toBeInTheDocument();
     await expect(args.onEndReached).toHaveBeenCalled();
     await waitFor(() => expect(within(list).getByText(words.footer)).toBeInTheDocument());
     list.scrollTop = 0;
