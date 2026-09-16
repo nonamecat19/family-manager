@@ -26,8 +26,11 @@ ENV_NAMES = ("CI",)
 ENV_READ = re.compile(r"process\.env\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
+DEVELOPER_TOOL_APPS = ("storybook",)
+
+
 def app_names():
-    return sorted(path.parent.name for path in ROOT.glob("apps/*/app.config.js"))
+    return sorted(path.parent.name for path in ROOT.glob("apps/*/app.config.js") if path.parent.name not in DEVELOPER_TOOL_APPS)
 
 
 def app_name(target):

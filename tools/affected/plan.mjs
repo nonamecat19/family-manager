@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+export const DEVELOPER_TOOL_APPS = ["storybook"];
+
 export const FULL_FILES = new Map([
   ["package.json", "root manifest"],
   ["pnpm-lock.yaml", "lockfile"],
@@ -295,7 +297,7 @@ export function loadContext(root, reasons = []) {
   const packages = graph.nodes
     .filter((node) => (node.type === "app" || node.type === "package") && node.props?.dir && fs.existsSync(path.join(root, node.props.dir, "package.json")))
     .map((node) => ({ id: node.id, dir: node.props.dir, name: JSON.parse(fs.readFileSync(path.join(root, node.props.dir, "package.json"), "utf8")).name }));
-  const perfApps = fs.readdirSync(path.join(root, "apps")).filter((name) => fs.existsSync(path.join(root, "apps", name, "app.config.js"))).sort();
+  const perfApps = fs.readdirSync(path.join(root, "apps")).filter((name) => !DEVELOPER_TOOL_APPS.includes(name) && fs.existsSync(path.join(root, "apps", name, "app.config.js"))).sort();
   const turbo = JSON.parse(fs.readFileSync(path.join(root, "turbo.json"), "utf8"));
   return { graph, packages, goModules: goModules(root, graph), perfApps, turbo, uiSources: uiSources(root), reasons };
 }

@@ -167,3 +167,7 @@ test("story ids come from the storybook index and the grep matches only those id
   assert.ok(!grep.test("stories.spec.ts a--one-two light phone"));
   assert.deepEqual(screenshotIds(["packages/ui/visual/__screenshots__/x--y-light-desktop.png", "packages/ui/visual/__screenshots__/x--y-dark-phone.png"]), ["x--y"]);
 });
+
+test("perf targets are the product apps only, never the storybook developer tool", () => {
+  assert.deepEqual(repo.perfApps, ["finance", "home", "notes", "recipes", "tasks"]);
+});
