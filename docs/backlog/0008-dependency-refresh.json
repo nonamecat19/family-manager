@@ -401,10 +401,10 @@
         "v13"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "nativewind_5_is_still_a_release_candidate",
+      "commit": "cfded4b2",
+      "blocked_reason": null,
       "id": "v19",
       "title": "Move to NativeWind 5 and Tailwind 4",
       "kind": "package",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-09T11:16:16.611Z"
+  "updated_at": "2026-12-11T22:09:08.232Z"
 }
