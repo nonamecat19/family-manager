@@ -2,7 +2,7 @@ version: 1
 representation: property-graph
 
 provenance:
-  required: [source, extracted_at, commit]
+  required: [source]
   optional: [line, confidence]
 
 entities:

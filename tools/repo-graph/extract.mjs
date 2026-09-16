@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
+const args = process.argv.slice(2);
+const rootArg = args.indexOf("--root");
+const ROOT = fs.realpathSync(rootArg !== -1 ? path.resolve(args[rootArg + 1]) : path.resolve(import.meta.dirname, "../.."));
 const OUT_DIR = path.join(ROOT, "docs/graph");
-const EXTRACTED_AT = new Date().toISOString();
-const COMMIT = sh("git rev-parse --short HEAD") || "unknown";
+const SKIP_DIRS = new Set(["node_modules", ".git", "build", "dist", ".expo", ".dart_tool"]);
+const KEY_ORDER = ["version", "id", "type", "from", "rel", "to", "why", "props", "source", "line", "confidence", "internal", "nodes", "edges", "dropped"];
+const FILES = listFiles();
 
 const ENTITY_TYPES = new Set([
   "app", "package", "service", "golib", "gomodule", "contract",
@@ -34,7 +37,7 @@ function addNode(id, type, props, prov) {
   if (!ENTITY_TYPES.has(type)) throw new Error(`unknown entity type ${type}`);
   const existing = nodes.get(id);
   if (existing) { Object.assign(existing.props, props); return existing; }
-  const n = { id, type, props: props ?? {}, ...prov, extracted_at: EXTRACTED_AT, commit: COMMIT };
+  const n = { id, type, props: props ?? {}, ...prov };
   nodes.set(id, n);
   return n;
 }
@@ -42,31 +45,67 @@ function addNode(id, type, props, prov) {
 function addEdge(from, rel, to, prov) {
   const spec = RELATIONS[rel];
   if (!spec) throw new Error(`unknown relation ${rel}`);
-  edges.push({ from, rel, to, ...prov, extracted_at: EXTRACTED_AT, commit: COMMIT });
+  edges.push({ from, rel, to, ...prov });
 }
 
-function sh(cmd) {
-  try { return execSync(cmd, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
-  catch { return ""; }
+function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+
+function canon(value) {
+  if (Array.isArray(value)) return value.map(canon);
+  if (value === null || typeof value !== "object") return value;
+  const rank = (k) => { const i = KEY_ORDER.indexOf(k); return i === -1 ? KEY_ORDER.length : i; };
+  const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort((a, b) => rank(a) - rank(b) || cmp(a, b));
+  return Object.fromEntries(keys.map((k) => [k, canon(value[k])]));
 }
 
-function rel(p) { return path.relative(ROOT, p); }
-function read(p) { try { return fs.readFileSync(p, "utf8"); } catch { return null; } }
-function lineOf(text, index) { return text.slice(0, index).split("\n").length; }
-function dirs(p) {
-  try { return fs.readdirSync(path.join(ROOT, p), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); }
-  catch { return []; }
+function serialize(value) { return JSON.stringify(canon(value), null, 2) + "\n"; }
+
+function gitFiles() {
+  let top;
+  try {
+    top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch { return null; }
+  if (!top || fs.realpathSync(top) !== ROOT) return null;
+  const out = execFileSync("git", ["-c", "core.excludesFile=/dev/null", "-c", "core.quotePath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+    cwd: ROOT, encoding: "utf8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"],
+  });
+  return out.split("\0").filter((f) => f && !f.endsWith("/")).filter((f) => fs.statSync(path.join(ROOT, f), { throwIfNoEntry: false })?.isFile());
 }
-function walk(dir, filter, acc = []) {
+
+function fsFiles(dir = ROOT, acc = []) {
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return acc; }
   for (const e of entries) {
-    if (["node_modules", ".git", "build", "dist", ".expo", ".dart_tool"].includes(e.name)) continue;
+    if (SKIP_DIRS.has(e.name)) continue;
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, filter, acc);
-    else if (filter(p)) acc.push(p);
+    if (e.isDirectory()) fsFiles(p, acc);
+    else if (e.isFile()) acc.push(rel(p));
   }
   return acc;
+}
+
+function listFiles() {
+  const files = gitFiles() ?? fsFiles();
+  return [...new Set(files)].filter((f) => !f.split("/").some((s) => SKIP_DIRS.has(s))).sort(cmp);
+}
+
+function rel(p) { return path.relative(ROOT, p).split(path.sep).join("/"); }
+function read(p) { try { return fs.readFileSync(p, "utf8"); } catch { return null; } }
+function lineOf(text, index) { return text.slice(0, index).split("\n").length; }
+function dirs(p) {
+  const prefix = p === "." ? "" : `${p}/`;
+  const names = new Set();
+  for (const f of FILES) {
+    if (!f.startsWith(prefix)) continue;
+    const parts = f.slice(prefix.length).split("/");
+    if (parts.length > 1) names.add(parts[0]);
+  }
+  return [...names].sort(cmp);
+}
+function walk(dir, filter) {
+  const base = rel(dir);
+  const prefix = base === "" ? "" : `${base}/`;
+  return FILES.filter((f) => f.startsWith(prefix)).map((f) => path.join(ROOT, f)).filter(filter);
 }
 
 function extractNode() {
@@ -343,7 +382,6 @@ function impact(graph, target) {
   return out;
 }
 
-const args = process.argv.slice(2);
 extractNode();
 const localModules = extractGo();
 extractProto(localModules);
@@ -351,14 +389,12 @@ extractGeneratesAndConsumes(localModules);
 extractSql();
 extractInfra();
 
-const graph = {
-  version: 1,
-  generated_at: EXTRACTED_AT,
-  commit: COMMIT,
-  nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)),
-  edges: validate().sort((a, b) => (a.from + a.rel + a.to).localeCompare(b.from + b.rel + b.to)),
-  dropped,
-};
+const graph = canon({
+  version: 2,
+  nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
+  edges: validate().sort((a, b) => cmp(a.from, b.from) || cmp(a.rel, b.rel) || cmp(a.to, b.to)),
+  dropped: dropped.map((d) => [JSON.stringify(canon(d)), d]).sort((a, b) => cmp(a[0], b[0])).map(([, d]) => d),
+});
 
 const impactArg = args.indexOf("--impact");
 if (impactArg !== -1) {
@@ -374,15 +410,22 @@ if (impactArg !== -1) {
   process.exit(0);
 }
 
-fs.mkdirSync(OUT_DIR, { recursive: true });
-const json = JSON.stringify(graph, null, 2) + "\n";
+const json = serialize(graph);
+const mmd = mermaid(graph);
 if (args.includes("--check")) {
-  const prev = read(path.join(OUT_DIR, "graph.json"));
-  const strip = (s) => (s ?? "").replace(/"(generated_at|extracted_at|commit)": "[^"]*"/g, "");
-  if (strip(prev) !== strip(json)) { console.error("graph is stale — run `just graph`"); process.exit(1); }
+  const prevJson = read(path.join(OUT_DIR, "graph.json"));
+  const prevMmd = read(path.join(OUT_DIR, "graph.mmd"));
+  let prev = null;
+  try { prev = prevJson === null ? null : serialize(JSON.parse(prevJson)); } catch { prev = null; }
+  if (prev !== json || prevMmd !== mmd) {
+    const why = prevJson === null ? "missing" : prev === null ? "unparseable (merge conflict markers?)" : "stale";
+    console.error(`docs/graph is ${why} — run \`just graph\` and commit docs/graph. On a merge conflict in docs/graph never hand-merge: take either side, run \`just graph\`, commit the result.`);
+    process.exit(1);
+  }
   console.log("graph up to date");
   process.exit(0);
 }
+fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.writeFileSync(path.join(OUT_DIR, "graph.json"), json);
-fs.writeFileSync(path.join(OUT_DIR, "graph.mmd"), mermaid(graph));
+fs.writeFileSync(path.join(OUT_DIR, "graph.mmd"), mmd);
 console.log(`nodes=${graph.nodes.length} edges=${graph.edges.length} dropped=${dropped.length} -> docs/graph/`);

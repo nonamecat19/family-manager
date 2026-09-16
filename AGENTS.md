@@ -45,7 +45,11 @@ are being retired — see docs/architecture.md.
 ## The knowledge graph
 
 `just graph` re-extracts the repo into typed nodes and edges under `docs/graph/`. Every node
-and edge carries `source`, `line`, `commit`, `extracted_at` — no fact without provenance.
+and edge carries `source` and `line` — no fact without provenance. Output is deterministic: no
+timestamps or commit stamps, code-unit sort, fixed key order, only tracked and untracked
+non-ignored files are read. The same tree gives byte-identical `docs/graph/*` in any worktree.
+On a merge conflict in `docs/graph/*`, never hand-merge: take either side, run `just graph`,
+commit the result.
 
 Node types: `app pkg service golib gomod proto rpc msg table migration infra ext`.
 Edge types: `DEPENDS_ON IMPLEMENTS CONSUMES DECLARES USES_MESSAGE PERSISTS_TO CREATES OWNED_BY RUNS_ON GENERATES`.
