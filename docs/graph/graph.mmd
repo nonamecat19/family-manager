@@ -121,10 +121,10 @@ graph LR
     table_widget_instances["table:widget_instances"]
   end
   subgraph infras
-    infra_minio["infra:minio"]
     infra_nats["infra:nats"]
     infra_postgres["infra:postgres"]
     infra_prometheus["infra:prometheus"]
+    infra_seaweedfs["infra:seaweedfs"]
   end
   app_finance -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   app_finance -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
@@ -342,8 +342,8 @@ graph LR
   service_notes -->|PERSISTS_TO| table_note_comments
   service_notes -->|PERSISTS_TO| table_notes
   service_notes -->|PERSISTS_TO| table_shares
-  service_notes -->|RUNS_ON| infra_minio
   service_notes -->|RUNS_ON| infra_postgres
+  service_notes -->|RUNS_ON| infra_seaweedfs
   service_notifications -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   service_notifications -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   service_notifications -->|CONSUMES| proto_libs_proto_family_v1_family_proto
