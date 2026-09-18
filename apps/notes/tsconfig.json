@@ -1,6 +1,8 @@
 {
   "extends": "@fm/config/tsconfig.expo.json",
-  "compilerOptions": {},
+  "compilerOptions": {
+    "types": ["node", "expo/types"]
+  },
   "include": [
     "app/**/*.ts",
     "app/**/*.tsx",

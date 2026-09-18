@@ -32,6 +32,6 @@
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-svg": "15.15.4",
-    "typescript": "^5.7.0"
+    "typescript": "~6.0.3"
   }
 }
