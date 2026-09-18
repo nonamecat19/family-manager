@@ -286,6 +286,8 @@ function extractSql() {
   }
 }
 
+const INFRA_ALIASES = { seaweedfs: "seaweedfs|minio" };
+
 function extractInfra() {
   const text = read(path.join(ROOT, "docker-compose.yml"));
   if (!text) return;
@@ -296,7 +298,8 @@ function extractInfra() {
   for (const svc of [...nodes.values()].filter((n) => n.type === "service")) {
     const envs = walk(path.join(ROOT, svc.props.dir), (p) => path.basename(p).startsWith(".env")).map(read).join("\n");
     for (const infra of [...nodes.values()].filter((n) => n.type === "infra")) {
-      if (new RegExp(infra.props.name, "i").test(envs)) {
+      const pattern = INFRA_ALIASES[infra.props.name] ?? infra.props.name;
+      if (new RegExp(pattern, "i").test(envs)) {
         addEdge(svc.id, "RUNS_ON", infra.id, { source: `${svc.props.dir}/.env.example`, confidence: 0.7 });
       }
     }
