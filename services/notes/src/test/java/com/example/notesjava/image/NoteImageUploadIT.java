@@ -14,6 +14,9 @@ import com.nnc.familymanager.notes.v1.SharePermission;
 import com.nnc.familymanager.notes.v1.ShareSubject;
 import com.nnc.familymanager.notes.v1.UploadNoteImageRequest;
 import com.nnc.familymanager.notes.v1.UploadNoteImageResponse;
+import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.Http;
+import io.minio.MinioClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MinIOContainer;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 
 import java.net.URI;
@@ -41,15 +45,30 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
     private static final String USER = "11111111-1111-1111-1111-111111111111";
     private static final String OTHER = "33333333-3333-3333-3333-333333333333";
 
+    private static final int S3_PORT = 8333;
+    private static final String ACCESS_KEY = "notes-it";
+    private static final String SECRET_KEY = "notes-it-secret";
+
     @Container
-    static final MinIOContainer MINIO = new MinIOContainer("minio/minio:latest");
+    static final GenericContainer<?> SEAWEEDFS = new GenericContainer<>(
+            "chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d")
+            .withCommand("server", "-ip=127.0.0.1", "-ip.bind=127.0.0.1", "-s3", "-s3.ip.bind=0.0.0.0",
+                    "-s3.port.iceberg=0", "-s3.port.lance=0", "-master.telemetry=false")
+            .withEnv("AWS_ACCESS_KEY_ID", ACCESS_KEY)
+            .withEnv("AWS_SECRET_ACCESS_KEY", SECRET_KEY)
+            .withExposedPorts(S3_PORT)
+            .waitingFor(Wait.forHttp("/healthz").forPort(S3_PORT));
+
+    private static String s3Url() {
+        return "http://" + SEAWEEDFS.getHost() + ":" + SEAWEEDFS.getMappedPort(S3_PORT);
+    }
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry registry) {
         registry.add("notes.storage.provider", () -> "minio");
-        registry.add("notes.storage.endpoint", MINIO::getS3URL);
-        registry.add("notes.storage.access-key", MINIO::getUserName);
-        registry.add("notes.storage.secret-key", MINIO::getPassword);
+        registry.add("notes.storage.endpoint", NoteImageUploadIT::s3Url);
+        registry.add("notes.storage.access-key", () -> ACCESS_KEY);
+        registry.add("notes.storage.secret-key", () -> SECRET_KEY);
         registry.add("notes.storage.bucket", () -> "notes-it");
     }
 
@@ -88,13 +107,47 @@ class NoteImageUploadIT extends AbstractIntegrationTest {
 
         String url = upload(noteId, "image/png", ImageUploadTest.PNG);
 
-        assertThat(url).startsWith(MINIO.getS3URL() + "/notes-it/" + FAMILY + "/" + noteId + "/").endsWith(".png");
+        assertThat(url).startsWith(s3Url() + "/notes-it/" + FAMILY + "/" + noteId + "/").endsWith(".png");
         HttpResponse<byte[]> fetched = HttpClient.newHttpClient().send(
                 HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
         assertThat(fetched.statusCode()).isEqualTo(200);
         assertThat(fetched.body()).isEqualTo(ImageUploadTest.PNG);
         assertThat(fetched.headers().firstValue("Content-Type")).hasValue("image/png");
         assertThat(upload(noteId, "image/png", ImageUploadTest.PNG)).isEqualTo(url);
+    }
+
+    @Test
+    void presignedUrlsWorkAndAnonymousAccessStaysReadOnly() throws Exception {
+        String url = upload(createNote(), "image/png", ImageUploadTest.PNG);
+        HttpClient http = HttpClient.newHttpClient();
+        MinioClient client = MinioClient.builder()
+                .endpoint(s3Url())
+                .credentials(ACCESS_KEY, SECRET_KEY)
+                .build();
+
+        assertThat(http.send(HttpRequest.newBuilder(URI.create(presigned(client, Http.Method.PUT)))
+                        .PUT(HttpRequest.BodyPublishers.ofByteArray(ImageUploadTest.PNG))
+                        .build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+        HttpResponse<byte[]> fetched = http.send(
+                HttpRequest.newBuilder(URI.create(presigned(client, Http.Method.GET))).GET().build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(fetched.statusCode()).isEqualTo(200);
+        assertThat(fetched.body()).isEqualTo(ImageUploadTest.PNG);
+
+        assertThat(http.send(HttpRequest.newBuilder(URI.create(url)).DELETE().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+        assertThat(http.send(HttpRequest.newBuilder(URI.create(s3Url() + "/notes-it/")).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+    }
+
+    private static String presigned(MinioClient client, Http.Method method) throws Exception {
+        return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                .method(method)
+                .bucket("notes-it")
+                .object("presigned/probe.png")
+                .expiry(60)
+                .build());
     }
 
     @Test
