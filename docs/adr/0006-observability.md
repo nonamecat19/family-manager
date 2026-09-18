@@ -52,4 +52,16 @@ table but does not regenerate the graph fails, so no agent can reason from a sta
 - CI needs a Go toolchain, pnpm, buf and Node; buf runs as an action, not a repo dependency.
 - `just graph-check` makes `docs/graph/graph.json` a committed artifact. Regenerating it is part
   of every structural change, not a chore.
-- Sampling: 100% locally, head sampling at 10% in prod with errors always sampled.
+- Sampling: see the 2026-12-07 amendment.
+
+## Amendment, 2026-12-07
+
+- Services sample 100% of traces. The earlier promise of 10% head sampling with errors always
+  kept is withdrawn: a head sampler decides before the outcome is known. If volume ever forces
+  sampling, it is tail sampling in the collector, not a change in the services.
+- The exporter is OTLP over HTTP and is created only when `OTEL_EXPORTER_OTLP_ENDPOINT` or
+  `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Export is batched and asynchronous: a collector
+  that is down or slow drops spans and never blocks a request. Shutdown flushes for at most
+  3 seconds.
+- Only stable OpenTelemetry modules are used. Propagation is W3C `traceparent`; baggage is not
+  propagated, so a client cannot attach data that services forward.
