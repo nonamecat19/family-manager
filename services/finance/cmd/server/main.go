@@ -65,6 +65,7 @@ func run() error {
 
 	log := logger.New(logger.Options{Service: "finance", Level: cfg.LogLevel, JSON: cfg.LogJSON})
 	logger.SetDefault(log)
+	defer logger.SetupTracing(context.Background(), "finance", log)()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

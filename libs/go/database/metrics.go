@@ -21,11 +21,13 @@ type queryTracer struct{}
 
 type queryStartKey struct{}
 
-func (queryTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+func (queryTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	ctx = startQuerySpan(ctx, data.SQL)
 	return context.WithValue(ctx, queryStartKey{}, time.Now())
 }
 
 func (queryTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryEndData) {
+	endQuerySpan(ctx, data.Err)
 	started, ok := ctx.Value(queryStartKey{}).(time.Time)
 	if !ok {
 		return

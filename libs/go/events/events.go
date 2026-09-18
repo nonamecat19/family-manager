@@ -10,6 +10,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/logger"
@@ -185,8 +186,11 @@ func (b *Bus) publish(ctx context.Context, subject Subject, msg proto.Message, e
 	if err != nil {
 		return fmt.Errorf("events: marshal %s: %w", subject, err)
 	}
+	ctx, span := startSpan(ctx, "publish", subject, trace.SpanKindProducer)
 	m := message(ctx, subject, payload, eventID)
-	if _, err := b.js.PublishMsg(ctx, m); err != nil {
+	_, err = b.js.PublishMsg(ctx, m)
+	endSpan(span, err)
+	if err != nil {
 		return fmt.Errorf("events: publish %s: %w", subject, err)
 	}
 	return nil
@@ -203,6 +207,7 @@ func message(ctx context.Context, subject Subject, payload []byte, eventID strin
 		}
 		m.Header.Set(jetstream.MsgIDHeader, eventID)
 	}
+	inject(ctx, m)
 	return m
 }
 
@@ -259,6 +264,7 @@ func dispatchWith(ctx context.Context, h Handler, m ackable, opts SubscribeOptio
 	if id := m.Headers().Get(RequestIDHeader); id != "" {
 		ctx = logger.WithRequestID(ctx, id)
 	}
+	ctx, span := startSpan(extract(ctx, m.Headers()), "process", Subject(m.Subject()), trace.SpanKindConsumer)
 
 	stop := heartbeat(m, opts.Heartbeat)
 	err := func() (err error) {
@@ -270,6 +276,7 @@ func dispatchWith(ctx context.Context, h Handler, m ackable, opts SubscribeOptio
 		return h(ctx, Subject(m.Subject()), m.Data())
 	}()
 	stop()
+	endSpan(span, err)
 
 	if err == nil {
 		_ = m.Ack()

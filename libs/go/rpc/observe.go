@@ -34,11 +34,16 @@ func Observe(log *slog.Logger) connect.UnaryInterceptorFunc {
 			}
 			ctx = WithRequestID(ctx, id)
 
+			procedure := req.Spec().Procedure
+			ctx, span := startServerSpan(ctx, procedure, req.Header())
+			code := "internal"
+			defer func() { endSpan(span, code) }()
+
 			started := time.Now()
 			resp, err := next(ctx, req)
 			elapsed := time.Since(started)
 
-			procedure, code := req.Spec().Procedure, codeOf(err)
+			code = codeOf(err)
 			record(procedure, code, elapsed)
 
 			attrs := []any{

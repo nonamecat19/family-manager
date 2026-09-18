@@ -28,10 +28,15 @@ func ObserveClient() connect.UnaryInterceptorFunc {
 			if !req.Spec().IsClient {
 				return next(ctx, req)
 			}
+			procedure := req.Spec().Procedure
+			ctx, span := startClientSpan(ctx, procedure, req.Header())
+			code := "internal"
+			defer func() { endSpan(span, code) }()
+
 			started := time.Now()
 			resp, err := next(ctx, req)
-			procedure := req.Spec().Procedure
-			clientRequestsTotal.WithLabelValues(procedure, codeOf(err)).Inc()
+			code = codeOf(err)
+			clientRequestsTotal.WithLabelValues(procedure, code).Inc()
 			clientRequestDuration.WithLabelValues(procedure).Observe(time.Since(started).Seconds())
 			return resp, err
 		}
