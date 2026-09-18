@@ -14,7 +14,7 @@ Both are described here. Read this file before touching anything.
 ## Stack
 
 Turborepo + pnpm (TypeScript/Expo) · go.work (Go) · just (task runner) · buf + sqlc (codegen)
-· Postgres + MinIO + NATS JetStream via docker compose.
+· Postgres + SeaweedFS (S3) + NATS JetStream via docker compose.
 
 Apps talk to services over **ConnectRPC** (HTTP/1.1 + JSON, `:8080`); services talk to each
 other over gRPC and publish domain events to JetStream. Expo apps use expo-router, NativeWind
@@ -159,7 +159,7 @@ If a hook blocks you, it is right and the plan is wrong — fix the approach, do
 
 ```sh
 just tools         # buf, sqlc, air, golang-migrate (once)
-just up            # docker compose: postgres + minio + nats
+just up            # docker compose: postgres + seaweedfs + nats
 just up-all        # the above + every service, built from this tree
 just install       # pnpm install
 just dev-apps      # turbo dev (persistent)

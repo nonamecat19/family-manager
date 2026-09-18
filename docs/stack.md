@@ -18,7 +18,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | database | Postgres 16 + pgx/v5 | `docker-compose.yml`, service `go.mod` | — |
 | SQL → Go | sqlc | `services/*/sqlc.yaml` | — |
 | migrations | golang-migrate, numbered SQL | `services/*/internal/db/migrations` | — |
-| object storage | MinIO (dev) · Cloudflare R2 (prod), one `minio-go` client | `docker-compose.yml`, `infra/` | [0007](adr/0007-object-storage.md) |
+| object storage | SeaweedFS (dev, tests) · Cloudflare R2 (prod), S3 via `minio-go` and `minio-java` | `docker-compose.yml`, `infra/` | [0007](adr/0007-object-storage.md), [0024](adr/0024-seaweedfs-dev-object-store.md) |
 | Go config | viper, env-prefixed | `services/*/internal/config` | — |
 | auth | ES256 JWT (15 min) + rotating refresh, JWKS, `locale` claim | `services/auth`, `libs/go/auth` | [0005](adr/0005-auth.md) |
 | per-user settings | `user_settings` in `services/family`, shared by apps and bots | `services/family`, `packages/api` | [0011](adr/0011-user-settings.md) |
@@ -66,7 +66,7 @@ Connect (:8080, apps, JSON)    ─┘        │
   defaults — a missing secret must crash at boot, not silently default.
 - **slog** from `libs/go/logger`: text handler in dev, JSON in prod, request id + user id in
   the context. No `fmt.Println`, no logrus/zap — one logger repo-wide.
-- **air** for hot reload in dev; `just up` supplies Postgres/MinIO/NATS.
+- **air** for hot reload in dev; `just up` supplies Postgres/SeaweedFS/NATS.
 - Shared concerns are libraries, not copies: `libs/go/auth` (token verify middleware),
   `libs/go/database` (pool + migration runner), `libs/go/events` (JetStream publish/subscribe),
   `libs/go/logger`. If two services need the same helper, it moves to `libs/go/*` on the second
@@ -140,7 +140,7 @@ them from `infra/prometheus/prometheus.yml`. [ADR 0015](adr/0015-prometheus-metr
 
 ```sh
 just tools     # buf, sqlc, air, golang-migrate, golangci-lint, govulncheck (once)
-just up        # postgres:5432  minio:9000/9001  nats:4222 (monitor :8222)  prometheus:9095
+just up        # postgres:5432  seaweedfs:9000 (S3)  nats:4222 (monitor :8222)  prometheus:9095
 just install
 just dev-apps
 cd services/<name> && air

@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-08-24
 - Amends: [0004](0004-compose-vps.md) (the VPS shrinks by one container)
+- Amended by: [0024](0024-seaweedfs-dev-object-store.md) (SeaweedFS replaces the MinIO server)
 
 ## Context
 
