@@ -39,3 +39,8 @@ SET attempts = attempts + 1,
     available_at = NOW() + LEAST(INTERVAL '1 hour', INTERVAL '1 second' * power(2, LEAST(attempts, 12))),
     last_error = $2
 WHERE id = $1 AND published_at IS NULL;
+
+-- name: OldestUnpublishedRecipeEventAge :one
+SELECT COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::double precision AS seconds
+FROM recipe_event_outbox
+WHERE published_at IS NULL;

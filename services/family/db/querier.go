@@ -34,6 +34,7 @@ type Querier interface {
 	MarkFamilyOutboxPublished(ctx context.Context, id pgtype.UUID) (int64, error)
 	MarkInvitationAccepted(ctx context.Context, arg MarkInvitationAcceptedParams) (FamilyInvitation, error)
 	MarkInvitationRevoked(ctx context.Context, id pgtype.UUID) (int64, error)
+	OldestUnpublishedFamilyOutboxAge(ctx context.Context) (float64, error)
 	RecordFamilyOutboxFailure(ctx context.Context, arg RecordFamilyOutboxFailureParams) (int64, error)
 	RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error)
 	UpdateFamily(ctx context.Context, arg UpdateFamilyParams) (Family, error)

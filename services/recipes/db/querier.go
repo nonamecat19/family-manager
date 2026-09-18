@@ -44,6 +44,7 @@ type Querier interface {
 	ListSubcategories(ctx context.Context, arg ListSubcategoriesParams) ([]RecipeSubcategory, error)
 	LockRecipeEventFamily(ctx context.Context, familyID string) error
 	MarkRecipeEventPublished(ctx context.Context, id pgtype.UUID) error
+	OldestUnpublishedRecipeEventAge(ctx context.Context) (float64, error)
 	PlanMeal(ctx context.Context, arg PlanMealParams) (MealPlanEntry, error)
 	RecordRecipeEventFailure(ctx context.Context, arg RecordRecipeEventFailureParams) error
 	RemoveFavorite(ctx context.Context, arg RemoveFavoriteParams) error

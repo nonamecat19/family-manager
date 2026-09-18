@@ -25,6 +25,11 @@ var (
 		Help: "Event deliveries beyond the first attempt, by subscribed subject.",
 	}, []string{"subject"})
 
+	exhaustedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "events_deliveries_exhausted_total",
+		Help: "Events whose last allowed delivery failed and will not be redelivered, by subscribed subject.",
+	}, []string{"subject"})
+
 	deliveryAge = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "events_delivery_age_seconds",
 		Help: "Age in the stream of the most recently delivered event, by subscribed subject.",
@@ -33,8 +38,11 @@ var (
 
 func observed(subscribed Subject, m ackable, h Handler) Handler {
 	name := string(subscribed)
+	exhaustedTotal.WithLabelValues(name)
 	return func(ctx context.Context, subject Subject, payload []byte) error {
+		last := false
 		if meta, err := m.Metadata(); err == nil && meta != nil {
+			last = meta.NumDelivered >= maxDeliver
 			if meta.NumDelivered > 1 {
 				redeliveredTotal.WithLabelValues(name).Inc()
 			}
@@ -47,6 +55,9 @@ func observed(subscribed Subject, m ackable, h Handler) Handler {
 		defer func() {
 			handleDuration.WithLabelValues(name).Observe(time.Since(started).Seconds())
 			handledTotal.WithLabelValues(name, result).Inc()
+			if last && result != "ok" {
+				exhaustedTotal.WithLabelValues(name).Inc()
+			}
 		}()
 		err := h(ctx, subject, payload)
 		if err == nil {

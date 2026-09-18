@@ -141,6 +141,8 @@ func run() error {
 	go scheduler.NewSubscriptions(h, cfg.SubscriptionTick, log).Run(ctx)
 	go scheduler.PurgeCommands(ctx, h, log)
 
+	go rpc.SampleBacklog(ctx, rpc.WorkerFinanceOutbox, 0, st.Queries().OldestUnpublishedFinanceOutboxAge)
+
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
 

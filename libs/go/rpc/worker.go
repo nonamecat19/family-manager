@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"context"
+	"log/slog"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -36,6 +38,11 @@ var (
 		Help: "Background worker batches that could not be read or completed.",
 	}, []string{"worker"})
 
+	workerOldestUnpublished = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "worker_oldest_unpublished_age_seconds",
+		Help: "Age of the oldest outbox row not yet published, including rows waiting for a retry.",
+	}, []string{"worker"})
+
 	workerOldestPending = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "worker_oldest_pending_age_seconds",
 		Help: "Age of the oldest item in the most recently read batch, zero when nothing was claimable.",
@@ -58,4 +65,40 @@ func ObserveDropped(worker Worker) {
 
 func ObserveOldestPending(worker Worker, age time.Duration) {
 	workerOldestPending.WithLabelValues(string(worker)).Set(max(age, 0).Seconds())
+}
+
+const BacklogSampleInterval = 15 * time.Second
+
+func SampleBacklog(
+	ctx context.Context, worker Worker, interval time.Duration, oldestSeconds func(context.Context) (float64, error),
+) {
+	if interval <= 0 {
+		interval = BacklogSampleInterval
+	}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		sampleBacklog(ctx, worker, interval, oldestSeconds)
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func sampleBacklog(
+	ctx context.Context, worker Worker, timeout time.Duration, oldestSeconds func(context.Context) (float64, error),
+) {
+	queryCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	seconds, err := oldestSeconds(queryCtx)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.WarnContext(ctx, "outbox backlog sample failed",
+				slog.String("worker", string(worker)), slog.String("error", err.Error()))
+		}
+		return
+	}
+	workerOldestUnpublished.WithLabelValues(string(worker)).Set(max(seconds, 0))
 }

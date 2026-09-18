@@ -126,6 +126,8 @@ func run() error {
 		}()
 	}
 
+	go rpc.SampleBacklog(ctx, rpc.WorkerRecipesOutbox, 0, st.Queries().OldestUnpublishedRecipeEventAge)
+
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
 

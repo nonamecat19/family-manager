@@ -100,6 +100,7 @@ type Querier interface {
 	MoveCategoriesToGroup(ctx context.Context, arg MoveCategoriesToGroupParams) (int64, error)
 	MoveCategory(ctx context.Context, arg MoveCategoryParams) (Category, error)
 	MoveTransactionsToCategory(ctx context.Context, arg MoveTransactionsToCategoryParams) (int64, error)
+	OldestUnpublishedFinanceOutboxAge(ctx context.Context) (float64, error)
 	RecordFinanceOutboxFailure(ctx context.Context, arg RecordFinanceOutboxFailureParams) (int64, error)
 	RecordTemplateUse(ctx context.Context, arg RecordTemplateUseParams) (QuickTemplate, error)
 	ReorderAccount(ctx context.Context, arg ReorderAccountParams) error

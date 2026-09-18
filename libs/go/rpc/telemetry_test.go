@@ -81,3 +81,20 @@ func TestTelemetryLabelsAreBounded(t *testing.T) {
 		}
 	}
 }
+
+func TestTelemetrySampleBacklogKeepsLastValueOnError(t *testing.T) {
+	const worker = Worker("telemetry_backlog")
+	ctx, cancel := context.WithCancel(context.Background())
+	calls := 0
+	SampleBacklog(ctx, worker, time.Millisecond, func(context.Context) (float64, error) {
+		calls++
+		if calls == 1 {
+			return 420, nil
+		}
+		cancel()
+		return 0, errors.New("database down")
+	})
+	if got := testutil.ToFloat64(workerOldestUnpublished.WithLabelValues(string(worker))); got != 420 {
+		t.Errorf("oldest unpublished = %v, want 420", got)
+	}
+}
