@@ -126,6 +126,8 @@ func run() error {
 		stopWorker()
 		<-workerDone
 	}()
+	go rpc.SampleBacklog(ctx, rpc.WorkerFamilyOutbox, 0, st.Queries().OldestUnpublishedFamilyOutboxAge)
+
 	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
 

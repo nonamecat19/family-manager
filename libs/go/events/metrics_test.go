@@ -29,3 +29,24 @@ func TestTelemetryObservedCountsResultsUnderTheSubscribedSubject(t *testing.T) {
 		}
 	}
 }
+
+func TestTelemetryExhaustedCountsOnlyTheFailedLastDelivery(t *testing.T) {
+	const subject = Subject("telemetry.test.exhausted")
+	boom := errors.New("boom")
+	deliver := func(attempt uint64, result error) {
+		msg := &fakeMsg{subject: string(subject), delivered: attempt}
+		dispatch(context.Background(), observed(subject, msg, func(context.Context, Subject, []byte) error {
+			return result
+		}), msg)
+	}
+
+	deliver(maxDeliver-1, boom)
+	deliver(maxDeliver, nil)
+	if got := testutil.ToFloat64(exhaustedTotal.WithLabelValues(string(subject))); got != 0 {
+		t.Fatalf("exhausted = %v before the last failure, want 0", got)
+	}
+	deliver(maxDeliver, boom)
+	if got := testutil.ToFloat64(exhaustedTotal.WithLabelValues(string(subject))); got != 1 {
+		t.Errorf("exhausted = %v, want 1", got)
+	}
+}

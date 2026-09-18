@@ -105,6 +105,19 @@ func (q *Queries) MarkRecipeEventPublished(ctx context.Context, id pgtype.UUID) 
 	return err
 }
 
+const oldestUnpublishedRecipeEventAge = `-- name: OldestUnpublishedRecipeEventAge :one
+SELECT COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::double precision AS seconds
+FROM recipe_event_outbox
+WHERE published_at IS NULL
+`
+
+func (q *Queries) OldestUnpublishedRecipeEventAge(ctx context.Context) (float64, error) {
+	row := q.db.QueryRow(ctx, oldestUnpublishedRecipeEventAge)
+	var seconds float64
+	err := row.Scan(&seconds)
+	return seconds, err
+}
+
 const recordRecipeEventFailure = `-- name: RecordRecipeEventFailure :exec
 UPDATE recipe_event_outbox
 SET attempts = attempts + 1,

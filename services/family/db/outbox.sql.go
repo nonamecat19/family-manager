@@ -166,6 +166,19 @@ func (q *Queries) MarkFamilyOutboxPublished(ctx context.Context, id pgtype.UUID)
 	return result.RowsAffected(), nil
 }
 
+const oldestUnpublishedFamilyOutboxAge = `-- name: OldestUnpublishedFamilyOutboxAge :one
+SELECT COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::double precision AS seconds
+FROM family_event_outbox
+WHERE published_at IS NULL
+`
+
+func (q *Queries) OldestUnpublishedFamilyOutboxAge(ctx context.Context) (float64, error) {
+	row := q.db.QueryRow(ctx, oldestUnpublishedFamilyOutboxAge)
+	var seconds float64
+	err := row.Scan(&seconds)
+	return seconds, err
+}
+
 const recordFamilyOutboxFailure = `-- name: RecordFamilyOutboxFailure :execrows
 UPDATE family_event_outbox
 SET attempts = attempts + 1,

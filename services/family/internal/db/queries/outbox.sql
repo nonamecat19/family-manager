@@ -63,3 +63,8 @@ SET attempts = attempts + 1,
     available_at = NOW() + sqlc.arg(retry_after)::interval,
     lease_until = NULL
 WHERE id = $1 AND published_at IS NULL;
+
+-- name: OldestUnpublishedFamilyOutboxAge :one
+SELECT COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::double precision AS seconds
+FROM family_event_outbox
+WHERE published_at IS NULL;

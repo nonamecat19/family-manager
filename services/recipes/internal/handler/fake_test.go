@@ -700,3 +700,5 @@ func (s *fakeStore) GetRecipeForUpdate(ctx context.Context, id pgtype.UUID) (db.
 	s.recipeLocked = true
 	return s.GetRecipe(ctx, id)
 }
+
+func (s *fakeStore) OldestUnpublishedRecipeEventAge(context.Context) (float64, error) { return 0, nil }

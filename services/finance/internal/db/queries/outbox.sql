@@ -55,3 +55,8 @@ SET attempts = attempts + 1,
     lease_until = NULL,
     last_error = $2
 WHERE id = $1 AND published_at IS NULL;
+
+-- name: OldestUnpublishedFinanceOutboxAge :one
+SELECT COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::double precision AS seconds
+FROM finance_event_outbox
+WHERE published_at IS NULL;

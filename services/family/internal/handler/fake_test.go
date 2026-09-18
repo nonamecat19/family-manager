@@ -342,3 +342,5 @@ func (s *fakeStore) UpsertUserSettings(
 	s.settings[key] = row
 	return row, nil
 }
+
+func (s *fakeStore) OldestUnpublishedFamilyOutboxAge(context.Context) (float64, error) { return 0, nil }
