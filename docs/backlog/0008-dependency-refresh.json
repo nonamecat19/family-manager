@@ -315,7 +315,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "blocked_reason": "emulator smoke, en/uk flows and 15-min token refresh pass (l23, b3905760); physical device still needed for push, bank notification capture, BLE and Google sign-in",
       "id": "v15",
       "title": "Smoke-test every release APK on Android",
       "kind": "test",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-09T07:30:33.431Z"
+  "updated_at": "2026-12-09T11:16:16.611Z"
 }
