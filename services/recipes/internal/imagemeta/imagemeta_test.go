@@ -84,6 +84,58 @@ func TestJPEGLosesExifXMPAndComments(t *testing.T) {
 	}
 }
 
+func TestJPEGDropsEverythingAfterTheEndOfImage(t *testing.T) {
+	second := jpeg(segment(0xe1, append([]byte("Exif\x00\x00"), gps...)))
+	in := append(jpeg(), second...)
+	out, err := Strip("image/jpeg", in)
+	if err != nil {
+		t.Fatalf("Strip: %v", err)
+	}
+	if bytes.Contains(out, gps) {
+		t.Fatal("a trailing secondary image kept its location")
+	}
+	if !bytes.Equal(out, jpeg()) {
+		t.Fatalf("got %x\nwant %x", out, jpeg())
+	}
+}
+
+func TestJPEGDropsMetadataBetweenScansAndKeepsRestartMarkers(t *testing.T) {
+	scan := []byte{0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0, 0x12, 0xff, 0x00, 0xff, 0xd0, 0x34}
+	head := append([]byte{0xff, 0xd8}, segment(0xdb, bytes.Repeat([]byte{1}, 65))...)
+	in := append(append([]byte{}, head...), scan...)
+	in = append(in, segment(0xe1, gps)...)
+	in = append(in, scan...)
+	in = append(in, 0xff, 0xd9)
+	want := append(append([]byte{}, head...), scan...)
+	want = append(want, scan...)
+	want = append(want, 0xff, 0xd9)
+	out, err := Strip("image/jpeg", in)
+	if err != nil {
+		t.Fatalf("Strip: %v", err)
+	}
+	if !bytes.Equal(out, want) {
+		t.Fatalf("got %x\nwant %x", out, want)
+	}
+}
+
+func TestJPEGKeepsTheAdobeColourSegment(t *testing.T) {
+	in := jpeg(segment(0xee, []byte("Adobe\x00\x64\x00\x00\x00\x00\x02")))
+	out, err := Strip("image/jpeg", in)
+	if err != nil {
+		t.Fatalf("Strip: %v", err)
+	}
+	if !bytes.Equal(out, in) {
+		t.Fatal("the APP14 Adobe segment was dropped")
+	}
+}
+
+func TestJPEGWithoutEndOfImageIsRefused(t *testing.T) {
+	full := jpeg()
+	if _, err := Strip("image/jpeg", full[:len(full)-2]); !errors.Is(err, ErrNotImage) {
+		t.Fatalf("err = %v, want ErrNotImage", err)
+	}
+}
+
 func TestPNGLosesTextAndExifChunks(t *testing.T) {
 	in := png(chunk("eXIf", gps), chunk("tEXt", gps), chunk("iTXt", gps), chunk("zTXt", gps), chunk("tIME", make([]byte, 7)))
 	out, err := Strip("image/png", in)

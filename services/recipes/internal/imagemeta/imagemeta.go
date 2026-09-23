@@ -30,7 +30,20 @@ func Strip(contentType string, data []byte) ([]byte, error) {
 }
 
 func jpegMetadata(marker byte) bool {
-	return marker == 0xe1 || (marker >= 0xe3 && marker <= 0xef) || marker == 0xfe
+	return marker == 0xe1 || (marker >= 0xe3 && marker <= 0xed) || marker == 0xef || marker == 0xfe
+}
+
+func entropyEnd(data []byte, at int) int {
+	for at+1 < len(data) {
+		if data[at] == 0xff {
+			next := data[at+1]
+			if next != 0x00 && (next < 0xd0 || next > 0xd7) && next != 0xff {
+				return at
+			}
+		}
+		at++
+	}
+	return -1
 }
 
 func stripJPEG(data []byte) ([]byte, error) {
@@ -40,7 +53,7 @@ func stripJPEG(data []byte) ([]byte, error) {
 	out := make([]byte, 0, len(data))
 	out = append(out, data[:2]...)
 	at := 2
-	for at+4 <= len(data) {
+	for at+2 <= len(data) {
 		if data[at] != 0xff {
 			return nil, ErrNotImage
 		}
@@ -49,12 +62,24 @@ func stripJPEG(data []byte) ([]byte, error) {
 			at++
 			continue
 		}
-		if marker == 0xda {
-			return append(out, data[at:]...), nil
+		if marker == 0xd9 {
+			return append(out, 0xff, 0xd9), nil
+		}
+		if at+4 > len(data) {
+			return nil, ErrNotImage
 		}
 		end := at + 2 + int(binary.BigEndian.Uint16(data[at+2:]))
 		if end < at+4 || end > len(data) {
 			return nil, ErrNotImage
+		}
+		if marker == 0xda {
+			scanEnd := entropyEnd(data, end)
+			if scanEnd < 0 {
+				return nil, ErrNotImage
+			}
+			out = append(out, data[at:scanEnd]...)
+			at = scanEnd
+			continue
 		}
 		if !jpegMetadata(marker) {
 			out = append(out, data[at:end]...)
