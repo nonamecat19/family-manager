@@ -72,3 +72,7 @@ SET display_name = CASE WHEN display_name = '' THEN sqlc.arg(display_name)::text
     initial = CASE WHEN display_name = '' THEN sqlc.arg(initial)::text ELSE initial END,
     email = CASE WHEN email = '' THEN sqlc.arg(email)::text ELSE email END
 WHERE family_id = sqlc.arg(family_id) AND user_id = sqlc.arg(user_id);
+
+-- name: GetMemberRevision :one
+SELECT revision, removed FROM finance_member_revisions
+WHERE family_id = $1 AND user_id = $2;

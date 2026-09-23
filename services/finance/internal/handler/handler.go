@@ -111,6 +111,14 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 		return caller{}, connect.NewError(connect.CodeUnauthenticated,
 			errors.New("token subject is not a uuid"))
 	}
+	revision, err := h.q.GetMemberRevision(ctx, db.GetMemberRevisionParams{FamilyID: familyID, UserID: userID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return caller{}, h.internal(ctx, err, "get member revision")
+	}
+	if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
+		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
+			errors.New("this membership has ended; sign in again"), nil)
+	}
 	return caller{
 		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
 		locale:   matchLocale(claims.Locale),
