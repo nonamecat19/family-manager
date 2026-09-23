@@ -46,6 +46,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "errors.reason.amount_not_positive": "Введіть суму, більшу за нуль.",
   "errors.reason.amount_required": "Введіть суму.",
   "errors.reason.amount_negative": "Сума не може бути від’ємною.",
+  "errors.reason.amount_too_large": "Сума завелика.",
   "errors.reason.invalid_date": "Перевірте дату.",
   "errors.reason.end_before_next_due": "Дата завершення не може бути раніше наступного платежу.",
   "errors.reason.month_already_paid": "Цей місяць уже оплачено.",

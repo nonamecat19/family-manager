@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -299,6 +300,7 @@ const (
 	maxCurrencyRunes = 3
 	maxColorStep     = 7
 	maxBatchIDs      = 500
+	maxAmountMinor   = 1_000_000_000_000
 
 	defaultPageSize = 50
 	maxPageSize     = 200
@@ -333,7 +335,23 @@ func checkAmount(m *financev1.Money) (int64, error) {
 	if m.GetAmountMinor() < 0 {
 		return 0, reject(rpc.ReasonAmountNegative, nil, "amount must not be negative")
 	}
+	if m.GetAmountMinor() > maxAmountMinor {
+		return 0, amountTooLarge()
+	}
 	return m.GetAmountMinor(), nil
+}
+
+func checkSignedAmount(m *financev1.Money) (int64, error) {
+	amount := m.GetAmountMinor()
+	if amount > maxAmountMinor || amount < -maxAmountMinor {
+		return 0, amountTooLarge()
+	}
+	return amount, nil
+}
+
+func amountTooLarge() error {
+	return reject(rpc.ReasonAmountTooLarge, map[string]string{rpc.ParamMax: strconv.FormatInt(maxAmountMinor, 10)},
+		"amount must be at most %d minor units", maxAmountMinor)
 }
 
 func checkMoneyCurrency(m *financev1.Money, expected string) error {
