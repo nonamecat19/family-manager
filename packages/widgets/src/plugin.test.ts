@@ -119,3 +119,41 @@ test("a localized widget points the label at a string resource and keeps Ukraini
   const file = withWidgets.stringsFile(withWidgets.localizedStrings([widget], "en"));
   assert.match(file, /<string name="widget_financemonth_description">This month\\'s total<\/string>/);
 });
+
+test("backup rules keep widget snapshots and secure storage out of cloud backup and device transfer", () => {
+  const legacy = withWidgets.backupRulesXml(["capture_notification_listener.xml"]);
+  assert.match(legacy, /<full-backup-content>/);
+  assert.match(legacy, /<include domain="sharedpref" path="\."\/>/);
+  for (const name of ["SecureStore", "SecureStore.xml", "fm_widgets.xml", "capture_notification_listener.xml"]) {
+    assert.ok(legacy.includes(`<exclude domain="sharedpref" path="${name}"/>`), `${name} is not excluded`);
+  }
+  const modern = withWidgets.dataExtractionRulesXml([]);
+  for (const section of ["cloud-backup", "device-transfer"]) {
+    const body = modern.split(`<${section}>`)[1]?.split(`</${section}>`)[0] ?? "";
+    assert.match(body, /<include domain="sharedpref" path="\."\/>/, section);
+    assert.match(body, /<exclude domain="sharedpref" path="fm_widgets\.xml"\/>/, section);
+    assert.match(body, /<exclude domain="sharedpref" path="SecureStore"\/>/, section);
+  }
+  assert.throws(() => withWidgets.backupRulesXml(["../x"]));
+});
+
+test("the manifest points at the widget backup rules even after secure store set its own", () => {
+  const manifest = {
+    manifest: {
+      application: [
+        {
+          $: {
+            "android:name": ".MainApplication",
+            "android:fullBackupContent": "@xml/secure_store_backup_rules",
+            "android:dataExtractionRules": "@xml/secure_store_data_extraction_rules",
+          },
+        },
+      ],
+    },
+  };
+  const out = withWidgets.applyBackupRules(manifest);
+  const app = out.manifest.application[0].$;
+  assert.equal(app["android:fullBackupContent"], "@xml/fm_backup_rules");
+  assert.equal(app["android:dataExtractionRules"], "@xml/fm_data_extraction_rules");
+  assert.equal(app["android:name"], ".MainApplication");
+});
