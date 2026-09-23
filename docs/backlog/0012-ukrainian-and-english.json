@@ -453,10 +453,10 @@
         "l19"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "commit": "b3905760",
+      "blocked_reason": null,
       "id": "l23",
       "title": "Run the main flows in both languages on Android",
       "kind": "test",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-09T07:02:25.439Z"
+  "updated_at": "2026-12-09T11:16:12.471Z"
 }
