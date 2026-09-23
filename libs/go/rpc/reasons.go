@@ -40,6 +40,7 @@ const (
 	ReasonAmountNotPositive             = "amount_not_positive"
 	ReasonAmountRequired                = "amount_required"
 	ReasonAmountNegative                = "amount_negative"
+	ReasonAmountTooLarge                = "amount_too_large"
 	ReasonInvalidDate                   = "invalid_date"
 	ReasonEndBeforeNextDue              = "end_before_next_due"
 	ReasonMonthAlreadyPaid              = "month_already_paid"

@@ -43,6 +43,7 @@ export const en = {
   "errors.reason.amount_not_positive": "Enter an amount greater than zero.",
   "errors.reason.amount_required": "Enter an amount.",
   "errors.reason.amount_negative": "The amount cannot be negative.",
+  "errors.reason.amount_too_large": "The amount is too large.",
   "errors.reason.invalid_date": "Check the date.",
   "errors.reason.end_before_next_due": "The end date cannot be before the next payment.",
   "errors.reason.month_already_paid": "This month is already paid.",

@@ -149,7 +149,10 @@ func (h *Handler) createAccount(
 	if err := checkMoneyCurrency(msg.GetOpeningBalance(), currency); err != nil {
 		return nil, err
 	}
-	opening := moneyMinor(msg.GetOpeningBalance())
+	opening, err := checkSignedAmount(msg.GetOpeningBalance())
+	if err != nil {
+		return nil, err
+	}
 
 	visibility := visibilityFromProto(msg.GetVisibility())
 	var owner pgtype.UUID
@@ -251,7 +254,10 @@ func (h *Handler) updateAccount(
 		if err := checkMoneyCurrency(msg.GetOpeningBalance(), existing.CurrencyCode); err != nil {
 			return nil, err
 		}
-		opening := moneyMinor(msg.GetOpeningBalance())
+		opening, err := checkSignedAmount(msg.GetOpeningBalance())
+		if err != nil {
+			return nil, err
+		}
 		params.OpeningBalanceMinor = &opening
 	}
 
@@ -504,6 +510,9 @@ func (h *Handler) transferBetweenAccounts(
 		received := moneyMinor(msg.GetReceivedAmount())
 		if received <= 0 {
 			return nil, reject(rpc.ReasonReceivedAmountRequired, nil, "received_amount is required when the accounts hold different currencies")
+		}
+		if received > maxAmountMinor {
+			return nil, amountTooLarge()
 		}
 		params.ReceivedAmountMinor = &received
 		params.ReceivedCurrencyCode = target.CurrencyCode
