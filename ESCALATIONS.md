@@ -886,3 +886,35 @@ close the 20 Dependabot PRs; pin the unpinned actions in the `perf` job of `veri
 decision); line up `just tools` with CI's govulncheck 1.10.0. v15 needs a device and v19 waits for
 NativeWind 5. The `ui` and `perf` jobs have never run on GitHub, and E16 and E39 still apply
 before any push.
+
+## E47 — security regression findings S4–S11: delegated gate decisions (owner follow-ups)
+
+AGENT DECISION, not the owner's. Local master only. Findings are in
+`docs/regression/2026-12-09-security.md`; S1–S3 are fixed on master.
+
+- **Finance roster race (residual of S1): approved.** Both the self-upsert and the removal take
+  the same per-member transaction lock (advisory lock on family and user). No migration, no
+  contract change, with a concurrency test.
+- **S4: approved** per service (recipes, notifications, notes), each with an additive migration
+  and a member-revisions table fed by `family.member.*`, mirroring finance. With no revision row,
+  the token is accepted; there is no backfill. Services read only the existing generation claim:
+  any edit to `libs/go/auth` or `services/auth`, and any proto change, is a STOP.
+- **S7: approved**, notes only, after S4 notes: member shares are dropped on removal, and sharing
+  to a user recorded as removed is refused. There is no new cross-service check.
+- **S11: approved narrowly.** The declared size is signed into the presigned PUT, and only if a
+  test against the dev object store shows an oversized PUT is refused. Otherwise it is deferred
+  to the owner with a bucket lifecycle rule.
+- **S10: approved only with a real desktop run.** CSP lists only hosts the desktop build already
+  targets; production origins are the owner's (E39).
+- **S5: owner.** Who may make a shared account private is a product rule. Recommendation:
+  allow it only when every transaction on the account was entered by the caller (no migration).
+- **S6: owner.** dompurify below 3.5.0 comes from `react-native-enriched-html`. E44 forbids
+  new overrides and a lockfile change is a STOP. Interim: keep
+  `EXPO_PUBLIC_NOTES_NATIVE_RICH_TEXT` off and `just web-guard notes` passing. Options: wait for
+  a library release, allow one override as an exception to E44, or remove the library.
+- **S8: owner.** Login and Register need a per-IP budget reusing StartDeviceLogin's limiter. It is
+  in `services/auth` and would stack on the E39 diff that still awaits the owner's review. The
+  owner decides which client-IP source to trust behind Caddy.
+- **S9: owner.** NATS authentication is infra and needs per-service credentials. Subject
+  permissions per service are to be listed when it is done.
+- History findings from the review were reported to the owner privately, not in the repo.
