@@ -235,7 +235,12 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Fin
 const upsertMember = `-- name: UpsertMember :one
 INSERT INTO finance_members (family_id, user_id, display_name, initial, avatar_color_step,
     role, status, email, joined_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+SELECT $1, $2, $3, $4, $5, $6, $7, $8, NOW()
+WHERE NOT EXISTS (
+    SELECT 1 FROM finance_member_revisions r
+    WHERE r.family_id = $1 AND r.user_id = $2 AND r.removed
+      AND r.revision > $9::bigint
+)
 ON CONFLICT (family_id, user_id) DO UPDATE
 SET display_name = EXCLUDED.display_name,
     initial = EXCLUDED.initial,
@@ -247,14 +252,15 @@ RETURNING family_id, user_id, display_name, initial, avatar_color_step, role, st
 `
 
 type UpsertMemberParams struct {
-	FamilyID        pgtype.UUID
-	UserID          pgtype.UUID
-	DisplayName     string
-	Initial         string
-	AvatarColorStep int32
-	Role            string
-	Status          string
-	Email           string
+	FamilyID             pgtype.UUID
+	UserID               pgtype.UUID
+	DisplayName          string
+	Initial              string
+	AvatarColorStep      int32
+	Role                 string
+	Status               string
+	Email                string
+	MembershipGeneration int64
 }
 
 func (q *Queries) UpsertMember(ctx context.Context, arg UpsertMemberParams) (FinanceMember, error) {
@@ -267,6 +273,7 @@ func (q *Queries) UpsertMember(ctx context.Context, arg UpsertMemberParams) (Fin
 		arg.Role,
 		arg.Status,
 		arg.Email,
+		arg.MembershipGeneration,
 	)
 	var i FinanceMember
 	err := row.Scan(

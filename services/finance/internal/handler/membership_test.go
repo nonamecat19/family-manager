@@ -68,3 +68,19 @@ func TestMemberWithoutRevisionHistoryIsAccepted(t *testing.T) {
 		t.Fatalf("a member the projection has not seen yet was refused: %v", err)
 	}
 }
+
+func TestRemovalLandingAfterTheCallerCheckStillKeepsTheMemberOut(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	family, user := pgconv.MustUUID(testFamily), pgconv.MustUUID(olena)
+	delete(store.members, memberKey(family, user))
+	store.afterRevisionRead = func() {
+		store.afterRevisionRead = nil
+		removeOlena(store, 4)
+	}
+
+	_, err := h.ListMembers(olenaWithGeneration(3), connect.NewRequest(&financev1.ListMembersRequest{}))
+	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonMembershipStale)
+	if _, ok := store.members[memberKey(family, user)]; ok {
+		t.Fatal("a removal applied between the check and the insert let the member back in")
+	}
+}
