@@ -11,7 +11,12 @@ WHERE family_id = $1 AND user_id = $2;
 -- name: UpsertMember :one
 INSERT INTO finance_members (family_id, user_id, display_name, initial, avatar_color_step,
     role, status, email, joined_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+SELECT $1, $2, $3, $4, $5, $6, $7, $8, NOW()
+WHERE NOT EXISTS (
+    SELECT 1 FROM finance_member_revisions r
+    WHERE r.family_id = $1 AND r.user_id = $2 AND r.removed
+      AND r.revision > sqlc.arg(membership_generation)::bigint
+)
 ON CONFLICT (family_id, user_id) DO UPDATE
 SET display_name = EXCLUDED.display_name,
     initial = EXCLUDED.initial,

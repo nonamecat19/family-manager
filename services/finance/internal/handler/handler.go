@@ -84,6 +84,8 @@ type caller struct {
 	locale   string
 	familyID pgtype.UUID
 	userID   pgtype.UUID
+
+	generation int64
 }
 
 func (c caller) memberID() pgtype.UUID { return c.userID }
@@ -116,13 +118,13 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 		return caller{}, h.internal(ctx, err, "get member revision")
 	}
 	if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
-		return caller{}, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
-			errors.New("this membership has ended; sign in again"), nil)
+		return caller{}, membershipEnded()
 	}
 	return caller{
 		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
 		locale:   matchLocale(claims.Locale),
 		familyID: familyID, userID: userID,
+		generation: claims.MembershipGeneration,
 	}, nil
 }
 
@@ -144,15 +146,24 @@ func (h *Handler) ensureSelf(ctx context.Context, c caller) error {
 		role = "owner"
 	}
 	name := displayNameFrom(c.email)
-	if _, err := h.q.UpsertMember(ctx, db.UpsertMemberParams{
-		FamilyID: c.familyID, UserID: c.userID,
+	_, err = h.q.UpsertMember(ctx, db.UpsertMemberParams{
+		FamilyID: c.familyID, UserID: c.userID, MembershipGeneration: c.generation,
 		DisplayName: name, Initial: initialOf(name),
 		AvatarColorStep: int32(count % avatarColorSteps),
 		Role:            role, Status: "active", Email: c.email,
-	}); err != nil {
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return membershipEnded()
+	}
+	if err != nil {
 		return h.internal(ctx, err, "upsert member")
 	}
 	return nil
+}
+
+func membershipEnded() error {
+	return rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
+		errors.New("this membership has ended; sign in again"), nil)
 }
 
 func (h *Handler) fillSelf(ctx context.Context, c caller, m db.FinanceMember) error {

@@ -26,6 +26,7 @@ type fakeStore struct {
 	settings                map[string]db.FinanceSetting
 	members                 map[string]db.FinanceMember
 	revisions               map[string]db.GetMemberRevisionRow
+	afterRevisionRead       func()
 	accounts                map[string]db.Account
 	groups                  map[string]db.CategoryGroup
 	categories              map[string]db.Category
@@ -148,6 +149,9 @@ func (s *fakeStore) GetMemberRevision(_ context.Context, arg db.GetMemberRevisio
 		return db.GetMemberRevisionRow{}, err
 	}
 	row, ok := s.revisions[memberKey(arg.FamilyID, arg.UserID)]
+	if s.afterRevisionRead != nil {
+		s.afterRevisionRead()
+	}
 	if !ok {
 		return db.GetMemberRevisionRow{}, pgx.ErrNoRows
 	}
@@ -283,6 +287,9 @@ func (s *fakeStore) GetMember(_ context.Context, arg db.GetMemberParams) (db.Fin
 }
 
 func (s *fakeStore) UpsertMember(_ context.Context, arg db.UpsertMemberParams) (db.FinanceMember, error) {
+	if rev, ok := s.revisions[memberKey(arg.FamilyID, arg.UserID)]; ok && rev.Removed && rev.Revision > arg.MembershipGeneration {
+		return db.FinanceMember{}, pgx.ErrNoRows
+	}
 	m := db.FinanceMember{
 		FamilyID: arg.FamilyID, UserID: arg.UserID, DisplayName: arg.DisplayName,
 		Initial: arg.Initial, AvatarColorStep: arg.AvatarColorStep, Role: arg.Role,
