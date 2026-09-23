@@ -25,6 +25,7 @@ type fakeStore struct {
 
 	settings                map[string]db.FinanceSetting
 	members                 map[string]db.FinanceMember
+	revisions               map[string]db.GetMemberRevisionRow
 	accounts                map[string]db.Account
 	groups                  map[string]db.CategoryGroup
 	categories              map[string]db.Category
@@ -49,6 +50,7 @@ func newFakeStore() *fakeStore {
 	return &fakeStore{
 		settings:                map[string]db.FinanceSetting{},
 		members:                 map[string]db.FinanceMember{},
+		revisions:               map[string]db.GetMemberRevisionRow{},
 		accounts:                map[string]db.Account{},
 		groups:                  map[string]db.CategoryGroup{},
 		categories:              map[string]db.Category{},
@@ -139,6 +141,17 @@ func (s *fakeStore) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParam
 
 func (s *fakeStore) ApplyMemberRemoved(context.Context, db.ApplyMemberRemovedParams) (int64, error) {
 	return 0, nil
+}
+
+func (s *fakeStore) GetMemberRevision(_ context.Context, arg db.GetMemberRevisionParams) (db.GetMemberRevisionRow, error) {
+	if err := s.fail("GetMemberRevision"); err != nil {
+		return db.GetMemberRevisionRow{}, err
+	}
+	row, ok := s.revisions[memberKey(arg.FamilyID, arg.UserID)]
+	if !ok {
+		return db.GetMemberRevisionRow{}, pgx.ErrNoRows
+	}
+	return row, nil
 }
 
 func (s *fakeStore) newUUID() pgtype.UUID {

@@ -66,6 +66,7 @@ type Querier interface {
 	GetInvestment(ctx context.Context, arg GetInvestmentParams) (Investment, error)
 	GetLockTimeout(ctx context.Context) (string, error)
 	GetMember(ctx context.Context, arg GetMemberParams) (FinanceMember, error)
+	GetMemberRevision(ctx context.Context, arg GetMemberRevisionParams) (GetMemberRevisionRow, error)
 	GetReminder(ctx context.Context, arg GetReminderParams) (Reminder, error)
 	GetSubscriptionByID(ctx context.Context, id pgtype.UUID) (Subscription, error)
 	GetTemplate(ctx context.Context, arg GetTemplateParams) (QuickTemplate, error)

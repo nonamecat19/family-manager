@@ -168,6 +168,28 @@ func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (FinanceMe
 	return i, err
 }
 
+const getMemberRevision = `-- name: GetMemberRevision :one
+SELECT revision, removed FROM finance_member_revisions
+WHERE family_id = $1 AND user_id = $2
+`
+
+type GetMemberRevisionParams struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+type GetMemberRevisionRow struct {
+	Revision int64
+	Removed  bool
+}
+
+func (q *Queries) GetMemberRevision(ctx context.Context, arg GetMemberRevisionParams) (GetMemberRevisionRow, error) {
+	row := q.db.QueryRow(ctx, getMemberRevision, arg.FamilyID, arg.UserID)
+	var i GetMemberRevisionRow
+	err := row.Scan(&i.Revision, &i.Removed)
+	return i, err
+}
+
 const listMembers = `-- name: ListMembers :many
 SELECT family_id, user_id, display_name, initial, avatar_color_step, role, status, email, joined_at FROM finance_members
 WHERE family_id = $1
