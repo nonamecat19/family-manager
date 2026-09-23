@@ -21,6 +21,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/services/recipes/db"
+	"github.com/nnc/family-manager/services/recipes/internal/imagemeta"
 )
 
 type pgtypeUUID = pgtype.UUID
@@ -593,6 +594,11 @@ func (h *Handler) UploadRecipeImage(
 	}
 	if len(data) > maxImageBytes {
 		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonImageTooLarge, errors.New("image exceeds 8MB limit"), nil)
+	}
+	data, err = imagemeta.Strip(contentType, data)
+	if err != nil {
+		return nil, rpc.NewError(connect.CodeInvalidArgument, rpc.ReasonUnsupportedImageType,
+			fmt.Errorf("image_data is not a readable %s image", contentType), nil)
 	}
 
 	r, err := h.q.GetRecipe(ctx, recipeID)
