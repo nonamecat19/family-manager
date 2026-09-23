@@ -151,6 +151,65 @@ function withLocalizedWidgetStrings(config, widgets) {
   return next;
 }
 
+const BACKUP_RULES = "fm_backup_rules";
+const EXTRACTION_RULES = "fm_data_extraction_rules";
+const PREFERENCE_FILE = /^[A-Za-z0-9_.-]+\.xml$/;
+const ALWAYS_EXCLUDED = ["SecureStore", "SecureStore.xml", "fm_widgets.xml"];
+
+function sharedPrefRules(extra, indent) {
+  for (const name of extra) {
+    if (!PREFERENCE_FILE.test(name) || name.includes("..")) {
+      throw new Error(`@fm/widgets: "${name}" is not a SharedPreferences file name`);
+    }
+  }
+  const lines = [`<include domain="sharedpref" path="."/>`];
+  for (const name of [...ALWAYS_EXCLUDED, ...extra]) lines.push(`<exclude domain="sharedpref" path="${name}"/>`);
+  return lines.map((line) => `${indent}${line}`).join("\n");
+}
+
+function backupRulesXml(extra) {
+  return `<?xml version="1.0" encoding="utf-8"?>\n<full-backup-content>\n${sharedPrefRules(extra, "  ")}\n</full-backup-content>\n`;
+}
+
+function dataExtractionRulesXml(extra) {
+  const rules = sharedPrefRules(extra, "    ");
+  return `<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n  <cloud-backup>\n${rules}\n  </cloud-backup>\n  <device-transfer>\n${rules}\n  </device-transfer>\n</data-extraction-rules>\n`;
+}
+
+function applyBackupRules(manifest) {
+  const application = manifest.manifest.application && manifest.manifest.application[0];
+  if (!application) throw new Error("@fm/widgets: the Android manifest has no application element");
+  application.$ = {
+    ...application.$,
+    "android:fullBackupContent": `@xml/${BACKUP_RULES}`,
+    "android:dataExtractionRules": `@xml/${EXTRACTION_RULES}`,
+  };
+  return manifest;
+}
+
+function withBackupRules(config, extra) {
+  const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const legacy = backupRulesXml(extra);
+  const modern = dataExtractionRulesXml(extra);
+  let next = withAndroidManifest(config, (manifestConfig) => {
+    manifestConfig.modResults = applyBackupRules(manifestConfig.modResults);
+    return manifestConfig;
+  });
+  next = withDangerousMod(next, [
+    "android",
+    (dangerousConfig) => {
+      const directory = path.join(dangerousConfig.modRequest.platformProjectRoot, "app/src/main/res/xml");
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(path.join(directory, `${BACKUP_RULES}.xml`), legacy);
+      fs.writeFileSync(path.join(directory, `${EXTRACTION_RULES}.xml`), modern);
+      return dangerousConfig;
+    },
+  ]);
+  return next;
+}
+
 function resolveFrom(config, request) {
   const root = config._internal && config._internal.projectRoot;
   const paths = root ? [root, __dirname] : [__dirname];
@@ -170,6 +229,7 @@ function withWidgets(config, params) {
     widgets: widgets.map(androidWidget),
   });
   next = withLocalizedWidgetStrings(next, widgets);
+  next = withBackupRules(next, (params && params.excludeFromBackup) || []);
   const targetProps = process.env.FM_APPLE_TEAM_ID
     ? { appleTeamId: process.env.FM_APPLE_TEAM_ID }
     : {};
@@ -185,3 +245,6 @@ module.exports.stringsFile = stringsFile;
 module.exports.appGroupFor = appGroupFor;
 module.exports.withSharedGroup = withSharedGroup;
 module.exports.cellsToDp = cellsToDp;
+module.exports.backupRulesXml = backupRulesXml;
+module.exports.dataExtractionRulesXml = dataExtractionRulesXml;
+module.exports.applyBackupRules = applyBackupRules;

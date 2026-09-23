@@ -66,7 +66,7 @@ module.exports = {
       ["expo-localization", { supportedLocales: ["uk", "en"] }],
       "expo-notifications",
       "./plugins/withNotificationListener.cjs",
-      ["@fm/widgets", { widgets }],
+      ["@fm/widgets", { widgets, excludeFromBackup: ["capture_notification_listener.xml"] }],
     ],
     experiments: {
       typedRoutes: true,
