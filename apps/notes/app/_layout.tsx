@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { bootT } from "../components/i18n/index.ts";
 import { resetCaptureQueue } from "../components/offline/index.ts";
+import { localNoteStore } from "../components/offline/localStore";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
@@ -123,6 +124,14 @@ function ApiGate() {
       await resetCaptureQueue();
     })();
   }, [status, queryClient]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+    const keep = status === "authenticated" ? { userId: memberId, familyId } : undefined;
+    void localNoteStore
+      ?.wipeReplica(keep)
+      .catch((error) => console.warn("[notes] could not erase the local copy of notes", error));
+  }, [status, memberId, familyId]);
 
   useEffect(() => {
     if (status === "loading") return;
