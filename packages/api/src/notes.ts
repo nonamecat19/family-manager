@@ -383,6 +383,13 @@ export function useShares(target: ShareTarget) {
   });
 }
 
+export function useNotebookShareCheck() {
+  const { notes } = useClients();
+  return useMutation({
+    mutationFn: async (notebookId: string) => (await notes.listShares({ noteId: "", notebookId })).shares,
+  });
+}
+
 export interface ShareInput {
   subject: ShareSubject;
   memberUserId?: string;
