@@ -159,6 +159,7 @@ export default function SettingsScreen() {
 
         <SettingsSection title={t("settings.account")}>
           <View className="gap-2.5">
+            <SettingsLinkRow label={t("trash.title")} onPress={() => router.push("/(app)/trash")} />
             <SettingsLinkRow
               label={t("settings.connectedAccounts")}
               onPress={() => router.push("/(app)/connected-accounts")}

@@ -7,6 +7,7 @@ import {
   useNote,
   useNoteComments,
   useResolveComment,
+  useRestoreNote,
   useToggleStar,
 } from "@fm/api";
 import {
@@ -45,7 +46,7 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, organic } from "@fm/ui";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, UndoBar, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -68,13 +69,13 @@ export default function NoteScreen() {
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [composing, setComposing] = useState(false);
   const closeComposer = useCallback(() => setComposing(false), []);
   const toggleStar = useToggleStar();
   const archiveNote = useArchiveNote();
   const moveNote = useMoveNote();
   const deleteNote = useDeleteNote();
+  const restoreNote = useRestoreNote();
   const { nameOf } = useMemberDirectory();
 
   const focused = draft.focused;
@@ -108,6 +109,22 @@ export default function NoteScreen() {
           title={t("note.notFound")}
           body={t("note.notFoundBody")}
           action={{ label: t("common.back"), onPress: () => router.back() }}
+        />
+      </Screen>
+    );
+  }
+
+  if (deleteNote.isSuccess) {
+    return (
+      <Screen>
+        <EmptyState
+          title={note.title || t("common.untitled")}
+          action={{ label: t("common.back"), onPress: () => router.replace("/(app)") }}
+        />
+        <UndoBar
+          message={t("trash.moved")}
+          actionLabel={t("trash.undo")}
+          onAction={() => restoreNote.mutate(note.id, { onSuccess: () => deleteNote.reset() })}
         />
       </Screen>
     );
@@ -157,11 +174,17 @@ export default function NoteScreen() {
             onPress: () => setMoveOpen(true),
           },
           {
+            key: "history",
+            label: t("history.title"),
+            icon: "clock-counter-clockwise" as const,
+            onPress: () => void draft.flush().then(() => router.push(`/(app)/history/${note.id}`)),
+          },
+          {
             key: "delete",
             label: t("note.delete"),
             icon: "trash" as const,
             tone: "danger" as const,
-            onPress: () => setDeleteOpen(true),
+            onPress: () => void draft.flush().then(() => deleteNote.mutate(note.id)),
           },
         ]
       : []),
@@ -207,24 +230,6 @@ export default function NoteScreen() {
             selected: notebook.id === note.notebookId,
             onPress: () => moveNote.mutate({ noteId: note.id, notebookId: notebook.id }),
           })),
-        ]}
-      />
-
-      <ActionSheet
-        visible={deleteOpen}
-        title={t("note.deleteConfirm")}
-        onClose={() => setDeleteOpen(false)}
-        actions={[
-          {
-            key: "confirm",
-            label: t("note.delete"),
-            icon: "trash",
-            tone: "danger",
-            onPress: () =>
-              deleteNote.mutate(note.id, {
-                onSuccess: () => router.replace("/(app)"),
-              }),
-          },
         ]}
       />
     </>

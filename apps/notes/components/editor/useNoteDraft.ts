@@ -16,7 +16,7 @@ export interface NoteDraft {
   focus: (index: number) => void;
   setTitle: (title: string) => void;
   setBlocks: (next: Block[]) => void;
-  flush: () => void;
+  flush: () => Promise<void>;
 }
 
 const noSubscription = () => () => {};
@@ -55,11 +55,11 @@ export function useNoteDraft(note: Note | null | undefined, canEdit: boolean): N
     },
     [canEdit, sync],
   );
-  const flush = useCallback(() => void sync?.flush(), [sync]);
+  const flush = useCallback(() => sync?.flush() ?? Promise.resolve(), [sync]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next !== "active") flush();
+      if (next !== "active") void flush();
     });
     return () => subscription.remove();
   }, [flush]);
