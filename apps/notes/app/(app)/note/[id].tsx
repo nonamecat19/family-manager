@@ -3,6 +3,7 @@ import {
   useActivity,
   useAddNoteComment,
   useArchiveNote,
+  useCreateNote,
   useDeleteNote,
   useMoveNote,
   useNote,
@@ -41,6 +42,7 @@ import {
   GUTTER_LANE,
   canRetype,
   insertDivider,
+  newBlockId,
   outline,
   setType,
   useNoteDraft,
@@ -51,6 +53,7 @@ import { useDates, useI18n, type Translate } from "../../../components/i18n/inde
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, UndoBar, organic } from "@fm/ui";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
+import { duplicateBlocks } from "../../../components/templates/templates.ts";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
 
 export default function NoteScreen() {
@@ -80,6 +83,7 @@ export default function NoteScreen() {
   const moveNote = useMoveNote();
   const deleteNote = useDeleteNote();
   const restoreNote = useRestoreNote();
+  const createNote = useCreateNote();
   const { nameOf } = useMemberDirectory();
 
   const focused = draft.focused;
@@ -175,7 +179,18 @@ export default function NoteScreen() {
     />
   );
 
+  const duplicate = () =>
+    createNote.mutate(
+      {
+        notebookId: canEdit ? note.notebookId : "",
+        title: t("note.duplicateTitle", { title: draft.title || t("common.untitled") }),
+        blocks: duplicateBlocks(draft.blocks, newBlockId),
+      },
+      { onSuccess: (copy) => copy && router.push(`/(app)/note/${copy.id}`) },
+    );
+
   const overflow: SheetAction[] = [
+    { key: "duplicate", label: t("note.duplicate"), icon: "file-text", onPress: duplicate },
     {
       key: "star",
       label: note.starred ? t("note.starOff") : t("note.starOn"),

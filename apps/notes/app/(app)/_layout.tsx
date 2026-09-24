@@ -450,6 +450,8 @@ export function RailSidebar() {
           router.push("/(app)");
         }}
       />
+      <RailRow icon="file-text" label={t("templates.title")} onPress={() => router.push("/(app)/templates")} />
+      <RailRow icon="trash" label={t("trash.title")} onPress={() => router.push("/(app)/trash")} />
 
       {failed ? (
         <Text className="px-2.5 font-fig text-11 text-neutral-700">
