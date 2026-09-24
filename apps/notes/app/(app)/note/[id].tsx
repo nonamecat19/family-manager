@@ -1,3 +1,4 @@
+import { Code } from "@connectrpc/connect";
 import {
   useActivity,
   useAddNoteComment,
@@ -6,6 +7,7 @@ import {
   useMoveNote,
   useNote,
   useNoteComments,
+  useNotebookShareCheck,
   useResolveComment,
   useRestoreNote,
   useToggleStar,
@@ -69,6 +71,8 @@ export default function NoteScreen() {
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [sharedTarget, setSharedTarget] = useState<{ id: string; name: string } | null>(null);
+  const shareCheck = useNotebookShareCheck();
   const [composing, setComposing] = useState(false);
   const closeComposer = useCallback(() => setComposing(false), []);
   const toggleStar = useToggleStar();
@@ -102,7 +106,13 @@ export default function NoteScreen() {
     );
   }
 
-  if (!note) {
+  const revoked =
+    query.error !== null &&
+    [Code.NotFound, Code.PermissionDenied].includes((query.error as { code?: Code }).code as Code) &&
+    (draft.state === "clean" || draft.state === "saved") &&
+    !deleteNote.isSuccess;
+
+  if (!note || revoked) {
     return (
       <Screen>
         <EmptyState
@@ -134,6 +144,19 @@ export default function NoteScreen() {
   const activeType = retypeable
     ? (draft.blocks[focused]?.type ?? BlockType.PARAGRAPH)
     : BlockType.UNSPECIFIED;
+  const moveInto = (notebook: { id: string; name: string }) => {
+    const move = () => moveNote.mutate({ noteId: note.id, notebookId: notebook.id });
+    if (note.shared || note.shares.length > 0) {
+      move();
+      return;
+    }
+    shareCheck.mutate(notebook.id, {
+      onSuccess: (shares) => (shares.length > 0 ? setSharedTarget(notebook) : move()),
+      onError: () => setSharedTarget(notebook),
+    });
+  };
+  const home = shell.notebooks.find((n) => n.id === note.notebookId);
+
   const shareNames = shareNamesOf(note, nameOf);
   const editorName = nameOf(note.lastEditedByUserId);
 
@@ -203,6 +226,24 @@ export default function NoteScreen() {
         onClose={() => setShareOpen(false)}
         noteId={note.id}
         ownerUserId={note.ownerUserId}
+        inside={home ? { notebookId: home.id, name: home.name } : undefined}
+      />
+
+      <ActionSheet
+        visible={sharedTarget !== null}
+        title={t("share.moveTitle", { name: sharedTarget?.name ?? "" })}
+        onClose={() => setSharedTarget(null)}
+        actions={[
+          {
+            key: "move",
+            label: t("share.moveConfirm"),
+            icon: "users-three",
+            onPress: () => {
+              if (sharedTarget) moveNote.mutate({ noteId: note.id, notebookId: sharedTarget.id });
+              setSharedTarget(null);
+            },
+          },
+        ]}
       />
 
       <ActionSheet
@@ -228,7 +269,7 @@ export default function NoteScreen() {
             label: notebook.name,
             icon: "folder-simple" as const,
             selected: notebook.id === note.notebookId,
-            onPress: () => moveNote.mutate({ noteId: note.id, notebookId: notebook.id }),
+            onPress: () => moveInto(notebook),
           })),
         ]}
       />
