@@ -86,9 +86,6 @@
     "visual-import": 6
   },
   "components/share.tsx": {
-    "class-name": 22,
-    "component": 3,
-    "style": 2,
-    "visual-import": 5
+    "component": 1
   }
 }

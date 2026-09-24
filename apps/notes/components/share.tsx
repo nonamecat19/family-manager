@@ -1,11 +1,11 @@
-import { useFamily, useShareNote, useShareNotebook, useShares, useUnshare } from "@fm/api";
+import { toErrorText, useFamily, useShareNote, useShareNotebook, useShares, useUnshare } from "@fm/api";
 import type { Member } from "@fm/sdk/family/v1/family_pb";
 import { SharePermission, ShareSubject, type Share } from "@fm/sdk/notes/v1/notes_pb";
-import { useCallback, useMemo } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ErrorText, Sheet, SharePanel, type AccessLevel } from "@fm/ui";
+import { useCallback, useMemo, useState } from "react";
 
 import { useI18n } from "./i18n/index.ts";
-import { Avatar, Divider, Icon, IconButton, organic } from "@fm/ui";
+import { audienceOf, changeAudience, type Audience } from "./sharing.ts";
 
 
 export function useMemberDirectory() {
@@ -29,210 +29,93 @@ export interface ShareSheetProps {
   noteId?: string;
   notebookId?: string;
   ownerUserId?: string;
+  inside?: { notebookId: string; name: string };
 }
 
-export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId }: ShareSheetProps) {
+const level = (permission: SharePermission): AccessLevel =>
+  permission === SharePermission.EDIT ? "edit" : "view";
+
+const permissionFor = (access: AccessLevel): SharePermission =>
+  access === "edit" ? SharePermission.EDIT : SharePermission.VIEW;
+
+export function ShareSheet({ visible, onClose, noteId, notebookId, ownerUserId, inside }: ShareSheetProps) {
   const { t } = useI18n();
   const target = notebookId ? { notebookId } : { noteId: noteId ?? "" };
   const shares = useShares(target);
-  const { members } = useMemberDirectory();
+  const inheritedShares = useShares({ notebookId: inside?.notebookId ?? "" });
+  const { members, nameOf } = useMemberDirectory();
   const shareNote = useShareNote();
   const shareNotebook = useShareNotebook();
   const unshare = useUnshare();
+  const [picked, setPicked] = useState<Audience | null>(null);
 
   const rows = shares.data ?? [];
   const familyShare = rows.find((s) => s.subject === ShareSubject.FAMILY);
+  const memberShare = (userId: string) =>
+    rows.find((s) => s.subject === ShareSubject.MEMBER && s.memberUserId === userId);
 
-  const grant = (subject: ShareSubject, memberUserId: string, permission: SharePermission) => {
-    if (notebookId) {
-      shareNotebook.mutate({ notebookId, subject, memberUserId, permission });
-      return;
-    }
-    if (noteId) shareNote.mutate({ noteId, subject, memberUserId, permission });
+  const grant = async (subject: ShareSubject, memberUserId: string, permission: SharePermission) => {
+    if (notebookId) await shareNotebook.mutateAsync({ notebookId, subject, memberUserId, permission });
+    else if (noteId) await shareNote.mutateAsync({ noteId, subject, memberUserId, permission });
   };
 
-  const revoke = (share: Share) => {
-    unshare.mutate({ ...target, shareId: share.id });
+  const revoke = (shareId: string) => unshare.mutateAsync({ ...target, shareId });
+
+  const report = (work: Promise<unknown>) =>
+    void work.catch((error) => console.warn("[notes] sharing did not change", error));
+
+  const choose = async (next: Audience) => {
+    setPicked(next);
+    const change = changeAudience(rows, next);
+    if (change.grantFamily) await grant(ShareSubject.FAMILY, "", SharePermission.VIEW);
+    for (const shareId of change.revoke) await revoke(shareId);
   };
 
-  const busy = shareNote.isPending || shareNotebook.isPending || unshare.isPending;
+  const who = (share: Share) =>
+    share.subject === ShareSubject.FAMILY ? t("share.wholeFamily") : nameOf(share.memberUserId);
+  const accessLabels = { view: t("share.view"), edit: t("share.edit") };
+  const failed = shares.error ?? shareNote.error ?? shareNotebook.error ?? unshare.error;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("common.close")}
-        onPress={onClose}
-        className="flex-1"
-        style={SCRIM}
-      />
-      <View
-        className="max-h-[70%] gap-3.5 bg-surface px-4.5 pb-xl pt-2.5"
-        style={{ borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
-      >
-        <View className="h-[4px] w-[36px] self-center rounded-md bg-neutral-400" />
-
-        <View className="flex-row items-center">
-          <Text className="font-fig-med text-16 text-fg">
-            {notebookId ? t("share.titleNotebook") : t("share.title")}
-          </Text>
-          <View className="ml-auto">
-            <IconButton icon="x" label={t("common.close")} onPress={onClose} size={17} color={organic.neutral[700]} />
-          </View>
-        </View>
-
-        <Text className="font-fig text-12.5 leading-[19px] text-neutral-700">
-          {t("share.body")}
-        </Text>
-
-        <ScrollView className="grow-0">
-          <View className="gap-xs">
-            <ShareRow
-              label={t("share.wholeFamily")}
-              icon="users-three"
-              permission={familyShare?.permission}
-              disabled={busy}
-              onSet={(permission) => grant(ShareSubject.FAMILY, "", permission)}
-              onRemove={familyShare ? () => revoke(familyShare) : undefined}
-            />
-
-            <View className="py-1.5">
-              <Divider />
-            </View>
-
-            {members.length === 0 ? (
-              <Text className="py-sm font-fig text-12.5 text-neutral-700">
-                {t("share.noMembers")}
-              </Text>
-            ) : null}
-
-            {members.map((member) => {
-              if (member.userId === ownerUserId) {
-                return (
-                  <View key={member.userId} className="flex-row items-center gap-2.25 py-2.25">
-                    <Avatar name={member.displayName || member.email} size={24} />
-                    <Text className="font-fig text-13.5 text-fg">
-                      {member.displayName || member.email}
-                    </Text>
-                    <Text className="ml-auto font-fig text-11.5 text-neutral-700">
-                      {t("note.owner")}
-                    </Text>
-                  </View>
-                );
-              }
-              const existing = rows.find(
-                (s) => s.subject === ShareSubject.MEMBER && s.memberUserId === member.userId,
-              );
-              return (
-                <ShareRow
-                  key={member.userId}
-                  label={member.displayName || member.email}
-                  avatarName={member.displayName || member.email}
-                  permission={existing?.permission}
-                  disabled={busy}
-                  onSet={(permission) => grant(ShareSubject.MEMBER, member.userId, permission)}
-                  onRemove={existing ? () => revoke(existing) : undefined}
-                />
-              );
-            })}
-          </View>
-        </ScrollView>
-
-        <Text className="font-fig text-11.5 text-neutral-600">{t("share.inviteHint")}</Text>
-        {shares.data && shares.data.length > 0 ? null : (
-          <Text className="font-fig text-11.5 text-neutral-600">{t("share.notShared")}</Text>
-        )}
-      </View>
-    </Modal>
-  );
-}
-
-function ShareRow({
-  label,
-  avatarName,
-  icon,
-  permission,
-  disabled,
-  onSet,
-  onRemove,
-}: {
-  label: string;
-  avatarName?: string;
-  icon?: "users-three";
-  permission: SharePermission | undefined;
-  disabled: boolean;
-  onSet: (permission: SharePermission) => void;
-  onRemove?: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <View className="flex-row items-center gap-2.25 py-1.75">
-      {avatarName ? (
-        <Avatar name={avatarName} size={24} />
-      ) : (
-        <View className="h-[24px] w-[24px] items-center justify-center rounded-full bg-accent-200">
-          <Icon name={icon ?? "users-three"} size={13} color={organic.accent[800]} />
-        </View>
-      )}
-      <Text className="shrink font-fig text-13.5 text-fg" numberOfLines={1}>
-        {label}
-      </Text>
-
-      <View className="ml-auto flex-row items-center gap-1.5">
-        <PermissionToggle
-          label={t("share.view")}
-          selected={permission === SharePermission.VIEW}
-          disabled={disabled}
-          onPress={() => onSet(SharePermission.VIEW)}
-        />
-        <PermissionToggle
-          label={t("share.edit")}
-          selected={permission === SharePermission.EDIT}
-          disabled={disabled}
-          onPress={() => onSet(SharePermission.EDIT)}
-        />
-        {onRemove ? (
-          <IconButton
-            icon="x"
-            label={t("share.removeShare")}
-            onPress={onRemove}
-            size={14}
-            color={organic.neutral[700]}
-            disabled={disabled}
-          />
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-function PermissionToggle({
-  label,
-  selected,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`rounded-xl border px-2.25 py-xs ${
-        selected ? "border-accent bg-accent-100" : "border-neutral-300"
-      }`}
+    <Sheet
+      visible={visible}
+      onClose={() => {
+        setPicked(null);
+        onClose();
+      }}
+      title={notebookId ? t("share.titleNotebook") : t("share.title")}
     >
-      <Text className={`font-fig-med text-12 ${selected ? "text-accent-800" : "text-neutral-700"}`}>
-        {label}
-      </Text>
-    </Pressable>
+      {failed ? <ErrorText>{toErrorText(failed, t("share.failed"))}</ErrorText> : null}
+      <SharePanel
+        intro={members.length > 1 ? t("share.body") : t("share.noMembers")}
+        audience={picked ?? audienceOf(rows)}
+        audienceLabels={{ me: t("share.onlyMe"), family: t("share.wholeFamily"), people: t("share.chosen") }}
+        accessLabels={accessLabels}
+        removeLabel={t("share.removeShare")}
+        familyAccess={familyShare ? level(familyShare.permission) : undefined}
+        busy={shares.isPending || shareNote.isPending || shareNotebook.isPending || unshare.isPending}
+        people={members.map((member) => {
+          const existing = memberShare(member.userId);
+          return {
+            id: member.userId,
+            name: member.displayName || member.email,
+            access: existing ? level(existing.permission) : undefined,
+            note: member.userId === ownerUserId ? t("note.owner") : undefined,
+          };
+        })}
+        inheritedTitle={inside ? t("share.inherited", { name: inside.name }) : undefined}
+        inherited={(inheritedShares.data ?? []).map((share) => ({
+          id: share.id,
+          text: `${who(share)} · ${accessLabels[level(share.permission)]}`,
+        }))}
+        onAudience={(next) => report(choose(next))}
+        onFamilyAccess={(access) => report(grant(ShareSubject.FAMILY, "", permissionFor(access)))}
+        onPersonAccess={(userId, access) => report(grant(ShareSubject.MEMBER, userId, permissionFor(access)))}
+        onPersonRemove={(userId) => {
+          const existing = memberShare(userId);
+          if (existing) report(revoke(existing.id));
+        }}
+      />
+    </Sheet>
   );
 }
-
-const SCRIM = { backgroundColor: organic.bg, opacity: 0.62 } as const;
