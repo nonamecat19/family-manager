@@ -218,6 +218,9 @@ export const queryKeys = {
     ["notes", "comments", id, includeResolved] as const,
   noteActivity: (id: string) => ["notes", "activity", id] as const,
   sharedWithMe: () => ["notes", "sharedWithMe"] as const,
+  noteTrash: () => ["notes", "trash"] as const,
+  noteVersions: (id: string) => ["notes", "versions", id] as const,
+  noteVersion: (id: string, versionId: string) => ["notes", "version", id, versionId] as const,
 
 
   finance: ["finance"] as const,
