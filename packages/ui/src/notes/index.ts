@@ -10,3 +10,4 @@ export {
   type TrashEntry,
   type VersionEntry,
 } from "./History.tsx";
+export { SharePanel, type AccessLevel, type Audience, type SharePanelProps, type SharePerson } from "./SharePanel.tsx";
