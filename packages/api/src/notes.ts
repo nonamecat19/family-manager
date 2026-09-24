@@ -285,6 +285,60 @@ export function useDeleteNote() {
   });
 }
 
+export function useTrashedNotes() {
+  const { notes } = useClients();
+  return useQuery({
+    queryKey: queryKeys.noteTrash(),
+    queryFn: async () => (await notes.listNotes({ trashedOnly: true, pageSize: 200 })).notes,
+  });
+}
+
+export function useRestoreNote() {
+  const { notes } = useClients();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (noteId: string) => (await notes.restoreNote({ noteId })).note,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
+  });
+}
+
+export function usePurgeNote() {
+  const { notes } = useClients();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (noteId: string) => notes.purgeNote({ noteId }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
+  });
+}
+
+export function useNoteVersions(noteId: string) {
+  const { notes } = useClients();
+  return useQuery({
+    queryKey: queryKeys.noteVersions(noteId),
+    queryFn: async () => (await notes.listNoteVersions({ noteId, pageSize: 50 })).versions,
+    enabled: noteId !== "",
+  });
+}
+
+export function useNoteVersion(noteId: string, versionId: string) {
+  const { notes } = useClients();
+  return useQuery({
+    queryKey: queryKeys.noteVersion(noteId, versionId),
+    queryFn: async () => (await notes.getNoteVersion({ noteId, versionId })).version ?? null,
+    enabled: noteId !== "" && versionId !== "",
+  });
+}
+
+export function useRestoreNoteVersion() {
+  const { notes } = useClients();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { noteId: string; versionId: string }) =>
+      (await notes.restoreNoteVersion(input)).note,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
+  });
+}
+
 export function useUploadNoteImage() {
   const { notes } = useClients();
   return useMutation({
