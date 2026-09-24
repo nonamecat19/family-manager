@@ -104,6 +104,17 @@ A client that knows none of this keeps working:
 - The REST API must write through the same path or lose its write endpoints before trash and versions
   ship. A second path that skips them would break the promise that nothing is lost.
 
+### Local storage
+An agent decision, not an owner decision (0013/n11, within E31). Clients keep notes behind one
+`NoteStore` interface: `expo-sqlite` on Android, IndexedDB on web and in the Tauri shell. The cached
+copy and the unsent operations are separate. The cache is erased whenever the session ends or the
+user or family changes. Unsent operations are deleted on a confirmed sign-out, held for their owner
+after a forced one, and never sent as another user or into another family. When the family changes,
+edits to the old family's notes are deleted with a notice and unsent new notes are held as refused.
+Losing access to one note erases its cache and keeps its unsent edits as refused until discarded.
+The app adds no encryption at rest, so it relies on the operating system and, on Android, on backup
+rules that leave databases and files out. No performance or durability measurement has been made.
+
 ## Alternatives
 
 - **CRDT (Yjs, Automerge).** Merges inside a block and gives live cursors, which the brief excludes.
