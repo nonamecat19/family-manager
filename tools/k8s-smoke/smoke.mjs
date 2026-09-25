@@ -13,7 +13,6 @@ step("every public host answers through Caddy and hides its metrics");
 for (const host of hosts) {
   await eventually(`${host} ready`, async () => (await request(host, "/readyz")).status === 200);
   assert.equal((await request(host, "/metrics")).status, 404, `${host} exposes /metrics`);
-  assert.equal((await request(host, "/actuator/prometheus")).status, 404, `${host} exposes /actuator/prometheus`);
 }
 
 step("only Caddy is exposed, on 80 and 443");

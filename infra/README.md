@@ -633,7 +633,7 @@ The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap 
 | nats | 128m | JetStream capped at 512MB file / 32MB memory store |
 | caddy | 96m | |
 | auth, family, finance, recipes, notifications, tasks, capture | 160m each | `GOMEMLIMIT=140MiB`, `GOGC=50` |
-| notes | 448m | JVM heap capped at 55% of the cgroup |
+| notes | 448m | Go service without `GOMEMLIMIT`; the limit has not been tuned since the move to Go |
 | telegram | 96m | `GOMEMLIMIT=80MiB`, `GOGC=50` |
 
 The configured container limits total about 2.2 GiB, above the VPS's 1.6 GiB physical RAM. The box
@@ -873,7 +873,7 @@ Measured on the production VPS (1 vCPU, 1.6 GiB RAM, 20 GB disk) under typical l
 | family | 160m | 140MiB | ~55m | ~100m | ~60m |
 | finance | 160m | 140MiB | ~70m | ~130m | ~30m |
 | recipes | 160m | 140MiB | ~50m | ~90m | ~70m |
-| notes | 448m | N/A (JVM) | ~200m | ~350m | ~98m |
+| notes | 448m | N/A | not measured | not measured | not measured |
 | notifications | 160m | 140MiB | ~50m | ~95m | ~65m |
 | telegram | 96m | 80MiB | ~30m | ~55m | ~41m |
 
@@ -917,7 +917,7 @@ monitoring stack loads the rules.
 | family | 2026-10-01 | 8s | ✓ |  |
 | finance | 2026-10-01 | 15s | ✓ |  |
 | recipes | 2026-10-01 | 10s | ✓ |  |
-| notes | 2026-10-01 | 45s | ✓ | JVM startup adds overhead |
+| notes | 2026-10-01 | 45s | ✓ |  |
 | notifications | 2026-10-01 | 5s | ✓ |  |
 | telegram | 2026-10-01 | 3s | ✓ |  |
 
@@ -961,5 +961,4 @@ Next scheduled drill: 2027-01-01
 | NATS JetStream file limit | 512MB | 512MB | ✓ |
 | Go service GOMEMLIMIT | 140MiB | 140MiB | ✓ |
 | Go service GOGC | 50 | 50 | ✓ |
-| Notes JVM MaxRAMPercentage | 55 | 55 | ✓ |
 | Service mem_limit | 160m (Go), 448m (notes) | same | ✓ |
