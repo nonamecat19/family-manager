@@ -1,5 +1,0 @@
-spring:
-  datasource:
-    password: test
-  jpa:
-    open-in-view: false

@@ -1,15 +1,11 @@
 package dbfs
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"hash/crc32"
-	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -160,37 +156,13 @@ func TestBaselineCreatesTheSnapshot(t *testing.T) {
 }
 
 func TestBaselinePinsTheFlywayHistory(t *testing.T) {
-	pinned := baselineHistory.FindAllSubmatch(readBaseline(t), -1)
-	files := flywayVersions(t)
-	if len(pinned) != len(files) || len(files) != FlywayBaseline {
-		t.Fatalf("the baseline pins %d Flyway versions, the Java service has %d, FlywayBaseline is %d",
-			len(pinned), len(files), FlywayBaseline)
+	pinned := pinnedHistory(t)
+	if len(pinned) != FlywayBaseline {
+		t.Fatalf("the baseline pins %d Flyway versions, FlywayBaseline is %d", len(pinned), FlywayBaseline)
 	}
-	for i, f := range files {
-		body, err := os.ReadFile(f.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		want := fmt.Sprintf("('%d', '%s', %d)", f.version, filepath.Base(f.path), flywayChecksum(body))
-		if got := string(pinned[i][0]); got != want {
-			t.Errorf("the baseline pins %s, the Flyway file gives %s", got, want)
-		}
-	}
-}
-
-func TestFlywayChecksum(t *testing.T) {
-	cases := []struct {
-		in   string
-		want int32
-	}{
-		{"", 0},
-		{"a\nb\n", int32(crc32.ChecksumIEEE([]byte("ab")))},
-		{"\ufeffa\r\nb", int32(crc32.ChecksumIEEE([]byte("ab")))},
-		{"a\r\rb\n", int32(crc32.ChecksumIEEE([]byte("ab")))},
-	}
-	for _, c := range cases {
-		if got := flywayChecksum([]byte(c.in)); got != c.want {
-			t.Errorf("flywayChecksum(%q) = %d, want %d", c.in, got, c.want)
+	for i, row := range pinned {
+		if row.version != i+1 || !strings.HasPrefix(row.script, fmt.Sprintf("V%d__", i+1)) {
+			t.Fatalf("pinned Flyway row %d is V%d %s, want V1..V%d in order", i, row.version, row.script, FlywayBaseline)
 		}
 	}
 }
@@ -378,54 +350,54 @@ type flywaySource struct {
 
 func flywaySources(t *testing.T) []flywaySource {
 	t.Helper()
-	sources := []flywaySource{{"V1-V17 with Flyway's history table", func(ctx context.Context, t *testing.T) string {
+	return []flywaySource{{"schema.sql with Flyway's V1-V17 history", func(ctx context.Context, t *testing.T) string {
 		return rawFlywayDatabase(ctx, t, FlywayBaseline)
 	}}}
-	if os.Getenv("NOTES_SCHEMA_FLYWAY_URL") == "" {
-		t.Log("NOTES_SCHEMA_FLYWAY_URL is not set: checking V1-V17 applied with Flyway's own history rows, not a database the Java service migrated")
-		return sources
+}
+
+type flywayRow struct {
+	version  int
+	script   string
+	checksum int32
+}
+
+func pinnedHistory(t *testing.T) []flywayRow {
+	t.Helper()
+	var out []flywayRow
+	for _, m := range baselineHistory.FindAllSubmatch(readBaseline(t), -1) {
+		version, err := strconv.Atoi(string(m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		checksum, err := strconv.ParseInt(string(m[3]), 10, 32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, flywayRow{version: version, script: string(m[2]), checksum: int32(checksum)})
 	}
-	return append(sources, flywaySource{"a copy of the Java service's Flyway database", javaFlywayCopy})
+	return out
 }
 
 func rawFlywayDatabase(ctx context.Context, t *testing.T, upTo int) string {
 	t.Helper()
 	dsn := scratchDatabase(ctx, t)
 	conn := connect(ctx, t, dsn)
+	if _, err := conn.Exec(ctx, string(readSnapshot(t))); err != nil {
+		t.Fatalf("apply schema.sql: %v", err)
+	}
 	if _, err := conn.Exec(ctx, flywayHistoryTable); err != nil {
 		t.Fatalf("create flyway_schema_history: %v", err)
 	}
-	for _, m := range flywayVersions(t) {
-		if m.version > upTo {
+	for _, row := range pinnedHistory(t) {
+		if row.version > upTo {
 			break
 		}
-		body, err := os.ReadFile(m.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		name := filepath.Base(m.path)
-		description := strings.ReplaceAll(strings.TrimSuffix(name[strings.Index(name, "__")+2:], ".sql"), "_", " ")
-		err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-			if _, err := tx.Exec(ctx, string(body)); err != nil {
-				return err
-			}
-			_, err := tx.Exec(ctx, recordFlyway, m.version, strconv.Itoa(m.version), description, name, flywayChecksum(body), true)
-			return err
-		})
-		if err != nil {
-			t.Fatalf("apply %s: %v", name, err)
+		description := strings.ReplaceAll(strings.TrimSuffix(row.script[strings.Index(row.script, "__")+2:], ".sql"), "_", " ")
+		if _, err := conn.Exec(ctx, recordFlyway, row.version, strconv.Itoa(row.version), description, row.script, row.checksum, true); err != nil {
+			t.Fatalf("record %s: %v", row.script, err)
 		}
 	}
 	return dsn
-}
-
-func javaFlywayCopy(ctx context.Context, t *testing.T) string {
-	t.Helper()
-	source, err := url.Parse(os.Getenv("NOTES_SCHEMA_FLYWAY_URL"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return scratchDatabaseFrom(ctx, t, strings.TrimPrefix(source.Path, "/"))
 }
 
 func seeded(ctx context.Context, t *testing.T, dsn string, statements ...string) string {
@@ -576,42 +548,4 @@ func snapshotCreate(snapshot []byte) []byte {
 	body := snapshotSession.ReplaceAll(snapshot, nil)
 	body = blankRuns.ReplaceAll(body, []byte("\n\n"))
 	return append(bytes.Trim(body, "\n"), '\n')
-}
-
-func flywayChecksum(body []byte) int32 {
-	crc := crc32.NewIEEE()
-	scanner := bufio.NewScanner(bytes.NewReader(body))
-	scanner.Buffer(nil, len(body)+1)
-	scanner.Split(javaLines)
-	first := true
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if first {
-			line = bytes.TrimPrefix(line, []byte("\ufeff"))
-			first = false
-		}
-		crc.Write(line)
-	}
-	return int32(crc.Sum32())
-}
-
-func javaLines(data []byte, atEOF bool) (int, []byte, error) {
-	if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
-		if data[i] == '\r' {
-			if i+1 < len(data) {
-				if data[i+1] == '\n' {
-					return i + 2, data[:i], nil
-				}
-				return i + 1, data[:i], nil
-			}
-			if !atEOF {
-				return 0, nil, nil
-			}
-		}
-		return i + 1, data[:i], nil
-	}
-	if atEOF && len(data) > 0 {
-		return len(data), data, nil
-	}
-	return 0, nil, nil
 }

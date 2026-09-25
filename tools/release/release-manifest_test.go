@@ -49,12 +49,12 @@ func writeMigration(t *testing.T, services, relative, body string) {
 	}
 }
 
-func TestExtractMigrationsChecksumsGoAndFlywayFiles(t *testing.T) {
+func TestExtractMigrationsChecksumsUpFiles(t *testing.T) {
 	services := t.TempDir()
 	writeMigration(t, services, "go/internal/db/migrations/000001_init.up.sql", "SELECT 1;\r\n")
 	writeMigration(t, services, "go/internal/db/migrations/000001_init.down.sql", "SELECT 2;")
-	writeMigration(t, services, "java/src/main/resources/db/migration/V2__more.sql", "SELECT 1;\n")
-	writeMigration(t, services, "java/build/resources/main/db/migration/V2__more.sql", "SELECT 1;\n")
+	writeMigration(t, services, "other/internal/db/migrations/000002_more.up.sql", "SELECT 1;\n")
+	writeMigration(t, services, "other/build/internal/db/migrations/000003_more.up.sql", "SELECT 1;\n")
 	writeMigration(t, services, "go/internal/db/queries/things.sql", "SELECT 3;")
 
 	got := map[string]string{}
@@ -62,7 +62,7 @@ func TestExtractMigrationsChecksumsGoAndFlywayFiles(t *testing.T) {
 		got[m.Service+"/"+m.Version] = m.Checksum
 	}
 	const selectOne = "b4e0497804e46e0a0b0b8c31975b062152d551bac49c3c2e80932567b4085dcd"
-	if len(got) != 2 || got["go/000001"] != selectOne || got["java/2"] != selectOne {
+	if len(got) != 2 || got["go/000001"] != selectOne || got["other/000002"] != selectOne {
 		t.Fatalf("migrations = %v", got)
 	}
 }

@@ -101,7 +101,7 @@ tool-versions:
 check-integration:
     #!/usr/bin/env bash
     set -euo pipefail
-    other_backends='^(TestSnapshotMatchesTheFlywayDatabase|TestSnapshotMatchesTheRawFlywayFiles|TestSnapshotRoundTrips|TestAttachmentOversizedPutIsRefusedByTheStore|TestProjectsMemberEventsOnceTheFamilyStreamExists|TestRelayPublishesToJetStreamLikeJava)$'
+    other_backends='^(TestSnapshotRoundTrips|TestAttachmentOversizedPutIsRefusedByTheStore|TestProjectsMemberEventsOnceTheFamilyStreamExists|TestRelayPublishesToJetStreamLikeJava)$'
     suites=()
     for dir in services/*/; do
       service="$(basename "$dir")"

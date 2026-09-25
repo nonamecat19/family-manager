@@ -21,9 +21,7 @@ const shared = [...read("libs/go/rpc/reasons.go").matchAll(/^\s*Reason\w+\s*=\s*
   .filter((reason) => reason !== "internal");
 
 const notes = [
-  ...read(
-    "services/notes/src/main/java/com/example/notesjava/common/error/ErrorReasons.java",
-  ).matchAll(/String \w+ = "(\w+)";/g),
+  ...read("services/notes/internal/handler/errors.go").matchAll(/^\s*Reason\w+\s*=\s*"(\w+)"/gm),
 ].map((match) => match[1] as string);
 
 const missing = goSources("services/")
@@ -36,7 +34,7 @@ const catalogs = { en, uk } as const;
 
 test("the contract was read", () => {
   assert.ok(shared.length > 80, String(shared.length));
-  assert.ok(notes.length >= 20, String(notes.length));
+  assert.ok(notes.length >= 14, String(notes.length));
   assert.ok(missing.includes("recipe_not_found"));
 });
 

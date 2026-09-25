@@ -6,16 +6,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"flag"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
-	"sort"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -26,12 +21,6 @@ import (
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/services/notes/db"
 )
-
-var update = flag.Bool("update", false, "rewrite schema.sql from the database in NOTES_SCHEMA_FLYWAY_URL")
-
-const flywayMigrations = "../../src/main/resources/db/migration"
-
-var flywayFile = regexp.MustCompile(`^V(\d+)__\w+\.sql$`)
 
 func TestNormalizeDump(t *testing.T) {
 	in := strings.Join([]string{
@@ -91,59 +80,6 @@ func TestSnapshotHoldsEveryFlywayTable(t *testing.T) {
 	}
 }
 
-func TestFlywayStopsAtTheBaseline(t *testing.T) {
-	versions := flywayVersions(t)
-	if versions[len(versions)-1].version != FlywayBaseline {
-		t.Fatalf("the Java service has Flyway V%d; the snapshot and FlywayBaseline are V%d: re-dump schema.sql",
-			versions[len(versions)-1].version, FlywayBaseline)
-	}
-}
-
-func TestSnapshotMatchesTheFlywayDatabase(t *testing.T) {
-	dsn := os.Getenv("NOTES_SCHEMA_FLYWAY_URL")
-	if dsn == "" {
-		t.Skip("NOTES_SCHEMA_FLYWAY_URL (a database the Java service migrated with Flyway) is not set")
-	}
-	ctx := testContext(t)
-	conn := connect(ctx, t, dsn)
-	var version string
-	var failed int
-	err := conn.QueryRow(ctx, `SELECT
-		(SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL
-		 ORDER BY installed_rank DESC LIMIT 1),
-		(SELECT count(*) FROM flyway_schema_history WHERE NOT success)`).Scan(&version, &failed)
-	if err != nil {
-		t.Fatalf("read flyway_schema_history: %v", err)
-	}
-	if version != strconv.Itoa(FlywayBaseline) || failed != 0 {
-		t.Fatalf("Flyway is at V%s with %d failed migrations, want V%d", version, failed, FlywayBaseline)
-	}
-
-	dump := normalizedDump(ctx, t, conn, dsn)
-	if *update {
-		if err := os.WriteFile(SchemaFile, dump, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	compare(t, "the Flyway database", dump, readSnapshot(t))
-}
-
-func TestSnapshotMatchesTheRawFlywayFiles(t *testing.T) {
-	ctx := testContext(t)
-	dsn := scratchDatabase(ctx, t)
-	conn := connect(ctx, t, dsn)
-	for _, m := range flywayVersions(t) {
-		body, err := os.ReadFile(m.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := conn.Exec(ctx, string(body)); err != nil {
-			t.Fatalf("apply %s: %v", filepath.Base(m.path), err)
-		}
-	}
-	compare(t, "V1-V17 applied in order", normalizedDump(ctx, t, conn, dsn), readSnapshot(t))
-}
-
 func TestSnapshotRoundTrips(t *testing.T) {
 	ctx := testContext(t)
 	dsn := scratchDatabase(ctx, t)
@@ -155,7 +91,7 @@ func TestSnapshotRoundTrips(t *testing.T) {
 	compare(t, "schema.sql applied to an empty database", normalizedDump(ctx, t, conn, dsn), snapshot)
 }
 
-func TestMembershipEndedMatchesJava(t *testing.T) {
+func TestMembershipEnded(t *testing.T) {
 	ctx := testContext(t)
 	dsn := scratchDatabase(ctx, t)
 	conn := connect(ctx, t, dsn)
@@ -192,38 +128,6 @@ func TestMembershipEndedMatchesJava(t *testing.T) {
 			t.Errorf("MembershipEnded(%s, %d) = %v, want %v", pgconv.UUIDString(c.user), c.generation, got, c.want)
 		}
 	}
-}
-
-type flywayMigration struct {
-	version int
-	path    string
-}
-
-func flywayVersions(t *testing.T) []flywayMigration {
-	t.Helper()
-	entries, err := os.ReadDir(flywayMigrations)
-	if errors.Is(err, fs.ErrNotExist) {
-		t.Skip("the Flyway migrations are gone; the baseline migration is the schema's source now")
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out []flywayMigration
-	for _, e := range entries {
-		m := flywayFile.FindStringSubmatch(e.Name())
-		if m == nil {
-			t.Fatalf("unexpected file %s in %s", e.Name(), flywayMigrations)
-		}
-		v, _ := strconv.Atoi(m[1])
-		out = append(out, flywayMigration{version: v, path: filepath.Join(flywayMigrations, e.Name())})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].version < out[j].version })
-	for i, m := range out {
-		if m.version != i+1 {
-			t.Fatalf("Flyway versions are not V1..V%d without gaps: %v", len(out), out)
-		}
-	}
-	return out
 }
 
 func readSnapshot(t *testing.T) []byte {

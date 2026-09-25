@@ -1,4 +1,0 @@
-logging:
-  structured:
-    format:
-      console: com.example.notesjava.common.logging.JsonLogFormat
