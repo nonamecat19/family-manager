@@ -242,25 +242,6 @@ function extractGeneratesAndConsumes(localModules) {
   }
 }
 
-// Services are not all Go: a JVM service is a services/<name>/ with a Gradle build and no go.mod.
-function extractJvm() {
-  const servicesDir = path.join(ROOT, "services");
-  if (!fs.existsSync(servicesDir)) return;
-
-  for (const entry of fs.readdirSync(servicesDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const dir = `services/${entry.name}`;
-    if (nodes.has(`service:${entry.name}`)) continue;
-
-    const build = ["build.gradle", "build.gradle.kts", "pom.xml"]
-      .find((f) => fs.existsSync(path.join(ROOT, dir, f)));
-    if (!build) continue;
-
-    addNode(`service:${entry.name}`, "service", { dir, runtime: "jvm", aliases: [dir, entry.name] },
-      { source: `${dir}/${build}` });
-  }
-}
-
 function extractSql() {
   const owners = [...nodes.values()].filter((n) => n.type === "service");
   const sqlFiles = owners.flatMap((svc) => walk(path.join(ROOT, svc.props.dir), (p) => p.endsWith(".sql")).map((f) => [svc, f]));
@@ -268,7 +249,7 @@ function extractSql() {
     const text = read(file);
     if (!text) continue;
     const source = rel(file);
-    const isMigration = source.includes("/migrations/") || source.includes("/migration/");
+    const isMigration = source.includes("/migrations/");
     if (isMigration) addNode(`migration:${source}`, "migration", {}, { source });
     for (const m of text.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?/gi)) {
       const t = `table:${m[1]}`;
@@ -365,7 +346,6 @@ function impact(graph, target) {
 const args = process.argv.slice(2);
 extractNode();
 const localModules = extractGo();
-extractJvm();
 extractProto(localModules);
 extractGeneratesAndConsumes(localModules);
 extractSql();
