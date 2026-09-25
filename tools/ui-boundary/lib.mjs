@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 
-export const APPS = ["finance", "home", "notes", "recipes", "tasks"];
+export const APPS = ["finance", "home", "notes", "recipes", "storybook", "tasks"];
 export const LIBRARY = "ui";
 export const TARGETS = [...APPS, LIBRARY];
 
