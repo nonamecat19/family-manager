@@ -1,7 +1,0 @@
-ALTER TABLE "groups" ADD COLUMN home BOOLEAN NOT NULL DEFAULT FALSE;
-
-CREATE TABLE family_homes
-(
-    family_id  UUID        NOT NULL PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);

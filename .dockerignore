@@ -20,11 +20,7 @@ apps/notes/desktop
 apps/*/dist
 services/telegram/server
 tools/release/release
-**/.gradle
 **/build
-services/notes/.gradle
-services/notes/build
-services/notes/HELP.md
 .claude
 .idea
 .vscode

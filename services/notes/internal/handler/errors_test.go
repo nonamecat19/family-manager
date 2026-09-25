@@ -6,14 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"regexp"
-	"sort"
 	"strings"
 	"testing"
 
@@ -29,244 +24,7 @@ import (
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 )
 
-const javaMain = "../../src/main/java/com/example/notesjava"
-
-var (
-	javaReasonConst   = regexp.MustCompile(`public static final String ([A-Z_]+) = "([a-z_]+)";`)
-	javaReasonUse     = regexp.MustCompile(`ErrorReasons\.([A-Z][A-Z_]+)\b`)
-	javaFactory       = regexp.MustCompile(`ConnectException\.([a-z][A-Za-z]+)\(`)
-	javaCatchToCode   = regexp.MustCompile(`catch \(([A-Za-z.]+) ex\) \{\s*(?:log\.[^;]*;\s*)?return error\(ConnectCode\.([A-Z_]+)`)
-	javaRejectedCatch = regexp.MustCompile(`catch \(ImageUpload\.Rejected ex\) \{\s*throw ConnectException\.([a-z][A-Za-z]+)\(ex\.getMessage\(\)\)\.because\(ex\.reason\(\)\)`)
-	javaParamReason   = regexp.MustCompile(`ConnectException\.([a-z][A-Za-z]+)\(refusal\)\.because\(reason\)`)
-	javaConnectCode   = regexp.MustCompile(`ConnectCode\.([A-Z_]+)`)
-)
-
-var javaFactoryCodes = map[string]connect.Code{
-	"invalidArgument":    connect.CodeInvalidArgument,
-	"notFound":           connect.CodeNotFound,
-	"permissionDenied":   connect.CodePermissionDenied,
-	"resourceExhausted":  connect.CodeResourceExhausted,
-	"unavailable":        connect.CodeUnavailable,
-	"unimplemented":      connect.CodeUnimplemented,
-	"failedPrecondition": connect.CodeFailedPrecondition,
-}
-
-func javaCode(t *testing.T, name string) connect.Code {
-	t.Helper()
-	var code connect.Code
-	if err := code.UnmarshalText([]byte(strings.ToLower(name))); err != nil {
-		t.Fatalf("Java ConnectCode.%s has no connect-go code: %v", name, err)
-	}
-	return code
-}
-
-func factoryCode(t *testing.T, name string) connect.Code {
-	t.Helper()
-	code, ok := javaFactoryCodes[name]
-	if !ok {
-		t.Fatalf("Java ConnectException.%s is not a known factory", name)
-	}
-	return code
-}
-
-type javaUse struct {
-	constant string
-	code     connect.Code
-	where    string
-}
-
-func readJava(t *testing.T) map[string]string {
-	t.Helper()
-	if _, err := os.Stat(javaMain); errors.Is(err, fs.ErrNotExist) {
-		t.Skip("the Java notes service is gone; the Go reason table stands on its own")
-	}
-	files := map[string]string{}
-	err := filepath.WalkDir(javaMain, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".java") {
-			return err
-		}
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		files[filepath.ToSlash(strings.TrimPrefix(path, javaMain+"/"))] = string(body)
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return files
-}
-
-func javaReasons(t *testing.T, files map[string]string) map[string]string {
-	t.Helper()
-	src, ok := files["common/error/ErrorReasons.java"]
-	if !ok {
-		t.Fatal("common/error/ErrorReasons.java not found")
-	}
-	out := map[string]string{}
-	for _, m := range javaReasonConst.FindAllStringSubmatch(src, -1) {
-		out[m[1]] = m[2]
-	}
-	if len(out) == 0 {
-		t.Fatal("no reason constants parsed from ErrorReasons.java")
-	}
-	return out
-}
-
-func javaExceptionCodes(t *testing.T, files map[string]string) map[string]connect.Code {
-	t.Helper()
-	src := files["common/connect/ConnectController.java"]
-	out := map[string]connect.Code{}
-	for _, m := range javaCatchToCode.FindAllStringSubmatch(src, -1) {
-		out[m[1]] = javaCode(t, m[2])
-	}
-	for _, name := range []string{"MissingFamilyException", "ResourceNotFoundException", "StorageUnavailableException"} {
-		if _, ok := out[name]; !ok {
-			t.Fatalf("ConnectController maps no code for %s", name)
-		}
-	}
-	return out
-}
-
-func javaUses(t *testing.T, files map[string]string) []javaUse {
-	t.Helper()
-	exceptions := javaExceptionCodes(t, files)
-	var rejected, param connect.Code
-	for _, src := range files {
-		if m := javaRejectedCatch.FindStringSubmatch(src); m != nil {
-			rejected = factoryCode(t, m[1])
-		}
-		if m := javaParamReason.FindStringSubmatch(src); m != nil {
-			param = factoryCode(t, m[1])
-		}
-	}
-	if rejected == 0 || param == 0 {
-		t.Fatalf("could not find how image rejections (%v) and notebook refusals (%v) are mapped", rejected, param)
-	}
-
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	var uses []javaUse
-	for _, name := range names {
-		if name == "common/error/ErrorReasons.java" {
-			continue
-		}
-		src := files[name]
-		for _, part := range javaStatements(src) {
-			start, stmt := part.start, part.text
-			for _, m := range javaReasonUse.FindAllStringSubmatch(stmt, -1) {
-				where := name + ": " + strings.Join(strings.Fields(stmt), " ")
-				if len(where) > 200 {
-					where = where[:200] + "..."
-				}
-				var code connect.Code
-				switch {
-				case strings.Contains(stmt, ".because("):
-					code = becauseCode(t, src[:start], stmt, where)
-				case strings.Contains(stmt, "new MissingFamilyException("):
-					code = exceptions["MissingFamilyException"]
-				case name == "common/error/ResourceNotFoundException.java":
-					code = exceptions["ResourceNotFoundException"]
-				case strings.Contains(stmt, "new Rejected("):
-					code = rejected
-				case strings.Contains(stmt, "notebookWith("):
-					code = param
-				case javaConnectCode.MatchString(stmt):
-					code = javaCode(t, javaConnectCode.FindStringSubmatch(stmt)[1])
-				default:
-					t.Fatalf("unclassified use of ErrorReasons.%s in %s", m[1], where)
-				}
-				uses = append(uses, javaUse{constant: m[1], code: code, where: where})
-			}
-		}
-	}
-	return uses
-}
-
-var (
-	javaConstructed = regexp.MustCompile(`new ConnectException\(ConnectCode\.([A-Z_]+)`)
-	javaBecauseOn   = regexp.MustCompile(`\b([a-z]\w*)\.because\(`)
-)
-
-func becauseCode(t *testing.T, before, stmt, where string) connect.Code {
-	t.Helper()
-	constructed := javaConstructed.FindAllStringSubmatch(stmt, -1)
-	factories := javaFactory.FindAllStringSubmatch(stmt, -1)
-	switch {
-	case len(constructed) > 0 && len(factories) > 0:
-		t.Fatalf("both a constructor and a factory in %s", where)
-	case len(constructed) > 0:
-		return javaCode(t, constructed[len(constructed)-1][1])
-	case len(factories) > 0:
-		return factoryCode(t, factories[len(factories)-1][1])
-	}
-	target := javaBecauseOn.FindStringSubmatch(stmt)
-	if target == nil {
-		t.Fatalf("no ConnectException is built in %s", where)
-	}
-	assigned := regexp.MustCompile(`\b`+regexp.QuoteMeta(target[1])+
-		`\s*=\s*(?:ConnectException\.([a-z][A-Za-z]+)\(|new ConnectException\(ConnectCode\.([A-Z_]+))`).
-		FindAllStringSubmatch(before, -1)
-	if len(assigned) == 0 {
-		t.Fatalf("%s.because has no ConnectException assigned before it in %s", target[1], where)
-	}
-	last := assigned[len(assigned)-1]
-	if last[1] != "" {
-		return factoryCode(t, last[1])
-	}
-	return javaCode(t, last[2])
-}
-
-func TestReasonTableMatchesTheJavaService(t *testing.T) {
-	files := readJava(t)
-	reasons := javaReasons(t, files)
-
-	javaValues := map[string]bool{}
-	for _, value := range reasons {
-		javaValues[value] = true
-		if _, ok := ReasonCode(value); !ok {
-			t.Errorf("Java reason %q is missing from the Go table", value)
-		}
-	}
-	for reason := range Reasons() {
-		if !javaValues[reason] {
-			t.Errorf("Go reason %q is not a Java reason", reason)
-		}
-	}
-
-	seen := map[string]connect.Code{}
-	for _, use := range javaUses(t, files) {
-		value, ok := reasons[use.constant]
-		if !ok {
-			t.Errorf("ErrorReasons.%s is not a declared reason (%s)", use.constant, use.where)
-			continue
-		}
-		if prev, ok := seen[value]; ok && prev != use.code {
-			t.Errorf("Java sends %q with both %v and %v", value, prev, use.code)
-		}
-		seen[value] = use.code
-		if got, _ := ReasonCode(value); got != use.code {
-			t.Errorf("reason %q: Go code %v, Java code %v (%s)", value, got, use.code, use.where)
-		}
-	}
-	for _, value := range reasons {
-		if _, ok := seen[value]; !ok {
-			t.Errorf("Java declares %q but never sends it", value)
-		}
-	}
-}
-
-func TestTooLongParamsMatchJava(t *testing.T) {
-	files := readJava(t)
-	src := files["common/error/ErrorReasons.java"]
-	if !strings.Contains(src, `Map.of("field", field, "max", Integer.toString(max))`) {
-		t.Fatal("ErrorReasons.tooLong no longer builds {field, max}")
-	}
+func TestTooLongParams(t *testing.T) {
 	reason, params, ok := rpc.ReasonOf(TooLong("title", 500, "a title holds 1 to 500 characters"))
 	if !ok || reason != ReasonTextTooLong || len(params) != 2 || params["field"] != "title" || params["max"] != "500" {
 		t.Fatalf("TooLong = %q %v", reason, params)
@@ -295,7 +53,7 @@ func TestRefuseRejectsAnUnknownReason(t *testing.T) {
 	_ = Refuse("not_a_notes_reason", "x")
 }
 
-func TestNamedRefusalsMatchJavaMessages(t *testing.T) {
+func TestNamedRefusals(t *testing.T) {
 	cases := []struct {
 		err     *connect.Error
 		code    connect.Code
@@ -310,15 +68,10 @@ func TestNamedRefusalsMatchJavaMessages(t *testing.T) {
 		{StorageUnavailable(), connect.CodeUnavailable, ReasonImageStorageUnavailable, "file storage is unavailable"},
 		{StorageNotConfigured(), connect.CodeUnavailable, ReasonImageStorageUnavailable, "file storage is not configured on this server"},
 	}
-	files := readJava(t)
-	all := strings.Join(mapValues(files), "\n")
 	for _, c := range cases {
 		reason, _, _ := rpc.ReasonOf(c.err)
 		if c.err.Code() != c.code || reason != c.reason || c.err.Message() != c.message {
 			t.Errorf("%v %q %q, want %v %q %q", c.err.Code(), reason, c.err.Message(), c.code, c.reason, c.message)
-		}
-		if !strings.Contains(all, `"`+c.message+`"`) {
-			t.Errorf("Java never sends the message %q", c.message)
 		}
 	}
 }
@@ -622,53 +375,6 @@ func TestRefusalsOnTheWireLookLikeJava(t *testing.T) {
 	if status != http.StatusUnauthorized || body.Code != "unauthenticated" {
 		t.Fatalf("a token the verifier refuses = %d %+v", status, body)
 	}
-}
-
-type javaStatement struct {
-	start int
-	text  string
-}
-
-func javaStatements(src string) []javaStatement {
-	var out []javaStatement
-	start := 0
-	var quote byte
-	for i := 0; i < len(src); i++ {
-		c := src[i]
-		switch {
-		case quote != 0 && c == '\\':
-			i++
-		case quote != 0 && c == quote:
-			quote = 0
-		case quote != 0:
-		case c == '/' && strings.HasPrefix(src[i:], "//"):
-			if end := strings.IndexByte(src[i:], '\n'); end >= 0 {
-				i += end
-			} else {
-				i = len(src)
-			}
-		case c == '/' && strings.HasPrefix(src[i:], "/*"):
-			if end := strings.Index(src[i+2:], "*/"); end >= 0 {
-				i += end + 3
-			} else {
-				i = len(src)
-			}
-		case c == '"' || c == '\'':
-			quote = c
-		case c == ';':
-			out = append(out, javaStatement{start: start, text: src[start:i]})
-			start = i + 1
-		}
-	}
-	return append(out, javaStatement{start: start, text: src[start:]})
-}
-
-func mapValues(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for _, v := range m {
-		out = append(out, v)
-	}
-	return out
 }
 
 func TestPinCallerRefusalsExactly(t *testing.T) {

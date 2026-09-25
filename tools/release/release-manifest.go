@@ -343,8 +343,6 @@ func writeMigrationList(w io.Writer, migrations []MigrationInfo) {
 	}
 }
 
-var flywayMigration = regexp.MustCompile(`^V\d+__.*\.sql$`)
-
 func isMigration(path, servicesDir string) bool {
 	rel, err := filepath.Rel(servicesDir, path)
 	if err != nil {
@@ -354,10 +352,7 @@ func isMigration(path, servicesDir string) bool {
 	if strings.Contains(rel, "/build/") {
 		return false
 	}
-	if strings.HasSuffix(rel, ".up.sql") {
-		return strings.Contains(rel, "/migrations/") || strings.Contains(rel, "/migration/")
-	}
-	return strings.Contains(rel, "/db/migration/") && flywayMigration.MatchString(filepath.Base(path))
+	return strings.HasSuffix(rel, ".up.sql") && strings.Contains(rel, "/migrations/")
 }
 
 func migrationChecksum(body []byte) string {
@@ -376,11 +371,7 @@ func extractServiceFromPath(path, servicesDir string) string {
 
 func extractMigrationVersion(path string) string {
 	base := filepath.Base(path)
-	// Handle both 000001_init.up.sql and V1__name.up.sql formats
 	if matches := regexp.MustCompile(`^(\d+)_`).FindStringSubmatch(base); matches != nil {
-		return matches[1]
-	}
-	if matches := regexp.MustCompile(`^V(\d+)__`).FindStringSubmatch(base); matches != nil {
 		return matches[1]
 	}
 	return base
