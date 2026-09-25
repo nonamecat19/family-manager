@@ -18,7 +18,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | database | Postgres 18 + pgx/v5 | `docker-compose.yml`, service `go.mod` | — |
 | SQL → Go | sqlc | `services/*/sqlc.yaml` | — |
 | migrations | golang-migrate, numbered SQL | `services/*/internal/db/migrations` | — |
-| object storage | SeaweedFS (dev, tests) · Cloudflare R2 (prod), S3 via `minio-go` and `minio-java` | `docker-compose.yml`, `infra/` | [0007](adr/0007-object-storage.md), [0024](adr/0024-seaweedfs-dev-object-store.md) |
+| object storage | SeaweedFS (dev, tests) · Cloudflare R2 (prod), S3 via `minio-go` | `docker-compose.yml`, `infra/` | [0007](adr/0007-object-storage.md), [0024](adr/0024-seaweedfs-dev-object-store.md) |
 | Go config | viper, env-prefixed | `services/*/internal/config` | — |
 | auth | ES256 JWT (15 min) + rotating refresh, JWKS, `locale` claim | `services/auth`, `libs/go/auth` | [0005](adr/0005-auth.md) |
 | per-user settings | `user_settings` in `services/family`, shared by apps and bots | `services/family`, `packages/api` | [0011](adr/0011-user-settings.md) |
@@ -45,7 +45,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | desktop shell | Tauri v2 wrapping the Expo web export, one shell per app (notes, tasks), gated by `just check-desktop` (CI only; skips without cargo) | `apps/*/desktop/src-tauri/tauri.conf.json`, `just check-desktop` | [0009](adr/0009-tauri-desktop.md) |
 | deployment | Docker Compose on a VPS + Caddy | `infra/` | [0004](adr/0004-compose-vps.md) |
 | second deployment target | Kubernetes: Kustomize base with k3d and k3s overlays, Caddy ingress, SOPS + age secrets (decided, not built) | `infra/` | [0020](adr/0020-kubernetes.md) |
-| notes service | Go with connect-go and sqlc on the schema Flyway left, like the other services; the Spring tree stays beside it until 0015/g48 deletes it | `services/notes/go.mod`, `services/notes/Dockerfile` | [0026](adr/0026-notes-in-go.md) |
+| notes service | Go with connect-go, sqlc and golang-migrate, like the other services; its baseline migration adopts the schema of the retired first runtime | `services/notes/go.mod`, `services/notes/Dockerfile` | [0026](adr/0026-notes-in-go.md) |
 | notes sync | block operations, keep-both conflicts, polling every two seconds, a change-feed cursor, a local copy in expo-sqlite (Android) or IndexedDB (web, Tauri) | `packages/api/src/note*.ts`, `apps/notes/components/offline/`, `apps/notes/components/editor/usePollWhileVisible.ts` | [0023](adr/0023-notes-sync.md) |
 | component tests | Storybook 11 stories as Vitest browser tests (Chromium, WebKit) and Playwright screenshots in a pinned container | `packages/ui/vitest.config.ts`, `packages/ui/visual/container.sh` | [0021](adr/0021-design-system.md) |
 | language versions | Go 1.27.4 · Node 22.18+ or 24.3+ (CI uses 24) · pnpm 12 | `go.work`, `package.json` | — |
@@ -86,7 +86,6 @@ Every cross-boundary call is a protobuf method in `libs/proto/<domain>/v1/`. buf
 | `sdk/go/<domain>/v1/*.pb.go` | protoc-gen-go | services |
 | `sdk/go/<domain>/v1/<d>v1connect/*.connect.go` | protoc-gen-connect-go | service servers + Go clients |
 | `sdk/typescript/<domain>/v1/*_pb.ts` | protoc-gen-es (v2) | `packages/api` via `createClient` |
-| `sdk/java/**` (notes only) | protoc-gen-java | `services/notes`, which serves `notes.v1` from Spring ([ADR 0012](adr/0012-notes-connect-java.md)) |
 
 connect-es v2 needs no separate client plugin: `protoc-gen-es` emits the service descriptor and
 `@connectrpc/connect` builds the client from it. Generated code is never hand-edited.

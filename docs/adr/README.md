@@ -18,7 +18,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0009](0009-tauri-desktop.md) | Tauri v2 wrapping the Expo web export for the notes and tasks desktop apps | accepted |
 | [0010](0010-telegram-bots.md) | One Go service hosting one Telegram bot per app | accepted |
 | [0011](0011-user-settings.md) | Per-user settings owned by `services/family`, locale on the token | accepted |
-| [0012](0012-notes-connect-java.md) | `services/notes` serves `notes.v1` over Connect from Spring | superseded by 0026 |
+| [0012](0012-notes-connect-java.md) | `services/notes` serves `notes.v1` over Connect from its first runtime | superseded by 0026 |
 | [0013](0013-linked-identities.md) | Linked identities live in `services/auth`; one Telegram link covers every bot | accepted |
 | [0014](0014-device-and-telegram-login.md) | Device-code login and "log in with Telegram" share one pending login grant | accepted |
 | [0015](0015-prometheus-metrics.md) | Prometheus metrics from `rpc.Observe`, scraped off the internal listener | accepted |
@@ -32,7 +32,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0023](0023-notes-sync.md) | Notes sync by block operations, conflict copies, trash and versions | accepted |
 | [0024](0024-seaweedfs-dev-object-store.md) | SeaweedFS replaces the MinIO server in development and tests | accepted |
 | [0025](0025-notes-rich-text-input.md) | Rich text input in notes: `react-native-enriched-html` on Android behind a flag, own contenteditable on web | accepted |
-| [0026](0026-notes-in-go.md) | `services/notes` is a Go service; the Spring service is retired | accepted |
+| [0026](0026-notes-in-go.md) | `services/notes` is a Go service and the only notes runtime | accepted |
 | [0027](0027-shared-libraries.md) | Shared libraries: layered `libs/go` helpers, `libs/go/service` and `libs/go/seal`, pin then move | accepted |
 
 Write a new ADR when a change would displace a row in [../stack.md](../stack.md), add a

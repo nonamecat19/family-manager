@@ -136,3 +136,11 @@ image, because the schema is unchanged. The runbook is
 - The snapshot test pins the schema to the Java migrations while both exist; after the Java delete
   the baseline migration is the schema's only source.
 - Error wording stays on the clients; a reason added to Go must also be added to the client catalogs.
+
+## Amendment (2026-12-11, E66)
+
+The owner waived the production restore and cutover (g44, g45): the apps are on a dev version and
+the database does not matter. g46–g53 removed the first runtime's sources, its SDK, its CI job, its
+checks, its graph discovery and its dashboards, and migration `000002_drop_flyway_history` drops
+the old history table. The baseline still adopts a database left at its last version, and the
+snapshot test now pins the schema to `internal/db/schema.sql` and the baseline alone.
