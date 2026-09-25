@@ -119,23 +119,6 @@ tests:
               summary: "More than 5 percent of requests to a service fail with a server error"
               runbook: docs/runbooks/alerts.md#higherrorrate
   - interval: 1m
-    name: HighErrorRate fires
-    input_series:
-      - series: "http_server_requests_seconds_count{job=\"notes\",status=\"500\",uri=\"/x\"}"
-        values: "0+60x30"
-      - series: "http_server_requests_seconds_count{job=\"notes\",status=\"200\",uri=\"/x\"}"
-        values: "0+60x30"
-    alert_rule_test:
-      - eval_time: 20m
-        alertname: HighErrorRate
-        exp_alerts:
-          - exp_labels:
-              severity: "warning"
-              job: "notes"
-            exp_annotations:
-              summary: "More than 5 percent of requests to a service fail with a server error"
-              runbook: docs/runbooks/alerts.md#higherrorrate
-  - interval: 1m
     name: HighErrorRate stays quiet
     input_series:
       - series: "rpc_server_requests_total{job=\"auth\",code=\"ok\"}"
@@ -164,23 +147,6 @@ tests:
           - exp_labels:
               severity: "warning"
               job: "auth"
-            exp_annotations:
-              summary: "Requests to a service are slow"
-              runbook: docs/runbooks/alerts.md#highlatency
-  - interval: 1m
-    name: HighLatency fires
-    input_series:
-      - series: "http_server_requests_seconds_sum{job=\"notes\",uri=\"/x\"}"
-        values: "0+120x30"
-      - series: "http_server_requests_seconds_count{job=\"notes\",uri=\"/x\"}"
-        values: "0+60x30"
-    alert_rule_test:
-      - eval_time: 20m
-        alertname: HighLatency
-        exp_alerts:
-          - exp_labels:
-              severity: "warning"
-              job: "notes"
             exp_annotations:
               summary: "Requests to a service are slow"
               runbook: docs/runbooks/alerts.md#highlatency

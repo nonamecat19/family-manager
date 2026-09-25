@@ -72,7 +72,7 @@
 		-Server
 	}
 
-	@scrape path /metrics /actuator/prometheus
+	@scrape path /metrics
 	respond @scrape 404
 
 	reverse_proxy {args[0]} {

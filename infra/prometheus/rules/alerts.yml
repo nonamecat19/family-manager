@@ -34,7 +34,7 @@ groups:
           summary: "A public health endpoint is failing over HTTPS"
           runbook: docs/runbooks/alerts.md#probefailed
       - alert: HighErrorRate
-        expr: "(sum by (job) (rate(rpc_server_requests_total{code=~\"unknown|internal|unavailable|data_loss|deadline_exceeded|unimplemented|resource_exhausted\"}[5m])) / sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05 and sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05) or (sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",status=~\"5..\"}[5m])) / sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05 and sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05)"
+        expr: "sum by (job) (rate(rpc_server_requests_total{code=~\"unknown|internal|unavailable|data_loss|deadline_exceeded|unimplemented|resource_exhausted\"}[5m])) / sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05 and sum by (job) (rate(rpc_server_requests_total[5m])) > 0.05"
         for: 10m
         labels:
           severity: warning
@@ -42,7 +42,7 @@ groups:
           summary: "More than 5 percent of requests to a service fail with a server error"
           runbook: docs/runbooks/alerts.md#higherrorrate
       - alert: HighLatency
-        expr: "(histogram_quantile(0.95, sum by (job, le) (rate(rpc_server_request_duration_seconds_bucket[5m]))) > 1 and sum by (job) (rate(rpc_server_request_duration_seconds_count[5m])) > 0.05) or (sum by (job) (rate(http_server_requests_seconds_sum{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) / sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 1 and sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) > 0.05)"
+        expr: "histogram_quantile(0.95, sum by (job, le) (rate(rpc_server_request_duration_seconds_bucket[5m]))) > 1 and sum by (job) (rate(rpc_server_request_duration_seconds_count[5m])) > 0.05"
         for: 10m
         labels:
           severity: warning

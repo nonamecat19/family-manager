@@ -286,18 +286,11 @@ services:
       NOTES_LOG_LEVEL: ${LOG_LEVEL:-info}
       # No NOTES_STORAGE_* yet, so attachments are off. They are private and use their own bucket;
       # see "Provision R2" in infra/README.md before enabling them.
-      # The JVM sizes its heap against the cgroup, but MaxRAMPercentage counts only the heap:
-      # metaspace, code cache, thread stacks and direct buffers live outside it. 55% of 448m
-      # leaves ~200m of native headroom, which is what keeps this from being OOM-killed as the
-      # largest single tenant on a 1.6 GiB box. The Dockerfile's default of 75% does not.
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k
     depends_on:
       postgres:
         condition: service_healthy
       auth:
         condition: service_started
-    # Spring's own probe is /actuator/health; /healthz is the alias deploy.sh probes, the same
-    # path as every Go service here.
     restart: unless-stopped
     mem_limit: 448m
     logging: *bounded-logs

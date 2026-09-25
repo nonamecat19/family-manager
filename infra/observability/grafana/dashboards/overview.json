@@ -296,15 +296,6 @@
           },
           "expr": "sum by (job, code) (rate(rpc_server_requests_total{job=\"notes\"}[5m]))",
           "legendFormat": "{{code}}"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (job, status) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m]))",
-          "legendFormat": "jvm {{status}}"
         }
       ],
       "fieldConfig": {
@@ -347,15 +338,6 @@
           },
           "expr": "sum by (job) (rate(rpc_server_request_duration_seconds_sum{job=\"notes\"}[5m])) / sum by (job) (rate(rpc_server_request_duration_seconds_count{job=\"notes\"}[5m]))",
           "legendFormat": "{{job}}"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (job) (rate(http_server_requests_seconds_sum{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m])) / sum by (job) (rate(http_server_requests_seconds_count{job=\"notes\",uri!~\"/actuator.*|/healthz\"}[5m]))",
-          "legendFormat": "jvm"
         }
       ],
       "fieldConfig": {
