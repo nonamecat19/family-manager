@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,7 +21,10 @@ import (
 	"github.com/nnc/family-manager/libs/go/database"
 )
 
-const baselineFile = "000001_baseline.up.sql"
+const (
+	baselineFile   = "000001_baseline.up.sql"
+	dropFlywayFile = "000002_drop_flyway_history.up.sql"
+)
 
 var (
 	baselineCreate  = regexp.MustCompile(`(?s)\n        EXECUTE \$schema\$\n(.*?)\$schema\$;\n`)
@@ -128,13 +133,13 @@ SELECT line FROM (
 ) lines
 ORDER BY line COLLATE "C"`
 
-func TestBaselineIsTheOnlyMigration(t *testing.T) {
+func TestBaselineAndTheFlywayHistoryDropAreTheMigrations(t *testing.T) {
 	ms, err := database.LoadMigrations(Migrations, MigrationsDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ms) != 1 || ms[0].Version != 1 || ms[0].Name != baselineFile {
-		t.Fatalf("migrations = %+v, want only %s", ms, baselineFile)
+	if len(ms) != 2 || ms[0].Version != 1 || ms[0].Name != baselineFile || ms[1].Version != 2 || ms[1].Name != dropFlywayFile {
+		t.Fatalf("migrations = %+v, want %s and %s", ms, baselineFile, dropFlywayFile)
 	}
 	entries, err := Migrations.ReadDir(MigrationsDir)
 	if err != nil {
@@ -142,7 +147,7 @@ func TestBaselineIsTheOnlyMigration(t *testing.T) {
 	}
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".down.sql") {
-			t.Fatalf("%s: the baseline has no down migration; rolling back an empty database is DROP DATABASE", e.Name())
+			t.Fatalf("%s: notes migrations have no down files; neither the baseline nor the Flyway history drop can be undone", e.Name())
 		}
 	}
 }
@@ -175,7 +180,7 @@ func TestBaselineCreatesTheFullSchemaOnAnEmptyDatabase(t *testing.T) {
 	if err := database.VerifyMigrations(ctx, pool, Migrations, MigrationsDir); err == nil {
 		t.Fatal("verify mode accepted a database the baseline has not run on")
 	}
-	wantApplied(t, migrate(ctx, t, pool), 1)
+	wantApplied(t, migrate(ctx, t, pool), 1, 2)
 	conn := connect(ctx, t, dsn)
 
 	reference := connect(ctx, t, scratchDatabase(ctx, t))
@@ -191,7 +196,7 @@ func TestBaselineCreatesTheFullSchemaOnAnEmptyDatabase(t *testing.T) {
 	if err := database.VerifyMigrations(ctx, pool, Migrations, MigrationsDir); err != nil {
 		t.Fatalf("verify mode after the baseline: %v", err)
 	}
-	wantRecorded(ctx, t, conn, 1)
+	wantRecorded(ctx, t, conn, 1, 2)
 	if _, err := conn.Exec(ctx, seedRows); err != nil {
 		t.Fatalf("the created schema does not take the seed rows: %v", err)
 	}
@@ -208,17 +213,44 @@ func TestBaselineIsANoOpOnFlywayV17(t *testing.T) {
 			}
 			before := snapshotState(ctx, t, conn, dsn)
 			pool := migratorPool(ctx, t, dsn)
+			baseline := baselineOnly(t)
 
-			wantApplied(t, migrate(ctx, t, pool), 1)
+			wantApplied(t, migrateWith(ctx, t, pool, baseline), 1)
 			before.equal(ctx, t, conn, dsn, "after the baseline")
 			wantRecorded(ctx, t, conn, 1)
 
-			wantApplied(t, migrate(ctx, t, pool))
+			wantApplied(t, migrateWith(ctx, t, pool, baseline))
 			before.equal(ctx, t, conn, dsn, "after a second run")
-			if err := database.VerifyMigrations(ctx, pool, Migrations, MigrationsDir); err != nil {
+			if err := database.VerifyMigrations(ctx, pool, baseline, MigrationsDir); err != nil {
 				t.Fatalf("verify mode after the baseline: %v", err)
 			}
 		})
+	}
+}
+
+func TestFlywayHistoryIsDroppedAndNothingElse(t *testing.T) {
+	ctx := testContext(t)
+	dsn := seeded(ctx, t, rawFlywayDatabase(ctx, t, FlywayBaseline), seedRows)
+	conn := connect(ctx, t, dsn)
+	before := snapshotState(ctx, t, conn, dsn)
+	before.data = withoutFlywayHistory(before.data)
+	pool := migratorPool(ctx, t, dsn)
+
+	wantApplied(t, migrate(ctx, t, pool), 1, 2)
+	var history bool
+	if err := conn.QueryRow(ctx, `SELECT to_regclass('flyway_schema_history') IS NOT NULL`).Scan(&history); err != nil {
+		t.Fatal(err)
+	}
+	if history {
+		t.Fatal("flyway_schema_history is still there")
+	}
+	before.equal(ctx, t, conn, dsn, "after the Flyway history drop")
+	wantRecorded(ctx, t, conn, 1, 2)
+
+	wantApplied(t, migrate(ctx, t, pool))
+	before.equal(ctx, t, conn, dsn, "after a second run")
+	if err := database.VerifyMigrations(ctx, pool, Migrations, MigrationsDir); err != nil {
+		t.Fatalf("verify mode after the Flyway history drop: %v", err)
 	}
 }
 
@@ -329,10 +361,12 @@ func TestBaselineConcurrentMigratorsSerialise(t *testing.T) {
 			if err := errors.Join(errs...); err != nil {
 				t.Fatalf("concurrent migrators: %v", err)
 			}
-			if total := len(results[0]) + len(results[1]); total != 1 {
-				t.Fatalf("concurrent migrators applied %v and %v, want the baseline exactly once", results[0], results[1])
+			applied := append(append([]int64{}, results[0]...), results[1]...)
+			slices.Sort(applied)
+			if !slices.Equal(applied, []int64{1, 2}) {
+				t.Fatalf("concurrent migrators applied %v and %v, want each migration exactly once", results[0], results[1])
 			}
-			wantRecorded(ctx, t, conn, 1)
+			wantRecorded(ctx, t, conn, 1, 2)
 
 			reference := connect(ctx, t, scratchDatabase(ctx, t))
 			if _, err := reference.Exec(ctx, string(readSnapshot(t))); err != nil {
@@ -502,7 +536,27 @@ func migratorPool(ctx context.Context, t *testing.T, dsn string) *pgxpool.Pool {
 
 func migrate(ctx context.Context, t *testing.T, pool *pgxpool.Pool) []int64 {
 	t.Helper()
-	applied, err := database.Migrate(ctx, pool, Migrations, MigrationsDir)
+	return migrateWith(ctx, t, pool, Migrations)
+}
+
+func baselineOnly(t *testing.T) fs.FS {
+	t.Helper()
+	return fstest.MapFS{MigrationsDir + "/" + baselineFile: {Data: readBaseline(t)}}
+}
+
+func withoutFlywayHistory(data []byte) []byte {
+	var out []byte
+	for line := range bytes.Lines(data) {
+		if !bytes.HasPrefix(line, []byte("flyway_schema_history ")) {
+			out = append(out, line...)
+		}
+	}
+	return out
+}
+
+func migrateWith(ctx context.Context, t *testing.T, pool *pgxpool.Pool, fsys fs.FS) []int64 {
+	t.Helper()
+	applied, err := database.Migrate(ctx, pool, fsys, MigrationsDir)
 	if err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
