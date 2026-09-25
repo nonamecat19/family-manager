@@ -6,6 +6,7 @@ export const TARGETS = {
   home: app("home"),
   notes: app("notes"),
   recipes: app("recipes"),
+  storybook: app("storybook"),
   tasks: app("tasks"),
   ui: {
     roots: ["packages/ui/src", "packages/i18n/src"],

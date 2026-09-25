@@ -1,0 +1,14 @@
+{
+  "extends": "@fm/config/tsconfig.expo.json",
+  "compilerOptions": {
+    "types": ["node", "expo/types"]
+  },
+  "include": [
+    "index.ts",
+    ".rnstorybook/**/*.ts",
+    "providers/**/*.tsx",
+    "components/**/*.ts",
+    "test/**/*.ts",
+    "nativewind-env.d.ts"
+  ]
+}

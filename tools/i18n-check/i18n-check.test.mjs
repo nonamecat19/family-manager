@@ -138,7 +138,7 @@ test("compare counts repeated findings", () => {
 
 test("the baseline only shrinks and a target requires zero", (t) => {
   const f = fixture(t);
-  for (const dir of ["finance", "home", "notes", "recipes", "tasks", "tui"]) f.write(`apps/${dir}/README.md`, "x");
+  for (const dir of ["finance", "home", "notes", "recipes", "storybook", "tasks", "tui"]) f.write(`apps/${dir}/README.md`, "x");
   for (const dir of ["packages/ui/src", "packages/i18n/src", "packages/widgets/src", "libs/go"]) f.write(`${dir}/x.md`, "x");
   f.write("services/telegram/x.md", "x");
   f.write("services/notifications/x.md", "x");
