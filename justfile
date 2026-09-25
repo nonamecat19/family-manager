@@ -33,29 +33,6 @@ check-ts:
     pnpm turbo run lint typecheck test
 
 
-check-java:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cd services/notes
-    want="$(cat .java-version)"
-    grep -qF "JavaLanguageVersion.of($want)" build.gradle || {
-      echo "build.gradle toolchain differs from .java-version ($want)" >&2; exit 1; }
-    for image in jdk jre; do
-      grep -q "^FROM eclipse-temurin:$want-$image" Dockerfile.jvm || {
-        echo "Dockerfile.jvm $image image differs from .java-version ($want)" >&2; exit 1; }
-    done
-    docker info >/dev/null 2>&1 || {
-      echo "Notes integration tests need a reachable Docker daemon (Testcontainers)" >&2; exit 1; }
-    rm -rf build/test-results/test
-    ./gradlew --no-daemon test
-    reports=(build/test-results/test/TEST-*.xml)
-    [ -e "${reports[0]}" ] || { echo "Gradle reported success but ran no tests" >&2; exit 1; }
-    total() { grep -ho "<testsuite [^>]*>" "${reports[@]}" | grep -o " $1=\"[0-9]*\"" | awk -F'"' '{ n += $2 } END { print n + 0 }'; }
-    echo "notes tests: executed=$(total tests) skipped=$(total skipped)"
-    [ "$(total tests)" -gt 0 ] && [ "$(total skipped)" -eq 0 ] || {
-      echo "Required Notes tests were skipped or none ran" >&2; exit 1; }
-
-
 go-sync:
     go work sync
 
@@ -87,7 +64,6 @@ vuln:
 
 proto:
     cd libs/proto && buf generate
-    cd libs/proto && buf generate --template buf.gen.java.yaml --path notes --path common
 
 proto-check:
     #!/usr/bin/env bash
@@ -185,7 +161,7 @@ backlog *args:
     node tools/backlog/backlog.mjs {{args}}
 
 
-verify: check-go check-java check-ts i18n-check graph
+verify: check-go check-ts i18n-check graph
 
 
 tg-up:
@@ -436,9 +412,6 @@ test-android-token-expiry lang=env("TEST_LANG", "en"):
 
 notes-parity url run='.*':
     cd services/notes && NOTES_PARITY_URL='{{url}}' GOWORK=off go test -tags parity -count=1 -timeout 30m -run '{{run}}' ./parity/
-
-notes-parity-java run='.*':
-    just notes-parity "${NOTES_PARITY_JAVA_URL:-http://localhost:${NOTES_PORT:-8085}}" '{{run}}'
 
 notes-parity-go database_url='' run='.*':
     #!/usr/bin/env bash
