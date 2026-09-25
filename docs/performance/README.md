@@ -119,7 +119,7 @@ just perf-check all
 
 The `perf` job in `.github/workflows/verify.yml` runs `all` and uploads the report. The `ts` job uploads the Turborepo run summary and `job-durations` uploads per-job timings. None of the three uploads can fail the workflow. `deploy` runs only after a successful `verify`, so a blocking budget failure on `master` also stops the deploy.
 
-Warm and cold image rebuild behaviour is not measured. Java checks stay in the `java` job.
+Warm and cold image rebuild behaviour is not measured.
 
 ## Result format
 

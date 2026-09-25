@@ -58,7 +58,7 @@ managed mode derives it (`libs/proto/buf.gen.yaml`).
 | `services/auth/` | — | **done** — moved, module renamed to `github.com/nnc/family-manager/services/auth`, contract moved to `libs/proto/auth/v1` |
 | `postgres/init/` | `infra/postgres/init/` | **done** — compose mounts `./infra/postgres/init` |
 | `docker-compose.yml` (infra) + `docker-compose.services.yml` (services) | root, plus `infra/` overrides | keep both at root |
-| `notes-android/` | `apps/notes/` + `services/notes/` | **done** — Commonplace on `notes.v1`; the Flutter dir is deleted. `services/notes` is a Go service serving the whole `notes.v1` contract over Connect ([ADR 0026](adr/0026-notes-in-go.md)); the Spring tree stays beside it until 0015/g48 deletes it |
+| `notes-android/` | `apps/notes/` + `services/notes/` | **done** — Commonplace on `notes.v1`; the Flutter dir is deleted. `services/notes` is a Go service serving the whole `notes.v1` contract over Connect ([ADR 0026](adr/0026-notes-in-go.md)) |
 | `notifications-android/` | `services/notifications/` + push registration in `apps/*` | **done** — Expo push tokens per device; domain events from JetStream fan out as push notifications |
 
 Nothing in the table is moved automatically. Each move is its own change, and it must end with
@@ -138,18 +138,16 @@ are ordinary blocks to them. The reverse does not hold. A new app calls procedur
 old server does not know, such as `ApplyNoteOps`, `ListNoteChanges`, trash, versions and
 attachments. Release in this order:
 
-1. Production's notes database must be at Flyway V17 first. The brief's schema changes exist only
-   as the Java migrations V6 to V17. If production is lower, deploy the last Java-only commit
-   `3c7951b1` so Flyway applies them, then smoke test.
-2. Cut over to the Go image by following `docs/runbooks/notes-go-cutover.md`. Its baseline checks
-   for a clean V17 and creates nothing; any other version stops the service (ADR 0026).
-3. Check that `ApplyNoteOps` and `ListNoteChanges` answer on production.
-4. Then publish the web export and the desktop shell, and only then the Android build. An
+1. Deploy the notes server. Its baseline migration builds the schema on an empty database and
+   creates nothing on a database the first runtime left at its last version; any other state
+   stops the service (ADR 0026).
+2. Check that `ApplyNoteOps` and `ListNoteChanges` answer on production.
+3. Then publish the web export and the desktop shell, and only then the Android build. An
    installed app cannot be recalled, so it ships last.
 
-Roll the server back only to an image that serves the 0013 procedures: the Java image at
-`3c7951b1` or later. Rolling back further breaks sync for apps already installed, and an Android
-build cannot be recalled, so fix forward instead.
+Roll the server back only to an image that serves the 0013 procedures. Rolling back further
+breaks sync for apps already installed, and an Android build cannot be recalled, so fix forward
+instead.
 
 ## Tasks on every client
 
