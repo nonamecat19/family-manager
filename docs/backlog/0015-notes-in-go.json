@@ -1125,9 +1125,9 @@
         "g34"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "waived-E66",
       "blocked_reason": null,
       "id": "g44",
       "title": "Start the Go service on a restored copy of the production notes DB",
@@ -1149,9 +1149,9 @@
         "g44"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "waived-E66",
       "blocked_reason": null,
       "id": "g45",
       "title": "Cut production over to the Go notes service",
@@ -1169,9 +1169,9 @@
         "g45"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "eeb89f15",
       "blocked_reason": null,
       "id": "g46",
       "title": "Remove the Java CI job and Gradle dependabot entries",
@@ -1191,9 +1191,9 @@
         "g46"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "daad5785",
       "blocked_reason": null,
       "id": "g47",
       "title": "Remove check-java and Java codegen from the justfile",
@@ -1222,9 +1222,9 @@
         "g38"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "081902e6",
       "blocked_reason": null,
       "id": "g48",
       "title": "Delete the Spring tree and sdk/java",
@@ -1242,9 +1242,9 @@
         "g45"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "88fd1932",
       "blocked_reason": null,
       "id": "g49",
       "title": "Remove JVM service discovery from the graph extractor",
@@ -1264,9 +1264,9 @@
         "g45"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a5117d39",
       "blocked_reason": null,
       "id": "g50",
       "title": "Remove the notes JVM dashboard, alerts, probes and env names",
@@ -1287,9 +1287,9 @@
         "g48"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "5a814e3b",
       "blocked_reason": null,
       "id": "g51",
       "title": "Drop Java from stack, architecture and ADR index docs",
@@ -1310,9 +1310,9 @@
         "g51"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "5a814e3b",
       "blocked_reason": null,
       "id": "g52",
       "title": "Prove the repo verifies with no Java toolchain",
@@ -1333,9 +1333,9 @@
         "g48"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f8479742",
       "blocked_reason": null,
       "id": "g53",
       "title": "Drop flyway_schema_history",
@@ -1355,9 +1355,9 @@
         "g45"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4d7535df",
       "blocked_reason": null,
       "id": "g54",
       "title": "Hide images no current block references from view-only members",
@@ -1366,5 +1366,5 @@
       "notes": "E59: a view-only caller sees an image-origin attachment only while a current block references attachment:<id>. Only TestImages changes. Fresh security verifier."
     }
   ],
-  "updated_at": "2026-12-10T08:27:40.461Z"
+  "updated_at": "2026-12-11T20:18:49.580Z"
 }
