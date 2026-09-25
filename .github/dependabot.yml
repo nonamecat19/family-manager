@@ -59,17 +59,6 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: gradle
-    directory: /services/notes
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: "build(gradle)"
-    groups:
-      gradle:
-        patterns:
-          - "*"
-
   - package-ecosystem: cargo
     directory: /apps/notes/desktop/src-tauri
     schedule:
