@@ -8,9 +8,8 @@ import {
   Screen,
   ScreenHeader,
   ScrollBody,
-  VersionCompare,
-  VersionList,
 } from "@fm/ui";
+import { VersionCompare, VersionList } from "@fm/ui/notes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 
