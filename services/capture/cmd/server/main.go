@@ -139,7 +139,7 @@ func run() error {
 		<-retentionDone
 	}()
 
-	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
+	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health, log))
 
 	serve := func(srv *http.Server, name string) {
@@ -225,10 +225,10 @@ func internalMux(pool database.Pinger, log *slog.Logger) *http.ServeMux {
 
 const maxRequestBytes = 1 << 20
 
-func newServer(port string, mux *http.ServeMux) *http.Server {
+func newServer(port string, root http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           mux,
+		Handler:           root,
 		Protocols:         h1AndUnencryptedH2(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,

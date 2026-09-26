@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/rpc"
 )
 
 const sealKeyBytes = 32
@@ -34,6 +35,8 @@ type Config struct {
 
 	LogLevel string
 	LogJSON  bool
+
+	CORSAllowedOrigins []string
 }
 
 func (c *Config) LogValue() slog.Value {
@@ -119,5 +122,10 @@ func Load() (*Config, error) {
 	if cfg.Retention <= 0 || cfg.PurgeInterval <= 0 {
 		return nil, fmt.Errorf("config: CAPTURE_RETENTION and CAPTURE_PURGE_INTERVAL must be positive")
 	}
+	corsOrigins, err := rpc.ParseAllowedOrigins(v.GetString("CORS_ALLOWED_ORIGINS"))
+	if err != nil {
+		return nil, fmt.Errorf("config: CAPTURE_CORS_ALLOWED_ORIGINS: %w", err)
+	}
+	cfg.CORSAllowedOrigins = corsOrigins
 	return cfg, nil
 }
