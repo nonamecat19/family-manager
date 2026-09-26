@@ -140,7 +140,7 @@ func run() error {
 	background.Go(func() { notifier.RunReceipts(workCtx, cfg.ReceiptInterval) })
 
 	h := handler.New(handler.Options{Queries: st.Queries(), Tx: st, Log: log})
-	srv := newServer(cfg.HTTPPort, publicMux(h, verifier, health, log))
+	srv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 
 	errc := make(chan error, 1)
 	go func() {
@@ -175,10 +175,10 @@ func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Ping
 	return mux
 }
 
-func newServer(port string, mux *http.ServeMux) *http.Server {
+func newServer(port string, root http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           mux,
+		Handler:           root,
 		Protocols:         h1AndUnencryptedH2(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
