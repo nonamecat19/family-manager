@@ -16,6 +16,8 @@ const (
 
 var originPattern = regexp.MustCompile(`^(http|https|tauri)://(?:\[[0-9a-f:.]+\]|[a-z0-9_](?:[a-z0-9_.-]*[a-z0-9_.])?)(?::([1-9][0-9]{0,4}))?$`)
 
+var connectPathPattern = regexp.MustCompile(`^/[A-Za-z0-9_]+\.v[0-9]+\.[A-Za-z0-9_]+/[^/]+$`)
+
 func ParseAllowedOrigins(raw string) ([]string, error) {
 	var origins []string
 	for entry := range strings.SplitSeq(raw, ",") {
@@ -57,6 +59,10 @@ func CORS(allowedOrigins []string, next http.Handler) http.Handler {
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !connectPathPattern.MatchString(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		header := w.Header()
 		header.Add("Vary", "Origin")
 		origin := r.Header.Get("Origin")
