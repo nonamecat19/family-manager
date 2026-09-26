@@ -104,6 +104,11 @@ export function usePushRegistration({ app }: { app: PushApp }): void {
 
   useEffect(() => {
     if (RNPlatform.OS === "web") return;
+    void importNotifications().catch((error) => console.warn("[notifications] not available", error));
+  }, []);
+
+  useEffect(() => {
+    if (RNPlatform.OS === "web") return;
     return registerBeforeSignOut(() => registration.signOut());
   }, [registerBeforeSignOut, registration]);
 

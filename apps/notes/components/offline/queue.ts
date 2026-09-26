@@ -39,7 +39,7 @@ const fileStorage: QueueStorage = {
     const file = handle(ownerId);
     if (!file) throw new Error("capture queue storage is unavailable");
     if (!file.exists) file.create({ intermediates: true, overwrite: true });
-    file.write(contents);
+    await file.write(contents);
   },
 };
 
