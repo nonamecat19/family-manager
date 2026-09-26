@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/rpc"
 )
 
 type Config struct {
@@ -30,6 +31,8 @@ type Config struct {
 
 	LogLevel string
 	LogJSON  bool
+
+	CORSAllowedOrigins []string
 }
 
 func Load() (*Config, error) {
@@ -84,5 +87,10 @@ func Load() (*Config, error) {
 	if cfg.JWKSURL == "" {
 		return nil, fmt.Errorf("config: RECIPES_JWKS_URL is required")
 	}
+	corsOrigins, err := rpc.ParseAllowedOrigins(v.GetString("CORS_ALLOWED_ORIGINS"))
+	if err != nil {
+		return nil, fmt.Errorf("config: RECIPES_CORS_ALLOWED_ORIGINS: %w", err)
+	}
+	cfg.CORSAllowedOrigins = corsOrigins
 	return cfg, nil
 }
