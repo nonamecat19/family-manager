@@ -731,3 +731,23 @@ says the export budgets were verified.
 Follow-ups: no device check of Google sign-in or BLE; Ukrainian text in the Tauri build and iOS not
 checked; home no longer includes the expo-notifications native module; 13 high dev-only advisories in
 `@xmldom/xmldom` via `@bacons/apple-targets`.
+
+## E39 — CORS allowlist for web and Tauri: delegated gate decision (landed locally, owner review required before push)
+
+AGENT DECISION, 2026-12-08. Made by a delegated decision agent after the owner answered the list of
+open items with "do all of this yourself". It is not the owner's review. **THE OWNER HAS NOT REVIEWED
+THE AUTH CHANGE BY HAND AND MUST DO SO BEFORE ANY PUSH.** Pushing `master` triggers the deploy.
+
+Landed on local `master` as `237963b4..f5400f26`. No push, deploy or credential. Authorizes only the
+gate-check STOPs of that range: compose and infra files and `services/auth`.
+
+To review: `git diff 237963b4..f5400f26 -- services/auth libs/go/rpc/cors.go`. The auth public
+listener is wrapped; internal listeners are not.
+
+Behaviour: allowlist empty by default (unchanged behaviour), exact origin match, no wildcard, no
+`Allow-Credentials`. Web and desktop calls stay blocked until `CORS_ALLOWED_ORIGINS` is set;
+choosing production origins is the owner's. No browser or Tauri sign-in has been tried.
+
+Also decided under the same delegation, owner may reverse: web sessions stay in memory only (a reload
+signs out); unsent notes stay on the device after a forced session end (E36); d42 light theme values
+as proposed in E33.
