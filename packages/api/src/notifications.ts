@@ -5,6 +5,7 @@ import { Platform as RNPlatform } from "react-native";
 
 import type { App, Platform } from "@fm/sdk/notifications/v1/notifications_pb";
 
+import { importNotifications } from "./notificationsModule";
 import { watchNotificationTaps } from "./notificationTap.ts";
 import { useClients } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
@@ -60,7 +61,7 @@ async function resolveExpoPushToken(): Promise<string | null> {
   if (RNPlatform.OS === "web") return null;
 
   const [Notifications, { default: Constants }] = await Promise.all([
-    import("expo-notifications"),
+    importNotifications(),
     import("expo-constants"),
   ]);
 
@@ -124,7 +125,7 @@ export function useNotificationTap(onTap: (data: unknown) => void, enabled: bool
     if (!enabled || RNPlatform.OS === "web") return;
     let stopped = false;
     let stop: (() => void) | undefined;
-    void import("expo-notifications")
+    void importNotifications()
       .then((notifications) => {
         if (!stopped) stop = watchNotificationTaps(notifications, (data) => latest.current(data));
       })
