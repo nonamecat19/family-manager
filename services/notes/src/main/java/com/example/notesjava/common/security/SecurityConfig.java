@@ -8,6 +8,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.CorsConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -28,14 +29,19 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(AuthProperties.class)
+@EnableConfigurationProperties({AuthProperties.class, CorsProperties.class})
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, ProblemDetailAuthenticationHandler handler) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, ProblemDetailAuthenticationHandler handler,
+                                    CorsProperties corsProperties) throws Exception {
+        CorsAllowlist allowlist = CorsAllowlist.parse(corsProperties.allowedOrigins());
+        Customizer<CorsConfigurer<HttpSecurity>> corsRules = allowlist.isEmpty()
+                ? Customizer.withDefaults()
+                : cors -> cors.configurationSource(allowlist);
         return http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(Customizer.withDefaults())
+                .cors(corsRules)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/healthz", "/livez", "/readyz", "/actuator/health","/actuator/health/**", "/actuator/info",
