@@ -6,6 +6,7 @@ configMapGenerator:
     literals:
       - AUTH_HTTP_PORT=8080
       - AUTH_LOG_JSON=true
+      - AUTH_CORS_ALLOWED_ORIGINS=
       - AUTH_LOG_LEVEL=info
       - AUTH_DB_MAX_CONNS=4
       - AUTH_MIGRATE_MODE=verify
@@ -23,6 +24,7 @@ configMapGenerator:
     literals:
       - CAPTURE_HTTP_PORT=8080
       - CAPTURE_LOG_JSON=true
+      - CAPTURE_CORS_ALLOWED_ORIGINS=
       - CAPTURE_LOG_LEVEL=info
       - CAPTURE_DB_MAX_CONNS=3
       - CAPTURE_MIGRATE_MODE=verify
@@ -36,6 +38,7 @@ configMapGenerator:
     literals:
       - FAMILY_HTTP_PORT=8080
       - FAMILY_LOG_JSON=true
+      - FAMILY_CORS_ALLOWED_ORIGINS=
       - FAMILY_LOG_LEVEL=info
       - FAMILY_DB_MAX_CONNS=4
       - FAMILY_MIGRATE_MODE=verify
@@ -48,6 +51,7 @@ configMapGenerator:
     literals:
       - FINANCE_HTTP_PORT=8080
       - FINANCE_LOG_JSON=true
+      - FINANCE_CORS_ALLOWED_ORIGINS=
       - FINANCE_LOG_LEVEL=info
       - FINANCE_DB_MAX_CONNS=4
       - FINANCE_MIGRATE_MODE=verify
@@ -66,11 +70,13 @@ configMapGenerator:
       - NOTES_NATS_URL=nats://nats:4222
       - NOTES_DB_MAX_CONNS=10
       - NOTES_LOG_JSON=true
+      - NOTES_CORS_ALLOWED_ORIGINS=
       - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k
   - name: notifications-config
     literals:
       - NOTIFICATIONS_HTTP_PORT=8080
       - NOTIFICATIONS_LOG_JSON=true
+      - NOTIFICATIONS_CORS_ALLOWED_ORIGINS=
       - NOTIFICATIONS_LOG_LEVEL=info
       - NOTIFICATIONS_DB_MAX_CONNS=4
       - NOTIFICATIONS_MIGRATE_MODE=verify
@@ -83,6 +89,7 @@ configMapGenerator:
     literals:
       - RECIPES_HTTP_PORT=8080
       - RECIPES_LOG_JSON=true
+      - RECIPES_CORS_ALLOWED_ORIGINS=
       - RECIPES_LOG_LEVEL=info
       - RECIPES_DB_MAX_CONNS=4
       - RECIPES_MIGRATE_MODE=verify
@@ -96,6 +103,7 @@ configMapGenerator:
     literals:
       - TASKS_HTTP_PORT=8080
       - TASKS_LOG_JSON=true
+      - TASKS_CORS_ALLOWED_ORIGINS=
       - TASKS_LOG_LEVEL=info
       - TASKS_DB_MAX_CONNS=4
       - TASKS_MIGRATE_MODE=verify
