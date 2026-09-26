@@ -121,6 +121,23 @@ func TestCORSOnlyPost(t *testing.T) {
 	}
 }
 
+func TestCORSOnlyConnectPaths(t *testing.T) {
+	handler := CORS([]string{webOrigin}, http.NotFoundHandler())
+	for _, path := range []string{"/healthz", "/livez", "/readyz", MetricsPath, "/.well-known/jwks.json", "/family.v1.FamilyService", "/family.v1.FamilyService/GetFamily/extra"} {
+		for _, method := range []string{http.MethodOptions, http.MethodPost} {
+			req := httptest.NewRequest(method, path, nil)
+			req.Header.Set("Origin", webOrigin)
+			req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusNotFound {
+				t.Errorf("%s %s: status = %d, want the handler's own answer", method, path, rec.Code)
+			}
+			assertNoCORSHeaders(t, rec)
+		}
+	}
+}
+
 func TestCORSEmptyListChangesNothing(t *testing.T) {
 	for _, allowed := range [][]string{nil, {}} {
 		for _, method := range []string{http.MethodOptions, http.MethodPost} {
