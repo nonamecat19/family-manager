@@ -1,1 +1,5 @@
-export const importNotifications = () => import("expo-notifications");
+export async function importNotifications() {
+  const notifications = await import("expo-notifications");
+  notifications.setNotificationHandler(null);
+  return notifications;
+}
