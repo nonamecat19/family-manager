@@ -276,6 +276,15 @@ whole stack from deploying.
 On a fresh box, `postgres` runs the init script itself, so step 6 is not needed. Steps 2, 3 and 4
 are, before the first deploy.
 
+## Web and desktop origins
+
+`CORS_ALLOWED_ORIGINS` in `.env` lists the browser and Tauri origins that may call the APIs,
+comma-separated, for example `https://app.example.com,tauri://localhost`. Leave it empty while
+there is no web or desktop client: no cross-origin call is then allowed. The rules for an entry
+are in [ADR 0005](../docs/adr/0005-auth.md). A wrong entry stops the services at startup, so
+check `docker compose ps` after changing it. On Kubernetes the same list goes into the
+`<SERVICE>_CORS_ALLOWED_ORIGINS` entries of `k8s/base/config` or an overlay.
+
 ## Redeploy
 
 Every push to `master` builds the service images, tags them with the commit SHA and `latest`,
