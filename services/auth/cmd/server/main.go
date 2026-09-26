@@ -145,7 +145,7 @@ func run() error {
 	}()
 	background.Go(func() { sweepExpiredTokens(workCtx, db.New(pool), log, sweepInterval) })
 
-	publicSrv := newServer(cfg.HTTPPort, newMux(h, signer, health, log))
+	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, newMux(h, signer, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
 	errc := make(chan error, 2)
@@ -248,10 +248,10 @@ func withoutProcedures(next http.Handler, blocked ...string) http.Handler {
 	})
 }
 
-func newServer(port string, mux *http.ServeMux) *http.Server {
+func newServer(port string, root http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           mux,
+		Handler:           root,
 		Protocols:         h1AndUnencryptedH2(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
