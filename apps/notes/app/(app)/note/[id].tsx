@@ -51,7 +51,8 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, SyncState, UndoBar, organic } from "@fm/ui";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
+import { SyncState, UndoBar } from "@fm/ui/notes";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";

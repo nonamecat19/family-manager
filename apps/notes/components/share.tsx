@@ -1,7 +1,8 @@
 import { toErrorText, useFamily, useShareNote, useShareNotebook, useShares, useUnshare } from "@fm/api";
 import type { Member } from "@fm/sdk/family/v1/family_pb";
 import { SharePermission, ShareSubject, type Share } from "@fm/sdk/notes/v1/notes_pb";
-import { ErrorText, Sheet, SharePanel, type AccessLevel } from "@fm/ui";
+import { ErrorText, Sheet } from "@fm/ui";
+import { SharePanel, type AccessLevel } from "@fm/ui/notes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "./i18n/index.ts";

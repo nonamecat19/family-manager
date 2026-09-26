@@ -3,7 +3,8 @@ import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
-import { ConflictChoice, Divider, Icon, organic, type IconName } from "@fm/ui";
+import { Divider, Icon, organic, type IconName } from "@fm/ui";
+import { ConflictChoice } from "@fm/ui/notes";
 import { useI18n } from "../i18n/index.ts";
 import {
   NO_BLOCK,
