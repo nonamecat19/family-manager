@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/telegram/db"
@@ -164,6 +165,40 @@ func TestAddCommandParsesTodayWithTime(t *testing.T) {
 	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
 }
 
+func TestAddCommandRejectsMalformedTime(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk today 9:xx"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksBadDate))
+	if len(f.tasks.tasks) != 0 {
+		t.Fatalf("created %d tasks for malformed time", len(f.tasks.tasks))
+	}
+}
+
+func TestLooksLikeTimeAcceptsOnlyValidHHMM(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  bool
+	}{
+		{input: "09:00", want: true},
+		{input: "23:59", want: true},
+		{input: "9:00", want: false},
+		{input: "09:0", want: false},
+		{input: "24:00", want: false},
+		{input: "09:60", want: false},
+		{input: "9:xx", want: false},
+		{input: "09:00:00", want: false},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			if got := looksLikeTime(tc.input); got != tc.want {
+				t.Fatalf("looksLikeTime(%q) = %v, want %v", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestAddCommandBadDateShowsError(t *testing.T) {
 	f := newFixture(t)
 	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
@@ -171,6 +206,112 @@ func TestAddCommandBadDateShowsError(t *testing.T) {
 	f.bot.Handle(context.Background(), message("/add Buy milk 2026-13-45"))
 
 	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksBadDate))
+}
+
+func TestRemindEscapesUserControlledTextInHTMLReply(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	f.tasks.reminders = []*tasksv1.Reminder{
+		{
+			Id:       "r1",
+			Kind:     tasksv1.ReminderKind_REMINDER_KIND_TASK_DUE,
+			Task:     &tasksv1.Task{Title: "<milk & honey>"},
+			RemindAt: timestamppb.New(time.Date(2026, 10, 10, 9, 0, 0, 0, time.UTC)),
+		},
+		{
+			Id:       "r2",
+			Kind:     tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY,
+			Birthday: &tasksv1.Birthday{Name: "<Sam & Alex>", NextOn: "2026-10-11", DaysUntil: 1},
+		},
+	}
+
+	f.bot.Handle(context.Background(), message("/remind"))
+
+	reply := f.api.last(t)
+	for _, want := range []string{"&lt;milk &amp; honey&gt;", "&lt;Sam &amp; Alex&gt;"} {
+		if !strings.Contains(reply, want) {
+			t.Fatalf("reply %q missing escaped text %q", reply, want)
+		}
+	}
+	for _, raw := range []string{"<milk & honey>", "<Sam & Alex>"} {
+		if strings.Contains(reply, raw) {
+			t.Fatalf("reply contains unescaped text %q: %q", raw, reply)
+		}
+	}
+}
+
+func TestRemindButtonsUseReminderCallbackPayloads(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	f.tasks.reminders = []*tasksv1.Reminder{
+		{Id: "task-reminder", Kind: tasksv1.ReminderKind_REMINDER_KIND_TASK_DUE, Task: &tasksv1.Task{Title: "Task"}, RemindAt: timestamppb.Now()},
+		{Id: "birthday-reminder", Kind: tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY, Birthday: &tasksv1.Birthday{Name: "Birthday"}},
+	}
+
+	f.bot.Handle(context.Background(), message("/remind"))
+
+	msg := f.api.lastMessage(t)
+	got := make(map[string]bool)
+	for _, row := range msg.ReplyMarkup.InlineKeyboard {
+		for _, button := range row {
+			got[button.CallbackData] = true
+		}
+	}
+	for _, want := range []string{
+		"rma:task-reminder", "rms1:task-reminder", "rmsd:task-reminder",
+		"rma:birthday-reminder", "rms1:birthday-reminder", "rmsd:birthday-reminder",
+	} {
+		if !got[want] {
+			t.Errorf("reminder keyboard is missing callback payload %q", want)
+		}
+	}
+}
+
+func TestReminderAckCallbackSendsAuthorizedAckRequest(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), callback("rma:reminder-1"))
+
+	f.tasks.mu.Lock()
+	defer f.tasks.mu.Unlock()
+	if len(f.tasks.ackedReminderIDs) != 1 || f.tasks.ackedReminderIDs[0] != "reminder-1" {
+		t.Fatalf("ack reminder ids = %v, want [reminder-1]", f.tasks.ackedReminderIDs)
+	}
+	if len(f.tasks.reminderAuth) != 1 || f.tasks.reminderAuth[0] != "Bearer access-1" {
+		t.Fatalf("ack authorization = %v, want Bearer access-1", f.tasks.reminderAuth)
+	}
+}
+
+func TestReminderSnoozeCallbacksSendAuthorizedRequests(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		data   string
+		option tasksv1.SnoozeOption
+	}{
+		{name: "one hour", data: "rms1:reminder-1", option: tasksv1.SnoozeOption_SNOOZE_OPTION_ONE_HOUR},
+		{name: "tomorrow at 09:00", data: "rmsd:reminder-1", option: tasksv1.SnoozeOption_SNOOZE_OPTION_TOMORROW_MORNING},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+			f.bot.Handle(context.Background(), callback(tc.data))
+
+			f.tasks.mu.Lock()
+			defer f.tasks.mu.Unlock()
+			if len(f.tasks.snoozeRequests) != 1 {
+				t.Fatalf("snooze requests = %d, want 1", len(f.tasks.snoozeRequests))
+			}
+			request := f.tasks.snoozeRequests[0]
+			if request.GetReminderId() != "reminder-1" || request.GetOption() != tc.option {
+				t.Fatalf("snooze request = (%q, %v), want (%q, %v)", request.GetReminderId(), request.GetOption(), "reminder-1", tc.option)
+			}
+			if len(f.tasks.reminderAuth) != 1 || f.tasks.reminderAuth[0] != "Bearer access-1" {
+				t.Fatalf("snooze authorization = %v, want Bearer access-1", f.tasks.reminderAuth)
+			}
+		})
+	}
 }
 
 func TestTodayCommandShowsTasksDueToday(t *testing.T) {
@@ -182,28 +323,28 @@ func TestTodayCommandShowsTasksDueToday(t *testing.T) {
 	tomorrow := now.AddDate(0, 0, 1).Format(time.DateOnly)
 
 	f.tasks.tasks["t1"] = &tasksv1.Task{
-		Id:        "t1",
-		Title:     "Task due today",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		DueOn:     today,
-		DueTime:   "10:00",
-		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+		Id:       "t1",
+		Title:    "Task due today",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:    today,
+		DueTime:  "10:00",
+		Priority: tasksv1.Priority_PRIORITY_MEDIUM,
 	}
 	f.tasks.tasks["t2"] = &tasksv1.Task{
-		Id:        "t2",
-		Title:     "Task due tomorrow",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		DueOn:     tomorrow,
-		DueTime:   "10:00",
-		Priority:  tasksv1.Priority_PRIORITY_LOW,
+		Id:       "t2",
+		Title:    "Task due tomorrow",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:    tomorrow,
+		DueTime:  "10:00",
+		Priority: tasksv1.Priority_PRIORITY_LOW,
 	}
 	f.tasks.tasks["t3"] = &tasksv1.Task{
-		Id:        "t3",
-		Title:     "Task done today",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
-		DueOn:     today,
-		DueTime:   "10:00",
-		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+		Id:       "t3",
+		Title:    "Task done today",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_DONE,
+		DueOn:    today,
+		DueTime:  "10:00",
+		Priority: tasksv1.Priority_PRIORITY_HIGH,
 	}
 
 	f.bot.Handle(context.Background(), message("/today"))
@@ -224,25 +365,25 @@ func TestMineCommandShowsOpenTasksAssignedToMe(t *testing.T) {
 	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
 	f.tasks.tasks["t1"] = &tasksv1.Task{
-		Id:        "t1",
-		Title:     "My open task",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		DueOn:     "2026-10-15",
-		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+		Id:       "t1",
+		Title:    "My open task",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:    "2026-10-15",
+		Priority: tasksv1.Priority_PRIORITY_MEDIUM,
 	}
 	f.tasks.tasks["t2"] = &tasksv1.Task{
-		Id:        "t2",
-		Title:     "My done task",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
-		DueOn:     "2026-10-15",
-		Priority:  tasksv1.Priority_PRIORITY_LOW,
+		Id:       "t2",
+		Title:    "My done task",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_DONE,
+		DueOn:    "2026-10-15",
+		Priority: tasksv1.Priority_PRIORITY_LOW,
 	}
 	f.tasks.tasks["t3"] = &tasksv1.Task{
-		Id:        "t3",
-		Title:     "Other task",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		DueOn:     "2026-10-15",
-		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+		Id:       "t3",
+		Title:    "Other task",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:    "2026-10-15",
+		Priority: tasksv1.Priority_PRIORITY_HIGH,
 	}
 
 	f.bot.Handle(context.Background(), message("/mine"))
@@ -260,22 +401,22 @@ func TestDoneCommandShowsKeyboardWithOpenTasks(t *testing.T) {
 	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
 	f.tasks.tasks["t1"] = &tasksv1.Task{
-		Id:        "t1",
-		Title:     "Task one",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+		Id:       "t1",
+		Title:    "Task one",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority: tasksv1.Priority_PRIORITY_MEDIUM,
 	}
 	f.tasks.tasks["t2"] = &tasksv1.Task{
-		Id:        "t2",
-		Title:     "Task two",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		Priority:  tasksv1.Priority_PRIORITY_LOW,
+		Id:       "t2",
+		Title:    "Task two",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority: tasksv1.Priority_PRIORITY_LOW,
 	}
 	f.tasks.tasks["t3"] = &tasksv1.Task{
-		Id:        "t3",
-		Title:     "Done task",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
-		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+		Id:       "t3",
+		Title:    "Done task",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_DONE,
+		Priority: tasksv1.Priority_PRIORITY_HIGH,
 	}
 
 	f.bot.Handle(context.Background(), message("/done"))
@@ -325,10 +466,10 @@ func TestDonePickMarksTaskDone(t *testing.T) {
 	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
 	f.tasks.tasks["t1"] = &tasksv1.Task{
-		Id:        "t1",
-		Title:     "Task to complete",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+		Id:       "t1",
+		Title:    "Task to complete",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority: tasksv1.Priority_PRIORITY_MEDIUM,
 	}
 
 	f.bot.Handle(context.Background(), callback("tdone:t1"))
@@ -347,10 +488,10 @@ func TestDonePickAlreadyDoneShowsError(t *testing.T) {
 	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
 	f.tasks.tasks["t1"] = &tasksv1.Task{
-		Id:        "t1",
-		Title:     "Already done",
-		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
-		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+		Id:       "t1",
+		Title:    "Already done",
+		Status:   tasksv1.TaskStatus_TASK_STATUS_DONE,
+		Priority: tasksv1.Priority_PRIORITY_MEDIUM,
 	}
 
 	f.bot.Handle(context.Background(), callback("tdone:t1"))

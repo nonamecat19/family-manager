@@ -16,16 +16,19 @@ import (
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/auth/v1/authv1connect"
+	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
 	"github.com/nnc/family-manager/services/telegram/db"
 	"github.com/nnc/family-manager/services/telegram/internal/bot"
 	"github.com/nnc/family-manager/services/telegram/internal/bots/family"
 	"github.com/nnc/family-manager/services/telegram/internal/bots/finance"
 	"github.com/nnc/family-manager/services/telegram/internal/bots/notes"
 	"github.com/nnc/family-manager/services/telegram/internal/bots/recipes"
+	tasksbot "github.com/nnc/family-manager/services/telegram/internal/bots/tasks"
 	"github.com/nnc/family-manager/services/telegram/internal/config"
 	dbfs "github.com/nnc/family-manager/services/telegram/internal/db"
 	"github.com/nnc/family-manager/services/telegram/internal/preferences"
 	"github.com/nnc/family-manager/services/telegram/internal/runtime"
+	"github.com/nnc/family-manager/services/telegram/internal/scheduler"
 	"github.com/nnc/family-manager/services/telegram/internal/secret"
 	"github.com/nnc/family-manager/services/telegram/internal/session"
 	"github.com/nnc/family-manager/services/telegram/internal/telegram"
@@ -104,6 +107,17 @@ func run() error {
 	bots, err := buildBots(ctx, cfg, sessions, queries, prefs, calls, log)
 	if err != nil {
 		return err
+	}
+	if tasksBot, ok := bots["tasks"]; ok {
+		tasksScheduler := scheduler.NewTasks(scheduler.TaskOptions{
+			Links:    queries,
+			Sessions: sessions,
+			Tasks:    tasksv1connect.NewTasksServiceClient(calls, cfg.TasksAddr),
+			Sender:   tasksBot.API(),
+			Tick:     cfg.TasksTick,
+			Log:      log,
+		})
+		go tasksScheduler.Run(ctx)
 	}
 
 	go sweepExpiredStates(ctx, queries, log)
@@ -244,6 +258,8 @@ func optionsFor(name string, calls *http.Client, addr string) (bot.Options, erro
 		return notes.Bot(calls, addr), nil
 	case "family":
 		return family.Bot(calls, addr), nil
+	case "tasks":
+		return tasksbot.Bot(calls, addr), nil
 	default:
 		return bot.Options{}, fmt.Errorf("config: no bot named %q", name)
 	}
