@@ -212,6 +212,11 @@ recipes, ADR). These seven units wait for you:
 Not blocked, but assumed: neither platform lets a widget take typed input. So finance "quick add"
 logs a template from the widget, and a custom amount opens the app's add screen.
 
+R07 DECIDED: 2026-10-10 — use option (a): persist the recipes basket on the device and let the
+Android widget tick items locally; iOS opens the app. This approves the design choice only.
+Basket persistence and widget actions still need implementation and verification before r07 is
+marked done.
+
 ## E11 — 0005 (bank notification capture): human gates (open)
 
 - **gw: `go.work`.** Registers `services/capture` (STOP). Until then, every capture unit tests
@@ -227,6 +232,10 @@ logs a template from the widget, and a custom amount opens the app's add screen.
 - **hr2: real bank samples.** The parser fixtures are synthesised from known formats. Replace them
   with real notifications (redact the card digits) and confirm the package ids for PUMB, Sense,
   A-Bank and Raiffeisen.
+
+GW RESOLVED: 2026-10-10 — `services/capture` was already registered in `go.work` by
+`dcf833ef`, and the Go verification stage passed. The human authorized this workspace change;
+unit gw is marked done. The other E11 gates remain open.
 
 ## E12 — `just lint-go` panics on go1.27 everywhere (open, informational, predates these runs)
 

@@ -483,10 +483,10 @@
         "s1"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "human gate (E11)",
+      "commit": "dcf833ef",
+      "blocked_reason": null,
       "id": "gw",
       "title": "Register services/capture in go.work",
       "kind": "infra",
@@ -1105,5 +1105,5 @@
       "notes": "Human gate before first capture production deployment. Encrypt each completed backup archive containing database dumps and deployment configuration; no clear dump or staging archive may remain after success or failure. Keep CAPTURE_SEAL_KEY and the backup decryption key outside the archive and outside backup storage; document the separate secure restore location and operator procedure without committing key values. The deterministic acceptance script must create a fixture archive with a fake database dump and fake seal key, run the backup encryption and restore paths, prove the plaintext marker is absent from the stored archive and backup directory, prove neither key is in the archive, decrypt with a separately supplied key, and verify a captured raw-notification fixture opens only with its separately held seal key. It must also exercise failure cleanup and retention without a production database. A separate operator restore test with real local data is required before the human gate is cleared. Keep the existing 14-run retention; encrypted retained backups can still contain pre-purge text."
     }
   ],
-  "updated_at": "2026-10-08T00:00:00.000Z"
+  "updated_at": "2026-10-09T22:04:12.194Z"
 }
