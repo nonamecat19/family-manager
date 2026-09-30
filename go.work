@@ -17,6 +17,7 @@ use (
 	./services/recipes
 	./services/tasks
 	./services/telegram
+	./tools/release
 )
 
 // Add every new module here on creation:
