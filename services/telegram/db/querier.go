@@ -19,6 +19,7 @@ type Querier interface {
 	GetBotOffset(ctx context.Context, bot string) (int64, error)
 	GetChatState(ctx context.Context, arg GetChatStateParams) (ChatState, error)
 	GetLink(ctx context.Context, telegramUserID int64) (TelegramLink, error)
+	ListAllLinks(ctx context.Context) ([]TelegramLink, error)
 	ListLinksForUser(ctx context.Context, userID pgtype.UUID) ([]TelegramLink, error)
 	SetBotOffset(ctx context.Context, arg SetBotOffsetParams) error
 	UpdateLinkTokens(ctx context.Context, arg UpdateLinkTokensParams) (int64, error)

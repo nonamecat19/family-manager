@@ -40,6 +40,10 @@ SELECT * FROM telegram_links
 WHERE user_id = $1
 ORDER BY telegram_user_id;
 
+-- name: ListAllLinks :many
+SELECT * FROM telegram_links
+ORDER BY telegram_user_id;
+
 -- name: ExpireLinkAccess :execrows
 UPDATE telegram_links
 SET access_expires_at = NOW() - interval '1 second',

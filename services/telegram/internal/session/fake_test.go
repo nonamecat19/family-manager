@@ -111,6 +111,16 @@ func (f *fakeQueries) ListLinksForUser(_ context.Context, _ pgtype.UUID) ([]db.T
 	return out, nil
 }
 
+func (f *fakeQueries) ListAllLinks(context.Context) ([]db.TelegramLink, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]db.TelegramLink, 0, len(f.links))
+	for _, link := range f.links {
+		out = append(out, link)
+	}
+	return out, nil
+}
+
 func (f *fakeQueries) GetBotOffset(_ context.Context, bot string) (int64, error) {
 	offset, ok := f.offsets[bot]
 	if !ok {

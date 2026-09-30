@@ -84,6 +84,41 @@ func (q *Queries) GetLink(ctx context.Context, telegramUserID int64) (TelegramLi
 	return i, err
 }
 
+const listAllLinks = `-- name: ListAllLinks :many
+SELECT telegram_user_id, user_id, telegram_username, chat_id, access_token, access_expires_at, refresh_token, created_at, updated_at FROM telegram_links
+ORDER BY telegram_user_id
+`
+
+func (q *Queries) ListAllLinks(ctx context.Context) ([]TelegramLink, error) {
+	rows, err := q.db.Query(ctx, listAllLinks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TelegramLink
+	for rows.Next() {
+		var i TelegramLink
+		if err := rows.Scan(
+			&i.TelegramUserID,
+			&i.UserID,
+			&i.TelegramUsername,
+			&i.ChatID,
+			&i.AccessToken,
+			&i.AccessExpiresAt,
+			&i.RefreshToken,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLinksForUser = `-- name: ListLinksForUser :many
 SELECT telegram_user_id, user_id, telegram_username, chat_id, access_token, access_expires_at, refresh_token, created_at, updated_at FROM telegram_links
 WHERE user_id = $1

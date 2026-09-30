@@ -11,13 +11,17 @@ import (
 )
 
 type fakeTasks struct {
-	mu       sync.Mutex
-	tasks    map[string]*tasksv1.Task
-	nextID   int
-	listErr  error
-	getErr   error
-	createErr error
-	completeErr error
+	mu               sync.Mutex
+	tasks            map[string]*tasksv1.Task
+	reminders        []*tasksv1.Reminder
+	nextID           int
+	listErr          error
+	getErr           error
+	createErr        error
+	completeErr      error
+	ackedReminderIDs []string
+	snoozeRequests   []*tasksv1.SnoozeReminderRequest
+	reminderAuth     []string
 }
 
 func newFakeTasks() *fakeTasks {
@@ -83,19 +87,19 @@ func (f *fakeTasks) CreateTask(ctx context.Context, req *connect.Request[tasksv1
 
 	id := f.nextID
 	f.nextID++
-	taskID := string(rune('a' + (id % 26))) + string(rune(id))
+	taskID := string(rune('a'+(id%26))) + string(rune(id))
 
 	task := &tasksv1.Task{
-		Id:          taskID,
-		Title:       req.Msg.Title,
-		Notes:       req.Msg.Notes,
-		Priority:    req.Msg.Priority,
-		Status:      tasksv1.TaskStatus_TASK_STATUS_OPEN,
-		DueOn:       req.Msg.DueOn,
-		DueTime:     req.Msg.DueTime,
+		Id:              taskID,
+		Title:           req.Msg.Title,
+		Notes:           req.Msg.Notes,
+		Priority:        req.Msg.Priority,
+		Status:          tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:           req.Msg.DueOn,
+		DueTime:         req.Msg.DueTime,
 		AssigneeUserIds: req.Msg.AssigneeUserIds,
-		CreatedAt:   nil,
-		UpdatedAt:   nil,
+		CreatedAt:       nil,
+		UpdatedAt:       nil,
 	}
 	f.tasks[taskID] = task
 
@@ -217,14 +221,22 @@ func (f *fakeTasks) SetGoogleCalendar(ctx context.Context, req *connect.Request[
 }
 
 func (f *fakeTasks) ListMyDueReminders(ctx context.Context, req *connect.Request[tasksv1.ListMyDueRemindersRequest]) (*connect.Response[tasksv1.ListMyDueRemindersResponse], error) {
-	return connect.NewResponse(&tasksv1.ListMyDueRemindersResponse{}), nil
+	return connect.NewResponse(&tasksv1.ListMyDueRemindersResponse{Reminders: f.reminders}), nil
 }
 
 func (f *fakeTasks) AckReminder(ctx context.Context, req *connect.Request[tasksv1.AckReminderRequest]) (*connect.Response[tasksv1.AckReminderResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.ackedReminderIDs = append(f.ackedReminderIDs, req.Msg.GetReminderId())
+	f.reminderAuth = append(f.reminderAuth, req.Header().Get("Authorization"))
 	return connect.NewResponse(&tasksv1.AckReminderResponse{}), nil
 }
 
 func (f *fakeTasks) SnoozeReminder(ctx context.Context, req *connect.Request[tasksv1.SnoozeReminderRequest]) (*connect.Response[tasksv1.SnoozeReminderResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.snoozeRequests = append(f.snoozeRequests, req.Msg)
+	f.reminderAuth = append(f.reminderAuth, req.Header().Get("Authorization"))
 	return connect.NewResponse(&tasksv1.SnoozeReminderResponse{}), nil
 }
 

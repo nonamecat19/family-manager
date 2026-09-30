@@ -74,7 +74,10 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 		return cc.Reply(ctx, cc.T(i18n.TasksAddUsage))
 	}
 
-	title, dueOn, dueTime := parseAddArgs(cc, cc.Args)
+	title, dueOn, dueTime, badTime := parseAddArgs(cc, cc.Args)
+	if badTime {
+		return bot.Invalid("%s", cc.T(i18n.TasksBadDate))
+	}
 	if title == "" {
 		return cc.Reply(ctx, cc.T(i18n.TasksAddUsage))
 	}
@@ -102,10 +105,10 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 	return cc.Reply(ctx, cc.T(i18n.TasksAdded, bot.Esc(res.Msg.GetTask().GetTitle())))
 }
 
-func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string) {
+func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string, badTime bool) {
 	parts := strings.Fields(args)
 	if len(parts) == 0 {
-		return "", "", ""
+		return "", "", "", false
 	}
 
 	now := time.Now()
@@ -113,10 +116,10 @@ func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string) {
 	tomorrowStr := now.AddDate(0, 0, 1).Format(time.DateOnly)
 
 	dateKeywords := map[string]string{
-		"today":       todayStr,
-		"tomorrow":    tomorrowStr,
-		"сьогодні":    todayStr,
-		"завтра":      tomorrowStr,
+		"today":    todayStr,
+		"tomorrow": tomorrowStr,
+		"сьогодні": todayStr,
+		"завтра":   tomorrowStr,
 	}
 
 	titleParts := []string{}
@@ -124,40 +127,46 @@ func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string) {
 		lower := strings.ToLower(part)
 		if val, ok := dateKeywords[lower]; ok {
 			dueOn = val
-			if i+1 < len(parts) && looksLikeTime(parts[i+1]) {
+			if i+1 < len(parts) && strings.Contains(parts[i+1], ":") {
+				if !looksLikeTime(parts[i+1]) {
+					return "", "", "", true
+				}
 				dueTime = parts[i+1]
-				titleParts = append(titleParts, parts[:i]...)
-			} else {
-				titleParts = append(titleParts, parts[:i]...)
 			}
-			return strings.Join(titleParts, " "), dueOn, dueTime
+			titleParts = append(titleParts, parts[:i]...)
+			return strings.Join(titleParts, " "), dueOn, dueTime, false
 		}
 		if looksLikeDate(part) {
 			dueOn = part
-			if i+1 < len(parts) && looksLikeTime(parts[i+1]) {
+			if i+1 < len(parts) && strings.Contains(parts[i+1], ":") {
+				if !looksLikeTime(parts[i+1]) {
+					return "", "", "", true
+				}
 				dueTime = parts[i+1]
-				titleParts = append(titleParts, parts[:i]...)
-			} else {
-				titleParts = append(titleParts, parts[:i]...)
 			}
-			return strings.Join(titleParts, " "), dueOn, dueTime
+			titleParts = append(titleParts, parts[:i]...)
+			return strings.Join(titleParts, " "), dueOn, dueTime, false
 		}
 		if looksLikeTime(part) && i > 0 {
 			if looksLikeDate(parts[i-1]) {
 				dueOn = parts[i-1]
 				dueTime = part
 				titleParts = append(titleParts, parts[:i-1]...)
-				return strings.Join(titleParts, " "), dueOn, dueTime
+				return strings.Join(titleParts, " "), dueOn, dueTime, false
 			}
 		}
 		titleParts = append(titleParts, part)
 	}
 
-	return strings.Join(titleParts, " "), "", ""
+	return strings.Join(titleParts, " "), "", "", false
 }
 
 func looksLikeTime(s string) bool {
-	return strings.Contains(s, ":") && len(s) >= 4 && len(s) <= 5
+	if len(s) != len("15:04") {
+		return false
+	}
+	t, err := time.Parse("15:04", s)
+	return err == nil && t.Format("15:04") == s
 }
 
 func looksLikeDate(s string) bool {
@@ -355,13 +364,13 @@ func (c *client) remind(ctx context.Context, cc *bot.Context) error {
 			if task == nil {
 				continue
 			}
-			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, task.GetTitle(), r.GetRemindAt().AsTime().Format("15:04")), "")
+			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, bot.Esc(task.GetTitle()), r.GetRemindAt().AsTime().Format("15:04")), "")
 		case tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY:
 			birthday := r.GetBirthday()
 			if birthday == nil {
 				continue
 			}
-			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, birthday.GetName(), birthday.GetNextOn(), birthday.GetDaysUntil()), "")
+			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), birthday.GetNextOn(), birthday.GetDaysUntil()), "")
 		}
 		lines = append(lines, line)
 
