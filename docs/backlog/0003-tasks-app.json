@@ -126,7 +126,7 @@
         "u25"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -314,7 +314,7 @@
         "service:tasks"
       ],
       "files": [
-        "services/tasks/internal/handler/settings.go",
+        "services/tasks/internal/handler/family_settings.go",
         "services/tasks/internal/handler/settings_test.go"
       ],
       "depends_on": [
@@ -322,7 +322,7 @@
         "u12b"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -390,8 +390,8 @@
       "files": [
         "services/tasks/internal/handler/reminders.go",
         "services/tasks/internal/handler/reminders_test.go",
-        "services/tasks/internal/handler/digest.go",
-        "services/tasks/internal/handler/digest_test.go"
+        "services/tasks/internal/handler/digest_test.go",
+        "services/tasks/internal/handler/fake_test.go"
       ],
       "depends_on": [
         "u11",
@@ -399,7 +399,7 @@
         "u12b"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -471,7 +471,7 @@
         "u21"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -525,7 +525,7 @@
         "u12b"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -694,7 +694,7 @@
         "t2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -709,21 +709,22 @@
         "service:telegram"
       ],
       "files": [
-        "services/telegram/internal/bots/tasks/buttons.go",
-        "services/telegram/internal/bots/tasks/buttons_test.go"
+        "services/telegram/internal/bots/tasks/tasks_test.go",
+        "services/telegram/internal/bots/tasks/fake_test.go"
       ],
       "depends_on": [
         "t3"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
       "id": "t4",
       "title": "tasks bot: Done / Snooze (1h, tomorrow 09:00) callback buttons",
-      "kind": "service",
-      "acceptance": "cd services/telegram && go test -race ./internal/bots/tasks/..."
+      "kind": "test",
+      "acceptance": "cd services/telegram && go test -race ./internal/bots/tasks/...",
+      "notes": "The callback production handlers were already present in tasks.go. Add regression coverage for keyboard payloads, reminder IDs, Ack/Snooze RPC options and auth; no production refactor needed."
     },
     {
       "nodes": [
@@ -731,21 +732,24 @@
       ],
       "files": [
         "services/telegram/internal/scheduler/tasks.go",
-        "services/telegram/internal/scheduler/tasks_test.go"
+        "services/telegram/internal/scheduler/tasks_test.go",
+        "services/telegram/internal/db/queries/links.sql",
+        "services/telegram/db/",
+        "services/telegram/internal/session/fake_test.go"
       ],
       "depends_on": [
         "t4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
       "id": "t5",
       "title": "telegram reminder + 08:00 digest scheduler for linked users",
       "kind": "service",
-      "acceptance": "cd services/telegram && go test -race ./internal/scheduler/...",
-      "notes": "Ticks every TELEGRAM_TASKS_TICK; per linked user calls ListMyDueReminders / GetDigest, sends with t4 keyboard, then AckReminder. Injected clock in tests. Rules (coordinator, from reviews): Per linked user: ListMyDueReminders -> send with the t4 keyboard -> AckReminder; GetDigest when due -> send -> MarkDigestSent. Membership is enforced server-side (the user's own token)."
+      "acceptance": "just sqlc telegram && cd services/telegram && go test -race ./internal/scheduler/... ./internal/session/...",
+      "notes": "Ticks every TELEGRAM_TASKS_TICK; enumerates linked Telegram accounts with ListAllLinks, then per account calls ListMyDueReminders / GetDigest using the linked user's token. Sends reminders with the t4 keyboard, then AckReminder; marks a digest only after sending. Injected clock in tests. Membership is enforced server-side."
     },
     {
       "nodes": [
@@ -760,7 +764,7 @@
         "t5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -818,21 +822,23 @@
       ],
       "files": [
         "services/notifications/internal/handler/handler.go",
-        "services/notifications/internal/handler/handler_test.go"
+        "services/notifications/internal/handler/handler_test.go",
+        "services/notifications/internal/db/migrations/000003_tasks_app.up.sql",
+        "services/notifications/internal/db/migrations/000003_tasks_app.down.sql"
       ],
       "depends_on": [
         "u03"
       ],
-      "gate": "auto",
-      "status": "todo",
+      "gate": "human",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1b0a806",
       "blocked_reason": null,
       "id": "n2",
       "title": "notifications: accept APP_TASKS push tokens",
-      "kind": "service",
+      "kind": "migration",
       "acceptance": "cd services/notifications && go test -race ./internal/handler/...",
-      "notes": " Rules (coordinator, from reviews): Mapping APP_TASKS -> 'tasks' needs an additive notifications migration widening CHECK (app IN ('notes','finance','recipes'))."
+      "notes": "Mapping APP_TASKS -> 'tasks' uses a new 000003 migration to widen the push_tokens app CHECK. Human gate required before applying because the migration replaces the existing constraint. The down migration refuses rollback while tasks tokens exist; remove or migrate them under an acknowledged operator plan first."
     },
     {
       "nodes": [
@@ -849,7 +855,7 @@
         "n1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -900,7 +906,7 @@
         "u03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -922,7 +928,7 @@
         "a1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -944,7 +950,7 @@
         "a1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -966,7 +972,7 @@
         "a1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -988,7 +994,7 @@
         "a4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -1375,5 +1381,5 @@
       "notes": "From u25 verify: 3 errcheck on res.Body.Close (gcal/http.go), 3 forcetypeassert (gcal/http_test.go). Handler gofmt/contextcheck issues belong to u12b (it owns those files). Separately: golangci-lint 2.12.2 staticcheck panics on go1.27 repo-wide (pre-existing; see E12)."
     }
   ],
-  "updated_at": "2026-10-08T18:11:19.806Z"
+  "updated_at": "2026-10-10T07:20:55.166Z"
 }
