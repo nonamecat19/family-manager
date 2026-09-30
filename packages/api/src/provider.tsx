@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { createClients, type Clients, type ClientsOptions } from "./client.ts";
 import { shouldRetryQuery } from "./retry.ts";
@@ -49,12 +49,22 @@ export function ApiProvider({
     () => createClients({ baseUrl, serviceUrls, getAccessToken }),
     [baseUrl, serviceUrls, getAccessToken],
   );
-  const qc = useMemo(() => queryClient ?? createQueryClient(), [queryClient]);
+  const cacheScope = JSON.stringify([sessionGeneration, familyId]);
+  const initialCacheScope = useRef(cacheScope);
+  const qc = useMemo(
+    () => cacheScope === initialCacheScope.current && queryClient ? queryClient : createQueryClient(),
+    [queryClient, cacheScope],
+  );
+  const previousClient = useRef<QueryClient | null>(null);
 
-  // Invalidate all queries when session generation or family ID changes
   useEffect(() => {
-    qc.invalidateQueries();
-  }, [qc, sessionGeneration, familyId]);
+    const previous = previousClient.current;
+    if (previous && previous !== qc) {
+      void previous.cancelQueries();
+      previous.clear();
+    }
+    previousClient.current = qc;
+  }, [qc]);
 
   const sessionScope = useMemo<SessionScopeContextValue>(
     () => ({ sessionGeneration, familyId }),

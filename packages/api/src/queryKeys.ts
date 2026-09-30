@@ -67,6 +67,14 @@ export interface BudgetFilters {
   includeArchived?: boolean;
 }
 
+export function sessionScopedKey<T extends readonly unknown[]>(
+  baseKey: T,
+  sessionGeneration: number,
+  familyId: string,
+) {
+  return ["session", sessionGeneration, "family", familyId, ...baseKey] as const;
+}
+
 export const queryKeys = {
   auth: ["auth"] as const,
   identities: () => ["auth", "identities"] as const,

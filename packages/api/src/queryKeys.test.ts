@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { normalizeTransactionFilters, queryKeys } from "./queryKeys.ts";
+import { normalizeTransactionFilters, queryKeys, sessionScopedKey } from "./queryKeys.ts";
 import { accountScope, familyScope, memberScope } from "./scope.ts";
 
 const august = { granularity: "month", anchor: "2026-08-30" } as const;
 const september = { granularity: "month", anchor: "2026-09-02" } as const;
+
+test("session scoped keys separate principals and families", () => {
+  const base = queryKeys.familyDetail();
+  const sessionOne = sessionScopedKey(base, 1, "family-a");
+  assert.notDeepEqual(sessionOne, sessionScopedKey(base, 2, "family-a"));
+  assert.notDeepEqual(sessionOne, sessionScopedKey(base, 1, "family-b"));
+});
 
 test("every key starts with its domain segment", () => {
   const family = [queryKeys.familyDetail(), queryKeys.members(), queryKeys.invitations()];
