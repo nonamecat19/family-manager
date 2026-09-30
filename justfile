@@ -257,3 +257,9 @@ check-desktop:
     cd apps/notes/desktop/src-tauri
     cargo fmt --all --check
     cargo clippy --all-targets --all-features -- -D warnings
+
+perf-smoke:
+    python3 tools/perf/perf.py smoke
+
+perf-check name:
+    python3 tools/perf/perf.py check {{name}}

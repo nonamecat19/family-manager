@@ -1,0 +1,28 @@
+{
+  "manifest_version": 1,
+  "provisional": true,
+  "source": "docs/audits/2026-10-09-performance-audit.md",
+  "metrics": {
+    "rpc_read_p95_ms": {"statistic": "p95", "unit": "ms", "max": 250, "direction": "lower", "max_regression_percent": 10},
+    "rpc_write_p95_ms": {"statistic": "p95", "unit": "ms", "max": 500, "direction": "lower", "max_regression_percent": 10},
+    "rpc_error_rate": {"statistic": "median", "unit": "fraction", "max": 0.01, "direction": "lower", "max_regression_percent": 10},
+    "list_queries_small": {"statistic": "median", "unit": "queries/page", "max": 5, "direction": "lower", "max_regression_percent": 0},
+    "list_queries_representative": {"statistic": "median", "unit": "queries/page", "max": 5, "direction": "lower", "max_regression_percent": 0},
+    "list_queries_stress": {"statistic": "median", "unit": "queries/page", "max": 5, "direction": "lower", "max_regression_percent": 0},
+    "database_wait_p95_ms": {"statistic": "p95", "unit": "ms", "max": 25, "direction": "lower", "max_regression_percent": 10},
+    "database_pool_saturation": {"statistic": "p95", "unit": "fraction", "max": 0.9, "direction": "lower", "max_regression_percent": 10},
+    "worker_backlog_10000_seconds": {"statistic": "median", "unit": "seconds", "max": 600, "direction": "lower", "max_regression_percent": 10},
+    "worker_errors_per_10000": {"statistic": "median", "unit": "count", "max": 10, "direction": "lower", "max_regression_percent": 10},
+    "process_memory_mb": {"statistic": "p95", "unit": "MB", "max": 1024, "direction": "lower", "max_regression_percent": 10},
+    "android_cold_start_p95_ms": {"statistic": "p95", "unit": "ms", "max": 3500, "direction": "lower", "max_regression_percent": 10},
+    "list_mounted_rows": {"statistic": "p95", "unit": "rows", "max": 80, "direction": "lower", "max_regression_percent": 10},
+    "list_fps": {"statistic": "p05", "unit": "fps", "min": 55, "direction": "higher", "max_regression_percent": 5},
+    "query_cache_mb": {"statistic": "p95", "unit": "MB", "max": 64, "direction": "lower", "max_regression_percent": 10},
+    "release_export_mb": {"statistic": "median", "unit": "MB", "direction": "lower", "max_regression_percent": 5},
+    "docker_context_mb": {"statistic": "median", "unit": "MB", "max": 250, "direction": "lower", "max_regression_percent": 10},
+    "verify_warm_seconds": {"statistic": "median", "unit": "seconds", "direction": "lower", "max_regression_percent": 10},
+    "verify_cold_seconds": {"statistic": "median", "unit": "seconds", "direction": "lower", "max_regression_percent": 10},
+    "turbo_cache_hit_rate": {"statistic": "median", "unit": "fraction", "min": 0.7, "direction": "higher", "max_regression_percent": 5},
+    "ci_duration_seconds": {"statistic": "median", "unit": "seconds", "direction": "lower", "max_regression_percent": 10}
+  }
+}
