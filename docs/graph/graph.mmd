@@ -384,6 +384,8 @@ graph LR
   service_tasks -->|PERSISTS_TO| table_task_assignees
   service_tasks -->|PERSISTS_TO| table_task_reminders
   service_tasks -->|PERSISTS_TO| table_tasks
+  service_tasks -->|RUNS_ON| infra_nats
+  service_tasks -->|RUNS_ON| infra_postgres
   service_telegram -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   service_telegram -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   service_telegram -->|CONSUMES| proto_libs_proto_family_v1_family_proto
