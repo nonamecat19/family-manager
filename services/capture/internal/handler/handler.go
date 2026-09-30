@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -25,12 +26,12 @@ import (
 )
 
 type Handler struct {
-	q     db.Querier
-	tx    Tx
-	bus   EventBus
-	box   *crypto.Box
-	log   *slog.Logger
-	now   func() time.Time
+	q   db.Querier
+	tx  Tx
+	bus EventBus
+	box *crypto.Box
+	log *slog.Logger
+	now func() time.Time
 }
 
 type Tx interface {
@@ -42,12 +43,12 @@ type EventBus interface {
 }
 
 type Options struct {
-	Queries   db.Querier
-	Tx        Tx
-	Bus       EventBus
-	Box       *crypto.Box
-	Log       *slog.Logger
-	Now       func() time.Time
+	Queries db.Querier
+	Tx      Tx
+	Bus     EventBus
+	Box     *crypto.Box
+	Log     *slog.Logger
+	Now     func() time.Time
 }
 
 func New(opts Options) *Handler {
@@ -193,19 +194,19 @@ func (h *Handler) parseAndCreateSuggestion(ctx context.Context, familyID, userID
 	}
 
 	inserted, err := h.q.InsertSuggestion(ctx, db.InsertSuggestionParams{
-		FamilyID:           familyID,
-		UserID:             userID,
-		NotificationID:     notif.ID,
-		Status:             "pending",
-		AmountMinor:        parsed.Amount.Money.AmountMinor,
-		CurrencyCode:       parsed.Amount.Money.Currency,
-		Direction:          string(parsed.Amount.Direction),
-		Merchant:           parsed.Merchant,
-		CardHint:           parsed.CardHint,
-		BalanceMinor:       balanceMinor,
+		FamilyID:            familyID,
+		UserID:              userID,
+		NotificationID:      notif.ID,
+		Status:              "pending",
+		AmountMinor:         parsed.Amount.Money.AmountMinor,
+		CurrencyCode:        parsed.Amount.Money.Currency,
+		Direction:           string(parsed.Amount.Direction),
+		Merchant:            parsed.Merchant,
+		CardHint:            parsed.CardHint,
+		BalanceMinor:        balanceMinor,
 		BalanceCurrencyCode: balanceCurrencyCode,
-		ParserID:           parsed.ParserID,
-		OccurredAt:         pgconv.TimestampFrom(occurredAt),
+		ParserID:            parsed.ParserID,
+		OccurredAt:          pgconv.TimestampFrom(occurredAt),
 	})
 	if err != nil {
 		h.log.Warn("create suggestion failed", slog.String("error", err.Error()))
@@ -323,9 +324,9 @@ func (h *Handler) ConfirmSuggestion(
 	}
 
 	suggestion, err := h.q.GetSuggestion(ctx, db.GetSuggestionParams{
-		ID:        suggestionID,
-		FamilyID:  famUUID,
-		UserID:    userUUID,
+		ID:       suggestionID,
+		FamilyID: famUUID,
+		UserID:   userUUID,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -359,12 +360,12 @@ func (h *Handler) ConfirmSuggestion(
 	}
 
 	updated, err := h.q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
-		ID:                     suggestionID,
-		FamilyID:               famUUID,
-		UserID:                 userUUID,
-		Status:                 "confirmed",
-		DecidedAt:              decidedAt,
-		FinanceTransactionID:   financeTransactionID,
+		ID:                   suggestionID,
+		FamilyID:             famUUID,
+		UserID:               userUUID,
+		Status:               "confirmed",
+		DecidedAt:            decidedAt,
+		FinanceTransactionID: financeTransactionID,
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "update suggestion status")
@@ -372,10 +373,10 @@ func (h *Handler) ConfirmSuggestion(
 
 	if accountID.Valid || categoryID.Valid {
 		updated, err = h.q.UpdateSuggestionAccountCategory(ctx, db.UpdateSuggestionAccountCategoryParams{
-			ID:                 suggestionID,
-			FamilyID:           famUUID,
-			UserID:             userUUID,
-			SuggestedAccountID: accountID,
+			ID:                  suggestionID,
+			FamilyID:            famUUID,
+			UserID:              userUUID,
+			SuggestedAccountID:  accountID,
 			SuggestedCategoryID: categoryID,
 		})
 		if err != nil {
@@ -410,9 +411,9 @@ func (h *Handler) DismissSuggestion(
 	}
 
 	suggestion, err := h.q.GetSuggestion(ctx, db.GetSuggestionParams{
-		ID:        suggestionID,
-		FamilyID:  famUUID,
-		UserID:    userUUID,
+		ID:       suggestionID,
+		FamilyID: famUUID,
+		UserID:   userUUID,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -427,11 +428,11 @@ func (h *Handler) DismissSuggestion(
 
 	decidedAt := pgconv.TimestampFrom(h.now())
 	updated, err := h.q.UpdateSuggestionStatus(ctx, db.UpdateSuggestionStatusParams{
-		ID:           suggestionID,
-		FamilyID:     famUUID,
-		UserID:       userUUID,
-		Status:       "dismissed",
-		DecidedAt:    decidedAt,
+		ID:        suggestionID,
+		FamilyID:  famUUID,
+		UserID:    userUUID,
+		Status:    "dismissed",
+		DecidedAt: decidedAt,
 	})
 	if err != nil {
 		return nil, h.internal(ctx, err, "update suggestion status")
@@ -535,9 +536,9 @@ func (h *Handler) DeleteCapturedNotification(
 	}
 
 	notif, err := h.q.GetCapturedNotification(ctx, db.GetCapturedNotificationParams{
-		ID:        notificationID,
-		FamilyID:  famUUID,
-		UserID:    userUUID,
+		ID:       notificationID,
+		FamilyID: famUUID,
+		UserID:   userUUID,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -547,9 +548,9 @@ func (h *Handler) DeleteCapturedNotification(
 	}
 
 	if _, err := h.q.DeleteCapturedNotification(ctx, db.DeleteCapturedNotificationParams{
-		ID:        notificationID,
-		FamilyID:  famUUID,
-		UserID:    userUUID,
+		ID:       notificationID,
+		FamilyID: famUUID,
+		UserID:   userUUID,
 	}); err != nil {
 		return nil, h.internal(ctx, err, "delete notification")
 	}
@@ -590,9 +591,9 @@ func (h *Handler) GetCaptureSettings(
 		if errors.Is(err, pgx.ErrNoRows) {
 			return connect.NewResponse(&capturev1.GetCaptureSettingsResponse{
 				Settings: &capturev1.CaptureSettings{
-					Enabled:          false,
-					AllowedPackages:  []string{},
-					UpdatedAt:        h.timestamp(),
+					Enabled:         false,
+					AllowedPackages: []string{},
+					UpdatedAt:       h.timestamp(),
 				},
 			}), nil
 		}
@@ -620,6 +621,9 @@ func (h *Handler) SetCaptureSettings(
 	if err != nil {
 		return nil, err
 	}
+	if err := validateAllowedPackages(req.Msg.GetAllowedPackages()); err != nil {
+		return nil, err
+	}
 
 	famUUID := pgconv.MustUUID(familyID)
 	userUUID := pgconv.MustUUID(userID)
@@ -643,17 +647,37 @@ func (h *Handler) SetCaptureSettings(
 	}), nil
 }
 
-func (h *Handler) membershipOf(ctx context.Context, userID string) (familyID, userIDOut string, err error) {
-	claims, err := auth.FromContext(ctx)
+func (h *Handler) membershipOf(ctx context.Context, _ string) (familyID, userIDOut string, err error) {
+	claims, err := auth.Require(ctx)
 	if err != nil {
 		return "", "", connect.NewError(connect.CodeUnauthenticated, errors.New("token has no usable subject"))
 	}
 
-	if claims.FamilyID == "" {
-		return "", "", connect.NewError(connect.CodeFailedPrecondition, errors.New("caller belongs to no family"))
+	if claims.UserID == "" || claims.FamilyID == "" {
+		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has no family membership"))
+	}
+	if _, err := pgconv.UUID(claims.UserID); err != nil {
+		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has an invalid user id"))
+	}
+	if _, err := pgconv.UUID(claims.FamilyID); err != nil {
+		return "", "", connect.NewError(connect.CodePermissionDenied, errors.New("caller has an invalid family id"))
 	}
 
 	return claims.FamilyID, claims.UserID, nil
+}
+
+var androidPackageName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$`)
+
+func validateAllowedPackages(packages []string) error {
+	if len(packages) > 64 {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("at most 64 packages are allowed"))
+	}
+	for _, pkg := range packages {
+		if len([]rune(pkg)) > 255 || !androidPackageName.MatchString(pkg) {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("invalid Android package name"))
+		}
+	}
+	return nil
 }
 
 func (h *Handler) sealText(ctx context.Context, text, familyID, userID, notificationKey, field string) []byte {
@@ -703,38 +727,38 @@ func (h *Handler) toProtoSuggestion(s db.Suggestion) *capturev1.Suggestion {
 	}
 
 	return &capturev1.Suggestion{
-		Id:                    pgconv.UUIDString(s.ID),
-		NotificationId:        pgconv.UUIDString(s.NotificationID),
-		Status:                statusToProto(s.Status),
+		Id:             pgconv.UUIDString(s.ID),
+		NotificationId: pgconv.UUIDString(s.NotificationID),
+		Status:         statusToProto(s.Status),
 		Amount: &capturev1.Money{
 			AmountMinor:  s.AmountMinor,
 			CurrencyCode: s.CurrencyCode,
 		},
-		Direction:          directionToProto(s.Direction),
-		Merchant:           s.Merchant,
-		CardHint:           s.CardHint,
-		Balance:            h.toProtoMoney(s.BalanceMinor, s.BalanceCurrencyCode),
-		ParserId:           s.ParserID,
-		OccurredAt:         h.timestampFromTime(s.OccurredAt.Time),
-		SuggestedAccountId:  suggestedAccountID,
-		SuggestedCategoryId: suggestedCategoryID,
+		Direction:            directionToProto(s.Direction),
+		Merchant:             s.Merchant,
+		CardHint:             s.CardHint,
+		Balance:              h.toProtoMoney(s.BalanceMinor, s.BalanceCurrencyCode),
+		ParserId:             s.ParserID,
+		OccurredAt:           h.timestampFromTime(s.OccurredAt.Time),
+		SuggestedAccountId:   suggestedAccountID,
+		SuggestedCategoryId:  suggestedCategoryID,
 		FinanceTransactionId: financeTransactionID,
-		PackageName:        "",
-		CreatedAt:          h.timestampFromTime(s.CreatedAt.Time),
-		DecidedAt:          h.timestampFromTimePtr(s.DecidedAt),
+		PackageName:          "",
+		CreatedAt:            h.timestampFromTime(s.CreatedAt.Time),
+		DecidedAt:            h.timestampFromTimePtr(s.DecidedAt),
 	}
 }
 
 func (h *Handler) toProtoStoredNotification(n db.CapturedNotification) *capturev1.StoredNotification {
 	return &capturev1.StoredNotification{
-		Id:              pgconv.UUIDString(n.ID),
-		DeviceId:        n.DeviceID,
-		PackageName:     n.PackageName,
-		Title:           "",
-		Text:            "",
-		PostedAt:        h.timestampFromTime(n.PostedAt.Time),
-		ReceivedAt:      h.timestampFromTime(n.ReceivedAt.Time),
-		TextPurged:      n.TitleSealed == nil && n.TextSealed == nil,
+		Id:          pgconv.UUIDString(n.ID),
+		DeviceId:    n.DeviceID,
+		PackageName: n.PackageName,
+		Title:       "",
+		Text:        "",
+		PostedAt:    h.timestampFromTime(n.PostedAt.Time),
+		ReceivedAt:  h.timestampFromTime(n.ReceivedAt.Time),
+		TextPurged:  n.TitleSealed == nil && n.TextSealed == nil,
 	}
 }
 
