@@ -24,6 +24,7 @@ var (
 	authURL    = envOr("AUTH_URL", "http://localhost:8081")
 	familyURL  = envOr("FAMILY_URL", "http://localhost:8082")
 	financeURL = envOr("FINANCE_URL", "http://localhost:8083")
+	tasksURL   = envOr("TASKS_URL", "http://localhost:8088")
 	bots       = strings.Split(envOr("E2E_BOTS", "finance,recipes,notes,family"), ",")
 )
 
