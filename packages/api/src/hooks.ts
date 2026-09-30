@@ -39,6 +39,7 @@ import { bumpTemplateUsage } from "./optimistic.ts";
 import { useClients, useSessionScope } from "./provider.tsx";
 import {
   queryKeys,
+  sessionScopedKey,
   type BudgetFilters,
   type CategoryTreeFilters,
   type TransactionFilters,
@@ -53,9 +54,9 @@ function generateIdempotencyKey(): string {
 }
 
 
-function scopedKey<T extends readonly unknown[]>(baseKey: T): T {
+function scopedKey<T extends readonly unknown[]>(baseKey: T) {
   const { sessionGeneration, familyId } = useSessionScope();
-  return (["session", sessionGeneration, "family", familyId, ...baseKey] as unknown) as T;
+  return sessionScopedKey(baseKey, sessionGeneration, familyId);
 }
 
 
