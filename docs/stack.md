@@ -99,6 +99,9 @@ it reaches the human gate.
   retry, optimistic updates). Apps never import `sdk/typescript` or call `fetch` directly.
 - **expo-secure-store** holds tokens; `packages/auth` owns refresh and the auth state machine.
   Tokens never touch AsyncStorage or Zustand.
+- **Home-screen widgets** use Android App Widgets (planned with `react-native-android-widget`)
+  and iOS WidgetKit. The shared rendering and refresh design is proposed in
+  [ADR 0019](adr/0019-home-screen-widgets.md); it does not replace the app's Expo UI stack.
 - Metro must watch the workspace root or shared packages will not hot-reload — that config
   lives in `packages/config`, not copy-pasted per app.
 
