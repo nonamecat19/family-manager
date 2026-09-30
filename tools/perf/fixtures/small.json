@@ -1,0 +1,107 @@
+{
+  "fixture_version": 1,
+  "name": "small",
+  "rows": [
+    {
+      "id": "small-00000",
+      "labels": [
+        "label-0",
+        "label-0"
+      ],
+      "state": "done",
+      "title": "Task 00000",
+      "updated_day": 0
+    },
+    {
+      "id": "small-00001",
+      "labels": [
+        "label-1",
+        "label-1"
+      ],
+      "state": "open",
+      "title": "Task 00001",
+      "updated_day": 1
+    },
+    {
+      "id": "small-00002",
+      "labels": [
+        "label-2",
+        "label-2"
+      ],
+      "state": "open",
+      "title": "Task 00002",
+      "updated_day": 2
+    },
+    {
+      "id": "small-00003",
+      "labels": [
+        "label-3",
+        "label-3"
+      ],
+      "state": "open",
+      "title": "Task 00003",
+      "updated_day": 3
+    },
+    {
+      "id": "small-00004",
+      "labels": [
+        "label-4",
+        "label-4"
+      ],
+      "state": "open",
+      "title": "Task 00004",
+      "updated_day": 4
+    },
+    {
+      "id": "small-00005",
+      "labels": [
+        "label-5",
+        "label-5"
+      ],
+      "state": "done",
+      "title": "Task 00005",
+      "updated_day": 5
+    },
+    {
+      "id": "small-00006",
+      "labels": [
+        "label-6",
+        "label-6"
+      ],
+      "state": "open",
+      "title": "Task 00006",
+      "updated_day": 6
+    },
+    {
+      "id": "small-00007",
+      "labels": [
+        "label-0",
+        "label-7"
+      ],
+      "state": "open",
+      "title": "Task 00007",
+      "updated_day": 7
+    },
+    {
+      "id": "small-00008",
+      "labels": [
+        "label-1",
+        "label-8"
+      ],
+      "state": "open",
+      "title": "Task 00008",
+      "updated_day": 8
+    },
+    {
+      "id": "small-00009",
+      "labels": [
+        "label-2",
+        "label-9"
+      ],
+      "state": "open",
+      "title": "Task 00009",
+      "updated_day": 9
+    }
+  ],
+  "seed": 7001
+}
