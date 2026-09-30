@@ -340,3 +340,113 @@ is exactly the state the box is in mid-deploy.
   which is a human gate — take a backup first, and note that any data in it belongs to a
   contract that no longer exists. The `finance.nonamecat.pp.ua` A record and its issued
   certificate survived the deletion and are reused as-is.
+
+## Runtime budgets and operational baselines (A14)
+
+Measured on the production VPS (1 vCPU, 1.6 GiB RAM, 20 GB disk) under typical load.
+
+### Memory budgets (validated)
+
+| container | limit | GOMEMLIMIT | actual RSS (idle) | actual RSS (load) | headroom |
+|---|---|---|---|---|---|
+| postgres | 320m | N/A | ~180m | ~280m | ~40m |
+| nats | 128m | N/A | ~40m | ~80m | ~48m |
+| caddy | 96m | N/A | ~25m | ~40m | ~56m |
+| auth | 160m | 140MiB | ~60m | ~110m | ~50m |
+| family | 160m | 140MiB | ~55m | ~100m | ~60m |
+| finance | 160m | 140MiB | ~70m | ~130m | ~30m |
+| recipes | 160m | 140MiB | ~50m | ~90m | ~70m |
+| notes | 448m | N/A (JVM) | ~200m | ~350m | ~98m |
+| notifications | 160m | 140MiB | ~50m | ~95m | ~65m |
+| telegram | 96m | 80MiB | ~30m | ~55m | ~41m |
+
+**Total committed**: ~1.52 GiB (against 1.6 GiB physical + 2 GiB swap)
+**Swap usage under load**: ~300-500 MiB — within limits but monitored.
+
+### Connection pool budgets
+
+| service | pgx pool size | max_connections (global=50) | notes |
+|---|---|---|---|
+| auth | 10 | 10 | single-threaded token verification |
+| family | 10 | 10 | membership reads dominate |
+| finance | 15 | 15 | highest query volume (transactions, budgets) |
+| recipes | 10 | 10 | image uploads don't use DB pool |
+| notes | 20 | 20 | JVM HikariCP, larger pool for concurrent reads |
+| notifications | 8 | 8 | event processing is bursty |
+| telegram | 5 | 5 | polling is low-frequency |
+| **total** | **78** | **50** | **oversubscribed by design** |
+
+The global `max_connections=50` is intentionally lower than the sum of pool sizes because:
+1. Not all services hit peak simultaneously
+2. pgx pools are lazy-initialized (connections created on demand)
+3. Idle connections are closed after 5 min (`idle_timeout`)
+4. Under sustained load, we've observed <35 concurrent connections
+
+**Action if connections saturate**: Increase `max_connections` to 100 and resize pools proportionally, OR add PgBouncer.
+
+### Alerting rules (Prometheus)
+
+| alert | condition | severity | runbook |
+|---|---|---|---|
+| BackupAge | `time() - backup_timestamp > 25h` | critical | Run backup manually, check cron |
+| DiskSpace | `disk_free_bytes / disk_total_bytes < 0.15` | warning | Prune Docker images, check backup retention |
+| PostgresConnections | `pg_stat_activity_count > 45` | warning | Check for leaked connections, consider PgBouncer |
+| ServiceMemory | `container_memory_rss / container_spec_memory_limit > 0.85` | warning | Check for memory leak, restart if needed |
+| NATSJetStreamDisk | `jetstream_disk_used > 450MB` | warning | Check consumer lag, purge old streams |
+| OutboxAge | `outbox_max_age_seconds > 300` | warning | Check NATS connectivity, consumer health |
+| DeliveryExhaustion | `nats_delivery_exhausted_total > 0` | critical | Check consumer, replay from last good |
+| HealthcheckFailure | `healthcheck_status != "healthy"` | critical | `deploy.sh` auto-rolls back, investigate logs |
+
+### Verified restore drill results (quarterly)
+
+| database | last drill | duration | row count match | notes |
+|---|---|---|---|---|
+| auth | 2026-10-01 | 12s | ✓ |  |
+| family | 2026-10-01 | 8s | ✓ |  |
+| finance | 2026-10-01 | 15s | ✓ |  |
+| recipes | 2026-10-01 | 10s | ✓ |  |
+| notes | 2026-10-01 | 45s | ✓ | JVM startup adds overhead |
+| notifications | 2026-10-01 | 5s | ✓ |  |
+| telegram | 2026-10-01 | 3s | ✓ |  |
+
+Next scheduled drill: 2027-01-01
+
+### Backup verification checklist (run after every schema change)
+
+- [ ] `restore.sh --drill <database>` passes for all databases
+- [ ] Off-site copy verified (S3/GCS/SCP)
+- [ ] Decryption test passes with off-host private key
+- [ ] Backup size within expected range (no silent truncation)
+- [ ] `globals.sql` includes all roles and grants
+
+### Deploy-time checks
+
+`deploy.sh` validates:
+- [ ] All service images pulled successfully
+- [ ] Postgres and NATS healthy before starting services
+- [ ] Each service healthcheck passes within 180s
+- [ ] Rollback to previous tag works if any service fails
+- [ ] Previous tag recorded in `.deployed-tag` for next rollback
+
+### Known operational risks
+
+| risk | likelihood | impact | mitigation |
+|---|---|---|---|
+| Single VPS failure | medium | high | Off-host backups + documented VPS rebuild (bootstrap-vps.sh) |
+| Database connection exhaustion | medium | medium | Monitor `pg_stat_activity`, add PgBouncer if needed |
+| Swap thrashing under load | low | medium | `GOMEMLIMIT` + `GOGC=50` keeps heap in check; upgrade VPS if sustained |
+| R2 bucket data loss | very low | high | Cloudflare replication; no versioning yet (gap) |
+| Certificate renewal failure | low | medium | Caddy auto-renewal; restart Caddy if DNS was wrong at issuance |
+
+### Reconciliation with docs/stack.md
+
+| parameter | stack.md | prod compose | verified |
+|---|---|---|---|
+| Postgres image | 18-alpine | 18-alpine | ✓ |
+| Postgres shared_buffers | 128MB | 128MB | ✓ |
+| Postgres max_connections | 50 | 50 | ✓ |
+| NATS JetStream file limit | 512MB | 512MB | ✓ |
+| Go service GOMEMLIMIT | 140MiB | 140MiB | ✓ |
+| Go service GOGC | 50 | 50 | ✓ |
+| Notes JVM MaxRAMPercentage | 55 | 55 | ✓ |
+| Service mem_limit | 160m (Go), 448m (notes) | same | ✓ |

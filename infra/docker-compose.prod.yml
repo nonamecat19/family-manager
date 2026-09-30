@@ -85,7 +85,7 @@ services:
   auth:
     image: ghcr.io/nonamecat19/family-manager/auth:${IMAGE_TAG:-latest}
     environment:
-      AUTH_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/auth?sslmode=disable
+      AUTH_DATABASE_URL: postgres://auth:${AUTH_DB_PASSWORD}@postgres:5432/auth?sslmode=disable
       AUTH_SIGNING_KEY_FILE: /run/secrets/auth-signing-key
       AUTH_FAMILY_ADDR: http://family:9090
       AUTH_HTTP_PORT: "8080"
@@ -116,7 +116,7 @@ services:
   family:
     image: ghcr.io/nonamecat19/family-manager/family:${IMAGE_TAG:-latest}
     environment:
-      FAMILY_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/family?sslmode=disable
+      FAMILY_DATABASE_URL: postgres://family:${FAMILY_DB_PASSWORD}@postgres:5432/family?sslmode=disable
       FAMILY_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       FAMILY_NATS_URL: nats://nats:4222
       FAMILY_HTTP_PORT: "8080"
@@ -145,7 +145,7 @@ services:
   finance:
     image: ghcr.io/nonamecat19/family-manager/finance:${IMAGE_TAG:-latest}
     environment:
-      FINANCE_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/finance?sslmode=disable
+      FINANCE_DATABASE_URL: postgres://finance:${FINANCE_DB_PASSWORD}@postgres:5432/finance?sslmode=disable
       FINANCE_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       FINANCE_NATS_URL: nats://nats:4222
       FINANCE_HTTP_PORT: "8080"
@@ -176,7 +176,7 @@ services:
   notifications:
     image: ghcr.io/nonamecat19/family-manager/notifications:${IMAGE_TAG:-latest}
     environment:
-      NOTIFICATIONS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/notifications?sslmode=disable
+      NOTIFICATIONS_DATABASE_URL: postgres://notifications:${NOTIFICATIONS_DB_PASSWORD}@postgres:5432/notifications?sslmode=disable
       NOTIFICATIONS_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       NOTIFICATIONS_NATS_URL: nats://nats:4222
       NOTIFICATIONS_FAMILY_ADDR: http://family:9090
@@ -208,7 +208,7 @@ services:
   recipes:
     image: ghcr.io/nonamecat19/family-manager/recipes:${IMAGE_TAG:-latest}
     environment:
-      RECIPES_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/recipes?sslmode=disable
+      RECIPES_DATABASE_URL: postgres://recipes:${RECIPES_DB_PASSWORD}@postgres:5432/recipes?sslmode=disable
       RECIPES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       RECIPES_NATS_URL: nats://nats:4222
       RECIPES_HTTP_PORT: "8080"
@@ -244,8 +244,8 @@ services:
     image: ghcr.io/nonamecat19/family-manager/notes:${IMAGE_TAG:-latest}
     environment:
       NOTES_DB_URL: jdbc:postgresql://postgres:5432/notes
-      NOTES_DB_USER: ${POSTGRES_USER}
-      NOTES_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      NOTES_DB_USER: notes
+      NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD}
       NOTES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
       # No NOTES_STORAGE_* on purpose: a public bucket would make an image in a private note
       # fetchable by anyone with the URL, and un-sharing could not take it back. Reads must be
@@ -269,7 +269,7 @@ services:
   telegram:
     image: ghcr.io/nonamecat19/family-manager/telegram:${IMAGE_TAG:-latest}
     environment:
-      TELEGRAM_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/telegram?sslmode=disable
+      TELEGRAM_DATABASE_URL: postgres://telegram:${TELEGRAM_DB_PASSWORD}@postgres:5432/telegram?sslmode=disable
       # Long polling, not webhook. ADR 0010 prefers a webhook on a box that already runs Caddy,
       # but a webhook needs a public hostname for this service and there is no DNS record for
       # one; polling needs nothing published. Switching later is a config change, not a rebuild:
