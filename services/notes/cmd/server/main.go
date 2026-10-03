@@ -12,11 +12,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
+	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/config"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
@@ -79,7 +82,7 @@ func run() error {
 		return err
 	}
 
-	h := handler.New(handler.Options{Log: log, Now: time.Now})
+	h := handler.New(handler.Options{Log: log, Now: time.Now, Membership: membership{db.New(pool)}})
 
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(health))
@@ -124,6 +127,14 @@ func internalMux(pool database.Pinger) *http.ServeMux {
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 	database.RegisterProbes(mux, pool)
 	return mux
+}
+
+type membership struct {
+	q *db.Queries
+}
+
+func (m membership) Ended(ctx context.Context, family, user pgtype.UUID, generation int64) (bool, error) {
+	return m.q.MembershipEnded(ctx, db.MembershipEndedParams{FamilyID: family, UserID: user, Generation: generation})
 }
 
 func newServer(port string, root http.Handler) *http.Server {
