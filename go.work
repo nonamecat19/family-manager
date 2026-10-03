@@ -13,6 +13,7 @@ use (
 	./services/capture
 	./services/family
 	./services/finance
+	./services/notes
 	./services/notifications
 	./services/recipes
 	./services/tasks
