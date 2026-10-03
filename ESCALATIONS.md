@@ -1075,3 +1075,34 @@ notifications to supply its own default).
 
 Owner point, unchanged: whether the device language should become the account locale for push and
 the bots.
+
+## E54 — 0015 gated units g34, g36, g37, g40 and later: delegated gate decisions
+
+AGENT DECISION, not the owner's. Local master only; nothing here permits a push (pushing master
+deploys), a deploy, a non-local DB, a credential or a relaxed gate rule. Cites E31, E6 and E7.
+
+- **g34 baseline: approved.** `000001_baseline.up.sql`, `embed.go`, `embed_test.go` and wiring in
+  `cmd/server/main.go`. No `.down.sql` that drops anything (E7). A guarded DO block creates nothing
+  when `flyway_schema_history` is at a clean V17, raises on any other Flyway state (V16, V18, a
+  failed V17, tables without history), and does a full create on an empty DB. Local tests with
+  `REQUIRE_INTEGRATION=1`: schema-only dump byte-equal before and after on a Flyway-built DB, row
+  counts unchanged, idempotent rerun, empty DB equal to `internal/db/schema.sql`, the refusals,
+  and two concurrent migrators serialising. A fresh verifier asks whether it can alter or lose
+  data on a V17 DB. Production application only through g45.
+- **g36 go.work: approved.** Only `use ./services/notes` and the `go.work.sum` delta; any version
+  bump in another module stops the unit. check-go, lint-go, vuln without new ignores and
+  graph-check must pass.
+- **g37 integration: approved as one commit** with the justfile change and a `verify.yml` hunk
+  that only adds the `NOTES_TEST_DATABASE_URL` env line (no credential) and `notes_it` to the
+  CREATE DATABASE loop. The owner reviews the workflow hunk before any push.
+- **g40 runtime config: approved in part.** Additive dev env in `docker-compose.services.yml`, using
+  existing values and names only, `:9090` never published. Prod files get additive references to
+  existing env names and secret keys only; `prod.template.yaml` stays unchanged. Never invent
+  passwords, storage or NATS credentials, signing keys, DSNs, the age key, `ACME_EMAIL`, registry
+  credentials or production hosts. A new prod key is owner work.
+- **Later:** g41 (image switch) may be approved locally after g34, g35, g36, g39 and g40, in one
+  commit, keeping `Dockerfile.jvm`, with an infra verifier; once it is on master the owner's next
+  push is the production cutover, so the last Java-only sha must be recorded. g43 is local if an
+  emulator is available. g44 runs only against a local copy the owner restores. g45 (cutover), g48
+  (delete Java) and g53 (drop `flyway_schema_history`) are the owner's. g46 and g50 (removals) may
+  be done locally only after the owner records `Status: held`.
