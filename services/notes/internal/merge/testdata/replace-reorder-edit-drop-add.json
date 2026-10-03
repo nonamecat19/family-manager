@@ -1,0 +1,205 @@
+{
+  "name": "reorder-edit-drop-add",
+  "category": "replace",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 3,
+      "blocks": [
+        {
+          "id": "a",
+          "type": 1,
+          "text": "alpha",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 1,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "b",
+          "type": 1,
+          "text": "beta",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "c",
+          "type": 1,
+          "text": "gamma",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 3,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "replace",
+        "title": "Renamed",
+        "keepIncomingMarks": false,
+        "blocks": [
+          {
+            "id": "c",
+            "type": 1,
+            "text": "gamma",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          },
+          {
+            "id": "a",
+            "type": 1,
+            "text": "alpha!",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          },
+          {
+            "id": "",
+            "type": 1,
+            "text": "added",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          },
+          {
+            "id": "d",
+            "type": 1,
+            "text": "dee",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "error": null,
+        "document": {
+          "title": "Renamed",
+          "titleRevision": 7,
+          "sequence": 7,
+          "blocks": [
+            {
+              "id": "c",
+              "type": 1,
+              "text": "gamma",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 3,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "a",
+              "type": 1,
+              "text": "alpha!",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 1,
+              "text": "added",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 5,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "d",
+              "type": 1,
+              "text": "dee",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "b": "a"
+          }
+        }
+      }
+    ]
+  }
+}

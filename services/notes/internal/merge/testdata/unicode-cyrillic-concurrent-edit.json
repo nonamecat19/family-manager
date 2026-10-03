@@ -1,0 +1,296 @@
+{
+  "name": "cyrillic-concurrent-edit",
+  "category": "unicode",
+  "input": {
+    "document": {
+      "title": "Список покупок",
+      "titleRevision": 1,
+      "sequence": 3,
+      "blocks": [
+        {
+          "id": "a",
+          "type": 1,
+          "text": "Молоко",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "b",
+          "type": 1,
+          "text": "Хліб",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 3,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "олена",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o1",
+            "updateBlock": {
+              "block": {
+                "id": "a",
+                "type": 1,
+                "text": "Молоко 2%",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "o2",
+            "setTitle": {
+              "title": "Покупки",
+              "baseRevision": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "тарас",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o3",
+            "updateBlock": {
+              "block": {
+                "id": "a",
+                "type": 1,
+                "text": "Кефір",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "o4",
+            "setTitle": {
+              "title": "Магазин",
+              "baseRevision": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [
+          {
+            "blockId": "a",
+            "baseBefore": 2,
+            "revisionAfter": 4,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 5,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o1": {
+            "blockId": "a",
+            "baseBefore": 2,
+            "revisionAfter": 4,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "o2": {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 5,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Покупки",
+          "titleRevision": 5,
+          "sequence": 5,
+          "blocks": [
+            {
+              "id": "a",
+              "type": 1,
+              "text": "Молоко 2%",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "b",
+              "type": 1,
+              "text": "Хліб",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 3,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "a",
+            "baseBefore": 2,
+            "revisionAfter": 6,
+            "kind": 1,
+            "newBlockId": "g1"
+          },
+          {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 7,
+            "kind": 2,
+            "newBlockId": "g2"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o3": {
+            "blockId": "a",
+            "baseBefore": 2,
+            "revisionAfter": 6,
+            "kind": 1,
+            "newBlockId": "g1"
+          },
+          "o4": {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 7,
+            "kind": 2,
+            "newBlockId": "g2"
+          }
+        },
+        "document": {
+          "title": "Покупки",
+          "titleRevision": 5,
+          "sequence": 7,
+          "blocks": [
+            {
+              "id": "g2",
+              "type": 1,
+              "text": "Магазин",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "тарас",
+              "conflictOfTitle": true,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "a",
+              "type": 1,
+              "text": "Молоко 2%",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 1,
+              "text": "Кефір",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "a",
+              "conflictAuthorUserId": "тарас",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "b",
+              "type": 1,
+              "text": "Хліб",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 3,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

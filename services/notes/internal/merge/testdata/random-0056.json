@@ -1,0 +1,1664 @@
+{
+  "name": "0056",
+  "category": "random",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 5,
+      "blocks": [
+        {
+          "id": "s0",
+          "type": 4,
+          "text": "𝄞 a👍b",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "s1",
+          "type": 8,
+          "text": "a👍b milk",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "https://img/2",
+          "language": "",
+          "revision": 5,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "carol",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op1",
+            "insertBlock": {
+              "block": {
+                "id": "",
+                "type": 4,
+                "text": "Привіт світ tea",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 2,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": {
+                  "marks": [
+                    {
+                      "type": 5,
+                      "start": 14,
+                      "end": 13,
+                      "url": "https://a b"
+                    }
+                  ]
+                },
+                "taskId": ""
+              },
+              "afterBlockId": "zz"
+            }
+          },
+          {
+            "opId": "op2",
+            "updateBlock": {
+              "block": {
+                "id": "n2",
+                "type": 7,
+                "text": "😀 яйця",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "go",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op3",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 7,
+                "text": "tea 3",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "go",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": {
+                  "marks": [
+                    {
+                      "type": 4,
+                      "start": 4,
+                      "end": 5,
+                      "url": ""
+                    }
+                  ]
+                },
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op4",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 9,
+                "text": "😀 milk",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op5",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 2,
+                "text": "хліб Ґудзик",
+                "checked": false,
+                "level": 2,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 1
+            }
+          },
+          {
+            "opId": "op6",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 1,
+                "text": "𝄞 6",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "carol",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op7",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 8,
+                "text": "a👍b milk",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "https://img/2",
+                "language": "",
+                "revision": 5,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          },
+          {
+            "opId": "op8",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 4,
+                "text": "list 8",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op9",
+            "deleteBlock": {
+              "blockId": "s0",
+              "baseRevision": 0
+            }
+          },
+          {
+            "opId": "op10",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 9,
+                "text": "é 10",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          },
+          {
+            "opId": "op11",
+            "setChecked": {
+              "blockId": "s1",
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "bob",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op12",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 1,
+                "text": "list 12",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op13",
+            "setChecked": {
+              "blockId": "s0",
+              "checked": false
+            }
+          },
+          {
+            "opId": "op14",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 0,
+                "text": "é 14",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "carol",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op1",
+            "insertBlock": {
+              "block": {
+                "id": "",
+                "type": 4,
+                "text": "Привіт світ tea",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 2,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": {
+                  "marks": [
+                    {
+                      "type": 5,
+                      "start": 14,
+                      "end": 13,
+                      "url": "https://a b"
+                    }
+                  ]
+                },
+                "taskId": ""
+              },
+              "afterBlockId": "zz"
+            }
+          },
+          {
+            "opId": "op2",
+            "updateBlock": {
+              "block": {
+                "id": "n2",
+                "type": 7,
+                "text": "😀 яйця",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "go",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op3",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 7,
+                "text": "tea 3",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "go",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": {
+                  "marks": [
+                    {
+                      "type": 4,
+                      "start": 4,
+                      "end": 5,
+                      "url": ""
+                    }
+                  ]
+                },
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op4",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 9,
+                "text": "😀 milk",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "bob",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op15",
+            "setChecked": {
+              "blockId": "zz",
+              "checked": false
+            }
+          },
+          {
+            "opId": "op16",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 4,
+                "text": "Ґудзик 16",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          },
+          {
+            "opId": "op17",
+            "setTitle": {
+              "title": "🇺🇦 17",
+              "baseRevision": 0
+            }
+          },
+          {
+            "opId": "op18",
+            "setTitle": {
+              "title": "Ґудзик 18",
+              "baseRevision": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 6,
+            "kind": 5,
+            "newBlockId": "g1"
+          },
+          {
+            "blockId": "n2",
+            "baseBefore": 2,
+            "revisionAfter": 7,
+            "kind": 3,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 8,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 9,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op1": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 6,
+            "kind": 5,
+            "newBlockId": "g1"
+          },
+          "op2": {
+            "blockId": "n2",
+            "baseBefore": 2,
+            "revisionAfter": 7,
+            "kind": 3,
+            "newBlockId": ""
+          },
+          "op3": {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 8,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op4": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 9,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 9,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "s1",
+            "baseBefore": 1,
+            "revisionAfter": 10,
+            "kind": 1,
+            "newBlockId": "g2"
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 11,
+            "kind": 1,
+            "newBlockId": "g3"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op5": {
+            "blockId": "s1",
+            "baseBefore": 1,
+            "revisionAfter": 10,
+            "kind": 1,
+            "newBlockId": "g2"
+          },
+          "op6": {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 11,
+            "kind": 1,
+            "newBlockId": "g3"
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 11,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "𝄞 6",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 11,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "хліб Ґудзик",
+              "checked": false,
+              "level": 2,
+              "imageUrl": "",
+              "language": "",
+              "revision": 10,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 12,
+            "kind": 1,
+            "newBlockId": "g4"
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 13,
+            "kind": 1,
+            "newBlockId": "g5"
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 4,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 14,
+            "kind": 1,
+            "newBlockId": "g4"
+          },
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op10": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 14,
+            "kind": 1,
+            "newBlockId": "g4"
+          },
+          "op11": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op7": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 12,
+            "kind": 1,
+            "newBlockId": "g4"
+          },
+          "op8": {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 13,
+            "kind": 1,
+            "newBlockId": "g5"
+          },
+          "op9": {
+            "blockId": "s0",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 4,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 14,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g5",
+              "type": 4,
+              "text": "list 8",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 13,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "𝄞 6",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 11,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g4",
+              "type": 9,
+              "text": "é 10",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 14,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "хліб Ґудзик",
+              "checked": false,
+              "level": 2,
+              "imageUrl": "",
+              "language": "",
+              "revision": 10,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 15,
+            "kind": 1,
+            "newBlockId": "g6"
+          },
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 16,
+            "kind": 1,
+            "newBlockId": "g7"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op12": {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 15,
+            "kind": 1,
+            "newBlockId": "g6"
+          },
+          "op13": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op14": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 16,
+            "kind": 1,
+            "newBlockId": "g7"
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 16,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g6",
+              "type": 1,
+              "text": "list 12",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 15,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g5",
+              "type": 4,
+              "text": "list 8",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 13,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "𝄞 6",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 11,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g7",
+              "type": 0,
+              "text": "é 14",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 16,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g4",
+              "type": 9,
+              "text": "é 10",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 14,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "хліб Ґудзик",
+              "checked": false,
+              "level": 2,
+              "imageUrl": "",
+              "language": "",
+              "revision": 10,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 6,
+            "kind": 5,
+            "newBlockId": "g1"
+          },
+          {
+            "blockId": "n2",
+            "baseBefore": 2,
+            "revisionAfter": 7,
+            "kind": 3,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 8,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 9,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {},
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 16,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g6",
+              "type": 1,
+              "text": "list 12",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 15,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g5",
+              "type": 4,
+              "text": "list 8",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 13,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "𝄞 6",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 11,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g7",
+              "type": 0,
+              "text": "é 14",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 16,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g4",
+              "type": 9,
+              "text": "é 10",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 14,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "хліб Ґудзик",
+              "checked": false,
+              "level": 2,
+              "imageUrl": "",
+              "language": "",
+              "revision": 10,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 17,
+            "kind": 1,
+            "newBlockId": "g8"
+          },
+          {
+            "blockId": "",
+            "baseBefore": 0,
+            "revisionAfter": 18,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 0,
+            "revisionAfter": 19,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op15": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op16": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 17,
+            "kind": 1,
+            "newBlockId": "g8"
+          },
+          "op17": {
+            "blockId": "",
+            "baseBefore": 0,
+            "revisionAfter": 18,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op18": {
+            "blockId": "",
+            "baseBefore": 0,
+            "revisionAfter": 19,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Ґудзик 18",
+          "titleRevision": 19,
+          "sequence": 19,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 7,
+              "text": "tea 3",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 4,
+                    "start": 4,
+                    "end": 5,
+                    "url": ""
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g6",
+              "type": 1,
+              "text": "list 12",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 15,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g5",
+              "type": 4,
+              "text": "list 8",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 13,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "𝄞 6",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 11,
+              "conflictOfBlockId": "s0",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 9,
+              "text": "😀 milk",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g8",
+              "type": 4,
+              "text": "Ґудзик 16",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 17,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g7",
+              "type": 0,
+              "text": "é 14",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 16,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g4",
+              "type": 9,
+              "text": "é 10",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 14,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "carol",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "хліб Ґудзик",
+              "checked": false,
+              "level": 2,
+              "imageUrl": "",
+              "language": "",
+              "revision": 10,
+              "conflictOfBlockId": "s1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 4,
+              "text": "Привіт світ tea",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n2",
+              "type": 7,
+              "text": "😀 яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "go",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

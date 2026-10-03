@@ -1,0 +1,181 @@
+{
+  "name": "0361",
+  "category": "random",
+  "input": {
+    "document": {
+      "title": "Нотатка",
+      "titleRevision": 1,
+      "sequence": 1,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "replace",
+        "title": "R1",
+        "keepIncomingMarks": false,
+        "blocks": []
+      },
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op2",
+            "setTitle": {
+              "title": "Привіт світ 2",
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op3",
+            "setTitle": {
+              "title": "list 3",
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op4",
+            "setTitle": {
+              "title": "milk 4",
+              "baseRevision": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op2",
+            "setTitle": {
+              "title": "Привіт світ 2",
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op3",
+            "setTitle": {
+              "title": "list 3",
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op4",
+            "setTitle": {
+              "title": "milk 4",
+              "baseRevision": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "error": null,
+        "document": {
+          "title": "R1",
+          "titleRevision": 2,
+          "sequence": 2,
+          "blocks": [],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 3,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 4,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 5,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op2": {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 3,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op3": {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 4,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op4": {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 5,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "milk 4",
+          "titleRevision": 5,
+          "sequence": 5,
+          "blocks": [],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 3,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 4,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 5,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {},
+        "document": {
+          "title": "milk 4",
+          "titleRevision": 5,
+          "sequence": 5,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

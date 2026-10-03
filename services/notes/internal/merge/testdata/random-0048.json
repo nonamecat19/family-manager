@@ -1,0 +1,546 @@
+{
+  "name": "0048",
+  "category": "random",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 1,
+      "sequence": 7,
+      "blocks": [
+        {
+          "id": "s0",
+          "type": 8,
+          "text": "Ґудзик list",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "https://img/0",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "s1",
+          "type": 0,
+          "text": "яйця 🇺🇦",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 5,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "s2",
+          "type": 4,
+          "text": "tea 🇺🇦",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 7,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": {
+            "marks": []
+          },
+          "taskId": ""
+        }
+      ],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "replace",
+        "title": "Note",
+        "keepIncomingMarks": false,
+        "blocks": [
+          {
+            "id": "s1",
+            "type": 0,
+            "text": "яйця 🇺🇦",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 5,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          },
+          {
+            "id": "s2",
+            "type": 4,
+            "text": "хліб 1",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 7,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": {
+              "marks": []
+            },
+            "taskId": ""
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "carol",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op2",
+            "setTitle": {
+              "title": "Note",
+              "baseRevision": 0
+            }
+          },
+          {
+            "opId": "op3",
+            "updateBlock": {
+              "block": {
+                "id": "n0",
+                "type": 6,
+                "text": "😀 🇺🇦",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 0
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op4",
+            "updateBlock": {
+              "block": {
+                "id": "s2",
+                "type": 4,
+                "text": "tea 🇺🇦",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 7,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 7
+            }
+          },
+          {
+            "opId": "op5",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 4,
+                "text": "яйця 🇺🇦",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          },
+          {
+            "opId": "op6",
+            "updateBlock": {
+              "block": {
+                "id": "s0",
+                "type": 3,
+                "text": "😀 𝄞",
+                "checked": true,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op7",
+            "updateBlock": {
+              "block": {
+                "id": "s1",
+                "type": 0,
+                "text": "яйця 🇺🇦",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 5,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 5
+            }
+          },
+          {
+            "opId": "op8",
+            "updateBlock": {
+              "block": {
+                "id": "s2",
+                "type": 9,
+                "text": "Ґудзик 8",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 7
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "error": null,
+        "document": {
+          "title": "Note",
+          "titleRevision": 1,
+          "sequence": 8,
+          "blocks": [
+            {
+              "id": "s1",
+              "type": 0,
+              "text": "яйця 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 5,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s2",
+              "type": 4,
+              "text": "хліб 1",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "s0": ""
+          }
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "n0",
+            "baseBefore": 0,
+            "revisionAfter": 9,
+            "kind": 3,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op2": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op3": {
+            "blockId": "n0",
+            "baseBefore": 0,
+            "revisionAfter": 9,
+            "kind": 3,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 1,
+          "sequence": 9,
+          "blocks": [
+            {
+              "id": "s1",
+              "type": 0,
+              "text": "яйця 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 5,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s2",
+              "type": 4,
+              "text": "хліб 1",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n0",
+              "type": 6,
+              "text": "😀 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "s0": ""
+          }
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "s2",
+            "baseBefore": 7,
+            "revisionAfter": 10,
+            "kind": 1,
+            "newBlockId": "g1"
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 11,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 12,
+            "kind": 3,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 13,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "s2",
+            "baseBefore": 7,
+            "revisionAfter": 14,
+            "kind": 1,
+            "newBlockId": "g1"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op4": {
+            "blockId": "s2",
+            "baseBefore": 7,
+            "revisionAfter": 10,
+            "kind": 1,
+            "newBlockId": "g1"
+          },
+          "op5": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 11,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op6": {
+            "blockId": "s0",
+            "baseBefore": 2,
+            "revisionAfter": 12,
+            "kind": 3,
+            "newBlockId": ""
+          },
+          "op7": {
+            "blockId": "s1",
+            "baseBefore": 5,
+            "revisionAfter": 13,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op8": {
+            "blockId": "s2",
+            "baseBefore": 7,
+            "revisionAfter": 14,
+            "kind": 1,
+            "newBlockId": "g1"
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 1,
+          "sequence": 14,
+          "blocks": [
+            {
+              "id": "s0",
+              "type": 3,
+              "text": "😀 𝄞",
+              "checked": true,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 12,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s1",
+              "type": 0,
+              "text": "яйця 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 13,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "s2",
+              "type": 4,
+              "text": "хліб 1",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 9,
+              "text": "Ґудзик 8",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 14,
+              "conflictOfBlockId": "s2",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "n0",
+              "type": 6,
+              "text": "😀 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 9,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

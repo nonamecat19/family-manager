@@ -1,0 +1,341 @@
+{
+  "name": "0371",
+  "category": "random",
+  "input": {
+    "document": {
+      "title": "Нотатка",
+      "titleRevision": 2,
+      "sequence": 3,
+      "blocks": [
+        {
+          "id": "s0",
+          "type": 2,
+          "text": "хліб яйця",
+          "checked": false,
+          "level": 1,
+          "imageUrl": "",
+          "language": "",
+          "revision": 3,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {
+        "d0": "s0",
+        "d1": "d0"
+      }
+    },
+    "steps": [
+      {
+        "kind": "replace",
+        "title": "Нотатка",
+        "keepIncomingMarks": true,
+        "blocks": [
+          {
+            "id": "",
+            "type": 3,
+            "text": "🇺🇦 хліб",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": null,
+            "taskId": ""
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "op1",
+            "updateBlock": {
+              "block": {
+                "id": "g1",
+                "type": 2,
+                "text": "é milk",
+                "checked": false,
+                "level": 1,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op2",
+            "setTitle": {
+              "title": "milk 2",
+              "baseRevision": 2
+            }
+          },
+          {
+            "opId": "op3",
+            "insertBlock": {
+              "block": {
+                "id": "n3",
+                "type": 1,
+                "text": "Привіт світ яйця",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 2,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "afterBlockId": ""
+            }
+          },
+          {
+            "opId": "op4",
+            "moveBlock": {
+              "blockId": "g1",
+              "afterBlockId": "g1"
+            }
+          },
+          {
+            "opId": "op5",
+            "insertBlock": {
+              "block": {
+                "id": "",
+                "type": 6,
+                "text": "Ґудзик 🇺🇦",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 2,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": {
+                  "marks": [
+                    {
+                      "type": 5,
+                      "start": -1,
+                      "end": 3,
+                      "url": "https://a"
+                    }
+                  ]
+                },
+                "taskId": ""
+              },
+              "afterBlockId": "g1"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "error": null,
+        "document": {
+          "title": "Нотатка",
+          "titleRevision": 2,
+          "sequence": 4,
+          "blocks": [
+            {
+              "id": "g1",
+              "type": 3,
+              "text": "🇺🇦 хліб",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "d0": "s0",
+            "d1": "d0",
+            "s0": ""
+          }
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "g1",
+            "baseBefore": 2,
+            "revisionAfter": 5,
+            "kind": 1,
+            "newBlockId": "g2"
+          },
+          {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 6,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "n3",
+            "baseBefore": null,
+            "revisionAfter": 7,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 8,
+            "kind": 5,
+            "newBlockId": "g3"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "op1": {
+            "blockId": "g1",
+            "baseBefore": 2,
+            "revisionAfter": 5,
+            "kind": 1,
+            "newBlockId": "g2"
+          },
+          "op2": {
+            "blockId": "",
+            "baseBefore": 2,
+            "revisionAfter": 6,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op3": {
+            "blockId": "n3",
+            "baseBefore": null,
+            "revisionAfter": 7,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op4": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "op5": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 8,
+            "kind": 5,
+            "newBlockId": "g3"
+          }
+        },
+        "document": {
+          "title": "milk 2",
+          "titleRevision": 6,
+          "sequence": 8,
+          "blocks": [
+            {
+              "id": "n3",
+              "type": 1,
+              "text": "Привіт світ яйця",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 7,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 3,
+              "text": "🇺🇦 хліб",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 6,
+              "text": "Ґудзик 🇺🇦",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 8,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 5,
+                    "start": 0,
+                    "end": 3,
+                    "url": "https://a"
+                  }
+                ]
+              },
+              "taskId": ""
+            },
+            {
+              "id": "g2",
+              "type": 2,
+              "text": "é milk",
+              "checked": false,
+              "level": 1,
+              "imageUrl": "",
+              "language": "",
+              "revision": 5,
+              "conflictOfBlockId": "g1",
+              "conflictAuthorUserId": "alice",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "d0": "s0",
+            "d1": "d0",
+            "s0": ""
+          }
+        }
+      }
+    ]
+  }
+}

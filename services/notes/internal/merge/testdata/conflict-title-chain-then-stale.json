@@ -1,0 +1,140 @@
+{
+  "name": "title-chain-then-stale",
+  "category": "conflict",
+  "input": {
+    "document": {
+      "title": "A",
+      "titleRevision": 1,
+      "sequence": 1,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o1",
+            "setTitle": {
+              "title": "B",
+              "baseRevision": 1
+            }
+          },
+          {
+            "opId": "o2",
+            "setTitle": {
+              "title": "C",
+              "baseRevision": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "apply",
+        "author": "bob",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o3",
+            "setTitle": {
+              "title": "D",
+              "baseRevision": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 2,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 3,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o1": {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 2,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "o2": {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 3,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "C",
+          "titleRevision": 3,
+          "sequence": 3,
+          "blocks": [],
+          "tombstones": {}
+        }
+      },
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 4,
+            "kind": 2,
+            "newBlockId": "g1"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o3": {
+            "blockId": "",
+            "baseBefore": 1,
+            "revisionAfter": 4,
+            "kind": 2,
+            "newBlockId": "g1"
+          }
+        },
+        "document": {
+          "title": "C",
+          "titleRevision": 3,
+          "sequence": 4,
+          "blocks": [
+            {
+              "id": "g1",
+              "type": 1,
+              "text": "D",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "bob",
+              "conflictOfTitle": true,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

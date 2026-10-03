@@ -1,0 +1,100 @@
+{
+  "name": "every-mark-type",
+  "category": "formatting",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "clean",
+        "text": "Hello brave new world",
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 5,
+              "url": ""
+            },
+            {
+              "type": 2,
+              "start": 6,
+              "end": 11,
+              "url": ""
+            },
+            {
+              "type": 3,
+              "start": 12,
+              "end": 15,
+              "url": ""
+            },
+            {
+              "type": 4,
+              "start": 16,
+              "end": 21,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 21,
+              "url": "https://example.com/x?y=1#z"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 5,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 21,
+              "url": "https://example.com/x?y=1#z"
+            },
+            {
+              "type": 2,
+              "start": 6,
+              "end": 11,
+              "url": ""
+            },
+            {
+              "type": 3,
+              "start": 12,
+              "end": 15,
+              "url": ""
+            },
+            {
+              "type": 4,
+              "start": 16,
+              "end": 21,
+              "url": ""
+            }
+          ]
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

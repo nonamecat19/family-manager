@@ -1,0 +1,136 @@
+{
+  "name": "marks-inside-surrogate-pairs",
+  "category": "unicode",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "clean",
+        "text": "a😀b👍🏽c",
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 2,
+              "end": 3,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 2,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 0,
+              "end": 2,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 4,
+              "end": 6,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 5,
+              "end": 8,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 2,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 8,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 7,
+              "end": 9,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 2,
+              "end": 7,
+              "url": "https://😀"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 3,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 3,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 8,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 1,
+              "end": 8,
+              "url": "https://😀"
+            },
+            {
+              "type": 1,
+              "start": 4,
+              "end": 6,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 4,
+              "end": 8,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 6,
+              "end": 9,
+              "url": ""
+            }
+          ]
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}
