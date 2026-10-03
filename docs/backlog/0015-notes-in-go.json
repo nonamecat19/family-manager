@@ -14,9 +14,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "40828488",
       "blocked_reason": null,
       "id": "g01",
       "title": "Write ADR 0026: notes in Go, superseding 0012",
@@ -39,9 +39,9 @@
         "g01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c72e336a",
       "blocked_reason": null,
       "id": "g02",
       "title": "Scaffold the Go module in services/notes beside the Gradle tree",
@@ -312,9 +312,9 @@
         "g02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "40b18a07",
       "blocked_reason": null,
       "id": "g13",
       "title": "Add Connect handler foundation: auth, interceptors, error and reason mapping",
@@ -337,9 +337,9 @@
         "g02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d240de3f",
       "blocked_reason": null,
       "id": "g14",
       "title": "Snapshot the Flyway V17 schema for sqlc and generate the base db package",
@@ -1014,9 +1014,9 @@
         "g01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "90b636af",
       "blocked_reason": null,
       "id": "g39",
       "title": "Write the notes cutover and rollback runbook",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T14:36:06.096Z"
+  "updated_at": "2026-12-09T17:48:44.304Z"
 }
