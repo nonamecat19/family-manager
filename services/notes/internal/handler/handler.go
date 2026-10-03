@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -72,10 +73,10 @@ func (h *Handler) Caller(ctx context.Context) (Caller, error) {
 	if err != nil {
 		return Caller{}, err
 	}
-	if claims.UserID == "" {
+	if strings.TrimSpace(claims.UserID) == "" {
 		return Caller{}, FailedPrecondition("The access token carries no subject.")
 	}
-	if claims.FamilyID == "" {
+	if strings.TrimSpace(claims.FamilyID) == "" {
 		return Caller{}, Refuse(ReasonNoFamily, "The caller belongs to no family yet.")
 	}
 	family, err := pgconv.UUID(claims.FamilyID)

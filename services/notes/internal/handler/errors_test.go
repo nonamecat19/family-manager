@@ -166,14 +166,7 @@ func javaUses(t *testing.T, files map[string]string) []javaUse {
 				var code connect.Code
 				switch {
 				case strings.Contains(stmt, ".because("):
-					factories := javaFactory.FindAllStringSubmatch(stmt, -1)
-					if len(factories) == 0 {
-						factories = javaFactory.FindAllStringSubmatch(src[:start], -1)
-					}
-					if len(factories) == 0 {
-						t.Fatalf("no ConnectException factory before %s", where)
-					}
-					code = factoryCode(t, factories[len(factories)-1][1])
+					code = becauseCode(t, src[:start], stmt, where)
 				case strings.Contains(stmt, "new MissingFamilyException("):
 					code = exceptions["MissingFamilyException"]
 				case name == "common/error/ResourceNotFoundException.java":
@@ -192,6 +185,40 @@ func javaUses(t *testing.T, files map[string]string) []javaUse {
 		}
 	}
 	return uses
+}
+
+var (
+	javaConstructed = regexp.MustCompile(`new ConnectException\(ConnectCode\.([A-Z_]+)`)
+	javaBecauseOn   = regexp.MustCompile(`\b([a-z]\w*)\.because\(`)
+)
+
+func becauseCode(t *testing.T, before, stmt, where string) connect.Code {
+	t.Helper()
+	constructed := javaConstructed.FindAllStringSubmatch(stmt, -1)
+	factories := javaFactory.FindAllStringSubmatch(stmt, -1)
+	switch {
+	case len(constructed) > 0 && len(factories) > 0:
+		t.Fatalf("both a constructor and a factory in %s", where)
+	case len(constructed) > 0:
+		return javaCode(t, constructed[len(constructed)-1][1])
+	case len(factories) > 0:
+		return factoryCode(t, factories[len(factories)-1][1])
+	}
+	target := javaBecauseOn.FindStringSubmatch(stmt)
+	if target == nil {
+		t.Fatalf("no ConnectException is built in %s", where)
+	}
+	assigned := regexp.MustCompile(`\b`+regexp.QuoteMeta(target[1])+
+		`\s*=\s*(?:ConnectException\.([a-z][A-Za-z]+)\(|new ConnectException\(ConnectCode\.([A-Z_]+))`).
+		FindAllStringSubmatch(before, -1)
+	if len(assigned) == 0 {
+		t.Fatalf("%s.because has no ConnectException assigned before it in %s", target[1], where)
+	}
+	last := assigned[len(assigned)-1]
+	if last[1] != "" {
+		return factoryCode(t, last[1])
+	}
+	return javaCode(t, last[2])
 }
 
 func TestReasonTableMatchesTheJavaService(t *testing.T) {
