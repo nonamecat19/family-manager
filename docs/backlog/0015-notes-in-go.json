@@ -286,9 +286,9 @@
         "g01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e6187df2",
       "blocked_reason": null,
       "id": "g12",
       "title": "Record merge golden fixtures from the Java NoteMerge",
@@ -462,9 +462,9 @@
         "g12"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2a0a3b1f",
       "blocked_reason": null,
       "id": "g19",
       "title": "Port block merge and pass the Java golden fixtures",
@@ -952,9 +952,9 @@
         "g02"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "930dd7a6",
       "blocked_reason": null,
       "id": "g36",
       "title": "Register services/notes in go.work",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T17:48:44.304Z"
+  "updated_at": "2026-12-09T17:52:45.035Z"
 }
