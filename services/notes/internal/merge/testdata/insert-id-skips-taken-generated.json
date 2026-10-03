@@ -1,0 +1,266 @@
+{
+  "name": "id-skips-taken-generated",
+  "category": "insert",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 4,
+      "blocks": [
+        {
+          "id": "a",
+          "type": 1,
+          "text": "alpha",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 1,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "b",
+          "type": 1,
+          "text": "beta",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "c",
+          "type": 1,
+          "text": "gamma",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 3,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        },
+        {
+          "id": "g1",
+          "type": 1,
+          "text": "taken",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 4,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {
+        "g2": "a"
+      }
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o1",
+            "insertBlock": {
+              "block": {
+                "id": "",
+                "type": 1,
+                "text": "x",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "afterBlockId": ""
+            }
+          },
+          {
+            "opId": "o2",
+            "insertBlock": {
+              "block": {
+                "id": "a",
+                "type": 1,
+                "text": "dup",
+                "checked": false,
+                "level": 0,
+                "imageUrl": "",
+                "language": "",
+                "revision": 0,
+                "conflictOfBlockId": "",
+                "conflictAuthorUserId": "",
+                "conflictOfTitle": false,
+                "formatting": null,
+                "taskId": ""
+              },
+              "afterBlockId": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 5,
+            "kind": 5,
+            "newBlockId": "g3"
+          },
+          {
+            "blockId": "a",
+            "baseBefore": null,
+            "revisionAfter": 6,
+            "kind": 5,
+            "newBlockId": "g4"
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o1": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": 5,
+            "kind": 5,
+            "newBlockId": "g3"
+          },
+          "o2": {
+            "blockId": "a",
+            "baseBefore": null,
+            "revisionAfter": 6,
+            "kind": 5,
+            "newBlockId": "g4"
+          }
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 6,
+          "blocks": [
+            {
+              "id": "g4",
+              "type": 1,
+              "text": "dup",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 6,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g3",
+              "type": 1,
+              "text": "x",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 5,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "a",
+              "type": 1,
+              "text": "alpha",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 1,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "b",
+              "type": 1,
+              "text": "beta",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 2,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "c",
+              "type": 1,
+              "text": "gamma",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 3,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            },
+            {
+              "id": "g1",
+              "type": 1,
+              "text": "taken",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "",
+              "revision": 4,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": null,
+              "taskId": ""
+            }
+          ],
+          "tombstones": {
+            "g2": "a"
+          }
+        }
+      }
+    ]
+  }
+}

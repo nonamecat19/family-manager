@@ -1,0 +1,190 @@
+{
+  "name": "sorting-and-duplicates",
+  "category": "formatting",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "clean",
+        "text": "Hello brave new world",
+        "formatting": {
+          "marks": [
+            {
+              "type": 2,
+              "start": 2,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 9,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 3,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": -1,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 0,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://b"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://a"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://a"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://～"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://😀"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://é"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "HTTPS://a"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "HTTPS://a"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://a"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://b"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://é"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://😀"
+            },
+            {
+              "type": 5,
+              "start": 0,
+              "end": 4,
+              "url": "https://～"
+            },
+            {
+              "type": 1,
+              "start": 1,
+              "end": 9,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 3,
+              "url": ""
+            },
+            {
+              "type": 1,
+              "start": 2,
+              "end": 4,
+              "url": ""
+            },
+            {
+              "type": 2,
+              "start": 2,
+              "end": 4,
+              "url": ""
+            }
+          ]
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

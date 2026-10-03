@@ -1,0 +1,33 @@
+{
+  "name": "identified-empty",
+  "category": "empty",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "identified",
+        "blocks": []
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "blocks": [],
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

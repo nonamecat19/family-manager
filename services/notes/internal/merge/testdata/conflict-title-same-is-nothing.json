@@ -1,0 +1,82 @@
+{
+  "name": "title-same-is-nothing",
+  "category": "conflict",
+  "input": {
+    "document": {
+      "title": "Groceries",
+      "titleRevision": 4,
+      "sequence": 4,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": [
+          {
+            "opId": "o1",
+            "setTitle": {
+              "title": "Groceries",
+              "baseRevision": 0
+            }
+          },
+          {
+            "opId": "o2",
+            "setTitle": {
+              "title": "Groceries",
+              "baseRevision": 4
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        ],
+        "error": null,
+        "fresh": {
+          "o1": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          },
+          "o2": {
+            "blockId": "",
+            "baseBefore": null,
+            "revisionAfter": null,
+            "kind": 0,
+            "newBlockId": ""
+          }
+        },
+        "document": {
+          "title": "Groceries",
+          "titleRevision": 4,
+          "sequence": 4,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

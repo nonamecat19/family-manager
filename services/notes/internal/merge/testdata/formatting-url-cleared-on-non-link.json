@@ -1,0 +1,64 @@
+{
+  "name": "url-cleared-on-non-link",
+  "category": "formatting",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "clean",
+        "text": "Hello brave new world",
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 5,
+              "url": "https://a"
+            },
+            {
+              "type": 4,
+              "start": 0,
+              "end": 5,
+              "url": "x"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 5,
+              "url": ""
+            },
+            {
+              "type": 4,
+              "start": 0,
+              "end": 5,
+              "url": ""
+            }
+          ]
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

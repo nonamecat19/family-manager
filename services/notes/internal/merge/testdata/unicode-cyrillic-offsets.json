@@ -1,0 +1,88 @@
+{
+  "name": "cyrillic-offsets",
+  "category": "unicode",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "clean",
+        "text": "Привіт, світе! Ґанок їжак",
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 6,
+              "url": ""
+            },
+            {
+              "type": 2,
+              "start": 8,
+              "end": 13,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 15,
+              "end": 20,
+              "url": "https://приклад.укр/шлях"
+            },
+            {
+              "type": 1,
+              "start": 20,
+              "end": 99,
+              "url": ""
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "formatting": {
+          "marks": [
+            {
+              "type": 1,
+              "start": 0,
+              "end": 6,
+              "url": ""
+            },
+            {
+              "type": 2,
+              "start": 8,
+              "end": 13,
+              "url": ""
+            },
+            {
+              "type": 5,
+              "start": 15,
+              "end": 20,
+              "url": "https://приклад.укр/шлях"
+            },
+            {
+              "type": 1,
+              "start": 20,
+              "end": 25,
+              "url": ""
+            }
+          ]
+        },
+        "document": {
+          "title": "Note",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "no-ops",
+  "category": "empty",
+  "input": {
+    "document": {
+      "title": "",
+      "titleRevision": 0,
+      "sequence": 0,
+      "blocks": [],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "apply",
+        "author": "alice",
+        "remembered": {},
+        "ops": []
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "applied": [],
+        "error": null,
+        "fresh": {},
+        "document": {
+          "title": "",
+          "titleRevision": 0,
+          "sequence": 0,
+          "blocks": [],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}

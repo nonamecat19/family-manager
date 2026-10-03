@@ -1,0 +1,125 @@
+{
+  "name": "code-block-replace-marks",
+  "category": "formatting",
+  "input": {
+    "document": {
+      "title": "Note",
+      "titleRevision": 0,
+      "sequence": 2,
+      "blocks": [
+        {
+          "id": "k",
+          "type": 7,
+          "text": "val x = 1",
+          "checked": false,
+          "level": 0,
+          "imageUrl": "",
+          "language": "",
+          "revision": 2,
+          "conflictOfBlockId": "",
+          "conflictAuthorUserId": "",
+          "conflictOfTitle": false,
+          "formatting": null,
+          "taskId": ""
+        }
+      ],
+      "tombstones": {}
+    },
+    "steps": [
+      {
+        "kind": "replace",
+        "title": "T",
+        "keepIncomingMarks": false,
+        "blocks": [
+          {
+            "id": "k",
+            "type": 7,
+            "text": "val x = 1",
+            "checked": false,
+            "level": 0,
+            "imageUrl": "",
+            "language": "kotlin",
+            "revision": 0,
+            "conflictOfBlockId": "",
+            "conflictAuthorUserId": "",
+            "conflictOfTitle": false,
+            "formatting": {
+              "marks": [
+                {
+                  "type": 1,
+                  "start": 0,
+                  "end": 3,
+                  "url": ""
+                },
+                {
+                  "type": 5,
+                  "start": 4,
+                  "end": 5,
+                  "url": "https://k"
+                },
+                {
+                  "type": 4,
+                  "start": 0,
+                  "end": 9,
+                  "url": ""
+                }
+              ]
+            },
+            "taskId": ""
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "steps": [
+      {
+        "error": null,
+        "document": {
+          "title": "T",
+          "titleRevision": 4,
+          "sequence": 4,
+          "blocks": [
+            {
+              "id": "k",
+              "type": 7,
+              "text": "val x = 1",
+              "checked": false,
+              "level": 0,
+              "imageUrl": "",
+              "language": "kotlin",
+              "revision": 3,
+              "conflictOfBlockId": "",
+              "conflictAuthorUserId": "",
+              "conflictOfTitle": false,
+              "formatting": {
+                "marks": [
+                  {
+                    "type": 1,
+                    "start": 0,
+                    "end": 3,
+                    "url": ""
+                  },
+                  {
+                    "type": 4,
+                    "start": 0,
+                    "end": 9,
+                    "url": ""
+                  },
+                  {
+                    "type": 5,
+                    "start": 4,
+                    "end": 5,
+                    "url": "https://k"
+                  }
+                ]
+              },
+              "taskId": ""
+            }
+          ],
+          "tombstones": {}
+        }
+      }
+    ]
+  }
+}
