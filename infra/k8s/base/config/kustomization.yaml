@@ -75,6 +75,9 @@ configMapGenerator:
       - NOTES_LOG_LEVEL=info
       - NOTES_MIGRATE_MODE=verify
       - NOTES_CORS_ALLOWED_ORIGINS=
+      - NOTES_STORAGE_PROVIDER=r2
+      - NOTES_STORAGE_USE_SSL=true
+      - NOTES_ATTACHMENTS_BUCKET=notes-attachments
       - GOMEMLIMIT=380MiB
       - GOGC=50
   - name: notifications-config
