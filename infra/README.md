@@ -538,6 +538,11 @@ Create a bot with BotFather, then put its token in
 `telegram-chat-id` next to it. Git ignores both. Until they exist, alerts are not delivered and
 Alertmanager logs the failure.
 
+The `Watchdog` alert fires all the time and is sent every five minutes to the URL in
+`heartbeat-url` (on the VPS, `ALERT_HEARTBEAT_URL`), a dead-man check at an external uptime
+service. When the pings stop, that service alerts: Prometheus, Alertmanager, collection or the
+host is down. It is never sent to Telegram.
+
 Alerts are grouped by name and job. Critical ones repeat every 6 hours and the rest every 24.
 `deploy.sh` mutes the alerts a deploy causes by writing `deploy.prom` into
 `/var/lib/family-manager/metrics`, which the deploy user must be able to write. To mute by hand:

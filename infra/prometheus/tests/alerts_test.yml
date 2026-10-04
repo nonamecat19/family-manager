@@ -772,3 +772,26 @@ tests:
             exp_annotations:
               summary: "A service has stopped answering scrapes"
               runbook: docs/runbooks/alerts.md#servicedown
+  - interval: 1m
+    name: Watchdog fires while collection works
+    input_series:
+      - series: "up{job=\"auth\",instance=\"auth:9090\"}"
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels:
+              severity: "none"
+            exp_annotations:
+              summary: "Heartbeat: Prometheus evaluates rules, collection works and Alertmanager delivers"
+              runbook: docs/runbooks/alerts.md#watchdog
+  - interval: 1m
+    name: Watchdog stays quiet when every scrape fails
+    input_series:
+      - series: "up{job=\"auth\",instance=\"auth:9090\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: Watchdog
+        exp_alerts: []

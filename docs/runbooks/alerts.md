@@ -238,3 +238,16 @@ Critical. NATS does not answer its exporter. `ServiceDown` does not cover this, 
 Check: The `nats` container or pod, its log and the disk under its volume.
 
 Fix: Restart NATS. Events wait in the outboxes and are published when it returns.
+
+## Watchdog
+
+Not sent to Telegram. It fires all the time while Prometheus evaluates rules and at least one
+scrape succeeds, and Alertmanager sends it every five minutes to the external dead-man check in
+`ALERT_HEARTBEAT_URL`. The external service alerts when those pings stop, which covers a dead
+Prometheus, Alertmanager, Alloy or host, where no alert from inside could arrive.
+
+Check: the external service shows when the last ping arrived. On the monitoring host,
+`docker compose -p fm-observability ps` and the Alertmanager log for `webhook` errors.
+
+Fix: start whatever stopped. If the stack is healthy, check `ALERT_HEARTBEAT_URL` in `.env` and
+recreate `alertmanager`.

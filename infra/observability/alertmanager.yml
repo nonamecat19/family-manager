@@ -5,6 +5,11 @@ route:
   group_interval: 5m
   repeat_interval: 24h
   routes:
+    - matchers: [alertname="Watchdog"]
+      receiver: heartbeat
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 5m
     - matchers: [alertname="DeployInProgress"]
       receiver: none
     - matchers: [severity="critical"]
@@ -17,6 +22,10 @@ inhibit_rules:
 
 receivers:
   - name: none
+  - name: heartbeat
+    webhook_configs:
+      - url_file: /etc/alertmanager/secrets/heartbeat-url
+        send_resolved: false
   - name: telegram
     telegram_configs:
       - bot_token_file: /etc/alertmanager/secrets/telegram-bot-token
