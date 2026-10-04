@@ -1,0 +1,23 @@
+name: setup-go
+description: Install the Go toolchain with the pinned actions/setup-go.
+inputs:
+  go-version:
+    description: Go version to install; leave empty to read go-version-file.
+    required: false
+    default: ""
+  go-version-file:
+    description: File that names the Go version.
+    required: false
+    default: go.work
+  cache-dependency-path:
+    description: Files whose hash keys the module and build cache.
+    required: false
+    default: "**/go.sum"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: ${{ inputs.go-version }}
+        go-version-file: ${{ inputs.go-version-file }}
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}

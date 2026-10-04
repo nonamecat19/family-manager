@@ -18,10 +18,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/setup-go
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: just check-go
 
@@ -30,10 +27,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/setup-go
       - name: golangci-lint
         run: |
           version="$(grep -oE 'golangci-lint@v[0-9]+\.[0-9]+\.[0-9]+' justfile | cut -d@ -f2)"
@@ -50,11 +44,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: ./.github/actions/setup-pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -76,11 +66,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: ./.github/actions/setup-pnpm
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: pnpm install --frozen-lockfile
       - run: node --test tools/ui-stories/ui-stories.test.mjs
@@ -110,15 +96,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/setup-go
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: pnpm install --frozen-lockfile
       - run: just perf-check all
@@ -161,10 +140,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/setup-go
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - name: Pinned generators
         run: |
@@ -198,10 +174,7 @@ jobs:
       TASKS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/tasks_it?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with:
-          go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/setup-go
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: |
           for db in capture_it family_it finance_it notes_it notifications_it recipes_it tasks_it; do
