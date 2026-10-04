@@ -16,7 +16,7 @@ chmod 0644 "$password"
 
 mkdir -p "$secrets/alertmanager"
 chmod 0755 "$secrets/alertmanager"
-for file in telegram-bot-token telegram-chat-id; do
+for file in telegram-bot-token telegram-chat-id heartbeat-url; do
 	if [[ -s "$secrets/alertmanager/$file" ]]; then
 		chmod 0644 "$secrets/alertmanager/$file"
 	else

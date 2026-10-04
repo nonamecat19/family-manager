@@ -233,3 +233,11 @@ groups:
         annotations:
           summary: "NATS does not answer its exporter"
           runbook: docs/runbooks/alerts.md#natsdown
+      - alert: Watchdog
+        expr: "count(up == 1) > 0"
+        for: 0m
+        labels:
+          severity: none
+        annotations:
+          summary: "Heartbeat: Prometheus evaluates rules, collection works and Alertmanager delivers"
+          runbook: docs/runbooks/alerts.md#watchdog

@@ -77,7 +77,8 @@ docker run --rm -e LOKI_URL=http://loki:3100 -e TEMPO_OTLP_ENDPOINT=tempo:4317 \
 	"$ALLOY_IMAGE" validate /etc/fm-alloy || problem "cluster alloy configuration is invalid"
 docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
 	"$ALERTMANAGER_IMAGE" check-config /etc/observability/alertmanager.yml >/dev/null || problem "alertmanager.yml is invalid"
-for route in telegram:severity=warning telegram:severity=critical none:alertname=DeployInProgress; do
+for route in telegram:severity=warning telegram:severity=critical none:alertname=DeployInProgress \
+	heartbeat:alertname=Watchdog,severity=none; do
 	docker run --rm -v "$PWD/infra/observability:/etc/observability:ro" --entrypoint amtool \
 		"$ALERTMANAGER_IMAGE" config routes test --config.file=/etc/observability/alertmanager.yml \
 		--verify.receivers="${route%%:*}" "${route#*:}" >/dev/null || problem "alertmanager route ${route#*:} is wrong"
