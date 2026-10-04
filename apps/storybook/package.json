@@ -4,9 +4,9 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "dev": "expo start",
-    "android": "expo run:android",
-    "build": "expo export --platform android",
+    "dev": "EXPO_NO_TELEMETRY=1 expo start",
+    "android": "EXPO_NO_TELEMETRY=1 expo run:android",
+    "build": "EXPO_NO_TELEMETRY=1 expo export --platform android",
     "lint": "eslint index.ts .rnstorybook/index.ts .rnstorybook/main.ts .rnstorybook/preview.ts providers components test",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-transform-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"test/*.test.ts\""
