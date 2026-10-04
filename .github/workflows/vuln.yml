@@ -40,10 +40,11 @@ jobs:
         run: |
           mkdir -p reports "$RUNNER_TEMP/trivy"
           failed=0
-          for dockerfile in services/*/Dockerfile; do
-            service="$(basename "$(dirname "$dockerfile")")"
+          for server in services/*/cmd/server; do
+            service="${server#services/}"
+            service="${service%%/*}"
             echo "::group::$service"
-            if docker build -t "scan/$service" -f "$dockerfile" . &&
+            if docker build -t "scan/$service" -f services/Dockerfile --build-arg "SERVICE=$service" . &&
               docker save "scan/$service" -o "$RUNNER_TEMP/image.tar" &&
               docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" \
                 "$TRIVY_IMAGE" image --input /image.tar --scanners vuln --no-progress >"reports/$service.txt"; then

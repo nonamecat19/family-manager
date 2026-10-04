@@ -40,7 +40,7 @@ build_images() {
 	local tag="$1" service images=()
 	for service in "${SERVICES[@]}"; do
 		k8s_log "building $service"
-		docker build -q -f "$K8S_ROOT/services/$service/Dockerfile" -t "$REGISTRY/$service:$tag" "$K8S_ROOT" >/dev/null
+		docker build -q -f "$K8S_ROOT/services/Dockerfile" --build-arg "SERVICE=$service" -t "$REGISTRY/$service:$tag" "$K8S_ROOT" >/dev/null
 		images+=("$REGISTRY/$service:$tag")
 	done
 	k8s_log "building tgemu"

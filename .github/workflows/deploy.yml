@@ -46,7 +46,9 @@ jobs:
         if: inputs.image_tag == ''
         with:
           context: .
-          file: services/${{ matrix.service }}/Dockerfile
+          file: services/Dockerfile
+          build-args: SERVICE=${{ matrix.service }}
+          target: ${{ matrix.service == 'notes' && 'healthcheck' || 'server' }}
           load: true
           platforms: linux/amd64
           tags: scan/${{ matrix.service }}
@@ -77,7 +79,9 @@ jobs:
         if: inputs.image_tag == ''
         with:
           context: .
-          file: services/${{ matrix.service }}/Dockerfile
+          file: services/Dockerfile
+          build-args: SERVICE=${{ matrix.service }}
+          target: ${{ matrix.service == 'notes' && 'healthcheck' || 'server' }}
           push: true
           platforms: linux/amd64
           provenance: mode=max

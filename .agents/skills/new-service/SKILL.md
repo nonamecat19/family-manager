@@ -33,7 +33,6 @@ services/<name>/
   sqlc.yaml
   .air.toml
   .env.example               committed; .env never
-  Dockerfile
 ```
 
 Ports: public Connect listener `<NAME>_HTTP_PORT` (default 8080), internal listener
@@ -72,7 +71,7 @@ Ports: public Connect listener `<NAME>_HTTP_PORT` (default 8080), internal liste
 1. `mkdir -p services/<name>/{cmd/server,internal/{config,handler,store,db/{migrations,queries}}}`
 2. `cd services/<name> && go mod init github.com/nnc/family-manager/services/<name>`, then require
    and `replace` the `libs/go/*` modules you use, as `services/recipes/go.mod` does.
-3. Copy and adapt from `services/recipes`: `sqlc.yaml`, `.air.toml`, `.env.example`, `Dockerfile`,
+3. Copy and adapt from `services/recipes`: `sqlc.yaml`, `.air.toml`, `.env.example`,
    `internal/db/embed.go`, `internal/store/tx.go`, `internal/config/config.go`, `cmd/server/main.go`.
 4. Contract: create `libs/proto/<name>/v1/<name>.proto` (plus `events.proto` if the service
    publishes). Package `<name>.v1`, **no `go_package`** — buf managed mode sets it. The
@@ -85,7 +84,8 @@ Ports: public Connect listener `<NAME>_HTTP_PORT` (default 8080), internal liste
    ```
    then `go work sync`.
 6. Wire infra: add any new backing store to `docker-compose.yml`, and the service itself to
-   `docker-compose.services.yml`; put its DSN in `.env.example`. Add a
+   `docker-compose.services.yml`, built from the shared `services/Dockerfile` with
+   `args: {SERVICE: <name>}`; put its DSN in `.env.example`. Add a
    `<NAME>_TEST_DATABASE_URL` database to CI (`verify.yml`, gated).
 7. `just graph` — **the service, its contract, its rpcs and its tables must appear as nodes.**
    If they do not, the scaffold is wrong (usually a missing `go.work` entry or a `.proto` in

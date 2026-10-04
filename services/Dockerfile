@@ -11,19 +11,22 @@ COPY apps/tui/go.mod apps/tui/go.sum apps/tui/
 COPY tools/release/go.mod tools/release/
 RUN go mod download all
 
-COPY services/notes/cmd/ services/notes/cmd/
-COPY services/notes/db/ services/notes/db/
-COPY services/notes/internal/ services/notes/internal/
+ARG SERVICE
+RUN test -n "$SERVICE" || { echo "build with --build-arg SERVICE=<name>" >&2; exit 1; }
+
+COPY services/${SERVICE}/ services/${SERVICE}/
 
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
-    -o /out/server ./services/notes/cmd/server
+    -o /out/server ./services/${SERVICE}/cmd/server
 
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runtime
 COPY --from=build /out/server /server
 USER nonroot:nonroot
 EXPOSE 8080
+ENTRYPOINT ["/server"]
 
+FROM runtime AS healthcheck
 HEALTHCHECK --interval=10s --timeout=5s --retries=3 --start-period=60s \
     CMD ["/server", "-healthcheck"]
 
-ENTRYPOINT ["/server"]
+FROM runtime AS server

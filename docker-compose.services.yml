@@ -2,7 +2,9 @@ services:
   auth:
     build:
       context: .
-      dockerfile: services/auth/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: auth
     environment:
       AUTH_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/auth?sslmode=disable
       AUTH_SIGNING_KEY_FILE: /run/secrets/auth-signing-key
@@ -27,7 +29,9 @@ services:
   family:
     build:
       context: .
-      dockerfile: services/family/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: family
     environment:
       FAMILY_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/family?sslmode=disable
       FAMILY_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
@@ -55,7 +59,9 @@ services:
   finance:
     build:
       context: .
-      dockerfile: services/finance/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: finance
     environment:
       FINANCE_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/finance?sslmode=disable
       FINANCE_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
@@ -85,7 +91,9 @@ services:
   recipes:
     build:
       context: .
-      dockerfile: services/recipes/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: recipes
     environment:
       RECIPES_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/recipes?sslmode=disable
       RECIPES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
@@ -120,7 +128,10 @@ services:
   notes:
     build:
       context: .
-      dockerfile: services/notes/Dockerfile
+      dockerfile: services/Dockerfile
+      target: healthcheck
+      args:
+        SERVICE: notes
     environment:
       NOTES_DB_URL: jdbc:postgresql://postgres:5432/notes
       NOTES_DB_USER: ${POSTGRES_USER:-admin}
@@ -160,7 +171,9 @@ services:
   telegram:
     build:
       context: .
-      dockerfile: services/telegram/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: telegram
     environment:
       TELEGRAM_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/telegram?sslmode=disable
       TELEGRAM_MODE: ${TELEGRAM_MODE:-polling}
@@ -201,7 +214,9 @@ services:
   notifications:
     build:
       context: .
-      dockerfile: services/notifications/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: notifications
     environment:
       NOTIFICATIONS_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/notifications?sslmode=disable
       NOTIFICATIONS_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
@@ -232,7 +247,9 @@ services:
   tasks:
     build:
       context: .
-      dockerfile: services/tasks/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: tasks
     environment:
       TASKS_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/tasks?sslmode=disable
       TASKS_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
@@ -271,7 +288,9 @@ services:
   capture:
     build:
       context: .
-      dockerfile: services/capture/Dockerfile
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: capture
     environment:
       CAPTURE_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@postgres:5432/capture?sslmode=disable
       CAPTURE_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
