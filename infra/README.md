@@ -130,7 +130,11 @@ naming an IP that is not this box means DNS, not Caddy.
 The wizard below sets up the `recipes` bucket, whose images are public by design.
 
 Notes attachments are private and are off until the notes service is given a
-`NOTES_STORAGE_ENDPOINT`; neither the production compose file nor the cluster manifests set one.
+`NOTES_STORAGE_ENDPOINT`. The production compose file passes `NOTES_STORAGE_PROVIDER` (default
+`r2`), `NOTES_STORAGE_ENDPOINT`, `NOTES_STORAGE_USE_SSL` (default `true`),
+`NOTES_ATTACHMENTS_BUCKET`, `NOTES_STORAGE_ACCESS_KEY` and `NOTES_STORAGE_SECRET_KEY` from `.env`;
+`wizards/credentials.sh` writes them. On the cluster the endpoint and keys go into `notes-secret`
+and the rest is in `notes-config`. While the endpoint is empty, attachments stay off.
 Clients read and write them only through short-lived signed links. They live in their own bucket,
 `NOTES_ATTACHMENTS_BUCKET` (default `notes-attachments`). Enabling them is an operator decision:
 

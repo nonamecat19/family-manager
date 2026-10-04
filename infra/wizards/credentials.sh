@@ -499,8 +499,7 @@ if want "n14: private notes-attachments bucket and NOTES_STORAGE_* in .env"; the
           confirm "Remove NOTES_STORAGE_PUBLIC_URL from ${ENV_FILE}?" && drop_env NOTES_STORAGE_PUBLIC_URL
         fi
       fi
-      note "infra/docker-compose.prod.yml does not pass NOTES_STORAGE_* to notes yet;"
-      note "wiring them is the n14 code change. These lines are its inputs."
+      note "Copy these lines into the server's .env and recreate notes to turn attachments on."
     fi
   fi
   pause
