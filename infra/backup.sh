@@ -19,6 +19,7 @@ BACKUP_ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:-}"
 BACKUP_S3_ENDPOINT="${BACKUP_S3_ENDPOINT:-}"
 BACKUP_S3_STORAGE_CLASS="${BACKUP_S3_STORAGE_CLASS-}"
 METRICS_DIR="${METRICS_DIR:-/var/lib/family-manager/metrics}"
+BACKUP_HEARTBEAT_URL="${BACKUP_HEARTBEAT_URL:-}"
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*" >&2; }
@@ -205,6 +206,11 @@ if (( ${#legacy[@]} > 0 )); then
 fi
 
 trap - EXIT ERR
+if [[ -n "$BACKUP_HEARTBEAT_URL" ]]; then
+  printf 'url = "%s"\n' "$BACKUP_HEARTBEAT_URL" |
+    curl -fsS --max-time 15 --retry 3 -o /dev/null -K - ||
+    warn "the backup is good but the heartbeat ping failed, so the external check will report it as missed"
+fi
 log "Done: ${#DATABASES[@]} database(s) in $OUT"
 printf '    total %s, %s encrypted run(s) retained, %s MB free\n' \
   "$(du -h "$OUT" | cut -f1)" \
