@@ -157,10 +157,10 @@
         "d07"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "held: the lane was stopped after a security monitor flag (possible data exfiltration); its work (WIP commit 08cbb78d on worktree-agent-a5a39c056bbb2f328) is not landed until the owner reviews it",
+      "commit": "0a5c8c0d",
+      "blocked_reason": null,
       "id": "d08",
       "title": "Create the on-device Storybook app",
       "kind": "app",
@@ -933,5 +933,5 @@
       "notes": "Header says 30 recipes / 50 notes with 150 of each. No contract change: show the count only when every page is loaded, otherwise wording that does not claim a total (en+uk)."
     }
   ],
-  "updated_at": "2026-12-11T17:30:48.388Z"
+  "updated_at": "2026-12-11T20:30:15.375Z"
 }
