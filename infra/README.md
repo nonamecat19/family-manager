@@ -26,6 +26,7 @@ being a deploy. CI builds; the VPS only pulls.
 | `wizards/r2-setup.sh` | your workstation | walks Cloudflare's dashboard, validates the credentials |
 | `wizards/credentials.sh` | your workstation | owner credentials into the repo-root `.env` (see [Owner wizards](#owner-wizards)) |
 | `wizards/k3s.sh` | your workstation | provisions the k3s cluster and walks the Compose cutover |
+| `wizards/monitoring.sh` | your workstation | resizes the VPS, starts monitoring on it, walks the external uptime account |
 | `check.sh` | CI and your workstation | `just infra-check`: validates compose, Caddy, Prometheus and shell scripts, and that every service is wired everywhere |
 
 `.github/workflows/deploy.yml` is the other half: it builds the service images, pushes them to
@@ -44,6 +45,7 @@ safe to re-run.
 | `wizards/r2-setup.sh` | public `recipes` bucket and its token | a temporary env file to copy to the server |
 | `wizards/credentials.sh` | 0003/h1 Google OAuth Web and Android clients, 0003/h2 tasks bot token, 0005/hk `CAPTURE_SEAL_KEY`, 0013/n14 private notes-attachments bucket, token and CORS | the repo-root `.env` |
 | `wizards/k3s.sh` | 0010/k17 provisioning the k3s node, 0010/k19 the cutover in [docs/runbooks/k8s-cutover.md](../docs/runbooks/k8s-cutover.md) | non-secret answers in `~/.local/state/family-manager/k3s-wizard.env` |
+| `wizards/monitoring.sh` | 0009/o20 resizing the VPS and starting monitoring on it, 0009/o21 the external uptime account, the off-site restore of 0009/o22 | alert values to the box's `.env`, backup values to its `/etc/family-manager/backup.env`, non-secret answers in `~/.local/state/family-manager/monitoring-wizard.env` |
 
 ```sh
 ./infra/wizards/credentials.sh --dry-run
@@ -513,8 +515,9 @@ ssh root@79.108.160.103 'cd /opt/family-manager &&
 ## Monitoring stack
 
 `docker-compose.observability.yml` runs Prometheus, Loki, Tempo, Grafana, Alertmanager and Alloy.
-It is separate from the application stacks and does not fit on the application VPS. Metrics are
-kept for 14 days, logs for 14 and traces for 7.
+It is a separate Compose project, `fm-observability`, from the application stack. In production it
+runs on the application VPS once that is resized (E66, see [On the production VPS](#on-the-production-vps)).
+Metrics are kept for 14 days, logs for 14 and traces for 7.
 
 ```sh
 just obs-up       # starts the stack, generating the Grafana password on first run
@@ -551,6 +554,75 @@ Alerts are grouped by name and job. Critical ones repeat every 6 hours and the r
 docker compose -f docker-compose.observability.yml exec alertmanager \
   amtool silence add --alertmanager.url=http://localhost:9093 --duration=1h --comment=maintenance severity=~".+"
 ```
+
+### On the production VPS
+
+The owner chose the same VPS, resized (E66). `wizards/monitoring.sh` walks the whole setup: the
+resize, the external uptime account, the alert and backup values, copying the files and starting the
+stack.
+
+**Size.** 2 vCPU, 4 GiB RAM and 60 GB disk, keeping the 2 GiB swapfile. The application containers
+are limited to about 2.2 GiB and the monitoring overlay to about 1.4 GiB, so the limits fit in
+4 GiB with swap as the backstop. One vCPU cannot evaluate the rules and ingest logs without
+slowing the services. 20 GB does not hold 14 days of metrics and logs beside the images and the
+local backups; Prometheus is capped at 4 GB.
+
+**Layout.** The repository paths are kept under `/opt/family-manager/observability`, so `up.sh`
+and `smoke.sh` work there unchanged. Only these are copied; never `infra/observability/secrets`:
+
+```sh
+tar --exclude=infra/observability/secrets -czf - \
+    docker-compose.observability.yml infra/observability infra/prometheus/rules |
+  ssh root@79.108.160.103 'install -d -m 0750 /opt/family-manager/observability &&
+    tar -xzf - -C /opt/family-manager/observability'
+```
+
+**Start.** On the box, after the application stack is up:
+
+```sh
+cd /opt/family-manager/observability
+OBS_ENV_FILE=/opt/family-manager/.env OBS_OVERLAY=infra/observability/compose.vps.yml \
+  bash infra/observability/up.sh
+bash infra/observability/monitoring-role.sh family-manager-postgres-1
+bash infra/observability/smoke.sh
+```
+
+`infra/observability/compose.vps.yml` sets the memory limits and `GOMEMLIMIT`, caps Prometheus at
+4 GB, probes the production certificates, and gives Alertmanager its Telegram token, chat id and
+heartbeat URL from `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID` and `ALERT_HEARTBEAT_URL`
+in the box's `.env`, as Compose secrets instead of files. An empty value means that receiver
+fails and Alertmanager logs it. `infra-check` fails if the overlay publishes any port beyond
+`127.0.0.1`.
+
+**What is reachable.** Nothing new from the internet. Prometheus, Loki, Tempo and Alertmanager
+publish no port; Grafana and the OTLP receiver listen on `127.0.0.1` only, and Docker's loopback
+publishing is not reachable from outside whatever ufw says. Grafana is opened through an SSH
+tunnel:
+
+```sh
+ssh -N -L 3300:127.0.0.1:3300 root@79.108.160.103
+```
+
+then `http://127.0.0.1:3300`, user `admin`, password in
+`/opt/family-manager/observability/infra/observability/secrets/grafana-admin-password`. A Caddy
+site with authentication was not chosen: it would put the Grafana login on the internet, need a
+DNS record and a certificate, and add an auth layer to maintain, for a single operator who already
+has SSH.
+
+**Off-site backups and their heartbeat** stay in `/etc/family-manager/backup.env` (see Off-site
+copy), not in `.env`: the backup timer reads that file, and the application containers never see
+those keys.
+
+**External uptime check (0009/o21).** An account at any external uptime service, run outside the
+VPS, alerting by e-mail or another channel that does not depend on this box:
+
+- an HTTP check on `https://<host>/healthz` for every service host in `.env` (auth, family,
+  finance, recipes, notes, notifications, tasks, capture) and on `https://<TASKS_WEB_HOST>/`;
+- certificate expiry on the same hosts, warning 14 days ahead;
+- a dead-man heartbeat with a 5 minute period for `ALERT_HEARTBEAT_URL` (the `Watchdog` alert);
+- a dead-man heartbeat with a 1 day period and a few hours of grace for `BACKUP_HEARTBEAT_URL`.
+
+**Stopping it** keeps the data: `docker compose -p fm-observability down`.
 
 ### Collecting from the application host
 
@@ -815,10 +887,10 @@ is exactly the state the box is in mid-deploy.
   emptied bucket would not be noticed.
 - **No rolling deploys.** A service restart is a brief outage; mobile clients retry. Not
   acceptable during a migration, which is why migrations get a human gate.
-- **Production has no monitoring yet.** The stack and alerts exist (see Monitoring stack) but
-  have no host to run on, and production logs are still `docker compose logs`.
-- **Alerts have never been delivered.** The Telegram bot does not exist, and nothing outside the
-  host checks that it is up.
+- **Production has no monitoring yet.** The stack, the VPS overlay and the wizard exist (see On the
+  production VPS), but the box is not resized and the stack has not been started there.
+- **Alerts have never been delivered.** The Telegram bot and the external uptime account do not
+  exist until the owner runs `wizards/monitoring.sh`.
 - **The failure drill and the off-site restore have run on a workstation only**, with throwaway data
   and a local S3 server ([failure-drill.md](../docs/runbooks/failure-drill.md)).
 - **Adding a service touches several files, not one.** A service belongs in

@@ -14,15 +14,25 @@ if [[ ! -s "$password" ]]; then
 fi
 chmod 0644 "$password"
 
+overlay="${OBS_OVERLAY:-}"
+env_file="${OBS_ENV_FILE:-}"
+compose=(docker compose --project-directory .)
+if [[ -n "$env_file" ]]; then
+	[[ -r "$env_file" ]] || { printf 'OBS_ENV_FILE %s is not readable\n' "$env_file" >&2; exit 1; }
+	compose+=(--env-file "$env_file")
+fi
+
 mkdir -p "$secrets/alertmanager"
 chmod 0755 "$secrets/alertmanager"
-for file in telegram-bot-token telegram-chat-id heartbeat-url; do
-	if [[ -s "$secrets/alertmanager/$file" ]]; then
-		chmod 0644 "$secrets/alertmanager/$file"
-	else
-		printf 'alerts will not be delivered until %s exists\n' "$secrets/alertmanager/$file"
-	fi
-done
+if [[ -z "$overlay" ]]; then
+	for file in telegram-bot-token telegram-chat-id heartbeat-url; do
+		if [[ -s "$secrets/alertmanager/$file" ]]; then
+			chmod 0644 "$secrets/alertmanager/$file"
+		else
+			printf 'alerts will not be delivered until %s exists\n' "$secrets/alertmanager/$file"
+		fi
+	done
+fi
 
 files=(-f docker-compose.observability.yml)
 network="${OBS_APP_NETWORK:-family-manager_default}"
@@ -38,5 +48,10 @@ if docker network inspect "$network" >/dev/null 2>&1; then
 	printf 'collecting from the application network %s\n' "$network"
 fi
 
-docker compose --project-directory . "${files[@]}" up -d --remove-orphans
+if [[ -n "$overlay" ]]; then
+	[[ -r "$overlay" ]] || { printf 'OBS_OVERLAY %s is not readable\n' "$overlay" >&2; exit 1; }
+	files+=(-f "$overlay")
+fi
+
+"${compose[@]}" "${files[@]}" up -d --remove-orphans
 printf 'Grafana: http://127.0.0.1:%s (user admin)\n' "${GRAFANA_PORT:-3300}"

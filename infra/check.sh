@@ -30,6 +30,15 @@ docker compose --env-file infra/.env.example -f infra/docker-compose.prod.yml co
 docker compose -f docker-compose.observability.yml config -q || problem "observability compose file is invalid"
 docker compose --project-directory . -f docker-compose.observability.yml -f infra/observability/compose.apps.yml config -q ||
 	problem "observability collection overlay is invalid"
+obs_vps=(docker compose --project-directory . -f docker-compose.observability.yml -f infra/observability/compose.apps.yml
+	-f infra/observability/compose.vps.yml)
+"${obs_vps[@]}" config -q || problem "observability VPS overlay is invalid"
+"${obs_vps[@]}" config --format json | python3 -c '
+import json, sys
+bad = sorted({name for name, svc in json.load(sys.stdin)["services"].items()
+              for port in svc.get("ports", []) if port.get("host_ip") != "127.0.0.1"})
+sys.exit("published beyond loopback: " + ", ".join(bad) if bad else 0)
+' || problem "the observability VPS overlay publishes a port beyond 127.0.0.1"
 
 docker compose -f docker-compose.yml -f docker-compose.services.yml -f infra/observability/compose.traces.yml config -q ||
 	problem "trace overlay is invalid for the development stack"
