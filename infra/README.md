@@ -788,6 +788,11 @@ last argument.
 Each successful run writes its time and size to `/var/lib/family-manager/metrics/backup.prom`, which
 the `BackupTooOld` alert reads.
 
+With `BACKUP_HEARTBEAT_URL` in `/etc/family-manager/backup.env`, each successful run also requests
+that URL, after the off-site copy. Point it at a dead-man check at an external uptime service with a
+period of one day and a few hours of grace: it alerts when a nightly backup is missed even while
+the monitoring stack is down. A failed ping only warns; the backup still counts.
+
 ### What this does not cover
 
 Without an off-site destination the dumps are on the same disk as the database. That is an undo
