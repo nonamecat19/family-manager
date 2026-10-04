@@ -32,6 +32,15 @@ A platform file is also the way to keep a heavy web-only or native-only dependen
 bundle. Prefer it over `Platform.OS` branches when the branch pulls in code the other platform
 never runs.
 
+## On a device
+
+The same `*.stories.tsx` files run on Android in `apps/storybook`, an Expo app on
+`@storybook/react-native`. Run `just storybook-native` with an emulator or a phone on adb; it
+builds the app and starts Metro. Use it to check `.native.tsx` files, the platform pickers and
+fonts on a real screen. Play functions and the toolbar globals (scheme, language, text size) only
+run on the web; on the device a story renders in the light theme and the phone's language. See
+`apps/storybook/README.md`.
+
 ## Widths
 
 - `breakpoint.tablet` (768) and `breakpoint.desktop` (1024) from `@fm/theme` are the only widths.
