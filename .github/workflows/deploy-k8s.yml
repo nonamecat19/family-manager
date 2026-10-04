@@ -84,8 +84,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for dockerfile in services/*/Dockerfile; do
-            service="$(basename "$(dirname "$dockerfile")")"
+          for server in services/*/cmd/server; do
+            service="${server#services/}"
+            service="${service%%/*}"
             docker manifest inspect "$IMAGE_PREFIX/$service:$SHA" >/dev/null ||
               { echo "no image for $service at $SHA" >&2; exit 1; }
           done

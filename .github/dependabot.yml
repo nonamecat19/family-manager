@@ -83,14 +83,7 @@ updates:
 
   - package-ecosystem: docker
     directories:
-      - /services/auth
-      - /services/capture
-      - /services/family
-      - /services/finance
-      - /services/notes
-      - /services/notifications
-      - /services/recipes
-      - /services/tasks
+      - /services
       - /services/telegram
     schedule:
       interval: monthly

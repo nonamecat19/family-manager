@@ -198,12 +198,11 @@ func extractServicesFromCompose(path string) []ServiceInfo {
 			if skip[name] {
 				continue
 			}
-			dockerfile := filepath.Join("services", name, "Dockerfile")
 			services = append(services, ServiceInfo{
 				Name:       name,
 				Module:     "github.com/nnc/family-manager/services/" + name,
 				ImageTag:   "", // filled at deploy time
-				Dockerfile: dockerfile,
+				Dockerfile: filepath.Join("services", "Dockerfile"),
 			})
 		}
 	}

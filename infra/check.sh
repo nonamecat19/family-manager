@@ -116,8 +116,9 @@ prod_services="$(docker compose --env-file infra/.env.example -f infra/docker-co
 matrix="$(sed -n 's/^[[:space:]]*service: \[\(.*\)\]$/\1/p' .github/workflows/deploy.yml | tr ',' '\n' | tr -d ' ')"
 deployed="$(sed -n 's/^SERVICES=(\(.*\))$/\1/p' infra/deploy.sh | tr ' ' '\n')"
 
-for dockerfile in services/*/Dockerfile; do
-	service="$(basename "$(dirname "$dockerfile")")"
+for server in services/*/cmd/server; do
+	service="${server#services/}"
+	service="${service%%/*}"
 	upper="${service^^}"
 	require "$service" docker-compose.services.yml listed "$service" "$dev_services"
 	require "$service" docker-compose.prod.yml listed "$service" "$prod_services"
