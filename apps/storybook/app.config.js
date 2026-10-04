@@ -8,7 +8,6 @@ module.exports = {
     version: "0.1.0",
     platforms: ["android"],
     orientation: "portrait",
-    userInterfaceStyle: "light",
     backgroundColor: organic.bg,
     newArchEnabled: true,
     plugins: ["expo-secure-store", ["expo-localization", { supportedLocales: ["uk", "en"] }]],
