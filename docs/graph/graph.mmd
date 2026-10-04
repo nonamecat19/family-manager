@@ -4,6 +4,7 @@ graph LR
     app_home["app:home"]
     app_notes["app:notes"]
     app_recipes["app:recipes"]
+    app_storybook["app:storybook"]
     app_tasks["app:tasks"]
   end
   subgraph packages
@@ -199,6 +200,9 @@ graph LR
   app_recipes -->|DEPENDS_ON| pkg__fm_theme
   app_recipes -->|DEPENDS_ON| pkg__fm_ui
   app_recipes -->|DEPENDS_ON| pkg__fm_widgets
+  app_storybook -->|DEPENDS_ON| pkg__fm_config
+  app_storybook -->|DEPENDS_ON| pkg__fm_i18n
+  app_storybook -->|DEPENDS_ON| pkg__fm_ui
   app_tasks -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   app_tasks -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   app_tasks -->|CONSUMES| proto_libs_proto_common_v1_errors_proto
