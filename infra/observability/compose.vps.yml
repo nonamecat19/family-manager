@@ -1,0 +1,59 @@
+services:
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=14d
+      - --storage.tsdb.retention.size=4GB
+      - --web.enable-remote-write-receiver
+    environment:
+      GOMEMLIMIT: 330MiB
+    mem_limit: 384m
+
+  alertmanager:
+    volumes: !override
+      - ./infra/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertdata:/alertmanager
+    secrets:
+      - source: alert-telegram-bot-token
+        target: /etc/alertmanager/secrets/telegram-bot-token
+      - source: alert-telegram-chat-id
+        target: /etc/alertmanager/secrets/telegram-chat-id
+      - source: alert-heartbeat-url
+        target: /etc/alertmanager/secrets/heartbeat-url
+    mem_limit: 64m
+
+  loki:
+    environment:
+      GOMEMLIMIT: 220MiB
+    mem_limit: 256m
+
+  tempo:
+    environment:
+      GOMEMLIMIT: 160MiB
+    mem_limit: 192m
+
+  grafana:
+    environment:
+      GOMEMLIMIT: 160MiB
+    ports: !override
+      - "127.0.0.1:3300:3000"
+    mem_limit: 192m
+
+  alloy:
+    environment:
+      GOMEMLIMIT: 270MiB
+    ports: !override
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./infra/observability/collect/probes-production.yml:/etc/fm-probes.yml:ro
+    mem_limit: 320m
+
+secrets:
+  alert-telegram-bot-token:
+    environment: ALERT_TELEGRAM_BOT_TOKEN
+  alert-telegram-chat-id:
+    environment: ALERT_TELEGRAM_CHAT_ID
+  alert-heartbeat-url:
+    environment: ALERT_HEARTBEAT_URL
