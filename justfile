@@ -357,6 +357,9 @@ obs-smoke:
 obs-down:
     docker compose -f docker-compose.observability.yml down --remove-orphans
 
+obs-drill project *failures:
+    bash infra/observability/drill.sh {{project}} {{failures}}
+
 theme-presets:
     node packages/theme/src/generate.ts
 

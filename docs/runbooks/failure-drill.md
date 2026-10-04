@@ -21,6 +21,16 @@ trace. Run it on a throwaway Compose stack or cluster, never on production.
    addresses, see [infra/README.md](../../infra/README.md#collecting-from-the-cluster).
 4. `just k8s-smoke` to create traffic.
 
+## Scripted drill on Compose
+
+After the Compose setup, `just obs-drill <project>` stops `family`, `nats` and `postgres` one at a
+time, waits for `ServiceDown`, `NATSDown` and `PostgresDown` in Alertmanager, starts the container
+again and waits for the alert to clear. It prints how long each alert took and exits non-zero when
+one did not fire or did not clear within `DRILL_TIMEOUT` seconds (default 900). Name failures to
+run only some, for example `just obs-drill fm-drill nats`. It refuses the production project
+`family-manager`. Pool, connection and cluster failures stay manual, as below, and reading the
+cause from a trace is still done by hand in Grafana.
+
 ## Failures
 
 On Compose, `docker compose` takes the files and project of the setup. On a cluster, `kubectl` takes
