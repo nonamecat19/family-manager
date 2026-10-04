@@ -390,6 +390,9 @@ k8s-monitoring action:
 storybook-build:
     pnpm --filter @fm/ui build-storybook
 
+storybook-native action="run:android":
+    cd apps/storybook && EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 STORYBOOK_DISABLE_TELEMETRY=true pnpm exec expo {{action}}
+
 ui-test *filter:
     UI_TEST_BROWSERS="${UI_TEST_BROWSERS:-chromium,webkit}" bash packages/ui/visual/container.sh node node_modules/vitest/vitest.mjs run {{filter}}
 
