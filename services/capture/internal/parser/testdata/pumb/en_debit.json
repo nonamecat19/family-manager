@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 1250, "currency_code": "USD" },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "ACME Store",
+  "card_hint": "5678",
+  "balance": { "amount_minor": 54321, "currency_code": "USD" },
+  "occurred_at": "",
+  "parser_id": "pumb",
+  "raw_text": "PUMB: Payment of $12.50 at ACME Store. Card *5678. Balance: $543.21"
+}

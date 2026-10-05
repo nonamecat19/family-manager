@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 125050, "currency_code": "UAH" },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "АТБ",
+  "card_hint": "1234",
+  "balance": { "amount_minor": 543210, "currency_code": "UAH" },
+  "occurred_at": "",
+  "parser_id": "pumb",
+  "raw_text": "ПУМБ: Покупка 1 250,50 UAH в магазині АТБ. Картка *1234. Баланс: 5 432,10 UAH"
+}

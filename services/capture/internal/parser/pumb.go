@@ -2,80 +2,82 @@ package parser
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 )
+
+const PUMBPackageID = "ua.com.pumb.mobile"
 
 type PUMBParser struct{}
 
 func (PUMBParser) ID() string { return "pumb" }
 
 func (PUMBParser) Parse(text string) (*ParsedNotification, error) {
-	if !isPUMBNotification(text) {
+	if !isPUMBNotification(text) || isPUMBDeclined(text) {
 		return nil, nil
 	}
 
 	amount, err := ParseAmount(text)
 	if err != nil || amount == nil {
-		return nil, nil
+		return nil, err
 	}
 
-	merchant := extractPUMBMerchant(text)
-	cardHint := extractCardHint(text)
-	balance := extractPUMBBalance(text)
-
 	return &ParsedNotification{
-		Amount:       amount,
-		Merchant:     merchant,
-		CardHint:     cardHint,
-		Balance:      balance,
-		OccurredAt:   "",
-		ParserID:     "pumb",
-		RawText:      text,
+		Amount:   amount,
+		Merchant: extractPUMBMerchant(text),
+		CardHint: extractCardHint(text),
+		Balance:  extractPUMBBalance(text),
+		ParserID: "pumb",
+		RawText:  text,
 	}, nil
 }
 
-func isPUMBNotification(text string) bool {
+func isPUMBDeclined(text string) bool {
 	lower := strings.ToLower(text)
-	pumbKeywords := []string{
-		"pumb", "пумб", "перший український", "first ukrainian",
-	}
-	for _, kw := range pumbKeywords {
-		if strings.Contains(lower, kw) {
+	for _, keyword := range []string{
+		"відхилено", "відхилена", "відмовлено", "відмова", "не виконано", "не вдалося",
+		"declined", "rejected", "unsuccessful", "failed", "not completed", "could not be completed",
+	} {
+		if strings.Contains(lower, keyword) {
 			return true
 		}
 	}
 	return false
 }
 
-var pumbMerchantRegex = regexp.MustCompile(`(?i)(?:списано|списані|зараховано|оплата|payment)\s+(?:в|at|за|from)?\s*([А-Яа-яA-Za-z0-9\s\.\-"']+?)(?:\s+(?:карта|card|баланс|balance|\*))`)
+func isPUMBNotification(text string) bool {
+	lower := strings.ToLower(text)
+	for _, keyword := range []string{"pumb", "пумб", "перший український", "first ukrainian"} {
+		if strings.Contains(lower, keyword) {
+			return true
+		}
+	}
+	return false
+}
+
+var pumbMerchantRegexes = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)(?:за покупку в|покупка в|оплата в|в магазині|at|from|to)\s+([\p{L}0-9][\p{L}0-9 .\-"']*?)(?:\s+(?:карта|картка|card|баланс|залишок|balance|available|\*|#)|[.,;]|$)`),
+	regexp.MustCompile(`(?i)(?:магазин|merchant|торговець)\s*[:#]?\s*([\p{L}0-9][\p{L}0-9 .\-"']*?)(?:\s+(?:карта|картка|card|баланс|залишок|balance)|[.,;]|$)`),
+}
 
 func extractPUMBMerchant(text string) string {
-	matches := pumbMerchantRegex.FindStringSubmatch(text)
-	if len(matches) > 1 {
-		return strings.TrimSpace(matches[1])
+	for _, re := range pumbMerchantRegexes {
+		if matches := re.FindStringSubmatch(text); len(matches) > 1 {
+			return strings.TrimSpace(strings.Trim(matches[1], " .,:;"))
+		}
 	}
 	return ""
 }
 
-var pumbBalanceRegex = regexp.MustCompile(`(?i)(?:баланс|balance|доступно|available)[\s:]+([\d\s\x{00A0}\x{2009},.]+)\s*(?:UAH|USD|EUR|₴|\$|€)`)
+var pumbBalanceRegex = regexp.MustCompile(`(?i)(?:баланс|залишок|доступно|balance|available|remaining)[\s:]+((?:UAH|грн(?:ив(?:ня|ні|ень))?|USD|дол(?:ар(?:ів|а)?)?|EUR|євро|PLN|₴|\$|€|zł)\s*[\d\s\x{00A0}\x{2009}\x{202F},.]+|[\d\s\x{00A0}\x{2009}\x{202F},.]+\s*(?:UAH|грн(?:ив(?:ня|ні|ень))?|USD|дол(?:ар(?:ів|а)?)?|EUR|євро|PLN|₴|\$|€|zł))`)
 
 func extractPUMBBalance(text string) *Money {
 	matches := pumbBalanceRegex.FindStringSubmatch(text)
 	if len(matches) < 2 {
 		return nil
 	}
-	amountStr := normalizeAmount(matches[1])
-	if amountStr == "" {
+	amount, err := ParseAmount(matches[1])
+	if err != nil || amount == nil {
 		return nil
 	}
-	currency := detectCurrency(text)
-	if currency == "" {
-		return nil
-	}
-	amountMinor, err := strconv.ParseInt(amountStr, 10, 64)
-	if err != nil {
-		return nil
-	}
-	return &Money{AmountMinor: amountMinor, Currency: currency}
+	return &amount.Money
 }
