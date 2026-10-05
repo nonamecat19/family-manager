@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -70,7 +71,7 @@ public class NoteService {
                 .status(request.status())
                 .priority(request.priority())
                 .parent(resolveParent(familyId, request.parentId(), null))
-                .group(resolveGroup(familyId, request.groupId()))
+                .group(resolveGroup(familyId, userId, request.groupId()))
                 .build();
         note.owner(userId);
         Note saved = noteRepository.save(note);
@@ -88,9 +89,13 @@ public class NoteService {
         if (!grant.canEdit()) {
             throw new ResourceNotFoundException("Note", id);
         }
+        Long currentGroupId = note.getGroup() == null ? null : note.getGroup().getId();
+        if (!Objects.equals(currentGroupId, request.groupId()) && !grant.canManage()) {
+            throw new ResourceNotFoundException("Note", id);
+        }
         note.edit(request.title(), request.content(), request.status(), request.priority());
         note.reparent(resolveParent(familyId, request.parentId(), id));
-        note.moveTo(resolveGroup(familyId, request.groupId()));
+        note.moveTo(resolveGroup(familyId, userId, request.groupId()));
         Note saved = noteRepository.saveAndFlush(note);
         NoteAccess updatedGrant = access.note(familyId, userId, saved);
         return NoteResponse.from(saved, updatedGrant);
@@ -163,11 +168,15 @@ public class NoteService {
         return false;
     }
 
-    private Group resolveGroup(UUID familyId, Long groupId) {
+    private Group resolveGroup(UUID familyId, UUID userId, Long groupId) {
         if (groupId == null) {
             return null;
         }
-        return groupRepository.findByIdAndFamilyId(groupId, familyId)
+        Group group = groupRepository.findByIdAndFamilyId(groupId, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group", groupId));
+        if (!access.notebook(familyId, userId, group).canFile()) {
+            throw new ResourceNotFoundException("Group", groupId);
+        }
+        return group;
     }
 }
