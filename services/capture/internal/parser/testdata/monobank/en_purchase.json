@@ -1,0 +1,19 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 1250,
+      "currency_code": "USD"
+    },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "Corner Market",
+  "card_hint": "4321",
+  "balance": {
+    "amount_minor": 32000,
+    "currency_code": "USD"
+  },
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Purchase at Corner Market for $12.50. Card *4321. Balance: $320.00"
+}

@@ -1,0 +1,16 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 1000,
+      "currency_code": "EUR"
+    },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "Кафе",
+  "card_hint": "",
+  "balance": null,
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Покупка в Кафе на 10,00 EUR (еквівалент 450,00 грн)"
+}

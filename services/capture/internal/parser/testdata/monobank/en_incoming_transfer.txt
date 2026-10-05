@@ -1,0 +1,1 @@
+monobank: Incoming transfer from Alice: 42.00 USD

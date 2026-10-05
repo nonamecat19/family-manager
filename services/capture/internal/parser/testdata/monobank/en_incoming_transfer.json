@@ -1,0 +1,16 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 4200,
+      "currency_code": "USD"
+    },
+    "direction": "credit",
+    "confidence": 0.8
+  },
+  "merchant": "Alice",
+  "card_hint": "",
+  "balance": null,
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Incoming transfer from Alice: 42.00 USD"
+}

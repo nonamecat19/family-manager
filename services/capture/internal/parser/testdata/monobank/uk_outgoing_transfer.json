@@ -1,0 +1,16 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 20000,
+      "currency_code": "UAH"
+    },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "",
+  "card_hint": "",
+  "balance": null,
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Переказ вихідний на картку 200,00 грн"
+}

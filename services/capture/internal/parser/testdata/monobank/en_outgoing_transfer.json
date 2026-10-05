@@ -1,0 +1,16 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 1500,
+      "currency_code": "USD"
+    },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "",
+  "card_hint": "",
+  "balance": null,
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Outgoing transfer sent 15.00 USD"
+}
