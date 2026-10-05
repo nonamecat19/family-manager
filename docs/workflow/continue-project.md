@@ -46,16 +46,17 @@ Refresh this snapshot with `just backlog status <brief>` before acting. The CLI 
 | 0002-test-workflow | 1/1 done | Placeholder acceptance `echo hello` completed; no corresponding brief exists |
 | 0003-tasks-app | 52 done, 6 blocked, no runnable units | Await u26/h3 review and credentials for h1/h2; t7 and p9 already have acceptance evidence |
 | 0004-home-screen-widgets | 7 done, 33 todo, 7 blocked | d01 ADR/stack/index (`195df5d`) and u11 widget API actions (`881614f`) are committed; u01/u08 remain human gates |
-| 0005-bank-notification-capture | 11 done, 2 doing, 29 todo, 6 blocked | s3 SQLC, s4 sealing, d1 ADR, pr0 parser, h5 retention, s5, and h1 are complete or in progress; m1 is underway with dependency on s5 recorded; keep infra, key, backup, and real-bank-data gates closed |
-| 0006-architecture-audit | 7 done, 1 doing, 6 todo | a03 cache isolation is committed as `8644d1a`; a01 is closing REST-vs-Connect notebook-file/move parity; a05 and a07/a12 remain candidates; a04, a06, and a13 have human gates |
+| 0005-bank-notification-capture | 13 done, 2 doing, 27 todo, 6 blocked | h1 (`0cb4ee8`) and m1 (`293d038`) passed focused verification; pr1 Monobank and pr2 PrivatBank parsers are underway; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
+| 0006-architecture-audit | 8 done, 0 doing, 6 todo | a01 REST-vs-Connect notebook permission parity (`af463bb`) passed fresh review; a03 cache isolation is committed as `8644d1a`; a05 and a07/a12 remain candidates; a04, a06, and a13 have human gates |
 | 0007-performance-optimization | 1 done, 14 todo | p01 harness committed as `45746de`; baseline is illustrative pending real measurements; later device measurements must run headlessly |
 
 The `0002` backlog was a test placeholder (`echo hello`), not a product brief. Its stated acceptance is complete. Do not treat its completion as product work.
 
 The widget audit identified u11 (`@fm/api` widget actions) and d01 (ADR/stack entry) as runnable
 without the u01/u08/t00/r07 gates. Both are committed. The notes a01 HTTP comparison exposed REST
-authorization divergences against Connect. A worker is finishing the shared notebook permission
-checks and transport parity tests; verify the final change independently before merging.
+authorization divergences against Connect. The shared notebook permission checks and transport
+parity tests are committed as `af463bb` and passed fresh review; EDIT content updates remain
+available while notebook moves require management rights.
 
 The performance foundation p01 is committed as `45746de`. `just perf-smoke` and
 `just perf-check baseline` pass. The checked-in baseline is illustrative; replace it with measured
@@ -65,9 +66,11 @@ all future device acceptance must use a headless/background AVD.
 The capture generic parser pr0 is committed as `0fa99f4`, retention worker h5 as `da9b138`,
 transaction helper s5 as `816e7bf`, and session cache isolation a03 as `8644d1a`. Independent
 verifiers passed these units. Parser fixtures cover Ukrainian and English amounts plus OTP,
-promotion, and date negatives. The h1 handler and m1 member-removal consumer are in isolated
-worktrees; m1 uses a single transaction with family and user scoping. Capture main wiring remains
-separate, so do not describe that consumer as active until s6 is complete.
+promotion, and date negatives. The h1 handler and m1 member-removal cleanup are committed as
+`0cb4ee8` and `293d038`, each with a fresh verifier pass. m1 uses a single transaction with family
+and user scoping. Capture main wiring remains separate, so do not describe that consumer as active
+until s6 is complete. Independent Monobank and PrivatBank parser workers are implementing pr1 and
+pr2; their fixtures remain synthetic until human gate hr2 confirms real package IDs and samples.
 
 The API cache isolation work a03 is committed as `8644d1a` and passed its independent review.
 The package's 136 focused tests, lint, and typecheck passed; the full app TypeScript check in the
