@@ -1,0 +1,12 @@
+{
+  "amount": null,
+  "merchant": "",
+  "card_hint": "",
+  "balance": {
+    "amount_minor": 1234567,
+    "currency_code": "UAH"
+  },
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Баланс картки: 12 345,67 грн"
+}

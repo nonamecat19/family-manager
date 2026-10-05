@@ -1,0 +1,12 @@
+{
+  "amount": null,
+  "merchant": "",
+  "card_hint": "",
+  "balance": {
+    "amount_minor": 234567,
+    "currency_code": "EUR"
+  },
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Balance: €2,345.67"
+}

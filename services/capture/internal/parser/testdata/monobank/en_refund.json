@@ -1,0 +1,16 @@
+{
+  "amount": {
+    "money": {
+      "amount_minor": 500,
+      "currency_code": "UAH"
+    },
+    "direction": "credit",
+    "confidence": 0.8
+  },
+  "merchant": "Green Shop",
+  "card_hint": "",
+  "balance": null,
+  "occurred_at": "",
+  "parser_id": "monobank",
+  "raw_text": "monobank: Refund 5.00 UAH from Green Shop"
+}
