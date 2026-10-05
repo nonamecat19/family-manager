@@ -1,0 +1,1 @@
+{"amount":{"money":{"amount_minor":1500000,"currency_code":"UAH"},"direction":"credit","confidence":0.8},"merchant":"TOV Фірма","card_hint":"5678","balance":{"amount_minor":2500000,"currency_code":"UAH"},"parser_id":"privatbank"}

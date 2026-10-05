@@ -1,0 +1,1 @@
+PrivatBank: Credited from Acme Payroll. Amount: USD 125.00. Card *5678. Available: USD 890.00.

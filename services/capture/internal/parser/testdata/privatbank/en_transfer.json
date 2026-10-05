@@ -1,0 +1,1 @@
+{"amount":{"money":{"amount_minor":2250,"currency_code":"EUR"},"direction":"debit","confidence":0.8},"merchant":"Alex Morgan","card_hint":"9876","balance":{"amount_minor":20000,"currency_code":"EUR"},"parser_id":"privatbank"}
