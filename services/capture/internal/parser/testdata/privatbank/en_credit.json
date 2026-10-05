@@ -1,0 +1,1 @@
+{"amount":{"money":{"amount_minor":12500,"currency_code":"USD"},"direction":"credit","confidence":0.8},"merchant":"Acme Payroll","card_hint":"5678","balance":{"amount_minor":89000,"currency_code":"USD"},"parser_id":"privatbank"}
