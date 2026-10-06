@@ -2,10 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(app)/add.tsx": {
-    "class-name": 14,
-    "visual-import": 4
-  },
   "app/(app)/capture/settings.tsx": {
     "class-name": 27,
     "style": 2,
@@ -159,16 +155,6 @@
     "component": 1,
     "style": 1,
     "visual-import": 3
-  },
-  "components/screens/add-transaction/DateStrip.tsx": {
-    "class-name": 6,
-    "component": 1,
-    "visual-import": 3
-  },
-  "components/screens/add-transaction/TemplateStrip.tsx": {
-    "class-name": 3,
-    "component": 1,
-    "visual-import": 2
   },
   "components/screens/add-transaction/pickers.tsx": {
     "class-name": 6,
