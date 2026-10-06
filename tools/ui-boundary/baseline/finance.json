@@ -94,11 +94,6 @@
     "component": 1,
     "visual-import": 2
   },
-  "app/(app)/transactions.tsx": {
-    "class-name": 19,
-    "component": 1,
-    "visual-import": 3
-  },
   "app/(app)/widgets.tsx": {
     "class-name": 8,
     "component": 1,
@@ -218,17 +213,6 @@
     "class-name": 8,
     "component": 4,
     "visual-import": 2
-  },
-  "components/screens/transactions/FilterSheet.tsx": {
-    "class-name": 9,
-    "component": 1,
-    "visual-import": 1
-  },
-  "components/screens/transactions/TransactionRow.tsx": {
-    "class-name": 5,
-    "component": 1,
-    "style": 1,
-    "visual-import": 3
   },
   "components/screens/widgets/gallery.tsx": {
     "class-name": 4,

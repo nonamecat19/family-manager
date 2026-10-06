@@ -146,6 +146,7 @@ export const en = {
   "transactions.emptyTitle": "No transactions",
   "transactions.emptyBody": "Nothing was logged in this period.",
   "transactions.deleteConfirm": "Delete this transaction?",
+  "transactions.deleteHint": "Hold, or press Delete on a keyboard, to delete",
 
   "templates.title": "Templates",
   "templates.yours": "Your templates",
