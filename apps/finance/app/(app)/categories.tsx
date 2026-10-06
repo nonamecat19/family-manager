@@ -10,17 +10,13 @@ import {
   type GroupNode,
 } from "@fm/api/finance";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { CategoryForm, GroupCard, GroupForm, type GridItem } from "@fm/ui/finance";
+import { Button, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Sheet, Stack, Text, TextField } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { formatMoney, SegmentedTabs, type CategoryGridItem, type SegmentedOption } from "@/components/kit";
-import { DashedAction } from "@/components/screens/categories/DashedAction.tsx";
-import { CategoryEditSheet } from "@/components/screens/categories/CategoryEditSheet.tsx";
-import { GroupCard } from "@/components/screens/categories/GroupCard.tsx";
-import { GroupEditSheet } from "@/components/screens/categories/GroupEditSheet.tsx";
-import { NameSheet } from "@/components/screens/categories/NameSheet.tsx";
-import { EmptyState, IconButton, Screen, ScreenHeader, GateMessage } from "@fm/ui";
+import { formatMoney } from "@/components/kit/money.ts";
+import { GROUP_ICONS, useCategoryForm, useGroupForm, useNameDraft } from "@/hooks/categories.ts";
 
 type Kind = "expense" | "income";
 
@@ -66,11 +62,6 @@ export default function CategoriesScreen() {
   const toggle = (id: string) =>
     setOpenIds(open.includes(id) ? open.filter((each) => each !== id) : [...open, id]);
 
-  const options: readonly SegmentedOption<Kind>[] = [
-    { value: "expense", label: t("common.expenses") },
-    { value: "income", label: t("common.income") },
-  ];
-
   const groupMeta = (node: GroupNode): string => {
     const limit = node.budget?.budget?.limit ? fromWire(node.budget.budget.limit) : null;
     return t("categories.groupMeta", {
@@ -97,69 +88,75 @@ export default function CategoriesScreen() {
     );
   };
 
-  const header = (
-    <View className="gap-lg px-5.5 pt-sm">
-      <ScreenHeader
-        title={t("categories.title")}
-        onBack={() => router.back()}
-        backLabel={t("common.back")}
-        actions={
-          <IconButton
-            icon={allOpen ? "caret-up" : "caret-down"}
-            label={allOpen ? t("common.none") : t("common.all")}
-            onPress={() => setOpenIds(allOpen ? [] : ids)}
-          />
-        }
-      />
-      <SegmentedTabs
-        options={options}
-        value={kind}
-        onChange={(next) => {
-          setKind(next);
-          setOpenIds(null);
-        }}
-      />
-    </View>
-  );
+  const groupForm = useGroupForm(editingGroup, currency, () => setEditingGroupId(null));
+  const categoryForm = useCategoryForm(editingCategory, () => setEditingCategory(null));
+  const draftName = useNameDraft(draft !== null);
+  const submitting = createGroup.isPending || createCategory.isPending;
+  const closeDraft = () => {
+    setDraft(null);
+    setSaveError(null);
+  };
+  const editableGroups = groups.filter((node) => !managedScreen(node));
+  const otherCategories = editableGroups.flatMap((node) => node.categories).filter((c) => c.id !== editingCategory?.id);
+  const shown = tree.isError ? toDisplayError(tree.error, t("common.loadFailed")) : null;
 
   return (
     <Screen>
-      {header}
+      <Stack gap="lg" paddingX="xl" paddingY="sm">
+        <ScreenHeader
+          title={t("categories.title")}
+          onBack={() => router.back()}
+          backLabel={t("common.back")}
+          actions={
+            <IconButton
+              icon={allOpen ? "caret-up" : "caret-down"}
+              label={allOpen ? t("common.none") : t("common.all")}
+              onPress={() => setOpenIds(allOpen ? [] : ids)}
+            />
+          }
+        />
+        <SegTabs<Kind>
+          options={["expense", "income"]}
+          labels={{ expense: t("common.expenses"), income: t("common.income") }}
+          value={kind}
+          onChange={(next) => {
+            setKind(next);
+            setOpenIds(null);
+          }}
+        />
+      </Stack>
 
       {tree.isPending ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-15 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        </View>
-      ) : tree.isError ? (
-        <ErrorPane
-          message={toDisplayError(tree.error, t("common.loadFailed")).message}
-          reference={toDisplayError(tree.error, t("common.loadFailed")).reference ?? null}
-          retryLabel={t("common.tryAgain")}
-          referenceLabel={(ref) => t("common.errorReference", { ref })}
-          onRetry={() => void tree.refetch()}
+        <Loading label={t("common.loadingEllipsis")} />
+      ) : shown ? (
+        <GateMessage
+          body={shown.message}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          actionTitle={t("common.tryAgain")}
+          onAction={() => void tree.refetch()}
         />
       ) : groups.length === 0 ? (
-        <View className="flex-1 justify-center">
+        <Stack grow justify="center">
           <EmptyState
             title={t("categories.emptyTitle")}
             body={t("categories.emptyBody")}
             action={{ label: t("categories.newGroup"), onPress: () => setDraft({ kind: "group" }) }}
           />
-        </View>
+        </Stack>
       ) : (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="gap-2.1 px-2.8 pb-5.6 pt-2.1"
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollArea grow padding="md" gap="sm">
           {groups.map((node, index) => {
             const group = node.group;
             if (!group) return null;
-            const items: readonly CategoryGridItem[] = node.categories.map((category) => ({
-              id: category.id,
-              label: category.name,
-              icon: category.icon,
-            }));
+            const items: readonly GridItem[] = node.categories.map((category) => ({ id: category.id, label: category.name, icon: category.icon }));
+            const openManaged = () => {
+              const managed = managedScreen(node);
+              if (managed) {
+                router.push(managed);
+                return true;
+              }
+              return false;
+            };
             return (
               <GroupCard
                 key={group.id}
@@ -172,87 +169,109 @@ export default function CategoriesScreen() {
                 categories={items}
                 addLabel={t("categories.addCategory")}
                 onAddCategory={() => {
-                  const managed = managedScreen(node);
-                  if (managed) {
-                    router.push(managed);
-                    return;
-                  }
-                  setDraft({ kind: "category", groupId: group.id, groupName: group.name });
+                  if (!openManaged()) setDraft({ kind: "category", groupId: group.id, groupName: group.name });
                 }}
                 editLabel={t("categories.editGroup")}
                 onEdit={() => setEditingGroupId(group.id)}
-                onLongPressCategory={(item) => {
-                  const managed = managedScreen(node);
-                  if (managed) {
-                    router.push(managed);
-                    return;
-                  }
-                  setEditingCategory(node.categories.find((category) => category.id === item.id) ?? null);
+                onLongPressCategory={(id) => {
+                  if (!openManaged()) setEditingCategory(node.categories.find((category) => category.id === id) ?? null);
                 }}
-                onSelectCategory={(item) =>
-                  router.push({
-                    pathname: "/(app)/transactions",
-                    params: { categoryId: item.id, kind },
-                  })
-                }
+                onSelectCategory={(id) => router.push({ pathname: "/(app)/transactions", params: { categoryId: id, kind } })}
               />
             );
           })}
-
-          <DashedAction label={t("categories.newGroup")} onPress={() => setDraft({ kind: "group" })} />
-          <Text className="px-sm text-center text-11 text-neutral-600">{t("categories.editHint")}</Text>
-        </ScrollView>
+          <Button title={t("categories.newGroup")} tone="dashed" onPress={() => setDraft({ kind: "group" })} />
+          <Text variant="caption" tone="muted" align="center">
+            {t("categories.editHint")}
+          </Text>
+        </ScrollArea>
       )}
 
-      <NameSheet
-        visible={draft !== null}
-        title={draft?.kind === "category" ? t("categories.addCategory") : t("categories.newGroup")}
-        saveLabel={t("common.save")}
-        cancelLabel={t("common.cancel")}
-        submitting={createGroup.isPending || createCategory.isPending}
-        error={saveError}
-        onClose={() => {
-          setDraft(null);
-          setSaveError(null);
-        }}
-        onSubmit={submitDraft}
-      />
+      <Sheet visible={draft !== null} onClose={closeDraft} title={draft?.kind === "category" ? t("categories.addCategory") : t("categories.newGroup")}>
+        <Stack gap="lg">
+          <TextField
+            label={draft?.kind === "category" ? t("categories.addCategory") : t("categories.newGroup")}
+            value={draftName.name}
+            onChangeText={draftName.setName}
+            autoFocus
+            autoCapitalize="sentences"
+            returnKeyType="done"
+            onSubmitEditing={() => draftName.trimmed !== "" && !submitting && submitDraft(draftName.trimmed)}
+            error={saveError ?? undefined}
+          />
+          <Inline gap="sm">
+            <Button title={t("common.cancel")} tone="quiet" onPress={closeDraft} />
+            <Button title={t("common.save")} onPress={() => submitDraft(draftName.trimmed)} disabled={draftName.trimmed === "" || submitting} />
+          </Inline>
+        </Stack>
+      </Sheet>
 
-      <GroupEditSheet
-        node={editingGroup}
-        otherGroups={groups.filter((node) => node.group?.id !== editingGroupId)}
-        currency={currency}
-        onClose={() => setEditingGroupId(null)}
-      />
+      <Sheet visible={editingGroup !== null} onClose={() => setEditingGroupId(null)} title={t("categories.editGroup")} scroll>
+        <GroupForm
+          strings={{
+            name: t("categories.name"),
+            icon: t("categories.icon"),
+            color: t("categories.color"),
+            colorLabel: (n) => t("categories.colorN", { n }),
+            monthlyBudget: t("categories.monthlyBudget"),
+            budgetHint: t("categories.budgetHint"),
+            save: t("common.save"),
+            moveTo: t("categories.moveCategoriesTo"),
+            delete: t("categories.deleteGroup"),
+          }}
+          name={groupForm.name}
+          onChangeName={groupForm.setName}
+          icon={groupForm.icon}
+          icons={GROUP_ICONS}
+          onIcon={groupForm.setIcon}
+          colorStep={groupForm.colorStep}
+          onColorStep={groupForm.setColorStep}
+          limit={groupForm.limitText}
+          onChangeLimit={groupForm.setLimitText}
+          currency={groupForm.budgetCurrency}
+          targets={
+            groupForm.hasCategories
+              ? groups.filter((node) => node.group?.id !== editingGroupId).map((node) => ({ id: node.group?.id ?? "", label: node.group?.name ?? "" }))
+              : []
+          }
+          targetId={groupForm.targetGroupId}
+          onTarget={groupForm.setTargetGroupId}
+          error={groupForm.error}
+          busy={groupForm.busy}
+          onSave={groupForm.save}
+          onDelete={groupForm.remove}
+        />
+      </Sheet>
 
-      <CategoryEditSheet
-        category={editingCategory}
-        groups={groups.filter((node) => !managedScreen(node))}
-        onClose={() => setEditingCategory(null)}
-      />
+      <Sheet visible={editingCategory !== null} onClose={() => setEditingCategory(null)} title={t("categories.editCategory")} scroll>
+        <CategoryForm
+          strings={{
+            name: t("categories.name"),
+            icon: t("categories.icon"),
+            group: t("categories.group"),
+            save: t("common.save"),
+            moveTo: t("categories.moveTransactionsTo"),
+            moveHint: t("categories.moveTransactionsHint"),
+            delete: t("categories.deleteCategory"),
+          }}
+          name={categoryForm.name}
+          onChangeName={categoryForm.setName}
+          icon={categoryForm.icon}
+          icons={GROUP_ICONS}
+          onIcon={categoryForm.setIcon}
+          colorStep={editableGroups.find((node) => node.group?.id === categoryForm.groupId)?.group?.colorStep ?? 0}
+          groups={editableGroups.map((node) => ({ id: node.group?.id ?? "", label: node.group?.name ?? "" }))}
+          groupId={categoryForm.groupId}
+          onGroup={categoryForm.setGroupId}
+          targets={otherCategories.map((c) => ({ id: c.id, label: c.name }))}
+          targetId={categoryForm.targetCategoryId}
+          onTarget={categoryForm.toggleTarget}
+          error={categoryForm.error}
+          busy={categoryForm.busy}
+          onSave={categoryForm.save}
+          onDelete={categoryForm.confirmDelete}
+        />
+      </Sheet>
     </Screen>
-  );
-}
-
-function ErrorPane({
-  message,
-  reference,
-  retryLabel,
-  referenceLabel,
-  onRetry,
-}: {
-  message: string;
-  reference: string | null;
-  retryLabel: string;
-  referenceLabel: (ref: string) => string;
-  onRetry: () => void;
-}) {
-  return (
-    <GateMessage
-      body={message}
-      reference={reference ? referenceLabel(reference) : undefined}
-      actionTitle={retryLabel}
-      onAction={onRetry}
-    />
   );
 }
