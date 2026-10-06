@@ -26,22 +26,12 @@ import {
 } from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { AmountRow, CategoryIconGrid, DateStrip, OptionList, TemplateStrip, type GridItem } from "@fm/ui/finance";
+import { Button, ErrorText, GateMessage, iconOr, Inline, Label, Loading, PickerButton, Screen, ScreenHeader, ScrollArea, SegTabs, Sheet, Stack, Text, showAlert } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { amountInput, CategoryIconGrid, formatMoney, SegmentedTabs, zeroLike, type CategoryGridItem } from "@/components/kit";
-
-import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { DateStrip } from "@/components/screens/add-transaction/DateStrip";
-import { PickerField } from "@/components/screens/add-transaction/PickerField";
-import { TemplateStrip } from "@/components/screens/add-transaction/TemplateStrip";
-import {
-  AccountSheet,
-  CategorySheet,
-  DateSheet,
-  MemberSheet,
-} from "@/components/screens/add-transaction/pickers";
-import { Button, iconOr, Kicker, Screen, ScreenHeader, showAlert } from "@fm/ui";
+import { relativeDay, shortDate, dayHeading } from "@/components/kit/format.ts";
+import { amountInput, formatMoney, zeroLike } from "@/components/kit/money.ts";
 
 type Kind = "expense" | "income";
 
@@ -170,7 +160,7 @@ export default function AddTransactionScreen() {
   const currencyCode = account?.currencyCode || settings.data?.baseCurrencyCode || "UAH";
   const amount: Money | null = parseAmount(amountText, currencyCode);
 
-  const gridItems: readonly CategoryGridItem[] = useMemo(
+  const gridItems: readonly GridItem[] = useMemo(
     () =>
       (group?.categories ?? []).map((category) => ({
         id: category.id,
@@ -288,17 +278,19 @@ export default function AddTransactionScreen() {
     logTemplate.isPending ||
     deleteTransaction.isPending;
 
+  const findTemplate = (id: string) => (templates.data ?? []).find((template) => template.id === id);
+
   return (
     <Screen>
-      <View className="gap-lg px-5.5 pt-sm">
+      <Stack gap="lg" paddingX="xl" paddingY="sm">
         <ScreenHeader
           title={editingId === "" ? t("add.title") : t("add.editTitle")}
-          onBack={
-            editingId === "" && seedTemplateId === "" ? undefined : () => router.back()
-          }
+          onBack={editingId === "" && seedTemplateId === "" ? undefined : () => router.back()}
           backLabel={t("common.back")}
         />
-        <SegmentedTabs<Kind>
+        <SegTabs<Kind>
+          options={["expense", "income"]}
+          labels={{ expense: t("common.expenses"), income: t("common.income") }}
           value={kind}
           onChange={(next) => {
             setPickedKind(next);
@@ -306,41 +298,27 @@ export default function AddTransactionScreen() {
             setPickedGroupId("");
             setPickedTemplateId("");
           }}
-          options={[
-            { value: "expense", label: t("common.expenses") },
-            { value: "income", label: t("common.income") },
-          ]}
         />
-      </View>
+      </Stack>
 
       {failed ? (
-        <View className="flex-1 justify-center gap-2.1 px-4.2">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">
-            {toErrorText(failed.error, t("common.loadFailed"))}
-          </Text>
-          <Button
-            title={t("common.tryAgain")}
-            onPress={() => {
-              void settings.refetch();
-              void members.refetch();
-              void accounts.refetch();
-              void tree.refetch();
-              void templates.refetch();
-              if (editingId !== "") void existing.refetch();
-            }}
-          />
-        </View>
+        <GateMessage
+          body={toErrorText(failed.error, t("common.loadFailed"))}
+          actionTitle={t("common.tryAgain")}
+          onAction={() => {
+            void settings.refetch();
+            void members.refetch();
+            void accounts.refetch();
+            void tree.refetch();
+            void templates.refetch();
+            if (editingId !== "") void existing.refetch();
+          }}
+        />
       ) : pending ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-13 text-neutral-600">{t("common.loadingEllipsis")}</Text>
-        </View>
+        <Loading label={t("common.loadingEllipsis")} />
       ) : (
         <>
-          <ScrollView
-            className="flex-1 px-4.2"
-            contentContainerClassName="pb-4.2 pt-2.8 gap-4.2"
-            keyboardShouldPersistTaps="handled"
-          >
+          <ScrollArea grow padding="lg" gap="lg">
             <AmountRow
               label={t("add.amount")}
               value={amountText}
@@ -348,149 +326,153 @@ export default function AddTransactionScreen() {
                 setTypedAmount(next);
                 setPickedTemplateId("");
               }}
-              currencyCode={currencyCode}
+              currency={currencyCode}
               invalid={error === t("add.amountRequired")}
             />
 
             <TemplateStrip
-              templates={templates.data ?? []}
-              selectedId={templateId}
-              onLog={(template) => void log(template)}
-              onPrefill={prefill}
-              onNew={() => router.push("/(app)/templates")}
               title={t("add.templates")}
+              templates={(templates.data ?? []).map((template) => ({
+                id: template.id,
+                label: template.label,
+                amount: formatMoney(fromWire(template.amount, currencyCode)),
+                icon: template.icon,
+              }))}
+              selectedId={templateId}
+              onLog={(id) => {
+                const template = findTemplate(id);
+                if (template) void log(template);
+              }}
+              onPrefill={(id) => {
+                const template = findTemplate(id);
+                if (template) prefill(template);
+              }}
               newLabel={t("add.newTemplate")}
+              onNew={() => router.push("/(app)/templates")}
               hint={t("add.templateHint")}
-              fallbackCurrency={currencyCode}
             />
 
-            <View className="flex-row gap-2.1">
-              <PickerField
+            <Inline gap="sm" align="start">
+              <PickerButton
                 label={t("add.who")}
                 value={member?.displayName ?? t("common.none")}
                 avatar={{ name: member?.displayName ?? "", index: memberIndex }}
                 onPress={() => setSheet("member")}
               />
-              <PickerField
+              <PickerButton
                 label={t("add.account")}
                 value={account?.name ?? t("common.none")}
                 icon={iconOr(account?.icon, "credit-card")}
                 onPress={() => setSheet("account")}
               />
-            </View>
+            </Inline>
 
-            <View>
-              <View className="mb-1.4 flex-row items-baseline justify-between">
-                <Kicker>{t("add.category")}</Kicker>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={group?.group?.name ?? t("add.more")}
+            <Stack gap="sm">
+              <Inline justify="between" align="baseline">
+                <Label>{t("add.category")}</Label>
+                <Button
+                  title={group?.group?.name ? `${group.group.name} ▸` : t("add.more")}
+                  tone="link"
+                  size="sm"
                   onPress={() => setSheet("category")}
-                  hitSlop={6}
-                >
-                  <Text className="text-11 text-accent-700">
-                    {group?.group?.name ? `${group.group.name} ▸` : t("add.more")}
-                  </Text>
-                </Pressable>
-              </View>
+                />
+              </Inline>
               <CategoryIconGrid
                 items={gridItems}
                 selectedId={categoryId}
-                onSelect={(item) => {
-                  setPickedCategoryId(item.id);
+                onSelect={(id) => {
+                  setPickedCategoryId(id);
                   setError(null);
                 }}
                 more={{ label: t("add.more"), onPress: () => setSheet("category") }}
               />
-            </View>
+            </Stack>
 
             <DateStrip
+              options={dayOptions.map((iso) => ({ iso, date: shortDate(iso), word: relativeDay(t, iso, today) }))}
               value={occurredOn}
-              options={dayOptions}
-              today={today}
               onChange={setPickedDay}
-              onOpenCalendar={() => setSheet("date")}
               calendarLabel={t("add.date")}
-              t={t}
+              onOpenCalendar={() => setSheet("date")}
             />
 
             {error ? (
-              <View className="gap-0.7">
-                <Text className="text-12.5 text-error">{error}</Text>
+              <Stack gap="xs">
+                <ErrorText>{error}</ErrorText>
                 {errorRef ? (
-                  <Text className="text-11 text-neutral-600">
+                  <Text variant="caption" tone="muted">
                     {t("common.errorReference", { ref: errorRef })}
                   </Text>
                 ) : null}
-              </View>
+              </Stack>
             ) : null}
-          </ScrollView>
+          </ScrollArea>
 
-          <View className="px-4.2 pb-1.4 pt-2.1">
+          <Stack gap="xs" paddingX="lg" paddingY="sm">
             <Button
-              title={t("add.submit", {
-                amount: formatMoney(amount ?? zeroLike(undefined, currencyCode)),
-              })}
+              title={t("add.submit", { amount: formatMoney(amount ?? zeroLike(undefined, currencyCode)) })}
               onPress={() => void submit()}
               disabled={busy}
             />
-            {editingId !== "" ? (
-              <Button title={t("add.delete")} tone="dangerLink" onPress={remove} disabled={busy} testID="transaction-delete" />
-            ) : null}
-          </View>
+            {editingId !== "" ? <Button title={t("add.delete")} tone="dangerLink" onPress={remove} disabled={busy} testID="transaction-delete" /> : null}
+          </Stack>
         </>
       )}
 
-      <MemberSheet
-        visible={sheet === "member"}
-        onClose={() => setSheet(null)}
-        title={t("add.who")}
-        members={activeMembers}
-        selectedId={memberId}
-        onSelect={(id) => {
-          setPickedMemberId(id);
-          setSheet(null);
-        }}
-      />
-      <AccountSheet
-        visible={sheet === "account"}
-        onClose={() => setSheet(null)}
-        title={t("add.account")}
-        shared={shared}
-        privateOwn={privateOwn}
-        sharedLabel={t("accounts.sharedSection")}
-        privateLabel={t("accounts.privateOwnSection")}
-        selectedId={accountId}
-        onSelect={(id) => {
-          setPickedAccountId(id);
-          setSheet(null);
-        }}
-      />
-      <CategorySheet
-        visible={sheet === "category"}
-        onClose={() => setSheet(null)}
-        title={t("add.category")}
-        groups={groups}
-        selectedCategoryId={categoryId}
-        onSelect={(nextGroupId, nextCategoryId) => {
-          setPickedGroupId(nextGroupId);
-          setPickedCategoryId(nextCategoryId);
-          setError(null);
-          setSheet(null);
-        }}
-      />
-      <DateSheet
-        visible={sheet === "date"}
-        onClose={() => setSheet(null)}
-        title={t("add.date")}
-        days={recentDays}
-        selected={occurredOn}
-        onSelect={(iso) => {
-          setPickedDay(iso);
-          setSheet(null);
-        }}
-        t={t}
-      />
+      <Sheet visible={sheet === "member"} onClose={() => setSheet(null)} title={t("add.who")} scroll>
+        <OptionList
+          sections={[
+            {
+              key: "members",
+              options: activeMembers.map((each, index) => ({ id: each.userId, label: each.displayName, avatar: { name: each.displayName, index } })),
+            },
+          ]}
+          selectedId={memberId}
+          onSelect={(id) => {
+            setPickedMemberId(id);
+            setSheet(null);
+          }}
+        />
+      </Sheet>
+      <Sheet visible={sheet === "account"} onClose={() => setSheet(null)} title={t("add.account")} scroll>
+        <OptionList
+          sections={[
+            { key: "shared", title: t("accounts.sharedSection"), options: shared.map((each) => ({ id: each.id, label: each.name, icon: each.icon, colorStep: each.colorStep })) },
+            { key: "private", title: t("accounts.privateOwnSection"), options: privateOwn.map((each) => ({ id: each.id, label: each.name, icon: each.icon, colorStep: each.colorStep })) },
+          ]}
+          selectedId={accountId}
+          onSelect={(id) => {
+            setPickedAccountId(id);
+            setSheet(null);
+          }}
+        />
+      </Sheet>
+      <Sheet visible={sheet === "category"} onClose={() => setSheet(null)} title={t("add.category")} scroll>
+        <OptionList
+          sections={groups.map((node) => ({
+            key: node.group?.id ?? "",
+            title: node.group?.name ?? "",
+            options: node.categories.map((category, index) => ({ id: category.id, label: category.name, icon: category.icon, colorStep: node.group?.colorStep ?? index })),
+          }))}
+          selectedId={categoryId}
+          onSelect={(id, groupKey) => {
+            setPickedGroupId(groupKey);
+            setPickedCategoryId(id);
+            setError(null);
+            setSheet(null);
+          }}
+        />
+      </Sheet>
+      <Sheet visible={sheet === "date"} onClose={() => setSheet(null)} title={t("add.date")} scroll>
+        <OptionList
+          sections={[{ key: "days", options: recentDays.map((iso) => ({ id: iso, label: dayHeading(t, iso) })) }]}
+          selectedId={occurredOn}
+          onSelect={(iso) => {
+            setPickedDay(iso);
+            setSheet(null);
+          }}
+        />
+      </Sheet>
     </Screen>
   );
 }
