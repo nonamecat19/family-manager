@@ -22,6 +22,7 @@ export interface TransactionRowProps {
   badge?: string;
   onPress?: () => void;
   onDelete?: () => void;
+  deleteHint?: string;
   divider?: boolean;
   testID?: string;
 }
@@ -40,6 +41,7 @@ export function TransactionRow({
   badge,
   onPress,
   onDelete,
+  deleteHint,
   divider = true,
   testID,
 }: TransactionRowProps) {
@@ -73,7 +75,7 @@ export function TransactionRow({
   return (
     <View>
       {onPress || onDelete ? (
-        <Touchable testID={testID} onPress={onPress} onLongPress={onDelete} onKeyDown={remove} radius={0} style={ROW}>
+        <Touchable testID={testID} hint={onDelete ? deleteHint : undefined} onPress={onPress} onLongPress={onDelete} onKeyDown={remove} radius={0} style={ROW}>
           {body}
         </Touchable>
       ) : (

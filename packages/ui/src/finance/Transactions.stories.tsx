@@ -20,6 +20,7 @@ const meta = {
     memberIndex: 0,
     income: false,
     badge: "Template",
+    deleteHint: "Hold, or press Delete, to delete",
     divider: true,
     testID: "transaction-rent",
     onPress: fn(),
@@ -50,6 +51,7 @@ export const Feed: Story = {
             testID={args.testID}
             onPress={args.onPress}
             onDelete={args.onDelete}
+            deleteHint={args.deleteHint}
           />
           <TransactionRow title="Groceries at Silpo, weekly shop for the whole family" meta="Private card · Food" amount="$12,000.00" icon="fork-knife" colorStep={0} memberName="Taras" memberIndex={1} />
           <TransactionRow title="Salary" meta="Shared · Income" amount="+€980.50" icon="trend-up" colorStep={2} memberName="Olena" income divider={false} />
