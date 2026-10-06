@@ -2,11 +2,6 @@
   "app/(app)/_layout.tsx": {
     "component": 1
   },
-  "app/(app)/accounts.tsx": {
-    "class-name": 13,
-    "style": 1,
-    "visual-import": 3
-  },
   "app/(app)/add.tsx": {
     "class-name": 14,
     "visual-import": 4
@@ -163,23 +158,6 @@
     "component": 9,
     "style": 8,
     "visual-import": 4
-  },
-  "components/screens/accounts/AccountRow.tsx": {
-    "class-name": 2,
-    "component": 2,
-    "style": 2,
-    "visual-import": 1
-  },
-  "components/screens/accounts/NewAccountSheet.tsx": {
-    "class-name": 3,
-    "component": 1,
-    "visual-import": 2
-  },
-  "components/screens/accounts/TransferSheet.tsx": {
-    "class-name": 4,
-    "component": 2,
-    "style": 1,
-    "visual-import": 2
   },
   "components/screens/add-transaction/AmountRow.tsx": {
     "class-name": 4,
