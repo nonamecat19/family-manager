@@ -121,9 +121,9 @@ export function ScopeSwitcher({ label, balance, scopes, value, onChange, onExpan
           <Icon name="caret-down" size={14} color={t.muted} />
         </Touchable>
       ) : (
-        <Text variant="note" tone="muted">
+        <NativeText accessibilityRole="header" style={{ color: t.muted, fontSize: 13, fontFamily: t.fonts?.body }}>
           {label}
-        </Text>
+        </NativeText>
       )}
       {balance ? <NativeText style={{ color: t.text, fontSize: 34, lineHeight: 40, fontFamily: t.fonts?.display, ...TABULAR }}>{balance}</NativeText> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
