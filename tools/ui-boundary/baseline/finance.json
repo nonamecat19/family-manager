@@ -12,12 +12,6 @@
     "style": 1,
     "visual-import": 4
   },
-  "app/(app)/charts.tsx": {
-    "class-name": 16,
-    "component": 1,
-    "style": 1,
-    "visual-import": 4
-  },
   "app/(app)/connected-accounts.tsx": {
     "class-name": 17,
     "visual-import": 4

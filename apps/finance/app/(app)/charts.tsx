@@ -1,4 +1,3 @@
-import { LoadError } from "@/components/kit/LoadError.tsx";
 import { fromWire } from "@fm/api";
 import {
   BudgetTargetFilter,
@@ -11,11 +10,14 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { SpendingBars } from "@fm/ui/finance";
+import { BudgetBar, Card, EmptyState, GateMessage, IconButton, Inline, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Stack, Text, type BarPoint } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { type BarPoint, type BarSeries, BudgetBar, Card, ChartLegend, memberColor, monthNameInline, SegmentedTabs, StackedBarSeries } from "@/components/kit";
-import { EmptyState, IconButton, organic, Screen, ScreenHeader, pressA11y } from "@fm/ui";
+import { monthNameInline } from "@/components/kit/format.ts";
+import { useLoadError } from "@/hooks/loadError.ts";
+
+type BarSeries = { id: string; label: string; colorStep: number };
 
 const GRANULARITIES = ["year", "month", "week", "day"] as const;
 type Granularity = (typeof GRANULARITIES)[number];
@@ -33,6 +35,7 @@ const KIND_WIRE: Record<KindTab, TransactionKind> = {
 export default function ChartsScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const loadError = useLoadError();
 
   const [kind, setKind] = useState<KindTab>("expenses");
   const [granularity, setGranularity] = useState<Granularity>("month");
@@ -80,133 +83,70 @@ export default function ChartsScreen() {
 
   return (
     <Screen>
-      <View className="gap-lg px-5.5 pt-sm">
+      <Stack gap="lg" paddingX="xl" paddingY="sm">
         <ScreenHeader
           title={t("charts.title")}
           onBack={() => router.back()}
           backLabel={t("common.back")}
-          actions={
-            <IconButton
-              icon="users-three"
-              label={t("nav.household")}
-              onPress={() => router.push("/(app)/household")}
-            />
-          }
+          actions={<IconButton icon="users-three" label={t("nav.household")} onPress={() => router.push("/(app)/household")} />}
         />
-        <SegmentedTabs<KindTab>
+        <SegTabs<KindTab>
+          options={["total", "expenses", "income"]}
+          labels={{ total: t("common.total"), expenses: t("common.expenses"), income: t("common.income") }}
           value={kind}
           onChange={setKind}
-          options={[
-            { value: "total", label: t("common.total") },
-            { value: "expenses", label: t("common.expenses") },
-            { value: "income", label: t("common.income") },
-          ]}
         />
-      </View>
+      </Stack>
 
       {pending ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-13 text-neutral-600">{t("gate.preparing")}</Text>
-        </View>
+        <Loading label={t("gate.preparing")} />
       ) : failed ? (
-        <LoadError error={series.error ?? budgets.error} onRetry={retry} />
+        <GateMessage {...loadError(series.error ?? budgets.error, retry)} />
       ) : empty ? (
-        <View className="flex-1 justify-center">
+        <Stack grow justify="center">
           <EmptyState title={t("charts.emptyTitle")} body={t("charts.emptyBody")} />
-        </View>
+        </Stack>
       ) : (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="gap-2.1 px-2.8 pb-5.6 pt-2.8"
-          showsVerticalScrollIndicator={false}
-        >
-          <Card>
-            <GranularityStrip value={granularity} onChange={setGranularity} />
-            <View accessibilityLabel={t("charts.byMember")} className="mt-4.2">
-              <StackedBarSeries
-                points={chart.points}
-                series={chart.series}
-                height={170}
-                legend={false}
-                activeIndex={series.data?.currentBucketIndex}
-              />
-            </View>
-            <ChartLegend series={chart.series} className="mt-2.8 justify-center" />
+        <ScrollArea grow padding="md" gap="sm">
+          <Card padding="lg" gap="lg">
+            <SegTabs<Granularity>
+              options={GRANULARITIES}
+              labels={{
+                year: t("charts.granularity.year"),
+                month: t("charts.granularity.month"),
+                week: t("charts.granularity.week"),
+                day: t("charts.granularity.day"),
+              }}
+              value={granularity}
+              onChange={setGranularity}
+            />
+            <SpendingBars label={t("charts.byMember")} points={chart.points} series={chart.series} activeIndex={series.data?.currentBucketIndex} />
           </Card>
 
           {budgetRows.length > 0 ? (
-            <Card>
-              <View className="mb-2.8 flex-row items-baseline justify-between">
-                <Text className="text-13 font-fig-med text-fg">
-                  {t("charts.groupBudgets", { month: monthNameInline(month) })}
+            <Card padding="lg" gap="md">
+              <Inline justify="between" align="baseline">
+                <Text variant="title">{t("charts.groupBudgets", { month: monthNameInline(month) })}</Text>
+                <Text variant="caption" tone="muted">
+                  {t("common.xOfY", { done: budgets.data?.withinLimitCount ?? 0, total: budgets.data?.totalCount ?? 0 })}
                 </Text>
-                <Text className="text-11 text-neutral-600">
-                  {t("common.xOfY", {
-                    done: budgets.data?.withinLimitCount ?? 0,
-                    total: budgets.data?.totalCount ?? 0,
-                  })}
-                </Text>
-              </View>
-              <View className="gap-2.1">
+              </Inline>
+              <Stack gap="sm">
                 {budgetRows.map((row) => (
                   <BudgetBar
                     key={row.id}
                     label={row.label}
-                    spentMinor={row.spentMinor}
-                    limitMinor={row.limitMinor}
-                    valueLabel={row.limitMinor > 0 ? undefined : t("common.noBudget")}
+                    spent={row.spentMinor}
+                    limit={row.limitMinor}
+                    valueText={row.limitMinor > 0 ? undefined : t("common.noBudget")}
                   />
                 ))}
-              </View>
+              </Stack>
             </Card>
           ) : null}
-        </ScrollView>
+        </ScrollArea>
       )}
     </Screen>
-  );
-}
-
-function GranularityStrip({
-  value,
-  onChange,
-}: {
-  value: Granularity;
-  onChange: (next: Granularity) => void;
-}) {
-  const { t } = useI18n();
-  const labels: Record<Granularity, string> = {
-    year: t("charts.granularity.year"),
-    month: t("charts.granularity.month"),
-    week: t("charts.granularity.week"),
-    day: t("charts.granularity.day"),
-  };
-  return (
-    <View accessibilityRole="tablist" className="flex-row justify-center gap-4.2">
-      {GRANULARITIES.map((option) => {
-        const active = option === value;
-        const choose = () => onChange(option);
-        return (
-          <Pressable
-            key={option}
-            {...pressA11y("tab", { selected: active }, choose)}
-            accessibilityLabel={labels[option]}
-            onPress={choose}
-            hitSlop={6}
-            className="items-center"
-          >
-            <Text
-              className={`pb-0.75 text-12 ${active ? "font-fig-med text-accent-700" : "text-neutral-600"}`}
-            >
-              {labels[option]}
-            </Text>
-            <View
-              className="h-[2px] w-full rounded-full"
-              style={{ backgroundColor: active ? organic.accent.DEFAULT : "transparent" }}
-            />
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 
@@ -227,7 +167,7 @@ function useChartData(
 
     if (order.length === 0) {
       return {
-        series: [{ id: "family", label: familyLabel, color: memberColor(0) }],
+        series: [{ id: "family", label: familyLabel, colorStep: 0 }],
         points: buckets.map((bucket) => ({
           label: bucket.label,
           values: [fromWire(bucket.total).amountMinor],
@@ -240,7 +180,7 @@ function useChartData(
       return {
         id: key,
         label: entry?.label ?? "",
-        color: memberColor(entry?.colorStep ?? index),
+        colorStep: entry?.colorStep ?? index,
       };
     });
     const points: BarPoint[] = buckets.map((bucket) => ({
