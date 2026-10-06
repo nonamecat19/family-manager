@@ -12,11 +12,6 @@
     "style": 1,
     "visual-import": 4
   },
-  "app/(app)/categories.tsx": {
-    "class-name": 7,
-    "component": 1,
-    "visual-import": 3
-  },
   "app/(app)/charts.tsx": {
     "class-name": 16,
     "component": 1,
@@ -154,35 +149,6 @@
   "components/screens/add-transaction/pickers.tsx": {
     "class-name": 6,
     "component": 4,
-    "visual-import": 1
-  },
-  "components/screens/categories/CategoryEditSheet.tsx": {
-    "class-name": 9,
-    "component": 1,
-    "style": 1,
-    "visual-import": 3
-  },
-  "components/screens/categories/DashedAction.tsx": {
-    "class-name": 2,
-    "component": 1,
-    "style": 1,
-    "visual-import": 2
-  },
-  "components/screens/categories/GroupCard.tsx": {
-    "class-name": 6,
-    "component": 1,
-    "style": 1,
-    "visual-import": 3
-  },
-  "components/screens/categories/GroupEditSheet.tsx": {
-    "class-name": 11,
-    "component": 1,
-    "style": 2,
-    "visual-import": 3
-  },
-  "components/screens/categories/NameSheet.tsx": {
-    "class-name": 2,
-    "component": 1,
     "visual-import": 1
   },
   "components/screens/settings/sheets.tsx": {
