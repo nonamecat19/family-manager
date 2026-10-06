@@ -90,30 +90,30 @@ The app lists are every `component` finding of `just ui-boundary`. Line numbers 
 | `MemberCard` | `app/(app)/household.tsx:351` | domain block | @fm/ui/finance MemberCard | d23 |
 | `Count` | `app/(app)/household.tsx:417` | merged | Stat | d18 |
 | `ProgressBar` | `app/(app)/installments.tsx:60` | merged | Progress | d18 |
-| `row` | `app/(app)/installments.tsx:90` | merged | ListRow inside an @fm/ui/finance installment row | d23 |
+| `row` | `app/(app)/installments.tsx:90` | merged | @fm/ui/finance PlanRow with progress | d23 |
 | `NewInstallmentSheet` | `app/(app)/installments.tsx:180` | domain block | @fm/ui/finance InstallmentForm on Sheet | d23 |
-| `InstallmentSheet` | `app/(app)/installments.tsx:335` | domain block | @fm/ui/finance InstallmentDetail on Sheet | d23 |
+| `InstallmentSheet` | `app/(app)/installments.tsx:335` | domain block | @fm/ui/finance PlanDetail with InstallmentEditForm on Sheet | d23 |
 | `KindChips` | `app/(app)/investments.tsx:175` | merged | Chip group | d14 |
 | `NewInvestmentSheet` | `app/(app)/investments.tsx:191` | domain block | @fm/ui/finance InvestmentForm on Sheet | d23 |
-| `InvestmentSheet` | `app/(app)/investments.tsx:235` | domain block | @fm/ui/finance InvestmentDetail on Sheet | d23 |
+| `InvestmentSheet` | `app/(app)/investments.tsx:235` | domain block | @fm/ui/finance PlanDetail with InvestmentForm on Sheet | d23 |
 | `MonthButton` | `app/(app)/members/spending.tsx:151` | merged | IconButton inside a period stepper | d14 |
 | `SplitCard` | `app/(app)/members/spending.tsx:166` | domain block | @fm/ui/finance SplitCard | d23 |
 | `InsightCard` | `app/(app)/members/spending.tsx:218` | domain block | @fm/ui/finance InsightCard | d23 |
 | `InviteAction` | `app/(app)/onboarding.tsx:208` | merged | Button | d14 |
 | `StepDots` | `app/(app)/onboarding.tsx:225` | new | StepDots | d18 |
-| `row` | `app/(app)/recurring.tsx:60` | merged | ListRow inside an @fm/ui/finance recurring row | d23 |
+| `row` | `app/(app)/recurring.tsx:60` | merged | @fm/ui/finance PlanRow with due actions | d23 |
 | `NewRecurringSheet` | `app/(app)/recurring.tsx:189` | domain block | @fm/ui/finance RecurringForm on Sheet | d23 |
 | `NewReminderSheet` | `app/(app)/reminders.tsx:116` | domain block | @fm/ui/finance ReminderForm on Sheet | d23 |
-| `row` | `app/(app)/subscriptions.tsx:86` | merged | ListRow inside an @fm/ui/finance subscription row | d23 |
+| `row` | `app/(app)/subscriptions.tsx:86` | merged | @fm/ui/finance PlanRow | d23 |
 | `NewSubscriptionSheet` | `app/(app)/subscriptions.tsx:174` | domain block | @fm/ui/finance SubscriptionForm on Sheet | d23 |
-| `SubscriptionSheet` | `app/(app)/subscriptions.tsx:360` | domain block | @fm/ui/finance SubscriptionDetail on Sheet | d23 |
+| `SubscriptionSheet` | `app/(app)/subscriptions.tsx:360` | domain block | @fm/ui/finance PlanDetail with SubscriptionForm on Sheet | d23 |
 | `TemplateSheet` | `app/(app)/templates.tsx:128` | domain block | @fm/ui/finance TemplateForm on Sheet | d23 |
 | `Feed` | `app/(app)/transactions.tsx:374` | merged | SectionList | d18 |
 | `Failure` | `app/(app)/widgets.tsx:95` | merged | ErrorState | d18 |
 | `TelegramLogin` | `app/(auth)/login.tsx:109` | merged | shared sign-in block | d21 |
 | `ApiGate` | `app/_layout.tsx:89` | renderless | providers/ session gate drawing BootSplash | d26 |
 | `CapturedRow` | `components/capture/CapturedRow.tsx:15` | domain block | @fm/ui/finance CapturedRow | d22 |
-| `ConfirmSheet` | `components/capture/ConfirmSheet.tsx:32` | domain block | @fm/ui/finance ConfirmSheet | d22 |
+| `ConfirmSheet` | `components/capture/ConfirmSheet.tsx:32` | domain block | @fm/ui/finance ConfirmForm on Sheet | d22 |
 | `SuggestionRow` | `components/capture/SuggestionRow.tsx:17` | domain block | @fm/ui/finance SuggestionRow | d22 |
 | `LoadError` | `components/kit/LoadError.tsx:6` | merged | ErrorState | d18 |
 | `DonutChart` | `components/kit/charts.tsx:25` | merged | Donut chart, replacing PieChart | d20 |
@@ -126,12 +126,12 @@ The app lists are every `component` finding of `just ui-boundary`. Line numbers 
 | `PeriodTabs` | `components/kit/tabs.tsx:53` | merged | SegTabs | d14 |
 | `PeriodStepper` | `components/kit/tabs.tsx:96` | domain block | @fm/ui/finance PeriodStepper | d23 |
 | `MonthStepper` | `components/kit/tabs.tsx:139` | domain block | @fm/ui/finance MonthStepper | d23 |
-| `ScopeSwitcher` | `components/kit/tabs.tsx:179` | merged | Menu | d14 |
+| `ScopeSwitcher` | `components/kit/tabs.tsx:179` | domain block | @fm/ui/finance ScopeSwitcher | d23 |
 | `ScopePill` | `components/kit/tabs.tsx:244` | merged | Chip | d14 |
 | `ListSection` | `components/kit/ui.tsx:21` | merged | List section with header and Card | d18 |
 | `Row` | `components/kit/ui.tsx:52` | merged | ListRow | d18 |
 | `MoneyText` | `components/kit/ui.tsx:135` | new | Money text primitive | d13 |
-| `IconCircle` | `components/kit/ui.tsx:162` | new | IconBubble | d18 |
+| `IconCircle` | `components/kit/ui.tsx:162` | domain block | @fm/ui/finance IconBubble | d22 |
 | `AmountChip` | `components/kit/ui.tsx:190` | merged | Chip | d14 |
 | `Fab` | `components/kit/ui.tsx:221` | merged | Fab | d14 |
 | `Stat` | `components/kit/ui.tsx:235` | merged | Stat | d18 |
@@ -141,15 +141,15 @@ The app lists are every `component` finding of `just ui-boundary`. Line numbers 
 | `HiddenPrivateRow` | `components/screens/accounts/AccountRow.tsx:65` | domain block | @fm/ui/finance AccountRow private variant | d22 |
 | `NewAccountSheet` | `components/screens/accounts/NewAccountSheet.tsx:15` | domain block | @fm/ui/finance AccountForm on Sheet | d22 |
 | `TransferSheet` | `components/screens/accounts/TransferSheet.tsx:22` | domain block | @fm/ui/finance TransferForm on Sheet | d22 |
-| `AccountPicker` | `components/screens/accounts/TransferSheet.tsx:112` | domain block | @fm/ui/finance AccountPicker | d22 |
+| `AccountPicker` | `components/screens/accounts/TransferSheet.tsx:112` | domain block | @fm/ui/finance AccountChips | d22 |
 | `AmountRow` | `components/screens/add-transaction/AmountRow.tsx:12` | domain block | @fm/ui/finance AmountRow over AmountField | d22 |
 | `DateStrip` | `components/screens/add-transaction/DateStrip.tsx:16` | domain block | @fm/ui/finance DateStrip | d22 |
 | `PickerField` | `components/screens/add-transaction/PickerField.tsx:12` | merged | Select | d15 |
 | `TemplateStrip` | `components/screens/add-transaction/TemplateStrip.tsx:19` | domain block | @fm/ui/finance TemplateStrip | d22 |
-| `MemberSheet` | `components/screens/add-transaction/pickers.tsx:24` | domain block | @fm/ui/finance member picker | d22 |
-| `AccountSheet` | `components/screens/add-transaction/pickers.tsx:57` | domain block | @fm/ui/finance account picker | d22 |
-| `CategorySheet` | `components/screens/add-transaction/pickers.tsx:113` | domain block | @fm/ui/finance category picker | d22 |
-| `DateSheet` | `components/screens/add-transaction/pickers.tsx:158` | merged | date picker | d16 |
+| `MemberSheet` | `components/screens/add-transaction/pickers.tsx:24` | domain block | @fm/ui/finance OptionList on Sheet | d22 |
+| `AccountSheet` | `components/screens/add-transaction/pickers.tsx:57` | domain block | @fm/ui/finance OptionList on Sheet | d22 |
+| `CategorySheet` | `components/screens/add-transaction/pickers.tsx:113` | domain block | @fm/ui/finance OptionList on Sheet | d22 |
+| `DateSheet` | `components/screens/add-transaction/pickers.tsx:158` | domain block | @fm/ui/finance OptionList of recent days on Sheet | d22 |
 | `CategoryEditSheet` | `components/screens/categories/CategoryEditSheet.tsx:24` | domain block | @fm/ui/finance CategoryForm on Sheet | d23 |
 | `DashedAction` | `components/screens/categories/DashedAction.tsx:11` | merged | Button dashed variant | d14 |
 | `GroupCard` | `components/screens/categories/GroupCard.tsx:22` | domain block | @fm/ui/finance GroupCard | d23 |
@@ -160,7 +160,7 @@ The app lists are every `component` finding of `just ui-boundary`. Line numbers 
 | `PinSheet` | `components/screens/settings/sheets.tsx:40` | merged | Sheet with settings rows | d17 |
 | `DataSheet` | `components/screens/settings/sheets.tsx:61` | merged | Sheet with settings rows | d17 |
 | `AdvancedSheet` | `components/screens/settings/sheets.tsx:89` | merged | Sheet with settings rows | d17 |
-| `FilterSheet` | `components/screens/transactions/FilterSheet.tsx:27` | domain block | @fm/ui/finance FilterSheet | d22 |
+| `FilterSheet` | `components/screens/transactions/FilterSheet.tsx:27` | domain block | @fm/ui/finance FilterForm on Sheet | d22 |
 | `TransactionRow` | `components/screens/transactions/TransactionRow.tsx:22` | domain block | @fm/ui/finance TransactionRow | d22 |
 | `WidgetFrame` | `components/screens/widgets/gallery.tsx:8` | domain block | @fm/ui/finance widget gallery | d23 |
 | `GalleryItem` | `components/screens/widgets/gallery.tsx:24` | domain block | @fm/ui/finance widget gallery | d23 |
