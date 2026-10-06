@@ -17,12 +17,16 @@ import { TransactionKind, useHomeSummary, useLogTemplate } from "@fm/api/finance
 import { Code } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { HomeGroupCard, PeriodStepper, ScopeSwitcher, SpendingDonut, TemplateStrip, type SpendingSlice } from "@fm/ui/finance";
+import { Card, EmptyState, Fab, GateMessage, IconButton, Loading, Screen, ScreenHeader, ScrollArea, SegTabs, Spacer, Stack } from "@fm/ui";
 
 import { useI18n } from "@/components/i18n";
-import { AmountChip, Card, dayHeading, DonutChart, type DonutSegment, Fab, formatMoney, monthTitle, PeriodStepper, type PeriodTab, PeriodTabs, type Scope, ScopeSwitcher, SegmentedTabs, seriesColor, shortDate, type Translate } from "@/components/kit";
-import { HomeGroupCard } from "@/components/screens/home/groupCard.tsx";
-import { Button, EmptyState, GateMessage, IconButton, iconOr, Kicker, organic, Screen, ScreenHeader } from "@fm/ui";
+import { dayHeading, monthTitle, shortDate, type Translate } from "@/components/kit/format.ts";
+import { formatMoney } from "@/components/kit/money.ts";
+
+type Scope = { kind: "family" } | { kind: "member"; id: string } | { kind: "account"; id: string };
+type PeriodTab = "day" | "week" | "month" | "year" | "custom";
+const PERIOD_TABS: readonly PeriodTab[] = ["day", "week", "month", "year", "custom"];
 
 export default function HomeScreen() {
   const { t } = useI18n();
@@ -58,13 +62,14 @@ export default function HomeScreen() {
     [data?.members],
   );
 
-  const segments: DonutSegment[] = useMemo(
+  const segments: SpendingSlice[] = useMemo(
     () =>
       (data?.slices ?? []).map((slice) => ({
         id: slice.groupId,
         label: slice.name || t("home.uncategorised"),
         value: fromWire(slice.amount, currency).amountMinor,
-        color: seriesColor(slice.colorStep),
+        valueText: formatMoney(fromWire(slice.amount, currency)),
+        colorStep: slice.colorStep,
       })),
     [data?.slices, currency, t],
   );
@@ -100,42 +105,42 @@ export default function HomeScreen() {
       },
     });
 
+  const kindTabs = (
+    <SegTabs<"expense" | "income">
+      options={["expense", "income"]}
+      labels={{ expense: t("common.expenses"), income: t("common.income") }}
+      value={kind}
+      onChange={setKind}
+    />
+  );
+
   const header = (
-    <View className="gap-lg px-5.5 pt-sm">
+    <Stack gap="lg" paddingX="xl" paddingY="sm">
       <ScreenHeader
         title={t("home.title")}
-        actions={
-          <IconButton
-            icon="receipt"
-            label={t("transactions.title")}
-            onPress={() => router.push("/(app)/transactions")}
-          />
-        }
+        actions={<IconButton icon="receipt" label={t("transactions.title")} onPress={() => router.push("/(app)/transactions")} />}
       />
       <ScopeSwitcher
-        scope={scope}
-        members={members}
-        onChange={setScope}
-        balance={fromWire(data?.headlineBalance, currency)}
-      />
-      <SegmentedTabs
-        options={[
-          { value: "expense" as const, label: t("common.expenses") },
-          { value: "income" as const, label: t("common.income") },
+        label={
+          scope.kind === "family" ? t("home.scopeFamily") : (members.find((m) => m.id === scope.id)?.name ?? t("home.scopeFamily"))
+        }
+        balance={formatMoney(fromWire(data?.headlineBalance, currency))}
+        scopes={[
+          { id: "", label: t("home.scopeAll", { count: members.length }) },
+          ...members.map((member, index) => ({ id: member.id, label: member.name, avatar: { name: member.name, index } })),
         ]}
-        value={kind}
-        onChange={setKind}
+        value={scope.kind === "family" ? "" : scope.id}
+        onChange={(id) => setScope(id === "" ? { kind: "family" } : { kind: "member", id })}
       />
-    </View>
+      {kindTabs}
+    </Stack>
   );
 
   if (summary.isPending) {
     return (
       <Screen>
         {header}
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={organic.accent.DEFAULT} />
-        </View>
+        <Loading />
       </Screen>
     );
   }
@@ -160,15 +165,12 @@ export default function HomeScreen() {
     return (
       <Screen>
         {header}
-        <View className="flex-1 justify-center gap-2.8 px-5.6">
-          <Text className="text-13.5 leading-[21px] text-neutral-600">{shown.message}</Text>
-          {shown.reference ? (
-            <Text className="text-12 text-neutral-600">
-              {t("common.errorReference", { ref: shown.reference })}
-            </Text>
-          ) : null}
-          <Button title={t("common.tryAgain")} onPress={() => void summary.refetch()} />
-        </View>
+        <GateMessage
+          body={shown.message}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          actionTitle={t("common.tryAgain")}
+          onAction={() => void summary.refetch()}
+        />
       </Screen>
     );
   }
@@ -181,58 +183,56 @@ export default function HomeScreen() {
     <Screen>
       {header}
 
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ padding: 11.2, paddingBottom: 96, gap: 8.4 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Card>
-          <PeriodTabs value={tab} onChange={onTab} />
+      <ScrollArea grow padding="md" gap="sm">
+        <Card padding="lg" gap="md">
+          <SegTabs<PeriodTab>
+            options={PERIOD_TABS}
+            labels={{
+              day: t("common.period.day"),
+              week: t("common.period.week"),
+              month: t("common.period.month"),
+              year: t("common.period.year"),
+              custom: t("common.period.custom"),
+            }}
+            value={tab}
+            onChange={onTab}
+          />
           <PeriodStepper
             label={periodLabel(t, period)}
+            prevLabel={t("common.back")}
+            nextLabel={t("common.next")}
             onPrev={() => step(-1)}
             onNext={() => step(1)}
             nextDisabled={period.granularity === "custom" || window.to >= today}
-            className="mt-2.8"
           />
-          <View className="mt-2.8 items-center">
-            <DonutChart
-              segments={segments}
-              size={178}
-              thickness={34}
+          <Stack align="center">
+            <SpendingDonut
+              label={periodLabel(t, period)}
+              slices={segments}
               centerValue={formatMoney(periodTotal)}
               centerLabel={t("common.groupCount", {
                 count: data?.groupCount ?? groups.filter((g) => g.groupId !== "").length,
               })}
-              onPressSegment={(segment) => {
-                if (segment.id !== "") openGroup(segment.id);
+              onSelect={(id) => {
+                if (id !== "") openGroup(id);
               }}
             />
-          </View>
+          </Stack>
         </Card>
 
         {templates.length > 0 ? (
-          <View>
-            <Kicker className="mb-2.1 ml-0.7">
-              {t("home.quickTemplates", { name: templateOwner })}
-            </Kicker>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 5.6 }}
-            >
-              {templates.map((template) => (
-                <AmountChip
-                  key={template.id}
-                  label={template.label}
-                  icon={iconOr(template.icon)}
-                  amount={fromWire(template.amount, currency)}
-                  onPress={() => logTemplate.mutate({ templateId: template.id })}
-                  onLongPress={() => router.push(`/(app)/add?templateId=${template.id}`)}
-                />
-              ))}
-            </ScrollView>
-          </View>
+          <TemplateStrip
+            title={t("home.quickTemplates", { name: templateOwner })}
+            templates={templates.map((template) => ({
+              id: template.id,
+              label: template.label,
+              icon: template.icon,
+              amount: formatMoney(fromWire(template.amount, currency)),
+            }))}
+            onLog={(id) => logTemplate.mutate({ templateId: id })}
+            onPrefill={(id) => router.push(`/(app)/add?templateId=${id}`)}
+            scroll
+          />
         ) : null}
 
         {groups.length === 0 ? (
@@ -242,12 +242,11 @@ export default function HomeScreen() {
             action={{ label: t("home.addTransaction"), onPress: () => router.push("/(app)/add") }}
           />
         ) : (
-          <View className="gap-1.4">
+          <Stack gap="sm">
             {groups.map((group) => {
               const status = group.budget;
               const limit = status?.budget?.limit ? fromWire(status.budget.limit, currency) : null;
               const spent = status ? fromWire(status.spent, currency) : null;
-              const amount = fromWire(group.amount, currency);
               const contributors = (group.contributorMemberIds ?? [])
                 .map((id) => members.find((m) => m.id === id)?.name)
                 .filter((name): name is string => Boolean(name));
@@ -259,33 +258,20 @@ export default function HomeScreen() {
                   name={group.name || t("home.uncategorised")}
                   icon={group.icon}
                   colorStep={group.colorStep}
-                  amount={amount}
-                  meta={
-                    contributors.length > 0
-                      ? t("home.groupMeta", { categories, name: contributors.join(", ") })
-                      : categories
-                  }
+                  amount={formatMoney(fromWire(group.amount, currency))}
+                  meta={contributors.length > 0 ? t("home.groupMeta", { categories, name: contributors.join(", ") }) : categories}
                   caption={
-                    limit
-                      ? t("common.ofLimit", { amount: formatMoney(limit) })
-                      : t("common.percent", { value: Math.round(group.share * 100) })
+                    limit ? t("common.ofLimit", { amount: formatMoney(limit) }) : t("common.percent", { value: Math.round(group.share * 100) })
                   }
-                  budget={
-                    limit && spent
-                      ? {
-                          spentMinor: spent.amountMinor,
-                          limitMinor: limit.amountMinor,
-                          over: status?.exceeded ?? false,
-                        }
-                      : undefined
-                  }
+                  budget={limit && spent ? { spent: spent.amountMinor, limit: limit.amountMinor, over: status?.exceeded ?? false } : undefined}
                   onPress={group.groupId === "" ? undefined : () => openGroup(group.groupId)}
                 />
               );
             })}
-          </View>
+          </Stack>
         )}
-      </ScrollView>
+        <Spacer size="2xl" />
+      </ScrollArea>
 
       <Fab label={t("home.addTransaction")} onPress={() => router.push("/(app)/add")} />
     </Screen>

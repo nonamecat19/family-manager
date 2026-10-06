@@ -38,11 +38,6 @@
     "style": 1,
     "visual-import": 4
   },
-  "app/(app)/index.tsx": {
-    "class-name": 10,
-    "style": 2,
-    "visual-import": 4
-  },
   "app/(app)/installments.tsx": {
     "class-name": 22,
     "component": 4,
@@ -189,11 +184,6 @@
     "class-name": 2,
     "component": 1,
     "visual-import": 1
-  },
-  "components/screens/home/groupCard.tsx": {
-    "class-name": 7,
-    "component": 1,
-    "visual-import": 2
   },
   "components/screens/settings/sheets.tsx": {
     "class-name": 8,
