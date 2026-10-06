@@ -181,6 +181,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "transactions.emptyTitle": "Операцій немає",
   "transactions.emptyBody": "За цей період нічого не записано.",
   "transactions.deleteConfirm": "Видалити цю операцію?",
+  "transactions.deleteHint": "Утримуйте або натисніть клавішу видалення, щоб видалити",
 
   "templates.title": "Шаблони",
   "templates.yours": "Ваші шаблони",
