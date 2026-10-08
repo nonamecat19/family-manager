@@ -1,5 +1,6 @@
 package com.example.notesjava.note.rpc;
 
+import com.example.notesjava.note.merge.NoteMerge;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.util.JsonFormat;
 import com.nnc.familymanager.notes.v1.Block;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class BlockCodec {
 
@@ -47,7 +49,10 @@ public final class BlockCodec {
             }
             blocks.add(builder.build());
         }
-        return blocks.isEmpty() ? fromPlainText(fallbackContent) : blocks;
+        AtomicInteger next = new AtomicInteger();
+        return blocks.isEmpty()
+                ? fromPlainText(fallbackContent)
+                : NoteMerge.identified(blocks, () -> "l" + next.incrementAndGet());
     }
 
     public static List<Block> fromPlainText(String content) {
