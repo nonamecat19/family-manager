@@ -44,6 +44,9 @@ public interface NoteRepository extends JpaRepository<Note, Long>, JpaSpecificat
             nativeQuery = true)
     long lockCreation(@Param("key") String key);
 
+    @Query(value = "SELECT id FROM notes WHERE id = :id AND family_id = :familyId FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockForWrite(@Param("id") Long id, @Param("familyId") UUID familyId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Note n SET n.group = NULL WHERE n.group.id = :groupId AND n.familyId = :familyId")
     int clearGroup(@Param("groupId") Long groupId, @Param("familyId") UUID familyId);

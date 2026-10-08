@@ -89,6 +89,7 @@ public class NoteService {
     public NoteResponse update(Long id, UpdateNoteRequest request) {
         UUID familyId = familyId();
         UUID userId = userId();
+        noteRepository.lockForWrite(id, familyId);
         Note note = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
         NoteAccess grant = access.note(familyId, userId, note);
@@ -124,6 +125,7 @@ public class NoteService {
     public void delete(Long id) {
         UUID familyId = familyId();
         UUID userId = userId();
+        noteRepository.lockForWrite(id, familyId);
         Note note = noteRepository.findWithRelationsByIdAndFamilyIdAndDeletedAtIsNull(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
         NoteAccess grant = access.note(familyId, userId, note);
