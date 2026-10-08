@@ -366,6 +366,7 @@ public class NotesRpcService extends ConnectService {
 
     UpdateNoteResponse updateNote(UpdateNoteRequest request) {
         Caller caller = callers.require();
+        lock(request.getNoteId(), viewer(caller));
         Seen seen = editableNote(request.getNoteId(), viewer(caller));
         Note note = seen.note();
 
@@ -393,8 +394,13 @@ public class NotesRpcService extends ConnectService {
         return UpdateNoteResponse.newBuilder().setNote(present(viewer(caller), note, seen.access())).build();
     }
 
+    private void lock(String noteId, Viewer viewer) {
+        notes.lockForWrite(id(noteId, "note_id"), viewer.familyId());
+    }
+
     MoveNoteResponse moveNote(MoveNoteRequest request) {
         Viewer viewer = viewer();
+        lock(request.getNoteId(), viewer);
         Seen seen = managedNote(request.getNoteId(), viewer);
         Note note = seen.note();
 
@@ -415,6 +421,7 @@ public class NotesRpcService extends ConnectService {
 
     ArchiveNoteResponse archiveNote(ArchiveNoteRequest request) {
         Viewer viewer = viewer();
+        lock(request.getNoteId(), viewer);
         Seen seen = editableNote(request.getNoteId(), viewer);
 
         seen.note().archive(request.getArchived());
@@ -422,7 +429,9 @@ public class NotesRpcService extends ConnectService {
     }
 
     DeleteNoteResponse deleteNote(DeleteNoteRequest request) {
-        managedNote(request.getNoteId(), viewer()).note().trash(Instant.now());
+        Viewer viewer = viewer();
+        lock(request.getNoteId(), viewer);
+        managedNote(request.getNoteId(), viewer).note().trash(Instant.now());
         return DeleteNoteResponse.getDefaultInstance();
     }
 
@@ -477,6 +486,7 @@ public class NotesRpcService extends ConnectService {
 
     RestoreNoteVersionResponse restoreNoteVersion(RestoreNoteVersionRequest request) {
         Caller caller = callers.require();
+        lock(request.getNoteId(), viewer(caller));
         Seen seen = editableNote(request.getNoteId(), viewer(caller));
         Note note = seen.note();
         NoteVersions.Version version = version(note, request.getVersionId());
@@ -500,6 +510,7 @@ public class NotesRpcService extends ConnectService {
     }
 
     private Note ownedNote(String noteId, Viewer viewer) {
+        lock(noteId, viewer);
         return notes.findByIdAndFamilyId(id(noteId, "note_id"), viewer.familyId())
                 .filter(note -> note.getOwnerUserId() == null || note.getOwnerUserId().equals(viewer.userId()))
                 .orElseThrow(() -> ConnectException.notFound("that note does not exist"));
