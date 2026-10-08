@@ -10,6 +10,9 @@ import com.example.notesjava.group.service.HomeNotebook;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteActivity;
 import com.example.notesjava.note.domain.NoteComment;
+import com.example.notesjava.note.merge.NoteDocument;
+import com.example.notesjava.note.merge.NoteMerge;
+import com.example.notesjava.note.service.NoteDocuments;
 import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
 import com.example.notesjava.note.repository.NoteRepository;
@@ -127,13 +130,14 @@ public class NotesRpcService extends ConnectService {
     private final NoteVersions versions;
     private final NoteStars stars;
     private final HomeNotebook home;
+    private final NoteDocuments documents;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
-                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home,
+                           NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home, NoteDocuments documents,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -146,6 +150,7 @@ public class NotesRpcService extends ConnectService {
         this.versions = versions;
         this.stars = stars;
         this.home = home;
+        this.documents = documents;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -338,8 +343,8 @@ public class NotesRpcService extends ConnectService {
             }
         }
 
-        List<Block> blocks = request.getBlocksList();
         String title = request.getTitle().trim();
+        List<Block> blocks = request.getBlocksList();
         if (title.isEmpty()) {
             title = BlockCodec.preview(blocks);
         }
@@ -355,7 +360,10 @@ public class NotesRpcService extends ConnectService {
         note.owner(viewer.userId());
         note.identifiedBy(clientId);
         note.editedBy(viewer.userId());
-        note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
+        NoteDocument document = new NoteDocument(title, 0, 0, List.of(), Map.of());
+        NoteMerge.replace(document, title, blocks, false, NoteDocuments.IDS);
+        note.writeBlocks(BlockCodec.encode(document.blocks()), BlockCodec.toPlainText(document.blocks()));
+        note.revise(document.titleRevision(), document.sequence());
         Note saved = notes.save(note);
         record(caller, saved.getId(), ActivityKind.ACTIVITY_KIND_CREATED, "");
 
@@ -378,16 +386,16 @@ public class NotesRpcService extends ConnectService {
         }
 
         String title = request.getTitle().trim().isEmpty() ? note.getTitle() : request.getTitle().trim();
-        List<Block> blocks = request.getBlocksList();
-        List<Block> before = BlockCodec.decode(note.getBlocks(), note.getContent());
-        EditKind edit = EditKind.classify(note.getTitle(), before, title, blocks);
+        NoteDocument document = documents.load(note);
+        List<Block> before = document.blocks();
+        NoteMerge.replace(document, title, request.getBlocksList(), false, NoteDocuments.IDS);
+        EditKind edit = EditKind.classify(note.getTitle(), before, title, document.blocks());
 
-        if (!note.getTitle().equals(title) || !before.equals(blocks)) {
+        if (documents.changed(note, document)) {
             versions.beforeReplace(note, userId(caller));
             note.editedBy(userId(caller));
         }
-        note.rename(title);
-        note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
+        documents.save(note, document);
         record(caller, note.getId(), edit.kind(), edit.detail());
         notes.flush();
 
@@ -494,8 +502,9 @@ public class NotesRpcService extends ConnectService {
 
         versions.beforeReplace(note, userId(caller));
         note.editedBy(userId(caller));
-        note.rename(version.title());
-        note.writeBlocks(BlockCodec.encode(blocks), BlockCodec.toPlainText(blocks));
+        NoteDocument document = documents.load(note);
+        NoteMerge.replace(document, version.title(), blocks, true, NoteDocuments.IDS);
+        documents.save(note, document);
         record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_EDITED, "");
         notes.flush();
 

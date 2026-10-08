@@ -1,5 +1,7 @@
 package com.example.notesjava.note.service;
 
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.mockito.Spy;
 import com.example.notesjava.common.error.InvalidRequestException;
 import com.example.notesjava.common.error.ResourceNotFoundException;
 import com.example.notesjava.common.persistence.BaseEntity;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,6 +56,9 @@ class NoteServiceTest {
 
     @Mock
     private NoteVersions versions;
+
+    @Spy
+    private NoteDocuments documents = new NoteDocuments(mock(NamedParameterJdbcTemplate.class));
 
     @InjectMocks
     private NoteService noteService;
