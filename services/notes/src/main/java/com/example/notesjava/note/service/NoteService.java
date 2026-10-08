@@ -10,6 +10,8 @@ import com.example.notesjava.note.api.dto.NoteResponse;
 import com.example.notesjava.note.api.dto.UpdateNoteRequest;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteStatus;
+import com.example.notesjava.note.merge.NoteDocument;
+import com.example.notesjava.note.merge.NoteMerge;
 import com.example.notesjava.note.repository.NoteRepository;
 import com.example.notesjava.note.rpc.BlockCodec;
 import com.example.notesjava.share.repository.AccessSpecifications;
@@ -35,13 +37,16 @@ public class NoteService {
     private final CallerContext callerContext;
     private final AccessService access;
     private final NoteVersions versions;
+    private final NoteDocuments documents;
 
-    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext, AccessService access, NoteVersions versions) {
+    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext, AccessService access, NoteVersions versions,
+                       NoteDocuments documents) {
         this.noteRepository = noteRepository;
         this.groupRepository = groupRepository;
         this.callerContext = callerContext;
         this.access = access;
         this.versions = versions;
+        this.documents = documents;
     }
 
     public Page<NoteResponse> list(Long groupId, NoteStatus status, Pageable pageable) {
@@ -104,11 +109,12 @@ public class NoteService {
         if (rewritten || !note.getTitle().equals(request.title())) {
             versions.beforeReplace(note, userId);
             note.editedBy(userId);
-        }
-        if (rewritten && note.getBlocks() != null) {
-            List<Block> blocks = BlockCodec.rewrite(
-                    BlockCodec.decode(note.getBlocks(), note.getContent()), request.content());
-            note.writeBlocks(BlockCodec.encode(blocks), request.content());
+            NoteDocument document = documents.load(note);
+            List<Block> blocks = rewritten
+                    ? BlockCodec.rewrite(document.blocks(), request.content())
+                    : document.blocks();
+            NoteMerge.replace(document, request.title(), blocks, false, NoteDocuments.IDS);
+            documents.save(note, document);
         }
         note.edit(request.title(), request.content(), request.status(), request.priority());
         Long currentParentId = note.getParent() == null ? null : note.getParent().getId();

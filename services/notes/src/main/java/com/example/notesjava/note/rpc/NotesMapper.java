@@ -35,6 +35,7 @@ public final class NotesMapper {
                 .setFamilyId(text(note.getFamilyId()))
                 .setOwnerUserId(text(note.getOwnerUserId()))
                 .setTitle(note.getTitle())
+                .setTitleRevision(note.getTitleRevision())
                 .setLastEditedByUserId(text(note.getLastEditedByUserId()))
                 .addAllBlocks(blocks)
                 .setStarred(starred)
