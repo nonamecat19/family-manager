@@ -80,4 +80,40 @@ public interface BlockOrBuilder extends
    */
   com.google.protobuf.ByteString
       getLanguageBytes();
+
+  /**
+   * <code>int32 revision = 8 [json_name = "revision"];</code>
+   * @return The revision.
+   */
+  int getRevision();
+
+  /**
+   * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+   * @return The conflictOfBlockId.
+   */
+  java.lang.String getConflictOfBlockId();
+  /**
+   * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+   * @return The bytes for conflictOfBlockId.
+   */
+  com.google.protobuf.ByteString
+      getConflictOfBlockIdBytes();
+
+  /**
+   * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+   * @return The conflictAuthorUserId.
+   */
+  java.lang.String getConflictAuthorUserId();
+  /**
+   * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+   * @return The bytes for conflictAuthorUserId.
+   */
+  com.google.protobuf.ByteString
+      getConflictAuthorUserIdBytes();
+
+  /**
+   * <code>bool conflict_of_title = 11 [json_name = "conflictOfTitle"];</code>
+   * @return The conflictOfTitle.
+   */
+  boolean getConflictOfTitle();
 }

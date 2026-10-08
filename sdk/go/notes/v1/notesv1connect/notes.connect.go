@@ -53,6 +53,9 @@ const (
 	NotesServiceListNotesProcedure = "/notes.v1.NotesService/ListNotes"
 	// NotesServiceUpdateNoteProcedure is the fully-qualified name of the NotesService's UpdateNote RPC.
 	NotesServiceUpdateNoteProcedure = "/notes.v1.NotesService/UpdateNote"
+	// NotesServiceApplyNoteOpsProcedure is the fully-qualified name of the NotesService's ApplyNoteOps
+	// RPC.
+	NotesServiceApplyNoteOpsProcedure = "/notes.v1.NotesService/ApplyNoteOps"
 	// NotesServiceMoveNoteProcedure is the fully-qualified name of the NotesService's MoveNote RPC.
 	NotesServiceMoveNoteProcedure = "/notes.v1.NotesService/MoveNote"
 	// NotesServiceToggleStarProcedure is the fully-qualified name of the NotesService's ToggleStar RPC.
@@ -116,6 +119,7 @@ type NotesServiceClient interface {
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
+	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
@@ -195,6 +199,12 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NotesServiceUpdateNoteProcedure,
 			connect.WithSchema(notesServiceMethods.ByName("UpdateNote")),
+			connect.WithClientOptions(opts...),
+		),
+		applyNoteOps: connect.NewClient[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse](
+			httpClient,
+			baseURL+NotesServiceApplyNoteOpsProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("ApplyNoteOps")),
 			connect.WithClientOptions(opts...),
 		),
 		moveNote: connect.NewClient[v1.MoveNoteRequest, v1.MoveNoteResponse](
@@ -330,6 +340,7 @@ type notesServiceClient struct {
 	getNote            *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
 	listNotes          *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
 	updateNote         *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
+	applyNoteOps       *connect.Client[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse]
 	moveNote           *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
 	toggleStar         *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
 	archiveNote        *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
@@ -390,6 +401,11 @@ func (c *notesServiceClient) ListNotes(ctx context.Context, req *connect.Request
 // UpdateNote calls notes.v1.NotesService.UpdateNote.
 func (c *notesServiceClient) UpdateNote(ctx context.Context, req *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error) {
 	return c.updateNote.CallUnary(ctx, req)
+}
+
+// ApplyNoteOps calls notes.v1.NotesService.ApplyNoteOps.
+func (c *notesServiceClient) ApplyNoteOps(ctx context.Context, req *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error) {
+	return c.applyNoteOps.CallUnary(ctx, req)
 }
 
 // MoveNote calls notes.v1.NotesService.MoveNote.
@@ -502,6 +518,7 @@ type NotesServiceHandler interface {
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
+	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
@@ -577,6 +594,12 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 		NotesServiceUpdateNoteProcedure,
 		svc.UpdateNote,
 		connect.WithSchema(notesServiceMethods.ByName("UpdateNote")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceApplyNoteOpsHandler := connect.NewUnaryHandler(
+		NotesServiceApplyNoteOpsProcedure,
+		svc.ApplyNoteOps,
+		connect.WithSchema(notesServiceMethods.ByName("ApplyNoteOps")),
 		connect.WithHandlerOptions(opts...),
 	)
 	notesServiceMoveNoteHandler := connect.NewUnaryHandler(
@@ -717,6 +740,8 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 			notesServiceListNotesHandler.ServeHTTP(w, r)
 		case NotesServiceUpdateNoteProcedure:
 			notesServiceUpdateNoteHandler.ServeHTTP(w, r)
+		case NotesServiceApplyNoteOpsProcedure:
+			notesServiceApplyNoteOpsHandler.ServeHTTP(w, r)
 		case NotesServiceMoveNoteProcedure:
 			notesServiceMoveNoteHandler.ServeHTTP(w, r)
 		case NotesServiceToggleStarProcedure:
@@ -796,6 +821,10 @@ func (UnimplementedNotesServiceHandler) ListNotes(context.Context, *connect.Requ
 
 func (UnimplementedNotesServiceHandler) UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.UpdateNote is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ApplyNoteOps is not implemented"))
 }
 
 func (UnimplementedNotesServiceHandler) MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error) {

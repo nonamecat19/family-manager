@@ -228,4 +228,10 @@ public interface NoteOrBuilder extends
    * <code>.google.protobuf.Timestamp deleted_at = 19 [json_name = "deletedAt"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getDeletedAtOrBuilder();
+
+  /**
+   * <code>int32 title_revision = 20 [json_name = "titleRevision"];</code>
+   * @return The titleRevision.
+   */
+  int getTitleRevision();
 }

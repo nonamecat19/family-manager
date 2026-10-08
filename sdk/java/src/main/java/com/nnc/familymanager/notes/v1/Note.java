@@ -568,6 +568,17 @@ private static final long serialVersionUID = 0L;
     return deletedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : deletedAt_;
   }
 
+  public static final int TITLE_REVISION_FIELD_NUMBER = 20;
+  private int titleRevision_ = 0;
+  /**
+   * <code>int32 title_revision = 20 [json_name = "titleRevision"];</code>
+   * @return The titleRevision.
+   */
+  @java.lang.Override
+  public int getTitleRevision() {
+    return titleRevision_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -638,6 +649,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(19, getDeletedAt());
+    }
+    if (titleRevision_ != 0) {
+      output.writeInt32(20, titleRevision_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -722,6 +736,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(19, getDeletedAt());
     }
+    if (titleRevision_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(20, titleRevision_);
+    }
     return size;
   }
   @java.lang.Override
@@ -793,6 +811,8 @@ private static final long serialVersionUID = 0L;
       if (!getDeletedAt()
           .equals(other.getDeletedAt())) return false;
     }
+    if (getTitleRevision()
+        != other.getTitleRevision()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -857,6 +877,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + DELETED_AT_FIELD_NUMBER;
       hash = (53 * hash) + getDeletedAt().hashCode();
     }
+    hash = (37 * hash) + TITLE_REVISION_FIELD_NUMBER;
+    hash = (53 * hash) + getTitleRevision();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1041,6 +1063,7 @@ private static final long serialVersionUID = 0L;
         deletedAtBuilder_.dispose();
         deletedAtBuilder_ = null;
       }
+      titleRevision_ = 0;
       return this;
     }
 
@@ -1156,6 +1179,9 @@ private static final long serialVersionUID = 0L;
             ? deletedAt_
             : deletedAtBuilder_.build();
         to_bitField0_ |= 0x00000004;
+      }
+      if (((from_bitField0_ & 0x00080000) != 0)) {
+        result.titleRevision_ = titleRevision_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1288,6 +1314,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasDeletedAt()) {
         mergeDeletedAt(other.getDeletedAt());
+      }
+      if (other.getTitleRevision() != 0) {
+        setTitleRevision(other.getTitleRevision());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1430,6 +1459,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00040000;
               break;
             } // case 154
+            case 160: {
+              titleRevision_ = input.readInt32();
+              bitField0_ |= 0x00080000;
+              break;
+            } // case 160
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2998,6 +3032,38 @@ private static final long serialVersionUID = 0L;
         deletedAt_ = null;
       }
       return deletedAtBuilder_;
+    }
+
+    private int titleRevision_ ;
+    /**
+     * <code>int32 title_revision = 20 [json_name = "titleRevision"];</code>
+     * @return The titleRevision.
+     */
+    @java.lang.Override
+    public int getTitleRevision() {
+      return titleRevision_;
+    }
+    /**
+     * <code>int32 title_revision = 20 [json_name = "titleRevision"];</code>
+     * @param value The titleRevision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTitleRevision(int value) {
+
+      titleRevision_ = value;
+      bitField0_ |= 0x00080000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 title_revision = 20 [json_name = "titleRevision"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTitleRevision() {
+      bitField0_ = (bitField0_ & ~0x00080000);
+      titleRevision_ = 0;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:notes.v1.Note)
