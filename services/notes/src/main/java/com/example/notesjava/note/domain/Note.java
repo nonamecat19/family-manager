@@ -66,6 +66,14 @@ public class Note extends BaseEntity {
     @Column(name = "last_edited_by_user_id")
     private UUID lastEditedByUserId;
 
+    @Builder.Default
+    @Column(name = "title_revision", nullable = false)
+    private int titleRevision = 0;
+
+    @Builder.Default
+    @Column(name = "revision_seq", nullable = false)
+    private int revisionSeq = 0;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -134,6 +142,11 @@ public class Note extends BaseEntity {
 
     public void identifiedBy(String clientId) {
         this.clientId = clientId;
+    }
+
+    public void revise(int titleRevision, int revisionSeq) {
+        this.titleRevision = titleRevision;
+        this.revisionSeq = revisionSeq;
     }
 
     public void editedBy(UUID userId) {
