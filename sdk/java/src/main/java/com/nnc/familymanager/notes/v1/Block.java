@@ -33,6 +33,8 @@ private static final long serialVersionUID = 0L;
     text_ = "";
     imageUrl_ = "";
     language_ = "";
+    conflictOfBlockId_ = "";
+    conflictAuthorUserId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -249,6 +251,106 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int REVISION_FIELD_NUMBER = 8;
+  private int revision_ = 0;
+  /**
+   * <code>int32 revision = 8 [json_name = "revision"];</code>
+   * @return The revision.
+   */
+  @java.lang.Override
+  public int getRevision() {
+    return revision_;
+  }
+
+  public static final int CONFLICT_OF_BLOCK_ID_FIELD_NUMBER = 9;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object conflictOfBlockId_ = "";
+  /**
+   * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+   * @return The conflictOfBlockId.
+   */
+  @java.lang.Override
+  public java.lang.String getConflictOfBlockId() {
+    java.lang.Object ref = conflictOfBlockId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      conflictOfBlockId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+   * @return The bytes for conflictOfBlockId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getConflictOfBlockIdBytes() {
+    java.lang.Object ref = conflictOfBlockId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      conflictOfBlockId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int CONFLICT_AUTHOR_USER_ID_FIELD_NUMBER = 10;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object conflictAuthorUserId_ = "";
+  /**
+   * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+   * @return The conflictAuthorUserId.
+   */
+  @java.lang.Override
+  public java.lang.String getConflictAuthorUserId() {
+    java.lang.Object ref = conflictAuthorUserId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      conflictAuthorUserId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+   * @return The bytes for conflictAuthorUserId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getConflictAuthorUserIdBytes() {
+    java.lang.Object ref = conflictAuthorUserId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      conflictAuthorUserId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int CONFLICT_OF_TITLE_FIELD_NUMBER = 11;
+  private boolean conflictOfTitle_ = false;
+  /**
+   * <code>bool conflict_of_title = 11 [json_name = "conflictOfTitle"];</code>
+   * @return The conflictOfTitle.
+   */
+  @java.lang.Override
+  public boolean getConflictOfTitle() {
+    return conflictOfTitle_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -284,6 +386,18 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(language_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, language_);
     }
+    if (revision_ != 0) {
+      output.writeInt32(8, revision_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(conflictOfBlockId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 9, conflictOfBlockId_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(conflictAuthorUserId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 10, conflictAuthorUserId_);
+    }
+    if (conflictOfTitle_ != false) {
+      output.writeBool(11, conflictOfTitle_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -311,6 +425,20 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(language_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, language_);
+    }
+    if (revision_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(8, revision_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(conflictOfBlockId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, conflictOfBlockId_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(conflictAuthorUserId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, conflictAuthorUserId_);
+    }
+    if (conflictOfTitle_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(11, conflictOfTitle_);
     }
     return size;
   }
@@ -349,6 +477,14 @@ private static final long serialVersionUID = 0L;
         .equals(other.getImageUrl())) return false;
     if (!getLanguage()
         .equals(other.getLanguage())) return false;
+    if (getRevision()
+        != other.getRevision()) return false;
+    if (!getConflictOfBlockId()
+        .equals(other.getConflictOfBlockId())) return false;
+    if (!getConflictAuthorUserId()
+        .equals(other.getConflictAuthorUserId())) return false;
+    if (getConflictOfTitle()
+        != other.getConflictOfTitle()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -375,6 +511,15 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getImageUrl().hashCode();
     hash = (37 * hash) + LANGUAGE_FIELD_NUMBER;
     hash = (53 * hash) + getLanguage().hashCode();
+    hash = (37 * hash) + REVISION_FIELD_NUMBER;
+    hash = (53 * hash) + getRevision();
+    hash = (37 * hash) + CONFLICT_OF_BLOCK_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getConflictOfBlockId().hashCode();
+    hash = (37 * hash) + CONFLICT_AUTHOR_USER_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getConflictAuthorUserId().hashCode();
+    hash = (37 * hash) + CONFLICT_OF_TITLE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getConflictOfTitle());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -513,6 +658,10 @@ private static final long serialVersionUID = 0L;
       level_ = 0;
       imageUrl_ = "";
       language_ = "";
+      revision_ = 0;
+      conflictOfBlockId_ = "";
+      conflictAuthorUserId_ = "";
+      conflictOfTitle_ = false;
       return this;
     }
 
@@ -567,6 +716,18 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.language_ = language_;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.revision_ = revision_;
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.conflictOfBlockId_ = conflictOfBlockId_;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.conflictAuthorUserId_ = conflictAuthorUserId_;
+      }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.conflictOfTitle_ = conflictOfTitle_;
+      }
     }
 
     @java.lang.Override
@@ -609,6 +770,22 @@ private static final long serialVersionUID = 0L;
         language_ = other.language_;
         bitField0_ |= 0x00000040;
         onChanged();
+      }
+      if (other.getRevision() != 0) {
+        setRevision(other.getRevision());
+      }
+      if (!other.getConflictOfBlockId().isEmpty()) {
+        conflictOfBlockId_ = other.conflictOfBlockId_;
+        bitField0_ |= 0x00000100;
+        onChanged();
+      }
+      if (!other.getConflictAuthorUserId().isEmpty()) {
+        conflictAuthorUserId_ = other.conflictAuthorUserId_;
+        bitField0_ |= 0x00000200;
+        onChanged();
+      }
+      if (other.getConflictOfTitle() != false) {
+        setConflictOfTitle(other.getConflictOfTitle());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -669,6 +846,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 58
+            case 64: {
+              revision_ = input.readInt32();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
+            case 74: {
+              conflictOfBlockId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 74
+            case 82: {
+              conflictAuthorUserId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 82
+            case 88: {
+              conflictOfTitle_ = input.readBool();
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 88
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1086,6 +1283,214 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       language_ = value;
       bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+
+    private int revision_ ;
+    /**
+     * <code>int32 revision = 8 [json_name = "revision"];</code>
+     * @return The revision.
+     */
+    @java.lang.Override
+    public int getRevision() {
+      return revision_;
+    }
+    /**
+     * <code>int32 revision = 8 [json_name = "revision"];</code>
+     * @param value The revision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevision(int value) {
+
+      revision_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 revision = 8 [json_name = "revision"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRevision() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      revision_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object conflictOfBlockId_ = "";
+    /**
+     * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+     * @return The conflictOfBlockId.
+     */
+    public java.lang.String getConflictOfBlockId() {
+      java.lang.Object ref = conflictOfBlockId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        conflictOfBlockId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+     * @return The bytes for conflictOfBlockId.
+     */
+    public com.google.protobuf.ByteString
+        getConflictOfBlockIdBytes() {
+      java.lang.Object ref = conflictOfBlockId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        conflictOfBlockId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+     * @param value The conflictOfBlockId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConflictOfBlockId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      conflictOfBlockId_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearConflictOfBlockId() {
+      conflictOfBlockId_ = getDefaultInstance().getConflictOfBlockId();
+      bitField0_ = (bitField0_ & ~0x00000100);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string conflict_of_block_id = 9 [json_name = "conflictOfBlockId"];</code>
+     * @param value The bytes for conflictOfBlockId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConflictOfBlockIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      conflictOfBlockId_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object conflictAuthorUserId_ = "";
+    /**
+     * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+     * @return The conflictAuthorUserId.
+     */
+    public java.lang.String getConflictAuthorUserId() {
+      java.lang.Object ref = conflictAuthorUserId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        conflictAuthorUserId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+     * @return The bytes for conflictAuthorUserId.
+     */
+    public com.google.protobuf.ByteString
+        getConflictAuthorUserIdBytes() {
+      java.lang.Object ref = conflictAuthorUserId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        conflictAuthorUserId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+     * @param value The conflictAuthorUserId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConflictAuthorUserId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      conflictAuthorUserId_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearConflictAuthorUserId() {
+      conflictAuthorUserId_ = getDefaultInstance().getConflictAuthorUserId();
+      bitField0_ = (bitField0_ & ~0x00000200);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string conflict_author_user_id = 10 [json_name = "conflictAuthorUserId"];</code>
+     * @param value The bytes for conflictAuthorUserId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConflictAuthorUserIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      conflictAuthorUserId_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+
+    private boolean conflictOfTitle_ ;
+    /**
+     * <code>bool conflict_of_title = 11 [json_name = "conflictOfTitle"];</code>
+     * @return The conflictOfTitle.
+     */
+    @java.lang.Override
+    public boolean getConflictOfTitle() {
+      return conflictOfTitle_;
+    }
+    /**
+     * <code>bool conflict_of_title = 11 [json_name = "conflictOfTitle"];</code>
+     * @param value The conflictOfTitle to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConflictOfTitle(boolean value) {
+
+      conflictOfTitle_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool conflict_of_title = 11 [json_name = "conflictOfTitle"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearConflictOfTitle() {
+      bitField0_ = (bitField0_ & ~0x00000400);
+      conflictOfTitle_ = false;
       onChanged();
       return this;
     }

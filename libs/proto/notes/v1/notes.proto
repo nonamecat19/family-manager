@@ -15,6 +15,7 @@ service NotesService {
   rpc GetNote(GetNoteRequest) returns (GetNoteResponse);
   rpc ListNotes(ListNotesRequest) returns (ListNotesResponse);
   rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc ApplyNoteOps(ApplyNoteOpsRequest) returns (ApplyNoteOpsResponse);
   rpc MoveNote(MoveNoteRequest) returns (MoveNoteResponse);
   rpc ToggleStar(ToggleStarRequest) returns (ToggleStarResponse);
   rpc ArchiveNote(ArchiveNoteRequest) returns (ArchiveNoteResponse);
@@ -99,6 +100,10 @@ message Block {
   int32 level = 5;
   string image_url = 6;
   string language = 7;
+  int32 revision = 8;
+  string conflict_of_block_id = 9;
+  string conflict_author_user_id = 10;
+  bool conflict_of_title = 11;
 }
 
 message Notebook {
@@ -142,6 +147,7 @@ message Note {
   string preview = 17;
   bool can_edit = 18;
   google.protobuf.Timestamp deleted_at = 19;
+  int32 title_revision = 20;
 }
 
 message NoteVersion {
@@ -246,6 +252,73 @@ message UpdateNoteRequest {
 }
 message UpdateNoteResponse {
   Note note = 1;
+}
+
+message NoteOp {
+  string op_id = 1;
+  oneof op {
+    SetTitleOp set_title = 2;
+    InsertBlockOp insert_block = 3;
+    UpdateBlockOp update_block = 4;
+    SetCheckedOp set_checked = 5;
+    MoveBlockOp move_block = 6;
+    DeleteBlockOp delete_block = 7;
+  }
+}
+
+message SetTitleOp {
+  string title = 1;
+  int32 base_revision = 2;
+}
+
+message InsertBlockOp {
+  Block block = 1;
+  string after_block_id = 2;
+}
+
+message UpdateBlockOp {
+  Block block = 1;
+  int32 base_revision = 2;
+}
+
+message SetCheckedOp {
+  string block_id = 1;
+  bool checked = 2;
+}
+
+message MoveBlockOp {
+  string block_id = 1;
+  string after_block_id = 2;
+}
+
+message DeleteBlockOp {
+  string block_id = 1;
+  int32 base_revision = 2;
+}
+
+enum NoteConflictKind {
+  NOTE_CONFLICT_KIND_UNSPECIFIED = 0;
+  NOTE_CONFLICT_KIND_BLOCK_COPIED = 1;
+  NOTE_CONFLICT_KIND_TITLE_COPIED = 2;
+  NOTE_CONFLICT_KIND_BLOCK_RESTORED = 3;
+  NOTE_CONFLICT_KIND_DELETE_IGNORED = 4;
+  NOTE_CONFLICT_KIND_BLOCK_RENAMED = 5;
+}
+
+message NoteConflict {
+  string op_id = 1;
+  NoteConflictKind kind = 2;
+  string block_id = 3;
+  string new_block_id = 4;
+}
+
+message ApplyNoteOpsRequest {
+  string note_id = 1;
+  repeated NoteOp ops = 2;
+}
+message ApplyNoteOpsResponse {
+  Note note = 1;
+  repeated NoteConflict conflicts = 2;
 }
 
 message MoveNoteRequest {
