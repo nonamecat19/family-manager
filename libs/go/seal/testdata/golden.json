@@ -1,0 +1,110 @@
+[
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture",
+    "parts": [
+      "backup-fixture-family",
+      "backup-fixture-user",
+      "backup-fixture-row",
+      "text"
+    ],
+    "owner_hex": "63617074757265000000156261636b75702d666978747572652d66616d696c79000000136261636b75702d666978747572652d75736572000000126261636b75702d666978747572652d726f770000000474657874",
+    "plaintext": "monobank: Покупка в Сільпо на 125,50 грн. Картка *1234.",
+    "sealed_hex": "01b359b69d21c70ee987a436c53d61577d4a49cc4c84e803654429511fee99ab74197e6529f9faa3bf36315b1cce965bdcba4e2c0e3aa7d8d9fdadae01a9a8dd3fc159b263985b9841e438073846065a69f0088f3f9c1b058dc48c6fd4eee29fbbe6f7485d2e3650a44500bc22"
+  },
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture",
+    "parts": [
+      "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "11111111-2222-4333-8444-555555555555",
+      "title"
+    ],
+    "owner_hex": "636170747572650000002436663164306135322d366238652d346334332d396132652d3266316333643465356636300000002430633961316232642d336534662d346135622d386336642d3765386639613062316332640000002431313131313131312d323232322d343333332d383434342d353535353535353535353535000000057469746c65",
+    "plaintext": "Сільпо",
+    "sealed_hex": "015a585bfe70b94248f5856621c4399fc4db8eb06fb42cce00c8eec861c181f15631827c2aa007df41"
+  },
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture",
+    "parts": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "owner_hex": "6361707475726500000000000000000000000000000000",
+    "plaintext": "",
+    "sealed_hex": "01084ca6b89582649ff4e2362590cb8ab9d74dbc980c6b163d8f60e5e6"
+  },
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture-notification",
+    "parts": [
+      "backup-fixture-family",
+      "backup-fixture-user",
+      "backup-fixture-row",
+      "text"
+    ],
+    "owner_hex": "636170747572652d6e6f74696669636174696f6e000000156261636b75702d666978747572652d66616d696c79000000136261636b75702d666978747572652d75736572000000126261636b75702d666978747572652d726f770000000474657874",
+    "plaintext": "monobank: Покупка в Сільпо на 125,50 грн. Картка *1234.",
+    "sealed_hex": "0185c041f2d430139aa552dfab0745df6acbf2420958b25cdb405987b5e042d824f8806710b337cca1f3f80a14fd2b977efdbd3ed2b3caaf42add777b23d0c66d890dd60cb2f63d3b1a214502c70aa6b8a8a392e0d540369902cac29282f638b8babedc815282c38fd1b3a01d2"
+  },
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture-notification",
+    "parts": [
+      "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "11111111-2222-4333-8444-555555555555",
+      "title"
+    ],
+    "owner_hex": "636170747572652d6e6f74696669636174696f6e0000002436663164306135322d366238652d346334332d396132652d3266316333643465356636300000002430633961316232642d336534662d346135622d386336642d3765386639613062316332640000002431313131313131312d323232322d343333332d383434342d353535353535353535353535000000057469746c65",
+    "plaintext": "Сільпо",
+    "sealed_hex": "01490f042ace97f68f918b79b10ccf900eb0eb381bf5452d10c5fe509aef4787e8e3ed6b526fd6f6f7"
+  },
+  {
+    "source": "services/capture/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "capture-notification",
+    "parts": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "owner_hex": "636170747572652d6e6f74696669636174696f6e00000000000000000000000000000000",
+    "plaintext": "",
+    "sealed_hex": "0198362e177e9d547a868676d179026ee87d97a35c64de622e47e67e44"
+  },
+  {
+    "source": "services/tasks/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "google-refresh-token",
+    "parts": [
+      "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
+    ],
+    "owner_hex": "676f6f676c652d726566726573682d746f6b656e0000002436663164306135322d366238652d346334332d396132652d3266316333643465356636300000002430633961316232642d336534662d346135622d386336642d376538663961306231633264",
+    "plaintext": "1//0gRefreshTokenForTheFixture-0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+    "sealed_hex": "01a624dca1c2215175fef173abfeb09e85237ae2d332e1063e7f9080cae4654dac4e5885bc679592f51d1decfe1a09dcbf43c99bfdcebb037fe079eac49c6ec087c932c8bce9c5b67c1f2424a6a1ba875ac3fa0faf1b0ffdc348a2e49a7f6525"
+  },
+  {
+    "source": "services/tasks/internal/crypto",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "domain": "google-refresh-token",
+    "parts": [
+      "fam",
+      "user"
+    ],
+    "owner_hex": "676f6f676c652d726566726573682d746f6b656e0000000366616d0000000475736572",
+    "plaintext": "1//0gRefreshTokenForTheFixture-user",
+    "sealed_hex": "0130254fd14814d692bb21a94d09040b0e7a980735749f20b2faf3f97bf8907ed4b1990dbf1cc75c786b0317e6e16f82b287fd9bb0a6076cadff7a2082031e29"
+  }
+]
