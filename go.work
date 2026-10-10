@@ -7,6 +7,8 @@ use (
 	./libs/go/events
 	./libs/go/logger
 	./libs/go/rpc
+	./libs/go/seal
+	./libs/go/service
 	./libs/go/storage
 	./sdk/go
 	./services/auth
