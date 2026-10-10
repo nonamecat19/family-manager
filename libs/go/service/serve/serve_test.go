@@ -128,55 +128,93 @@ func TestRunServesHTTP1AndH2CPriorKnowledge(t *testing.T) {
 	}
 }
 
+func accepts(port string) bool {
+	conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", port))
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
 func TestRunShutsDownInOrderOnSignal(t *testing.T) {
 	rec := &recorder{}
-	var listeners []Listener
-	for _, name := range []string{"public", "internal"} {
-		port := freePort(t)
-		srv := NewServer(port, http.HandlerFunc(ok))
-		srv.RegisterOnShutdown(func() { rec.add("shutdown " + name) })
-		listeners = append(listeners, Listener{Name: name, Server: srv})
-		defer waitClosed(t, port)
-	}
+	publicPort, internalPort := freePort(t), freePort(t)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	public := NewServer(publicPort, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		close(started)
+		<-release
+	}))
+	internal := NewServer(internalPort, http.HandlerFunc(ok))
+	defer waitClosed(t, publicPort)
+	defer waitClosed(t, internalPort)
+
 	var buf bytes.Buffer
 	var afterDeadline time.Duration
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
 		done <- Run(ctx, Options{
-			Listeners:       listeners,
-			Log:             logTo(&buf),
-			Drain:           func() { rec.add("drain") },
+			Listeners: []Listener{{Name: "public", Server: public}, {Name: "internal", Server: internal}},
+			Log:       logTo(&buf),
+			Drain: func() {
+				rec.add(fmt.Sprintf("drain public=%v internal=%v", accepts(publicPort), accepts(internalPort)))
+			},
 			OnListenerError: func() { rec.add("listener error hook") },
 			AfterShutdown: []func(context.Context){
 				func(ctx context.Context) {
 					deadline, _ := ctx.Deadline()
 					afterDeadline = time.Until(deadline)
-					rec.add("after relay")
+					rec.add(fmt.Sprintf("after relay public=%v internal=%v", accepts(publicPort), accepts(internalPort)))
 				},
 				func(context.Context) { rec.add("after second") },
 			},
 		})
 	}()
-	for _, l := range listeners {
-		waitServing(t, strings.TrimPrefix(l.Server.Addr, ":"))
-	}
+	waitServing(t, publicPort)
+	waitServing(t, internalPort)
+	go func() {
+		req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:"+publicPort+"/", nil)
+		if resp, err := http.DefaultClient.Do(req); err == nil {
+			_ = resp.Body.Close()
+		}
+	}()
+	<-started
 	cancel()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for accepts(publicPort) {
+		if time.Now().After(deadline) {
+			t.Fatal("the public listener was not closed")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if !accepts(internalPort) {
+		t.Fatal("the internal listener closed while the public one was still draining")
+	}
+	resp, err := http.Get("http://127.0.0.1:" + internalPort + "/")
+	if err != nil {
+		t.Fatalf("internal stopped serving before the public shutdown finished: %v", err)
+	}
+	_ = resp.Body.Close()
+	close(release)
+
 	if err := <-done; err != nil {
 		t.Fatalf("Run = %v", err)
 	}
-	want := []string{"drain", "shutdown public", "shutdown internal", "after relay", "after second"}
+	want := []string{"drain public=true internal=true", "after relay public=false internal=false", "after second"}
 	if got := rec.list(); !slices.Equal(got, want) {
 		t.Fatalf("order = %q, want %q", got, want)
 	}
-	if afterDeadline <= 9*time.Second || afterDeadline > 10*time.Second {
+	if afterDeadline <= 8*time.Second || afterDeadline > 10*time.Second {
 		t.Fatalf("after-shutdown hooks got %v left, want the 10 s shutdown budget", afterDeadline)
 	}
 	logs := buf.String()
 	for _, line := range []string{
-		"level=INFO msg=listening listener=public addr=" + listeners[0].Server.Addr,
-		"level=INFO msg=listening listener=internal addr=" + listeners[1].Server.Addr,
-		"level=INFO msg=\"shutting down\"",
+		"level=INFO msg=listening listener=public addr=:" + publicPort + "\n",
+		"level=INFO msg=listening listener=internal addr=:" + internalPort + "\n",
+		"level=INFO msg=\"shutting down\"\n",
 	} {
 		if !strings.Contains(logs, line) {
 			t.Fatalf("log lacks %q:\n%s", line, logs)
