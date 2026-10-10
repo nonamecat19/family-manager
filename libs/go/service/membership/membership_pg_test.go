@@ -3,7 +3,6 @@ package membership
 import (
 	"context"
 	"testing"
-	"testing/fstest"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,17 +16,14 @@ import (
 
 const testDatabaseEnv = "SERVICE_TEST_DATABASE_URL"
 
-var migrations = fstest.MapFS{
-	"migrations/000001_member_revisions.up.sql": {Data: []byte(`
+const schema = `
 CREATE TABLE IF NOT EXISTS membership_test_revisions (
     family_id UUID NOT NULL,
     user_id UUID NOT NULL,
     revision BIGINT NOT NULL,
     removed BOOLEAN NOT NULL,
     PRIMARY KEY (family_id, user_id)
-);`)},
-	"migrations/000001_member_revisions.down.sql": {Data: []byte(`DROP TABLE IF EXISTS membership_test_revisions;`)},
-}
+);`
 
 func apply(pool *pgxpool.Pool) func(context.Context, Change) error {
 	return func(ctx context.Context, c Change) error {
@@ -52,8 +48,11 @@ func lookup(pool *pgxpool.Pool) Lookup {
 }
 
 func TestProjectionAndCheckAgainstPostgres(t *testing.T) {
-	pool := pgtest.Pool(t, testDatabaseEnv, migrations, "migrations")
+	pool := pgtest.Pool(t, testDatabaseEnv, nil, "")
 	ctx := context.Background()
+	if _, err := pool.Exec(ctx, schema); err != nil {
+		t.Fatal(err)
+	}
 	family, user := pgtest.UUID(t), pgtest.UUID(t)
 	p := New(Options{Apply: apply(pool)})
 	ended := func(generation int64) bool {
