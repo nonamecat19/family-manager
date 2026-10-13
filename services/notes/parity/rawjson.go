@@ -97,6 +97,12 @@ func match(path string, want, got any) error {
 			return fmt.Errorf("%s: got %#v, want the JSON number %v", path, got, w)
 		}
 		return nil
+	case json.Number:
+		n, ok := got.(json.Number)
+		if !ok || n.String() != w.String() {
+			return fmt.Errorf("%s: got %#v, want the JSON number %v", path, got, w)
+		}
+		return nil
 	case nil:
 		if got != nil {
 			return fmt.Errorf("%s: got %#v, want null", path, got)
