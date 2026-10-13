@@ -399,3 +399,41 @@ web-guard app="notes" *args:
 
 test-android-token-expiry lang=env("TEST_LANG", "en"):
     PATH="$PATH:$HOME/.maestro/bin" bash .maestro/token-expiry.sh {{lang}}
+
+notes-parity url run='.*':
+    cd services/notes && NOTES_PARITY_URL='{{url}}' GOWORK=off go test -tags parity -count=1 -timeout 30m -run '{{run}}' ./parity/
+
+notes-parity-java run='.*':
+    just notes-parity "${NOTES_PARITY_JAVA_URL:-http://localhost:${NOTES_PORT:-8085}}" '{{run}}'
+
+notes-parity-go database_url='' run='.*':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    db='{{database_url}}'
+    db="${db:-${NOTES_PARITY_DATABASE_URL:-postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-root}@localhost:${POSTGRES_PORT:-5432}/notes?sslmode=disable}}"
+    port="${NOTES_PARITY_GO_PORT:-18085}"
+    work="$(mktemp -d)"
+    cd services/notes
+    GOWORK=off go build -o "$work/notes" ./cmd/server
+    NOTES_DATABASE_URL="$db" \
+    NOTES_HTTP_PORT="$port" \
+    NOTES_GRPC_PORT="${NOTES_PARITY_GO_INTERNAL_PORT:-19085}" \
+    NOTES_JWKS_URL="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}" \
+    NOTES_NATS_URL="${NOTES_PARITY_NATS_URL:-nats://localhost:${NATS_PORT:-4222}}" \
+    NOTES_STORAGE_PROVIDER=minio \
+    NOTES_STORAGE_ENDPOINT="${NOTES_PARITY_STORAGE_ENDPOINT:-localhost:${MINIO_PORT:-9000}}" \
+    NOTES_STORAGE_ACCESS_KEY="${MINIO_ACCESS_KEY:-minioadmin}" \
+    NOTES_STORAGE_SECRET_KEY="${MINIO_SECRET_KEY:-minioadmin}" \
+    NOTES_STORAGE_BUCKET=notes \
+    NOTES_STORAGE_PUBLIC_URL="http://localhost:${MINIO_PORT:-9000}" \
+    "$work/notes" >"$work/notes.log" 2>&1 &
+    server=$!
+    trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
+    for _ in $(seq 1 60); do
+      curl -fsS "http://localhost:$port/healthz" >/dev/null 2>&1 && break
+      kill -0 "$server" 2>/dev/null || { cat "$work/notes.log" >&2; exit 1; }
+      sleep 1
+    done
+    curl -fsS "http://localhost:$port/healthz" >/dev/null || { cat "$work/notes.log" >&2; exit 1; }
+    cd ../..
+    just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
