@@ -1,0 +1,1594 @@
+{
+  "brief": "0016-shared-libraries",
+  "base": null,
+  "created_at": "2026-12-09T18:22:42.000Z",
+  "updated_at": "2026-12-09T18:22:42.000Z",
+  "units": [
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s01",
+      "title": "Check that 0015 has delivered the complete Go notes service at parity",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0015-notes-in-go.json\");const need=[\"g20\",\"g31\",\"g33\",\"g35\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0015: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only; the commit is the backlog status change. The owner wants 0016 to start after 0015, so every unit depends on this one. g41-g53 (cutover, Java deletion) are owner-gated and are not required. If it fails, do not retry: block with reason 'waiting on 0015' and stop the run."
+    },
+    {
+      "nodes": [
+        "golib:service",
+        "golib:seal",
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "docs/adr/0027-shared-libraries.md",
+        "docs/adr/README.md"
+      ],
+      "depends_on": [
+        "s01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s02",
+      "title": "Write ADR 0027: shared libraries and what stays per service",
+      "kind": "docs",
+      "acceptance": "test -s docs/adr/0027-shared-libraries.md && grep -q 0027 docs/adr/README.md",
+      "notes": "Fix the layering: one-dependency helpers go into the existing module (database.InTx, database/pgtest, rpc refusals, rpc/rpctest); composition goes into the new module libs/go/service (config, serve, caller, membership, outbox, servicetest); AES-GCM sealed boxes into libs/go/seal. libs/go/auth is never edited. Per-service differences are options, never normalized. Pin, then move: every adoption depends on a characterization unit. TS: headless hooks in @fm/api and @fm/widgets take callbacks and translated strings, never expo-router or components; visuals stay with 0011/d21. Build config shared by apps goes into @fm/config behind the gate. Record the dup-report ratchet. Answer the brief's open questions with the suggested defaults and mark them owner-reversible."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/dup-report/report.mjs",
+        "tools/dup-report/report.test.mjs",
+        "tools/dup-report/baseline.json",
+        "justfile"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s03",
+      "title": "Add tools/dup-report: a shrinking baseline of repeated code",
+      "kind": "infra",
+      "acceptance": "node --test tools/dup-report/report.test.mjs && node tools/dup-report/report.mjs --check",
+      "notes": "No dependency (no jscpd in the repo). Fixed rules, one per row of the brief table: count files defining func newServer / h1AndUnencryptedH2 / probe in services/*/cmd/server; files defining func (p *Pool) InTx; outbox retryDelay; 'revision.Removed && revision.Revision > claims.MembershipGeneration'; pool helpers reading *_TEST_DATABASE_URL; func wantReason; crypto/seal.go Box; apps with 'const refreshClient = createClient'; apps with 'const ENDPOINTS'; widget runtime.ts with createWidgetController; approveDeviceError; login.tsx files calling auth.register; MINOR_UNITS tables. --check fails if any count exceeds baseline.json; --write lowers the baseline only. Append the 'dup-report' recipe at the end of the justfile (E31 append-only). Record the starting counts from the brief."
+    },
+    {
+      "nodes": [
+        "golib:database"
+      ],
+      "files": [
+        "libs/go/database/tx.go",
+        "libs/go/database/tx_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s04",
+      "title": "Add database.InTx with an isolation option",
+      "kind": "package",
+      "acceptance": "cd libs/go/database && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Generic over the sqlc Querier: InTx[Q any](ctx, pool, bind func(pgx.Tx) Q, fn func(Q) error, opts ...TxOption). Errors wrapped exactly as today ('begin: %w', 'commit: %w'), rollback deferred, ReadCommitted option for family. Unit tests with a fake pgx.Tx; a pg test behind REQUIRE_INTEGRATION. No new external dependency, no version bump."
+    },
+    {
+      "nodes": [
+        "golib:database"
+      ],
+      "files": [
+        "libs/go/database/pgtest/pgtest.go",
+        "libs/go/database/pgtest/pgtest_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s05",
+      "title": "Add database/pgtest: the shared Postgres test fixture",
+      "kind": "test",
+      "acceptance": "cd libs/go/database && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "pgtest.Pool(t, envVar, migrations fs.FS, dir) skips when the variable is unset unless REQUIRE_INTEGRATION=1 (then t.Fatal, matching today's helpers), connects with database.Connect, runs database.Migrate, registers Close. pgtest.UUID(t) random valid pgtype.UUID. Mirror the behaviour of capture/internal/store/tx_test.go pool() and family racePool(); keep env var names per service."
+    },
+    {
+      "nodes": [
+        "golib:rpc"
+      ],
+      "files": [
+        "libs/go/rpc/refuse.go",
+        "libs/go/rpc/refuse_test.go",
+        "libs/go/rpc/rpctest/rpctest.go",
+        "libs/go/rpc/rpctest/rpctest_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s06",
+      "title": "Add rpc refusal helpers and rpc/rpctest.WantReason",
+      "kind": "package",
+      "acceptance": "cd libs/go/rpc && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "rpc.Invalid(format, args...) InvalidArgument; rpc.Reject(reason, params, format, args...); rpc.RequireRunes(field, value, max) returning rpc.TooLong unchanged. rpctest.WantReason(t, err, code, reason) map[string]string, identical semantics to the six handler copies. Do not change NotFound or TooLong messages."
+    },
+    {
+      "nodes": [
+        "golib:service"
+      ],
+      "files": [
+        "libs/go/service/go.mod",
+        "libs/go/service/go.sum",
+        "libs/go/service/config/config.go",
+        "libs/go/service/config/config_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s08",
+      "title": "Create libs/go/service with the shared env config",
+      "kind": "package",
+      "acceptance": "cd libs/go/service && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Do NOT touch go.work (s07). Replace directives to libs/go/{auth,database,events,logger,rpc} and sdk/go like services do; viper and every other dependency at the version the services already use (no bump, E31). config.Common{DatabaseURL, DBMaxConns, MigrateMode, HTTPPort, GRPCPort, NATSURL, JWKSURL, Issuer, Audience, LogLevel, LogJSON, CORSAllowedOrigins} and config.Storage; LoadCommon(v *viper.Viper, prefix, Defaults) with per-service defaults and required-key set. Error text must be byte-identical: 'config: <PREFIX>_DATABASE_URL is required', 'config: <PREFIX>_DB_MAX_CONNS: %w', and so on. Table tests per prefix."
+    },
+    {
+      "nodes": [
+        "golib:service"
+      ],
+      "files": [
+        "libs/go/service/serve/serve.go",
+        "libs/go/service/serve/serve_test.go"
+      ],
+      "depends_on": [
+        "s08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s09",
+      "title": "Add service/serve: listeners, h2c, probe flag and ordered shutdown",
+      "kind": "package",
+      "acceptance": "cd libs/go/service && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "serve.NewServer(port, handler) with Protocols HTTP/1 + unencrypted HTTP/2, ReadHeaderTimeout 10s, IdleTimeout 120s. serve.Run(ctx, Options{Listeners []Named, BeforeShutdown func() (health.Drain), ShutdownTimeout 10s, AfterShutdown []func(ctx) (relay drain)}) that reproduces recipes' order: on listener error stop and wait for background; on signal drain health, shutdown public then internal, then after-hooks. serve.Healthcheck(flag, port) for '-healthcheck'. serve.ConnectBus(ctx, cfg, name, log) wrapping events.Connect + EnsureStream + EnsureStreamEventually with today's log lines. Request limits and interceptor lists are arguments, not defaults."
+    },
+    {
+      "nodes": [
+        "golib:service"
+      ],
+      "files": [
+        "libs/go/service/caller/caller.go",
+        "libs/go/service/caller/caller_test.go",
+        "libs/go/service/membership/check.go",
+        "libs/go/service/membership/projection.go",
+        "libs/go/service/membership/membership_test.go",
+        "libs/go/service/membership/membership_pg_test.go",
+        "libs/go/service/servicetest/servicetest.go"
+      ],
+      "depends_on": [
+        "s08",
+        "s05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s10",
+      "title": "Add service/caller, service/membership and service/servicetest",
+      "kind": "package",
+      "acceptance": "cd libs/go/service && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "caller.FromClaims(ctx, Refusals) using fmauth.Require (no edit to libs/go/auth); Refusals holds each failure's code and message so finance/tasks/recipes (Unauthenticated 'token has no subject') and notes (FailedPrecondition 'The access token carries no subject.') both keep theirs. membership.Ended(ctx, lookup func(ctx, family, user) (Revision, error), family, user, generation) implementing removed && revision > generation, pgx.ErrNoRows = not ended. membership.Projection: subscribe joined+removed pair with per-service durable names, decode MemberJoined/RemovedEvent, the same skip-and-log rules as recipes members.go (bad payload, non-uuid ids, revision <= 0 all ack), apply through a per-service Apply func. A hook lets notes keep its own decoder (open question 4). servicetest.WithClaims(ctx, user, family, generation) via fmauth.WithClaims. Security verifier on this unit."
+    },
+    {
+      "nodes": [
+        "golib:service"
+      ],
+      "files": [
+        "libs/go/service/outbox/relay.go",
+        "libs/go/service/outbox/relay_test.go",
+        "libs/go/service/outbox/backlog_test.go"
+      ],
+      "depends_on": [
+        "s08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s11",
+      "title": "Add service/outbox: one relay for every outbox table",
+      "kind": "package",
+      "acceptance": "cd libs/go/service && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Store adapter interface with plain types (Claim(limit, lease) []Row{ID string, Subject, Payload, Attempts, CreatedAt, TraceParent}, MarkPublished, RecordFailure(retryAfter), DeadLetter); Registry subject -> func() proto.Message; options for worker metric name, interval 1s, lease 1m, timeout 10s, MaxPoisonAttempts 5, payload codec (protojson strict then lenient). retryDelay 1s doubling to 5 min. Recipes' Drain(ctx) and ProcessOne kept as methods. Port the tests from finance worker_test.go, family dead_letter_test.go and recipes relay_test.go, plus a TestBacklog that perf 'workers' can run. Log lines keep the '<service> outbox ...' prefix through an option."
+    },
+    {
+      "nodes": [
+        "golib:seal"
+      ],
+      "files": [
+        "libs/go/seal/go.mod",
+        "libs/go/seal/seal.go",
+        "libs/go/seal/seal_test.go",
+        "libs/go/seal/testdata/"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s13",
+      "title": "Create libs/go/seal: the versioned AES-GCM box from capture and tasks",
+      "kind": "package",
+      "acceptance": "cd libs/go/seal && GOWORK=off go vet ./... && GOWORK=off go test -race ./...",
+      "notes": "Box with NewBox(base64 32-byte key), Seal(plaintext, owner), Open(sealed, owner), ErrCiphertext; version byte 1 + nonce + ciphertext, AAD = version || owner. seal.Owner(domain string, parts ...string) with big-endian uint32 length prefixes: capture calls Owner(domain, family, user, row, field), tasks Owner(\"google-refresh-token\", family, user). Golden ciphertexts copied from capture backup_fixture_test.go and a recorded tasks fixture must open byte for byte. Standard library only. Error message prefix becomes an option so 'crypto: ...' strings stay identical. Telegram's unversioned box is out of scope. Security verifier on this unit."
+    },
+    {
+      "nodes": [
+        "golib:service",
+        "golib:seal"
+      ],
+      "files": [
+        "go.work",
+        "go.work.sum"
+      ],
+      "depends_on": [
+        "s08",
+        "s13"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s07",
+      "title": "Register libs/go/service and libs/go/seal in go.work",
+      "kind": "infra",
+      "acceptance": "go work sync && just check-go && just graph-check",
+      "notes": "Only two 'use' lines and the go.work.sum delta; any version change in another module stops the unit (E54/g36 precedent). lint-go and vuln with no new ignores. Run just graph and commit the regenerated graph so golib:service and golib:seal appear."
+    },
+    {
+      "nodes": [
+        "service:family",
+        "service:finance",
+        "service:recipes",
+        "service:notifications",
+        "service:capture"
+      ],
+      "files": [
+        "services/family/cmd/server/wiring_test.go",
+        "services/finance/cmd/server/wiring_test.go",
+        "services/recipes/cmd/server/wiring_test.go",
+        "services/notifications/cmd/server/wiring_test.go",
+        "services/capture/cmd/server/wiring_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s14",
+      "title": "Pin server wiring for family, finance, recipes, notifications and capture",
+      "kind": "test",
+      "acceptance": "cd services/family && go test -race ./cmd/... && cd ../.. && cd services/finance && go test -race ./cmd/... && cd ../.. && cd services/recipes && go test -race ./cmd/... && cd ../.. && cd services/notifications && go test -race ./cmd/... && cd ../.. && cd services/capture && go test -race ./cmd/... && cd ../..",
+      "notes": "Test-only, no production change. Per service, through publicMux/internalMux with httptest: a protected rpc with no token answers 401; a NUL in a string field answers 400 invalid_argument where RejectNUL is installed and NOT where it is not (capture public, notifications internal; record both, do not fix, open question 1); a body over maxRequestBytes is refused; /healthz and /readyz on both listeners, /metrics only on internal; h2c prior-knowledge request served. These tests must pass unchanged after s18, s20, s23, s26 and s27."
+    },
+    {
+      "nodes": [
+        "service:family",
+        "service:finance",
+        "service:recipes",
+        "service:notifications",
+        "service:capture",
+        "service:tasks",
+        "service:telegram"
+      ],
+      "files": [
+        "services/family/internal/config/env_pin_test.go",
+        "services/finance/internal/config/env_pin_test.go",
+        "services/recipes/internal/config/env_pin_test.go",
+        "services/notifications/internal/config/env_pin_test.go",
+        "services/capture/internal/config/env_pin_test.go",
+        "services/tasks/internal/config/env_pin_test.go",
+        "services/telegram/internal/config/env_pin_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s15",
+      "title": "Pin env config behaviour for every non-auth service",
+      "kind": "test",
+      "acceptance": "cd services/family && go test -race ./internal/config/... && cd ../.. && cd services/finance && go test -race ./internal/config/... && cd ../.. && cd services/recipes && go test -race ./internal/config/... && cd ../.. && cd services/notifications && go test -race ./internal/config/... && cd ../.. && cd services/capture && go test -race ./internal/config/... && cd ../.. && cd services/tasks && go test -race ./internal/config/... && cd ../.. && cd services/telegram && go test -race ./internal/config/... && cd ../..",
+      "notes": "Test-only. Table per service: empty env -> exact error text; minimal env -> every default; every key set -> every field; invalid DB_MAX_CONNS, MIGRATE_MODE and CORS -> exact error text. services/tasks/internal/config is outside 0014's file list. Must pass unchanged after each adoption unit."
+    },
+    {
+      "nodes": [
+        "service:finance",
+        "service:recipes",
+        "service:notifications",
+        "service:capture"
+      ],
+      "files": [
+        "services/finance/internal/handler/caller_pin_test.go",
+        "services/recipes/internal/handler/caller_pin_test.go",
+        "services/notifications/internal/handler/caller_pin_test.go",
+        "services/capture/internal/handler/caller_pin_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s16",
+      "title": "Pin caller and membership refusals in finance, recipes, notifications and capture",
+      "kind": "test",
+      "acceptance": "cd services/finance && go test -race ./internal/handler/... && cd ../.. && cd services/recipes && go test -race ./internal/handler/... && cd ../.. && cd services/notifications && go test -race ./internal/handler/... && cd ../.. && cd services/capture && go test -race ./internal/handler/... && cd ../..",
+      "notes": "Test-only. For one representative rpc per service: no claims, empty subject, empty family, non-uuid family, non-uuid subject, removed revision newer than the token's generation, equal, older, lookup error. Record code, reason and message exactly as today, including the differences between services."
+    },
+    {
+      "nodes": [
+        "service:family",
+        "service:finance",
+        "service:recipes"
+      ],
+      "files": [
+        "services/family/internal/outbox/pin_test.go",
+        "services/finance/internal/outbox/pin_test.go",
+        "services/recipes/internal/outbox/pin_test.go"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s17",
+      "title": "Pin outbox relay behaviour in family, finance and recipes",
+      "kind": "test",
+      "acceptance": "cd services/family && go test -race ./internal/outbox/... && cd ../.. && cd services/finance && go test -race ./internal/outbox/... && cd ../.. && cd services/recipes && go test -race ./internal/outbox/... && cd ../..",
+      "notes": "Test-only. Retry ladder for attempts 0..10, dead-letter exactly at MaxPoisonAttempts for a corrupt payload and never for an unknown-field payload, unsupported subject handling, publish id = row id, trace parent forwarded, ack failure keeps the row, recipes Drain on shutdown, metrics names. Each subject in each decode() maps to the same message type."
+    },
+    {
+      "nodes": [
+        "service:family"
+      ],
+      "files": [
+        "services/family/cmd/server/main.go",
+        "services/family/internal/config/config.go",
+        "services/family/internal/store/tx.go",
+        "services/family/go.mod",
+        "services/family/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s14",
+        "s15",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s18",
+      "title": "Move family onto service/serve, service/config and database.InTx",
+      "kind": "service",
+      "acceptance": "cd services/family && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "InTx keeps ReadCommitted. Keep the 1 MiB limit and interceptor order. cors_test.go stays as a pin. dup-report baseline lowered with --write in the same commit."
+    },
+    {
+      "nodes": [
+        "service:family"
+      ],
+      "files": [
+        "services/family/internal/outbox/worker.go",
+        "services/family/internal/outbox/worker_test.go",
+        "services/family/cmd/server/main.go",
+        "tools/perf/perf.py"
+      ],
+      "depends_on": [
+        "s11",
+        "s17",
+        "s18",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s19",
+      "title": "Move the family outbox onto service/outbox",
+      "kind": "service",
+      "acceptance": "cd services/family && go vet ./... && go test -race ./... && cd ../.. && just perf-check workers && cd services/family && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Adapter from the sqlc family outbox queries to outbox.Store, subject registry from today's decode(). Keep a TestBacklog in ./internal/outbox or move the perf 'workers' entry to libs/go/service/outbox in tools/perf/perf.py. just perf-check workers must pass."
+    },
+    {
+      "nodes": [
+        "service:finance"
+      ],
+      "files": [
+        "services/finance/cmd/server/main.go",
+        "services/finance/internal/config/config.go",
+        "services/finance/internal/store/tx.go",
+        "services/finance/go.mod",
+        "services/finance/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s14",
+        "s15",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s20",
+      "title": "Move finance onto service/serve, service/config and database.InTx",
+      "kind": "service",
+      "acceptance": "cd services/finance && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Finance's schedulers and projection poller keep their goroutines and order. Keep 1 MiB and interceptor order."
+    },
+    {
+      "nodes": [
+        "service:finance"
+      ],
+      "files": [
+        "services/finance/internal/handler/handler.go",
+        "services/finance/internal/projection/members.go",
+        "services/finance/internal/projection/members_test.go",
+        "services/finance/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "s10",
+        "s16",
+        "s20",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s21",
+      "title": "Move finance's caller and member projection onto service/caller and service/membership",
+      "kind": "service",
+      "acceptance": "cd services/finance && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Keep the finance projection's retry and poller semantics (retry_test.go). ensureSelf, member lock and posting-member checks stay in finance. Security verifier."
+    },
+    {
+      "nodes": [
+        "service:finance"
+      ],
+      "files": [
+        "services/finance/internal/outbox/worker.go",
+        "services/finance/internal/outbox/worker_test.go",
+        "services/finance/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "s11",
+        "s17",
+        "s21",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s22",
+      "title": "Move the finance outbox onto service/outbox",
+      "kind": "service",
+      "acceptance": "cd services/finance && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Same adapter shape as s19. The two hand-written subjects (finance.installment.paid_off, finance.subscription.*) stay in the registry verbatim."
+    },
+    {
+      "nodes": [
+        "service:recipes"
+      ],
+      "files": [
+        "services/recipes/cmd/server/main.go",
+        "services/recipes/internal/config/config.go",
+        "services/recipes/internal/store/tx.go",
+        "services/recipes/go.mod",
+        "services/recipes/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s14",
+        "s15",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s23",
+      "title": "Move recipes onto service/serve, service/config and database.InTx",
+      "kind": "service",
+      "acceptance": "cd services/recipes && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Keep the 16 MiB limit for image upload and imagesOrNil behaviour (storage disabled warning when the endpoint is empty). config.Storage covers the STORAGE_* keys."
+    },
+    {
+      "nodes": [
+        "service:recipes"
+      ],
+      "files": [
+        "services/recipes/internal/handler/handler.go",
+        "services/recipes/internal/members/members.go",
+        "services/recipes/internal/members/members_test.go",
+        "services/recipes/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "s10",
+        "s16",
+        "s23",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s24",
+      "title": "Move recipes' caller and member projection onto service/caller and service/membership",
+      "kind": "service",
+      "acceptance": "cd services/recipes && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Durable names recipes-members-joined and recipes-members-removed unchanged. Security verifier."
+    },
+    {
+      "nodes": [
+        "service:recipes"
+      ],
+      "files": [
+        "services/recipes/internal/outbox/relay.go",
+        "services/recipes/internal/outbox/relay_test.go",
+        "services/recipes/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "s11",
+        "s17",
+        "s24",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s25",
+      "title": "Move the recipes outbox onto service/outbox",
+      "kind": "service",
+      "acceptance": "cd services/recipes && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Drain on shutdown and SampleBacklog(WorkerRecipesOutbox) unchanged."
+    },
+    {
+      "nodes": [
+        "service:notifications"
+      ],
+      "files": [
+        "services/notifications/cmd/server/main.go",
+        "services/notifications/internal/config/config.go",
+        "services/notifications/internal/store/tx.go",
+        "services/notifications/internal/handler/handler.go",
+        "services/notifications/go.mod",
+        "services/notifications/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s10",
+        "s14",
+        "s15",
+        "s16",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s26",
+      "title": "Move notifications onto the shared serve, config, InTx and membership check",
+      "kind": "service",
+      "acceptance": "cd services/notifications && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "64 KiB limit, internal mux without RejectNUL (pinned in s14). The RegisterPushToken revision check uses membership.Ended with GetUserFamilyRevision as the lookup; the family-less path stays as is."
+    },
+    {
+      "nodes": [
+        "service:capture"
+      ],
+      "files": [
+        "services/capture/cmd/server/main.go",
+        "services/capture/internal/config/config.go",
+        "services/capture/internal/store/tx.go",
+        "services/capture/go.mod",
+        "services/capture/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s14",
+        "s15",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s27",
+      "title": "Move capture onto service/serve, service/config and database.InTx",
+      "kind": "service",
+      "acceptance": "cd services/capture && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Public interceptors stay Recover, Observe, auth with no RejectNUL (open question 1). Seal-key and retention config stay capture-specific fields beside config.Common."
+    },
+    {
+      "nodes": [
+        "service:capture"
+      ],
+      "files": [
+        "services/capture/internal/crypto/seal.go",
+        "services/capture/internal/crypto/seal_test.go",
+        "services/capture/internal/crypto/backup_fixture_test.go",
+        "services/capture/internal/handler/handler.go",
+        "services/capture/go.mod",
+        "services/capture/go.sum"
+      ],
+      "depends_on": [
+        "s07",
+        "s10",
+        "s13",
+        "s16",
+        "s27",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s28",
+      "title": "Move capture's sealed box and caller parsing onto libs/go/seal and service/caller",
+      "kind": "service",
+      "acceptance": "cd services/capture && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "internal/crypto becomes a thin alias over seal or is removed with its importers updated in the same commit. backup_fixture_test.go keeps passing unchanged. ensureMembership stays generation-based (capture's own projection). ADR 0018 unchanged. Security verifier."
+    },
+    {
+      "nodes": [
+        "service:tasks",
+        "app:tasks"
+      ],
+      "files": [],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s29",
+      "title": "Check that 0014 has landed its tasks service, app and widget changes",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0014-tasks-everywhere.json\");const need=[\"k03\",\"k06\",\"k09\",\"k12\",\"k13\",\"k15\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0014: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only. Until it passes, no 0016 unit touches services/tasks/internal/handler, apps/tasks/app/(app), apps/tasks/components/{widgets,settings,i18n/translations} or packages/api/src/tasks*.ts."
+    },
+    {
+      "nodes": [
+        "service:tasks"
+      ],
+      "files": [
+        "services/tasks/cmd/server/main.go",
+        "services/tasks/cmd/server/main_test.go",
+        "services/tasks/internal/config/config.go",
+        "services/tasks/internal/store/tx.go",
+        "services/tasks/internal/crypto/seal.go",
+        "services/tasks/internal/crypto/seal_test.go",
+        "services/tasks/go.mod",
+        "services/tasks/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s13",
+        "s15",
+        "s29",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s30",
+      "title": "Move tasks onto service/serve, service/config, database.InTx and libs/go/seal",
+      "kind": "service",
+      "acceptance": "cd services/tasks && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Add tasks' wiring pin to cmd/server/main_test.go first in this unit's test files, same rules as s14. Seal owner stays Owner(\"google-refresh-token\", family, user); a recorded ciphertext must still open. busOrNil and the calendar and reminder schedulers keep their order. Security verifier for the seal part."
+    },
+    {
+      "nodes": [
+        "service:tasks"
+      ],
+      "files": [
+        "services/tasks/internal/handler/handler.go",
+        "services/tasks/internal/handler/caller_pin_test.go",
+        "services/tasks/internal/handler/membership.go"
+      ],
+      "depends_on": [
+        "s10",
+        "s29",
+        "s30",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s31",
+      "title": "Move tasks' caller parsing onto service/caller",
+      "kind": "service",
+      "acceptance": "cd services/tasks && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Pin first in caller_pin_test.go, same rules as s16. membershipTx, catchUpMembership and the generation checks stay in tasks. invalid/reject/notFound may become rpc.Invalid/Reject with identical messages."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/cmd/server/main.go",
+        "services/notes/cmd/server/main_test.go",
+        "services/notes/internal/config/config.go",
+        "services/notes/go.mod",
+        "services/notes/go.sum"
+      ],
+      "depends_on": [
+        "s01",
+        "s07",
+        "s09",
+        "s02",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s32",
+      "title": "Move the Go notes service onto service/serve and service/config",
+      "kind": "service",
+      "acceptance": "cd services/notes && go vet ./... && go test -race ./... && cd ../.. && just notes-parity-go && git diff --quiet HEAD -- services/notes/parity && node tools/dup-report/report.mjs --check",
+      "notes": "Pin wiring first in main_test.go, same rules as s14. Keep every NOTES_* env name the Java service used, including the jdbc: URL form (0015/g02, g40). The two storage buckets go through config.Storage twice. No change under services/notes/parity."
+    },
+    {
+      "nodes": [
+        "service:notes"
+      ],
+      "files": [
+        "services/notes/internal/outbox/",
+        "services/notes/internal/handler/handler.go",
+        "services/notes/internal/handler/errors.go",
+        "services/notes/internal/handler/errors_test.go",
+        "services/notes/internal/members/subscriber.go",
+        "services/notes/cmd/server/main.go"
+      ],
+      "depends_on": [
+        "s06",
+        "s10",
+        "s11",
+        "s32",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s33",
+      "title": "Move the Go notes outbox, caller, membership check and shared reasons onto the libraries",
+      "kind": "service",
+      "acceptance": "cd services/notes && go vet ./... && go test -race ./... && cd ../.. && just notes-parity-go && git diff --quiet HEAD -- services/notes/parity && node tools/dup-report/report.mjs --check",
+      "notes": "errors.go stops redeclaring no_family, membership_stale, member_not_in_family, name_required and text_too_long and uses the rpc constants (same strings); notes-only reasons and the reasonCodes map stay. Caller keeps its own refusal codes and messages through caller.Refusals. The members subscriber keeps ParseEvent/JavaUUID/javaInstant behind the membership hook (open question 4). note_event_outbox adapter for service/outbox; subjects notes.note.shared and notes.comment.added unchanged. Security verifier."
+    },
+    {
+      "nodes": [
+        "service:telegram"
+      ],
+      "files": [
+        "services/telegram/internal/config/config.go",
+        "services/telegram/internal/bot/bottest/fake.go",
+        "services/telegram/internal/bot/fake_test.go",
+        "services/telegram/internal/bots/tasks/tasks_test.go",
+        "services/telegram/go.mod",
+        "services/telegram/go.sum"
+      ],
+      "depends_on": [
+        "s07",
+        "s08",
+        "s15",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s34",
+      "title": "Move telegram onto service/config and share its Bot API test fake",
+      "kind": "service",
+      "acceptance": "cd services/telegram && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Only the common keys move; bot tokens, auth address and scheduler keys stay. The 264 duplicated fake lines become one bottest package imported by both test files. The secret box is not touched."
+    },
+    {
+      "nodes": [
+        "service:auth"
+      ],
+      "files": [
+        "services/auth/cmd/server/main.go",
+        "services/auth/internal/store/tx.go",
+        "services/auth/go.mod",
+        "services/auth/go.sum"
+      ],
+      "depends_on": [
+        "s04",
+        "s07",
+        "s09",
+        "s03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s35",
+      "title": "Move services/auth onto database.InTx and the shared server lifecycle",
+      "kind": "service",
+      "acceptance": "cd services/auth && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "STOP: services/auth. Minimal diff: InTx and serve.Run/NewServer only. Token signing, JWKS, config, throttle, interceptor lists and their order (E48: Recover, Observe, fmauth.Interceptor, RejectNUL public; Recover, Observe, RejectNUL internal) unchanged. Wait until the owner has reviewed E48. Add a wiring pin first (cmd/server/main_test.go already covers JWKS and device login; add listener and probe pins). Security verifier."
+    },
+    {
+      "nodes": [
+        "service:capture",
+        "service:family",
+        "service:finance",
+        "service:notifications",
+        "service:recipes",
+        "service:notes"
+      ],
+      "files": [
+        "services/capture/internal/store/tx_test.go",
+        "services/family/internal/handler/join_race_pg_test.go",
+        "services/family/internal/handler/last_admin_pg_test.go",
+        "services/finance/internal/handler/membership_race_pg_test.go",
+        "services/finance/internal/handler/idempotency_pg_test.go",
+        "services/notifications/internal/handler/membership_pg_test.go",
+        "services/recipes/internal/members/members_pg_test.go",
+        "services/notes/internal/access/access_test.go",
+        "services/notes/internal/journal/journal_test.go",
+        "services/notes/internal/members/subscriber_test.go",
+        "services/capture/internal/handler/reasons_test.go",
+        "services/family/internal/handler/reasons_test.go",
+        "services/finance/internal/handler/reasons_test.go",
+        "services/recipes/internal/handler/reasons_test.go",
+        "services/finance/internal/handler/handler_test.go",
+        "services/recipes/internal/handler/handler_test.go"
+      ],
+      "depends_on": [
+        "s05",
+        "s06",
+        "s10",
+        "s21",
+        "s24",
+        "s26",
+        "s28",
+        "s33",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s36",
+      "title": "Move service tests onto pgtest, rpctest and servicetest",
+      "kind": "test",
+      "acceptance": "cd services/capture && go vet ./... && go test -race ./... && cd ../.. && cd services/family && go vet ./... && go test -race ./... && cd ../.. && cd services/finance && go vet ./... && go test -race ./... && cd ../.. && cd services/notifications && go vet ./... && go test -race ./... && cd ../.. && cd services/recipes && go vet ./... && go test -race ./... && cd ../.. && cd services/notes && go vet ./... && go test -race ./... && cd ../.. && node tools/dup-report/report.mjs --check",
+      "notes": "Test code only. Same env var names, same skip/REQUIRE_INTEGRATION behaviour. Test counts per package must not drop (compare go test -v PASS counts before and after). Auth's reasons_test stays (gated); tasks' is done in s31."
+    },
+    {
+      "nodes": [
+        "golib:service"
+      ],
+      "files": [
+        ".claude/skills/new-service/SKILL.md",
+        ".claude/skills/new-service/",
+        "AGENTS.md",
+        "docs/architecture.md",
+        "docs/stack.md"
+      ],
+      "depends_on": [
+        "s09",
+        "s10",
+        "s11",
+        "s20"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s37",
+      "title": "Make new services start on libs/go/service",
+      "kind": "docs",
+      "acceptance": "grep -q 'libs/go/service' .claude/skills/new-service/SKILL.md && grep -q 'libs/go/service' AGENTS.md",
+      "notes": "Scaffold cmd/server/main.go from serve.Run, config from config.LoadCommon, store from database.InTx, an outbox from service/outbox. AGENTS.md 'Go services' convention: shared concerns include service/config, serve, caller, membership, outbox, seal. No other AGENTS.md rewrite."
+    },
+    {
+      "nodes": [
+        "service:auth",
+        "service:capture",
+        "service:family",
+        "service:finance",
+        "service:notes",
+        "service:notifications",
+        "service:recipes",
+        "service:tasks",
+        "service:telegram"
+      ],
+      "files": [
+        "services/Dockerfile",
+        "services/*/Dockerfile",
+        "docker-compose.services.yml",
+        ".github/workflows/deploy.yml",
+        "infra/"
+      ],
+      "depends_on": [
+        "s01",
+        "s02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s38",
+      "title": "Build every Go service from one Dockerfile",
+      "kind": "infra",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0015-notes-in-go.json\");const need=[\"g41\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0015: \"+bad.join(\",\"));process.exit(1)}' && just infra-check && just perf-check docker-context && docker build -q --build-arg SERVICE=recipes -f services/Dockerfile . >/dev/null",
+      "notes": "STOP: compose, workflows and infra. ARG SERVICE; same base image digests, flags, user and entrypoint; the produced binary for each service byte-identical with -trimpath (compare sha256 of /server for two services). Delete the per-service Dockerfiles in the same commit as their references. Runs after the notes image switch (0015/g41) so notes is a plain Go service by then."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/actions/setup-go/action.yml",
+        ".github/actions/setup-pnpm/action.yml",
+        ".github/workflows/verify.yml",
+        ".github/workflows/deploy.yml",
+        ".github/workflows/vuln.yml",
+        ".github/workflows/k8s-smoke.yml"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s39",
+      "title": "Share CI toolchain setup through composite actions and pin the perf job",
+      "kind": "infra",
+      "acceptance": "just infra-check && ! grep -nE 'uses: [^ ]+@v[0-9]' .github/workflows/*.yml .github/actions/*/action.yml",
+      "notes": "STOP: CI surface. Same action shas as today (v02 pins); perf job's actions/setup-node@v4, pnpm/action-setup@v6 and actions/setup-go@v7 become the same pinned shas. No new permissions or triggers. Owner reviews before any push."
+    },
+    {
+      "nodes": [
+        "service:recipes",
+        "service:notifications",
+        "service:notes"
+      ],
+      "files": [
+        "justfile",
+        ".github/workflows/verify.yml"
+      ],
+      "depends_on": [
+        "s36"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s40",
+      "title": "Run every service's Postgres tests in check-integration",
+      "kind": "infra",
+      "acceptance": "CAPTURE_TEST_DATABASE_URL=${CAPTURE_TEST_DATABASE_URL:?} just check-integration",
+      "notes": "STOP: verify.yml. justfile: discover suites from the pgtest users instead of the hard-coded four; require each <SERVICE>_TEST_DATABASE_URL. verify.yml: only the new env lines (no credential) and database names in the CREATE DATABASE loop (E54/g37 precedent). Coordinate with 0015/g37 if it has not landed: whichever lands second extends the other."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/session.ts",
+        "packages/api/src/session.test.ts",
+        "packages/api/src/index.ts"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s41",
+      "title": "Add the session bootstrap to @fm/api: refresher and redirect rule",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "createSessionRefresher({ authUrl }) returns { refresh, revoke } exactly like the four root layouts (Connect web transport, JSON, tokensFromResponse(res, Date.now())). sessionRedirect(status, firstSegment) returns '/(auth)/login' | '/(app)' | null with today's rule. Pure, no expo-router import. Tests cover loading, anonymous outside auth, authenticated inside auth, and the E50 retry path untouched. Security verifier (session handling)."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/hooks.ts",
+        "packages/api/src/familyGate.test.ts"
+      ],
+      "depends_on": [
+        "s41"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s42",
+      "title": "Add useFamilyGate to @fm/api",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "Wraps useFamily + useFamilyGateView: { view: 'loading' | 'noFamily' | 'error' | 'ready', error: DisplayError | null, retry }. noFamily exactly when the code is FailedPrecondition, as today (not the reason). Notes' extra noFamily flag stays derivable."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/accountScreens.ts",
+        "packages/api/src/accountScreens.test.ts",
+        "packages/api/src/index.ts"
+      ],
+      "depends_on": [
+        "s42"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s43",
+      "title": "Add sign-in, onboarding, device approval and connected-accounts controllers to @fm/api",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "useSignInForm({ signIn, fallback: { login, register } }): mode, fields, canSubmit, submit (register then login), error and reference. useCreateFamilyFlow({ refreshNow, onDone }). useApproveDevice({ messages: { notFound, tooManyAttempts, failed } }) with the NotFound/ResourceExhausted map from the three copies. useConnectedAccounts({ unlinkFailed, loadFailed }). Strings come in already translated; no component, no router. These are what 0011/d21's visual blocks bind to."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api"
+      ],
+      "files": [
+        "packages/api/src/appExtra.ts",
+        "packages/api/src/appExtra.test.ts",
+        "packages/api/src/index.ts"
+      ],
+      "depends_on": [
+        "s43"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s44",
+      "title": "Add a typed appExtra reader to @fm/api",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
+      "notes": "appExtra(Constants.expoConfig?.extra) -> { apiBaseUrl, serviceUrls, telegramBot, googleWebClientId, apiEnv } with the same fallbacks as today's 18 casts (the per-app localhost default is a parameter)."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/widgets"
+      ],
+      "files": [
+        "packages/widgets/src/runtime.ts",
+        "packages/widgets/src/runtime.test.ts",
+        "packages/widgets/src/index.ts"
+      ],
+      "depends_on": [
+        "s44"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s45",
+      "title": "Add createAppWidgetRuntime to @fm/widgets",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/widgets",
+      "notes": "Factory over createWidgetController + refreshAccess + redrawWidgets that the three identical runtime.ts files repeat, taking widgetIds, load and the default base URL. Disjoint from 0014's widget files (android.tsx, declare.ts, tile.ts)."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/i18n",
+        "app:finance",
+        "app:notes",
+        "app:recipes"
+      ],
+      "files": [
+        "packages/i18n/src/catalog/en.ts",
+        "packages/i18n/src/catalog/uk.ts",
+        "apps/finance/components/i18n/translations/en.ts",
+        "apps/finance/components/i18n/translations/uk.ts",
+        "apps/notes/components/i18n/translations/en.ts",
+        "apps/notes/components/i18n/translations/uk.ts",
+        "apps/recipes/components/i18n/translations/en.ts",
+        "apps/recipes/components/i18n/translations/uk.ts"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s46",
+      "title": "Move strings every app repeats into the shared i18n catalog",
+      "kind": "package",
+      "acceptance": "just i18n-check && pnpm turbo run typecheck test --filter=@fm/i18n --filter=@fm/app-finance --filter=@fm/app-notes --filter=@fm/app-recipes",
+      "notes": "Only keys whose en and uk values are identical in at least three apps (11 today: common, auth, onboarding, titles, widgets). Same key names so no call site changes. Tasks' catalogs are 0014's; tasks keeps its copies until s54."
+    },
+    {
+      "nodes": [
+        "app:finance"
+      ],
+      "files": [],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s47",
+      "title": "Check that 0011 has migrated the finance screens",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0011-unified-design-system.json\");const need=[\"d25\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0011: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only. If the owner answers open question 3 with '0016 first', mark this done by hand and record it in ESCALATIONS.md."
+    },
+    {
+      "nodes": [
+        "app:finance"
+      ],
+      "files": [
+        "apps/finance/app/_layout.tsx",
+        "apps/finance/app/(app)/_layout.tsx",
+        "apps/finance/app/(auth)/login.tsx",
+        "apps/finance/app/(app)/onboarding.tsx",
+        "apps/finance/app/(app)/approve-device.tsx",
+        "apps/finance/app/(app)/connected-accounts.tsx",
+        "apps/finance/app/(app)/settings.tsx",
+        "apps/finance/components/widgets/runtime.ts"
+      ],
+      "depends_on": [
+        "s41",
+        "s42",
+        "s43",
+        "s44",
+        "s45",
+        "s47",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s48",
+      "title": "Move the finance app's session, gate and account screens onto the shared hooks",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-finance && just ui-boundary finance && just i18n-check && just perf-check app-finance && node tools/dup-report/report.mjs --check",
+      "notes": "Route files compose 0011's blocks with the s41-s45 hooks; finance's capture foreground upload and widget sync providers stay. Behaviour checked by existing tests plus a render test of the gate states. ui-boundary may only go down."
+    },
+    {
+      "nodes": [
+        "app:notes"
+      ],
+      "files": [],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s49",
+      "title": "Check that 0011 has migrated the notes screens",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0011-unified-design-system.json\");const need=[\"d28\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0011: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only. If the owner answers open question 3 with '0016 first', mark this done by hand and record it in ESCALATIONS.md."
+    },
+    {
+      "nodes": [
+        "app:notes"
+      ],
+      "files": [
+        "apps/notes/app/_layout.tsx",
+        "apps/notes/app/(app)/_layout.tsx",
+        "apps/notes/app/(auth)/login.tsx",
+        "apps/notes/app/(app)/onboarding.tsx",
+        "apps/notes/app/(app)/approve-device.tsx",
+        "apps/notes/app/(app)/connected-accounts.tsx",
+        "apps/notes/app/(app)/settings.tsx"
+      ],
+      "depends_on": [
+        "s41",
+        "s42",
+        "s43",
+        "s44",
+        "s49",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s50",
+      "title": "Move the notes app's session, gate and account screens onto the shared hooks",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just ui-boundary notes && just i18n-check && just perf-check app-notes && node tools/dup-report/report.mjs --check",
+      "notes": "Keep the offline queue, local note storage wipe on sign-out (E36) and unsent-edit confirmation. just web-guard notes must pass; notes has 25-30 KB of web room (E44)."
+    },
+    {
+      "nodes": [
+        "app:recipes"
+      ],
+      "files": [],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s51",
+      "title": "Check that 0011 has migrated the recipes screens",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0011-unified-design-system.json\");const need=[\"d31\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0011: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only. If the owner answers open question 3 with '0016 first', mark this done by hand and record it in ESCALATIONS.md."
+    },
+    {
+      "nodes": [
+        "app:recipes"
+      ],
+      "files": [
+        "apps/recipes/app/_layout.tsx",
+        "apps/recipes/app/(app)/_layout.tsx",
+        "apps/recipes/app/(auth)/login.tsx",
+        "apps/recipes/app/(app)/onboarding.tsx",
+        "apps/recipes/app/(app)/approve-device.tsx",
+        "apps/recipes/app/(app)/connected-accounts.tsx",
+        "apps/recipes/app/(app)/preferences.tsx",
+        "apps/recipes/components/widgets/runtime.ts"
+      ],
+      "depends_on": [
+        "s41",
+        "s42",
+        "s43",
+        "s44",
+        "s45",
+        "s51",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s52",
+      "title": "Move the recipes app's session, gate and account screens onto the shared hooks",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-recipes && just ui-boundary recipes && just i18n-check && just perf-check app-recipes && node tools/dup-report/report.mjs --check",
+      "notes": "BasketCleanup stays a renderless provider."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s53",
+      "title": "Check that 0011 has migrated the tasks screens",
+      "kind": "test",
+      "acceptance": "node -e 'const b=require(\"./docs/backlog/0011-unified-design-system.json\");const need=[\"d33\"];const bad=need.filter(i=>(b.units.find(u=>u.id===i)||{}).status!==\"done\");if(bad.length){console.error(\"waiting on 0011: \"+bad.join(\",\"));process.exit(1)}'",
+      "notes": "Precondition only. If the owner answers open question 3 with '0016 first', mark this done by hand and record it in ESCALATIONS.md."
+    },
+    {
+      "nodes": [
+        "app:tasks"
+      ],
+      "files": [
+        "apps/tasks/app/_layout.tsx",
+        "apps/tasks/app/(app)/_layout.tsx",
+        "apps/tasks/app/(auth)/login.tsx",
+        "apps/tasks/app/(app)/onboarding.tsx",
+        "apps/tasks/components/widgets/runtime.ts",
+        "apps/tasks/components/i18n/translations/en.ts",
+        "apps/tasks/components/i18n/translations/uk.ts"
+      ],
+      "depends_on": [
+        "s29",
+        "s41",
+        "s42",
+        "s43",
+        "s44",
+        "s45",
+        "s46",
+        "s53",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s54",
+      "title": "Move the tasks app's session, gate and account screens onto the shared hooks",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just ui-boundary tasks && just i18n-check && just perf-check app-tasks && node tools/dup-report/report.mjs --check",
+      "notes": "Runs after 0014 (s29). Tasks has no approve-device or connected-accounts screen. Move tasks' copies of the s46 shared strings too."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/config",
+        "app:notes"
+      ],
+      "files": [
+        "packages/config/metro/slim.js",
+        "packages/config/metro/slim/",
+        "packages/config/metro/slim.test.mjs",
+        "packages/config/metro.config.cjs",
+        "packages/config/package.json",
+        "apps/notes/metro/",
+        "apps/notes/metro.config.js"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s55",
+      "title": "Move the slim Metro resolver from notes into @fm/config",
+      "kind": "package",
+      "acceptance": "node --test packages/config/metro/slim.test.mjs && just perf-check app-notes && just web-guard notes",
+      "notes": "STOP: packages/config. createMetroConfig(dir, { slim: true }) applies withSlimBarrels; the shims resolve @connectrpc and @bufbuild from the app's root as today. Notes switches in the same commit and its bundle must be byte-equal or smaller. Notes-only DEV_ONLY and normalize-colors handling stay in apps/notes/metro.config.js. No preset or colour diff (E43)."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/config"
+      ],
+      "files": [
+        "packages/config/endpoints.cjs",
+        "packages/config/endpoints.test.cjs",
+        "packages/config/package.json"
+      ],
+      "depends_on": [
+        "s02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s56",
+      "title": "Add the shared endpoint table to @fm/config",
+      "kind": "package",
+      "acceptance": "node --test packages/config/endpoints.test.cjs",
+      "notes": "STOP: packages/config. ENDPOINTS for production/local/emulator, resolveEndpoints(env, services) with today's error text for an unknown EXPO_PUBLIC_API_ENV, and EXPO_PUBLIC_<SERVICE>_URL overrides. The test snapshots each app's resolved extra for the three envs, taken from today's app.config.js, before any app adopts it."
+    },
+    {
+      "nodes": [
+        "app:finance",
+        "app:recipes",
+        "app:tasks",
+        "app:home"
+      ],
+      "files": [
+        "apps/finance/metro.config.js",
+        "apps/recipes/metro.config.js",
+        "apps/tasks/metro.config.js",
+        "apps/home/metro.config.js"
+      ],
+      "depends_on": [
+        "s55"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s57",
+      "title": "Use the slim Metro resolver in finance, recipes, tasks and home",
+      "kind": "app",
+      "acceptance": "just perf-check app-finance && just perf-check app-recipes && just perf-check app-tasks && just perf-check app-home && pnpm turbo run test --filter=@fm/app-finance --filter=@fm/app-recipes --filter=@fm/app-tasks --filter=@fm/app-home",
+      "notes": "Each app's android_hbc_bytes and web_js_bytes must not grow; record the reductions in the commit message. If any app grows, drop it from this unit and escalate rather than rebasing the baseline. 0014 does not list these files."
+    },
+    {
+      "nodes": [
+        "app:finance",
+        "app:notes",
+        "app:recipes",
+        "app:tasks"
+      ],
+      "files": [
+        "apps/finance/app.config.js",
+        "apps/notes/app.config.js",
+        "apps/recipes/app.config.js",
+        "apps/tasks/app.config.js"
+      ],
+      "depends_on": [
+        "s56",
+        "s03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s58",
+      "title": "Use the shared endpoint table in every app.config.js",
+      "kind": "app",
+      "acceptance": "node --test packages/config/endpoints.test.cjs && node tools/dup-report/report.mjs --check",
+      "notes": "The s56 snapshot must stay identical for all three envs per app. App names, schemes, bundle ids, plugins and widgets stay in each app.config.js."
+    },
+    {
+      "nodes": [
+        "pkg:@fm/api",
+        "pkg:@fm/i18n"
+      ],
+      "files": [
+        "packages/api/src/money.ts",
+        "packages/api/package.json",
+        "packages/i18n/src/format.ts",
+        "packages/i18n/src/index.ts",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "s02",
+        "s03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s59",
+      "title": "Keep one currency minor-unit table, in @fm/i18n",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api --filter=@fm/i18n && node tools/dup-report/report.mjs --check",
+      "notes": "STOP: pnpm-lock.yaml (new workspace edge @fm/api -> @fm/i18n). currencyDigits exported from @fm/i18n; money.ts imports it. Same 19 entries. Optional: the owner may decline and the row stays at two copies."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/dup-report/baseline.json"
+      ],
+      "depends_on": [
+        "s03",
+        "s18",
+        "s19",
+        "s22",
+        "s25",
+        "s26",
+        "s28",
+        "s31",
+        "s33",
+        "s34",
+        "s36",
+        "s37",
+        "s48",
+        "s50",
+        "s52",
+        "s54",
+        "s57",
+        "s58"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "s60",
+      "title": "Verify the whole run: ratchet, budgets, boundaries and gates",
+      "kind": "test",
+      "acceptance": "just verify && node tools/dup-report/report.mjs --check && just perf-check workers && just perf-check telemetry-go && for a in finance home notes recipes tasks; do just perf-check app-$a || exit 1; done && just ui-boundary && just i18n-check",
+      "notes": "Plus just gate-check-range <base>..HEAD with STOPs only for s07, s35, s38, s39, s40, s55, s56, s59, and a fresh-context verifier asking 'did any unit change behaviour, a contract, a migration, libs/go/auth or a budget?'. Report the before/after table from dup-report. Gated units that were declined are listed, not counted as failures."
+    }
+  ]
+}
