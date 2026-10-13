@@ -900,9 +900,9 @@
         "g33"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "61ad3dec",
       "blocked_reason": null,
       "id": "g34",
       "title": "Add the golang-migrate baseline that adopts the Flyway V17 schema",
@@ -974,9 +974,9 @@
         "g34"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1a08a689",
       "blocked_reason": null,
       "id": "g37",
       "title": "Run notes integration tests in check-integration and CI",
@@ -1038,9 +1038,9 @@
         "g02"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ad000b7a",
       "blocked_reason": null,
       "id": "g40",
       "title": "Add Go-compatible notes runtime config alongside the Java env",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:09:17.344Z"
+  "updated_at": "2026-12-09T18:10:40.582Z"
 }
