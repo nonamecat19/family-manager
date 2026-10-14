@@ -1,6 +1,6 @@
 export { appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
 export { Screen } from "./layout/Screen.tsx";
-export { LanguageChips } from "./languages.tsx";
+export { LanguageChips } from "./preferences/LanguageChips.tsx";
 export { Button } from "./actions/Button.tsx";
 export { InlineAction } from "./actions/deprecated.tsx";
 export { pressA11y } from "./actions/pressA11y.ts";

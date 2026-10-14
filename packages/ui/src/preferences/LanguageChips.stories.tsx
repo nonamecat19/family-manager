@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { LanguageChips } from "./languages.tsx";
+import { LanguageChips } from "./LanguageChips.tsx";
 
 const meta = {
   title: "Components/LanguageChips",

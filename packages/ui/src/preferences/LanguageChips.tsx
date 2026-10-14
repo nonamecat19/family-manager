@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
-import { Chip } from "./actions/Chip.tsx";
-import { useUiTranslate } from "./labels.tsx";
+import { Chip } from "../actions/Chip.tsx";
+import { useUiTranslate } from "../labels.tsx";
 
 export const LANGUAGES = [
   { value: "uk", labelKey: "settings.ukrainian" },
