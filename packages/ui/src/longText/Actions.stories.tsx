@@ -6,7 +6,7 @@ import { Chip } from "../actions/Chip.tsx";
 import { Button } from "../actions/Button.tsx";
 import { DangerLink, DashedButton, InlineAction, OutlineButton, PillButton, PrimaryButton } from "../actions/deprecated.tsx";
 import { SegTabs } from "../actions/SegTabs.tsx";
-import { Tag } from "../controls.tsx";
+import { Tag } from "../surfaces/Tag.tsx";
 import { LanguageChips } from "../preferences/LanguageChips.tsx";
 import { Badge } from "../data/Badge.tsx";
 import { TextLink } from "../primitives.tsx";
