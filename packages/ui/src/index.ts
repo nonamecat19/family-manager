@@ -79,7 +79,7 @@ export * from "./chrome/index.ts";
 
 export * from "./preferences/index.ts";
 
-export { ApproveDeviceForm, normalizeUserCode, type ApproveDeviceFormProps, type ApproveDeviceStrings } from "./account/ApproveDeviceForm.tsx";
+export * from "./account/index.ts";
 export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";
 export { useDocumentTitle } from "./useDocumentTitle.ts";
 export { dialogName } from "./dialogName.ts";
