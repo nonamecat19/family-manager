@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Card } from "../data/Card.tsx";
 import { ListRow } from "../data/ListRow.tsx";
+import { Text } from "../text/Text.tsx";
 import type { LanguageValue } from "../preferences/LanguageChips.tsx";
 import { AccountHeading } from "./AccountHeading.tsx";
 import { ApproveDeviceForm } from "./ApproveDeviceForm.tsx";
@@ -41,6 +42,7 @@ const words = {
   familyName: "Family name",
   familyPlaceholder: "The Kovals",
   next: "Next",
+  step: "Step 1 of 3",
   creating: "Creating…",
   member: "Olena Koval",
   memberEmail: "olena@example.com",
@@ -53,6 +55,7 @@ const words = {
   unlink: "Unlink",
   unlinkConfirm: "Unlink this account?",
   cancel: "Cancel",
+  retry: "Try again",
   approveBody: "Enter the code shown on the device you want to sign in.",
   code: "Code",
   approve: "Approve",
@@ -66,7 +69,7 @@ function telegram(phase: TelegramSignInView["phase"], extra: Partial<TelegramSig
 }
 
 const meta = {
-  title: "Account/SignInForm",
+  title: "Account/Account",
   component: SignInForm,
   subcomponents: { CreateFamilyForm, ConnectedAccounts, ApproveDeviceForm, AccountHeading },
   args: {
@@ -129,7 +132,8 @@ export const SignInFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(words.wrongPassword)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: telegramStrings.tryAgain })).toBeInTheDocument();
+    await expect(canvas.getByTestId("auth-telegram-retry")).toHaveAccessibleName(telegramStrings.tryAgain);
+    await expect(canvas.getByTestId("auth-telegram-failure")).toHaveTextContent(words.expired);
   },
 };
 
@@ -158,6 +162,8 @@ export const CreateFamily: Story = {
         error={null}
         reference={null}
         language={{ value: "uk", onChange: fn() }}
+        submitTone="quiet"
+        footer={<Text variant="caption" tone="muted" align="center">{words.step}</Text>}
       >
         <Card padding="none">
           <ListRow title={words.member} subtitle={words.memberEmail} />
@@ -182,6 +188,7 @@ const accountStrings = {
   unlink: words.unlink,
   unlinkConfirm: words.unlinkConfirm,
   cancel: words.cancel,
+  retry: words.retry,
 };
 
 export const ConnectedAccountsList: Story = {
@@ -201,6 +208,7 @@ export const ConnectedAccountsList: Story = {
         loadError={null}
         unlinkError={null}
         unlinkBusy={false}
+        onRetry={fn()}
       />
     );
   },
@@ -218,7 +226,7 @@ export const ConnectedAccountsStates: Story = {
   render: () => (
     <>
       <ConnectedAccounts strings={accountStrings} status="empty" rows={[]} confirming={null} onAsk={fn()} onDismiss={fn()} onConfirm={fn()} />
-      <ConnectedAccounts strings={accountStrings} status="error" rows={[]} confirming={null} onAsk={fn()} onDismiss={fn()} onConfirm={fn()} loadError={words.reference} unlinkError={words.loadFailed} />
+      <ConnectedAccounts strings={accountStrings} status="error" rows={[]} confirming={null} onAsk={fn()} onDismiss={fn()} onConfirm={fn()} loadError={words.reference} unlinkError={words.loadFailed} onRetry={fn()} />
     </>
   ),
 };

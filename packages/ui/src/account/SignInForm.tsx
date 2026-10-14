@@ -1,6 +1,7 @@
 import { Text as NativeText, View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
+import { ErrorText } from "../chrome/ErrorText.tsx";
 import { TextField } from "../forms/TextField.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Stack } from "../layout/Box.tsx";
@@ -147,7 +148,7 @@ function TelegramSignIn({ phase, userCode, failure, strings, onStart, onCancel }
         <Text variant="caption" tone="muted" align="center">
           {strings.pendingHint}
         </Text>
-        <TextLink label={strings.cancel} onPress={onCancel} />
+        <TextLink testID="auth-telegram-cancel" label={strings.cancel} onPress={onCancel} />
       </Stack>
     );
   }
@@ -156,14 +157,12 @@ function TelegramSignIn({ phase, userCode, failure, strings, onStart, onCancel }
       <Stack gap="sm" align="center">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Icon name="x" size={14} color={t.danger} />
-          <Text variant="caption" tone="muted" align="center">
-            {failure ?? ""}
-          </Text>
+          <ErrorText testID="auth-telegram-failure">{failure ?? ""}</ErrorText>
         </View>
-        <Button title={strings.tryAgain} onPress={onStart} />
+        <Button testID="auth-telegram-retry" title={strings.tryAgain} onPress={onStart} />
       </Stack>
     );
   }
   const working = phase === "starting" || phase === "approved";
-  return <Button title={working ? strings.signingIn : strings.button} disabled={working} busy={working} onPress={onStart} />;
+  return <Button testID="auth-telegram" title={working ? strings.signingIn : strings.button} disabled={working} busy={working} onPress={onStart} />;
 }

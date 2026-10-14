@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Button } from "../actions/Button.tsx";
+import { Button, type ButtonTone } from "../actions/Button.tsx";
 import { TextField } from "../forms/TextField.tsx";
 import type { IconName } from "../icons.tsx";
 import { Stack } from "../layout/Box.tsx";
@@ -32,6 +32,8 @@ export interface CreateFamilyFormProps {
   reference?: string | null;
   mark?: IconName;
   children?: ReactNode;
+  footer?: ReactNode;
+  submitTone?: ButtonTone;
   language?: LanguagePickerView;
 }
 
@@ -48,6 +50,8 @@ export function CreateFamilyForm({
   reference,
   mark,
   children,
+  footer,
+  submitTone = "primary",
   language,
 }: CreateFamilyFormProps) {
   return (
@@ -73,7 +77,8 @@ export function CreateFamilyForm({
           {reference}
         </Text>
       ) : null}
-      <Button testID="onboarding-submit" title={busy ? strings.submitting : strings.submit} disabled={!canSubmit} busy={busy} onPress={onSubmit} />
+      <Button testID="onboarding-submit" title={busy ? strings.submitting : strings.submit} tone={submitTone} disabled={!canSubmit} busy={busy} onPress={onSubmit} />
+      {footer}
       {language ? <LanguageChips value={language.value} onChange={language.onChange} /> : null}
     </Stack>
   );

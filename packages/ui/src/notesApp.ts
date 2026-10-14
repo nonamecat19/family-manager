@@ -13,7 +13,7 @@ export { ScreenHeader } from "./chrome/ScreenHeader.tsx";
 export { hiddenTabOptions, tabIcon, useTabScreenOptions } from "./chrome/tabs.tsx";
 export { Icon, type IconName } from "./icons.tsx";
 export { defaultUiTranslate, UiLabelsProvider } from "./labels.tsx";
-export { ApproveDeviceForm } from "./account/ApproveDeviceForm.tsx";
+export { AccountHeading, ApproveDeviceForm, ConnectedAccounts, CreateFamilyForm, SignInForm } from "./account/index.ts";
 export { LanguageSection, NotificationsSection, TelegramSection } from "./preferences/Preferences.tsx";
 export { Box } from "./layout/Box.tsx";
 export { Divider } from "./layout/Divider.tsx";
