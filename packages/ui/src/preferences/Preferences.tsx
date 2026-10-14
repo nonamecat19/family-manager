@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
-import { ErrorText } from "../base.tsx";
+import { ErrorText } from "../chrome/ErrorText.tsx";
 import { useUiTranslate } from "../labels.tsx";
 import { SettingsChoiceRow, SettingsLinkRow, SettingsList, SettingsSection, SettingsToggleRow } from "../settings/Settings.tsx";
 import { Text } from "../text/Text.tsx";

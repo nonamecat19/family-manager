@@ -1,4 +1,7 @@
-export { appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
+export { appTheme } from "./base.tsx";
+export { BootSplash } from "./chrome/BootSplash.tsx";
+export { ErrorText } from "./chrome/ErrorText.tsx";
+export { ScrollBody } from "./chrome/ScrollBody.tsx";
 export { Screen } from "./layout/Screen.tsx";
 export { LanguageChips } from "./preferences/LanguageChips.tsx";
 export { Button } from "./actions/Button.tsx";

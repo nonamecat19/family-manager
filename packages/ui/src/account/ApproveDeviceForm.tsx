@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "../actions/Button.tsx";
-import { ErrorText } from "../base.tsx";
+import { ErrorText } from "../chrome/ErrorText.tsx";
 import { TextField } from "../forms/TextField.tsx";
 import { Stack } from "../layout/Box.tsx";
 import { Text } from "../text/Text.tsx";

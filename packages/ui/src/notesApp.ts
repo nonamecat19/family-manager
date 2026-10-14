@@ -1,17 +1,16 @@
 export { ErrorBoundary } from "./ErrorBoundary.tsx";
 export { Chip } from "./actions/Chip.tsx";
 export { pressA11y } from "./actions/pressA11y.ts";
-export { appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
+export { appTheme } from "./base.tsx";
+export { BootSplash } from "./chrome/BootSplash.tsx";
+export { ErrorText } from "./chrome/ErrorText.tsx";
+export { ScrollBody } from "./chrome/ScrollBody.tsx";
 export { Button } from "./actions/Button.tsx";
 export { DangerLink, PrimaryButton } from "./actions/deprecated.tsx";
 export { IconButton, RoundButton } from "./actions/IconButton.tsx";
-export {
-  GateMessage,
-  hiddenTabOptions,
-  ScreenHeader,
-  tabIcon,
-  useTabScreenOptions,
-} from "./chrome.tsx";
+export { GateMessage } from "./chrome/GateMessage.tsx";
+export { ScreenHeader } from "./chrome/ScreenHeader.tsx";
+export { hiddenTabOptions, tabIcon, useTabScreenOptions } from "./chrome/tabs.tsx";
 export { Icon, type IconName } from "./icons.tsx";
 export { defaultUiTranslate, UiLabelsProvider } from "./labels.tsx";
 export { ApproveDeviceForm } from "./account/ApproveDeviceForm.tsx";
