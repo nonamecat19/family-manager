@@ -157,7 +157,7 @@ function TelegramSignIn({ phase, userCode, failure, strings, onStart, onCancel }
       <Stack gap="sm" align="center">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Icon name="x" size={14} color={t.danger} />
-          <ErrorText testID="auth-telegram-failure">{failure ?? ""}</ErrorText>
+          {failure ? <ErrorText testID="auth-telegram-failure">{failure}</ErrorText> : null}
         </View>
         <Button testID="auth-telegram-retry" title={strings.tryAgain} onPress={onStart} />
       </Stack>
