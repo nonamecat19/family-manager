@@ -1,7 +1,6 @@
-import { View } from "react-native";
+import { Text as NativeText, View } from "react-native";
 
 import { Icon, type IconName } from "../icons.tsx";
-import { Display } from "../primitives.tsx";
 import { Text } from "../text/Text.tsx";
 import { useTheme } from "../theme.tsx";
 
@@ -31,9 +30,13 @@ export function AccountHeading({ title, body, mark }: AccountHeadingProps) {
           <Icon name={mark} size={22} color={t.accent[700]} />
         </View>
       ) : null}
-      <View accessibilityRole="header">
-        <Display size={36}>{title}</Display>
-      </View>
+      <NativeText
+        accessibilityRole="header"
+        aria-level={1}
+        style={{ color: t.text, fontFamily: t.fonts?.display, fontSize: 36, lineHeight: 36 * 1.12 }}
+      >
+        {title}
+      </NativeText>
       {body ? (
         <View style={{ marginTop: 10 }}>
           <Text variant="small" tone="muted">

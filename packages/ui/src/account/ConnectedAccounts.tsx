@@ -23,6 +23,7 @@ export interface ConnectedAccountsStrings {
   unlink: string;
   unlinkConfirm: string;
   cancel: string;
+  retry?: string;
 }
 
 export type ConnectedAccountsStatus = "loading" | "error" | "empty" | "ready";
@@ -38,6 +39,7 @@ export interface ConnectedAccountsProps {
   loadError?: string | null;
   unlinkError?: string | null;
   unlinkBusy?: boolean;
+  onRetry?: () => void;
   testID?: string;
 }
 
@@ -52,13 +54,14 @@ export function ConnectedAccounts({
   loadError,
   unlinkError,
   unlinkBusy = false,
+  onRetry,
   testID,
 }: ConnectedAccountsProps) {
   return (
     <Stack gap="md" testID={testID}>
       {unlinkError ? <ErrorText>{unlinkError}</ErrorText> : null}
       {status === "loading" ? <Loading /> : null}
-      {status === "error" ? <ErrorState title={strings.loadFailed} body={loadError ?? undefined} /> : null}
+      {status === "error" ? <ErrorState title={strings.loadFailed} body={loadError && loadError !== strings.loadFailed ? loadError : undefined} onRetry={onRetry} retryLabel={strings.retry} /> : null}
       {status === "empty" ? <EmptyState icon="users" title={strings.emptyTitle} body={strings.emptyBody} /> : null}
       {status === "ready"
         ? rows.map((row) => (
@@ -86,7 +89,7 @@ export function ConnectedAccounts({
       <Dialog
         visible={confirming !== null}
         title={strings.unlinkConfirm}
-        message={confirming ? `${confirming.provider}, ${confirming.account}` : undefined}
+        message={confirming ? [`${confirming.provider}, ${confirming.account}`, unlinkError ?? ""].filter((part) => part !== "").join("\n\n") : undefined}
         confirmLabel={strings.unlink}
         cancelLabel={strings.cancel}
         tone="danger"
