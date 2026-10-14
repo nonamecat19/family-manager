@@ -37,12 +37,11 @@ export * from "./actions/index.ts";
 
 export { showAlert } from "./alert";
 
-export { RatingMark, StarPicker, Tag } from "./controls.tsx";
+export * from "./surfaces/index.ts";
 
 export * from "./forms/index.ts";
 export { Field, type FieldProps } from "./forms/TextField.tsx";
 
-export { NutritionStrip, Panel } from "./surfaces.tsx";
 
 export * from "./overlays/index.ts";
 
