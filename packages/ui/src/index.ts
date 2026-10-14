@@ -74,15 +74,9 @@ export type { FamilyMemberView, FamilyInvitationView, FamilyRole } from "./famil
 
 export { FontScaleProvider, useFontScale } from "./fontScale.tsx";
 
-export { APP_FONT_FACES, appTheme, BootSplash, ErrorText, ScrollBody } from "./base.tsx";
+export { APP_FONT_FACES, appTheme } from "./base.tsx";
 
-export {
-  GateMessage,
-  hiddenTabOptions,
-  ScreenHeader,
-  tabIcon,
-  useTabScreenOptions,
-} from "./chrome.tsx";
+export * from "./chrome/index.ts";
 
 export * from "./preferences/index.ts";
 

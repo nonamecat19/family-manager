@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
-import { ErrorText } from "../base.tsx";
+import { ErrorText } from "../chrome/ErrorText.tsx";
 import { TextField } from "../forms/TextField.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import { Avatar } from "../data/Avatar.tsx";

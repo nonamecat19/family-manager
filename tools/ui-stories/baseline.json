@@ -2,9 +2,6 @@
   "ApproveDeviceForm": {
     "no-story": 1
   },
-  "BootSplash": {
-    "no-story": 1
-  },
   "Caption": {
     "no-story": 1
   },
@@ -17,17 +14,8 @@
   "Display": {
     "no-story": 1
   },
-  "ErrorBoundary": {
-    "no-story": 1
-  },
-  "ErrorText": {
-    "no-story": 1
-  },
   "Field": {
     "undocumented-prop:className": 1
-  },
-  "GateMessage": {
-    "no-story": 1
   },
   "HeartIcon": {
     "no-story": 1
@@ -45,12 +33,6 @@
     "no-story": 1
   },
   "RatingMark": {
-    "no-story": 1
-  },
-  "ScreenHeader": {
-    "no-story": 1
-  },
-  "ScrollBody": {
     "no-story": 1
   },
   "SearchIcon": {

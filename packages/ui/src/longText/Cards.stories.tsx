@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { Text, View } from "react-native";
 import { fn } from "storybook/test";
 
-import { GateMessage } from "../chrome.tsx";
+import { GateMessage } from "../chrome/GateMessage.tsx";
 import { InlineAction } from "../actions/deprecated.tsx";
 import { Avatar } from "../data/Avatar.tsx";
 import { Badge } from "../data/Badge.tsx";

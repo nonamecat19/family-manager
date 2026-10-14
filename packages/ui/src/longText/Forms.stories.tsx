@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { View } from "react-native";
 import { fn } from "storybook/test";
 
-import { ScreenHeader } from "../chrome.tsx";
+import { ScreenHeader } from "../chrome/ScreenHeader.tsx";
 import { IconButton } from "../actions/IconButton.tsx";
 import { Stepper } from "../forms/Stepper.tsx";
 import { Field } from "../forms/TextField.tsx";
