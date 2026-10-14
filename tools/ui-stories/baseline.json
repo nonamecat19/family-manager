@@ -38,15 +38,6 @@
   "Kicker": {
     "no-story": 1
   },
-  "LanguageSection": {
-    "no-story": 1
-  },
-  "LinkSection": {
-    "no-story": 1
-  },
-  "NotificationsSection": {
-    "no-story": 1
-  },
   "NutritionStrip": {
     "no-story": 1
   },
@@ -75,9 +66,6 @@
     "no-story": 1
   },
   "Tag": {
-    "no-story": 1
-  },
-  "TelegramSection": {
     "no-story": 1
   },
   "TextLink": {

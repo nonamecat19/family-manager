@@ -1,36 +1,25 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { ErrorText } from "./base.tsx";
-import { useUiTranslate } from "./labels.tsx";
-import { LanguageChips, LANGUAGES, type LanguageValue } from "./languages.tsx";
-import { OutlineButton, PrimaryButton } from "./actions/deprecated.tsx";
-import { Field } from "./forms/TextField.tsx";
-import {
-  SettingsChoiceRow,
-  SettingsGroup,
-  SettingsLinkRow,
-  SettingsSection,
-  SettingsToggleRow,
-} from "./settings/index.ts";
-import { useTheme } from "./theme.tsx";
+import { Button } from "../actions/Button.tsx";
+import { ErrorText } from "../base.tsx";
+import { useUiTranslate } from "../labels.tsx";
+import { SettingsChoiceRow, SettingsLinkRow, SettingsList, SettingsSection, SettingsToggleRow } from "../settings/Settings.tsx";
+import { Text } from "../text/Text.tsx";
+import { LanguageChips, LANGUAGES, type LanguageValue } from "./LanguageChips.tsx";
 
-export function LanguageSection({
-  value,
-  onChange,
-  hint,
-  compact = false,
-}: {
+export interface LanguageSectionProps {
   value: LanguageValue;
   onChange: (next: LanguageValue) => void;
   hint?: string;
   compact?: boolean;
-}) {
+}
+
+export function LanguageSection({ value, onChange, hint, compact = false }: LanguageSectionProps) {
   const tLabel = useUiTranslate();
   if (compact) return <LanguageChips value={value} onChange={onChange} />;
   return (
     <SettingsSection title={tLabel("settings.language")} hint={hint}>
-      <SettingsGroup className="py-xs">
+      <SettingsList inset="rows">
         {LANGUAGES.map((option, i) => (
           <SettingsChoiceRow
             key={option.value}
@@ -41,7 +30,7 @@ export function LanguageSection({
             onPress={() => onChange(option.value)}
           />
         ))}
-      </SettingsGroup>
+      </SettingsList>
     </SettingsSection>
   );
 }
@@ -67,39 +56,42 @@ export interface TelegramLinkState {
   unlink: () => Promise<unknown>;
 }
 
-export function TelegramSection({
-  strings,
-  telegram,
-  error,
-}: {
+export interface TelegramSectionProps {
   strings: TelegramSectionStrings;
   telegram: TelegramLinkState;
   error?: string | null;
-}) {
-  const t = useTheme();
+}
+
+export function TelegramSection({ strings, telegram, error }: TelegramSectionProps) {
   if (!telegram.available) return null;
   return (
     <SettingsSection title={strings.title} hint={telegram.awaiting ? strings.waiting : strings.hint}>
-      <SettingsGroup className="mb-3 py-3.5">
-        <Text className="text-15.5" style={{ color: t.text, fontFamily: t.fonts?.bold }}>
-          {telegram.identity ? strings.connected : strings.notConnected}
-        </Text>
-      </SettingsGroup>
+      <View className="mb-3">
+        <SettingsList inset="content">
+          <Text variant="title">{telegram.identity ? strings.connected : strings.notConnected}</Text>
+        </SettingsList>
+      </View>
       {error ? (
         <View className="mb-3">
           <ErrorText>{error}</ErrorText>
         </View>
       ) : null}
       {telegram.identity ? (
-        <PrimaryButton
+        <Button
+          testID="telegram-disconnect"
           title={strings.disconnect}
+          size="lg"
           disabled={telegram.unlinking}
+          busy={telegram.unlinking}
           onPress={() => void telegram.unlink().catch(() => undefined)}
         />
       ) : (
-        <PrimaryButton
+        <Button
+          testID="telegram-connect"
           title={strings.connect}
+          size="lg"
           disabled={telegram.connecting || telegram.loading}
+          busy={telegram.connecting}
           onPress={() => void telegram.connect().catch(() => undefined)}
         />
       )}
@@ -112,22 +104,16 @@ export interface NotificationTopic {
   domain: string;
 }
 
-export function NotificationsSection({
-  title,
-  failedText,
-  isError,
-  topics,
-  muted,
-  onChange,
-}: {
+export interface NotificationsSectionProps {
   title: string;
   failedText: string;
   isError: boolean;
   topics: readonly NotificationTopic[];
   muted: readonly string[];
   onChange: (nextMuted: string[]) => void;
-}) {
-  const t = useTheme();
+}
+
+export function NotificationsSection({ title, failedText, isError, topics, muted, onChange }: NotificationsSectionProps) {
   const tLabel = useUiTranslate();
   const labelOf = (key: string) => {
     const id = `notifications.topic.${key}`;
@@ -145,14 +131,15 @@ export function NotificationsSection({
   return (
     <SettingsSection title={title}>
       {isError ? (
-        <Text testID="notifications-failed" className="text-13" style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}>
+        <Text testID="notifications-failed" variant="note" tone="muted">
           {failedText}
         </Text>
       ) : (
-        <SettingsGroup className="py-xs">
+        <SettingsList inset="rows">
           {domains.map((domain) => (
             <View key={domain}>
               <SettingsToggleRow
+                testID={`notifications-${domain}`}
                 label={labelOf(domain)}
                 value={!muted.includes(domain)}
                 onValueChange={(next) => toggle(domain, !next)}
@@ -162,6 +149,7 @@ export function NotificationsSection({
                 .map((topic) => (
                   <SettingsToggleRow
                     key={topic.key}
+                    testID={`notifications-${topic.key}`}
                     label={labelOf(topic.key)}
                     indent={16}
                     value={!muted.includes(domain) && !muted.includes(topic.key)}
@@ -171,7 +159,7 @@ export function NotificationsSection({
                 ))}
             </View>
           ))}
-        </SettingsGroup>
+        </SettingsList>
       )}
     </SettingsSection>
   );
@@ -182,82 +170,16 @@ function humanizeTopic(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function LinkSection({ title, label, onPress }: { title: string; label: string; onPress: () => void }) {
+export interface LinkSectionProps {
+  title: string;
+  label: string;
+  onPress: () => void;
+}
+
+export function LinkSection({ title, label, onPress }: LinkSectionProps) {
   return (
     <SettingsSection title={title}>
       <SettingsLinkRow label={label} onPress={onPress} />
     </SettingsSection>
-  );
-}
-
-export function normalizeUserCode(raw: string): string {
-  const letters = raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8);
-  return letters.length > 4 ? `${letters.slice(0, 4)}-${letters.slice(4)}` : letters;
-}
-
-export interface ApproveDeviceStrings {
-  body: string;
-  placeholder: string;
-  approve: string;
-  deny: string;
-  approved: string;
-  denied: string;
-}
-
-export function ApproveDeviceForm({
-  strings,
-  busy,
-  error,
-  onApprove,
-  onDeny,
-}: {
-  strings: ApproveDeviceStrings;
-  busy: boolean;
-  error: string | null;
-  onApprove: (code: string, done: () => void) => void;
-  onDeny: (code: string, done: () => void) => void;
-}) {
-  const t = useTheme();
-  const [code, setCode] = useState("");
-  const [decided, setDecided] = useState<"approved" | "denied" | null>(null);
-  const canSubmit = code.length === 9 && !busy;
-
-  return (
-    <>
-      <Text className="text-14 leading-[21px]" style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}>
-        {strings.body}
-      </Text>
-      {decided ? (
-        <Text className="text-15.5" style={{ color: t.text, fontFamily: t.fonts?.bold }}>
-          {decided === "approved" ? strings.approved : strings.denied}
-        </Text>
-      ) : (
-        <>
-          <Field
-            label={strings.placeholder}
-            value={code}
-            onChangeText={(value) => setCode(normalizeUserCode(value))}
-            placeholder={strings.placeholder}
-            autoCapitalize="characters"
-          />
-          {error ? <ErrorText>{error}</ErrorText> : null}
-          <View className="gap-3">
-            <PrimaryButton
-              title={strings.approve}
-              disabled={!canSubmit}
-              onPress={() => onApprove(code, () => setDecided("approved"))}
-            />
-            <OutlineButton
-              title={strings.deny}
-              disabled={!canSubmit}
-              onPress={() => {
-                if (!canSubmit) return;
-                onDeny(code, () => setDecided("denied"));
-              }}
-            />
-          </View>
-        </>
-      )}
-    </>
   );
 }

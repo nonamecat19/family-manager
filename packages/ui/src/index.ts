@@ -84,20 +84,9 @@ export {
   useTabScreenOptions,
 } from "./chrome.tsx";
 
-export { LanguageChips, type LanguageChipsProps, type LanguageValue } from "./languages.tsx";
+export * from "./preferences/index.ts";
 
-export {
-  ApproveDeviceForm,
-  LanguageSection,
-  LinkSection,
-  normalizeUserCode,
-  NotificationsSection,
-  TelegramSection,
-  type ApproveDeviceStrings,
-  type NotificationTopic,
-  type TelegramLinkState,
-  type TelegramSectionStrings,
-} from "./preferences.tsx";
+export { ApproveDeviceForm, normalizeUserCode, type ApproveDeviceFormProps, type ApproveDeviceStrings } from "./account/ApproveDeviceForm.tsx";
 export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";
 export { useDocumentTitle } from "./useDocumentTitle.ts";
 export { dialogName } from "./dialogName.ts";
