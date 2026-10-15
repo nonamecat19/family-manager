@@ -18,6 +18,7 @@ export { ApproveDeviceForm, LanguageSection, NotificationsSection, TelegramSecti
 export { Box } from "./layout/Box.tsx";
 export { Divider } from "./layout/Divider.tsx";
 export { Screen } from "./layout/Screen.tsx";
+export { KeyboardArea, ScrollArea } from "./layout/ScrollArea.tsx";
 export { Field } from "./forms/TextField.tsx";
 export { Avatar, Display, EmptyState, Loading, TextLink } from "./primitives.tsx";
 export { SettingsGroup, SettingsLinkRow, SettingsSection, SettingsToggleRow } from "./settings.tsx";

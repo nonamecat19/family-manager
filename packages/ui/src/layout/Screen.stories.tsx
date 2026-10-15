@@ -40,7 +40,7 @@ type Story = StoryObj<typeof meta>;
 export const Scrolling: Story = {
   render: (args) => (
     <Screen {...args}>
-      <ScrollArea testID="scroll" padding={{ base: "lg", desktop: "2xl" }} gap="sm">
+      <ScrollArea testID="scroll" centered padding={{ base: "lg", desktop: "2xl" }} gap="sm">
         {DAYS.map((day) => (
           <Box key={day} padding="md" background="surface" radius="sm">
             <Title>{day}</Title>
@@ -53,6 +53,7 @@ export const Scrolling: Story = {
     const area = within(canvasElement).getByTestId("scroll");
     await expect(getComputedStyle(area.parentElement!).paddingTop).toBe("24px");
     await expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
+    await expect(within(area).getByText(DAYS[0]!).getBoundingClientRect().top).toBeGreaterThanOrEqual(area.getBoundingClientRect().top);
     area.focus();
     await expect(area).toHaveFocus();
   },

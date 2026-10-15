@@ -1,9 +1,9 @@
 import { toDisplayError, useClients } from "@fm/api";
 import { tokensFromResponse, useAuth } from "@fm/auth";
 import { useState } from "react";
-import { KeyboardAvoidingView, View } from "react-native";
+import { View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
+import { Body, Button, Caption, Display, Field, KeyboardArea, Screen, ScrollArea, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { useScreenTitle } from "../../components/screenTitle.ts";
@@ -45,7 +45,8 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-center gap-4.5 px-xl">
+      <KeyboardArea>
+        <ScrollArea centered padding="xl" gap="lg">
         <View>
           <View className="mb-lg h-[44px] w-[44px] items-center justify-center rounded-full border border-accent">
             <Icon name="check" size={22} color={organic.accent[600]} />
@@ -103,7 +104,8 @@ export default function LoginScreen() {
         />
 
         <LanguageSection compact value={locale} onChange={setLocale} />
-      </KeyboardAvoidingView>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }

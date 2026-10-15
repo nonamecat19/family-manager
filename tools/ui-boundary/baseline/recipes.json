@@ -69,10 +69,10 @@
     "visual-import": 4
   },
   "app/(auth)/login.tsx": {
-    "class-name": 5,
+    "class-name": 4,
     "component": 1,
     "style": 1,
-    "visual-import": 3
+    "visual-import": 2
   },
   "app/_layout.tsx": {
     "component": 1,

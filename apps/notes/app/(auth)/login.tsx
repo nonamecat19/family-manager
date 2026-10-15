@@ -3,9 +3,9 @@ import { tokensFromResponse, useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { KeyboardAvoidingView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink, LanguageSection } from "@fm/ui/notes-app";
+import { Body, Button, Caption, Display, Field, KeyboardArea, Screen, ScrollArea, TextLink, LanguageSection } from "@fm/ui/notes-app";
 
 import { useI18n } from "../../components/i18n/index.ts";
 import { useScreenTitle } from "../../components/screenTitle.ts";
@@ -51,10 +51,8 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        behavior="padding"
-        className="flex-1 justify-center gap-4.5 px-xl"
-      >
+      <KeyboardArea>
+        <ScrollArea centered padding="xl" gap="lg">
         <View>
           <Display size={36}>Commonplace</Display>
           <View className="mt-2.5">
@@ -111,7 +109,8 @@ export default function LoginScreen() {
         {telegram.available ? <TelegramLogin telegram={telegram} /> : null}
 
         <LanguageSection compact value={locale} onChange={setLocale} />
-      </KeyboardAvoidingView>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }
