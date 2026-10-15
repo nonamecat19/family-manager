@@ -6,3 +6,4 @@ executionOrder:
     - "Smoke: app launches"
     - "Auth: register, create a family, land on notes"
     - "Notes: quick capture keeps title and body, editor opens"
+    - "Links: an unknown or sitemap link lands on home"

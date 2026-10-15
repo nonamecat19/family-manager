@@ -1,0 +1,10 @@
+appId: dev.familymanager.notes
+name: "Links: an unknown or sitemap link lands on home"
+tags:
+  - links
+---
+- runFlow:
+    file: ../../subflows/unknown-links.yaml
+    env:
+      APP_ID: dev.familymanager.notes
+      SCHEME: fmnotes

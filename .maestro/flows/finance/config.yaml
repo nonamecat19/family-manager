@@ -6,3 +6,4 @@ executionOrder:
     - "Smoke: app launches"
     - "Auth: register, create a family, land on home"
     - "Tabs: every tab and hidden screen renders"
+    - "Links: an unknown or sitemap link lands on home"
