@@ -26,6 +26,7 @@ lifetime() {
 
 restore_clock() {
   "$adb" shell date -u "$(date -u +%m%d%H%M%Y.%S)" >/dev/null || true
+  "$adb" shell settings put global auto_time "$auto_time" >/dev/null || true
 }
 
 "$adb" root >/dev/null
@@ -37,15 +38,17 @@ done
 maestro "${maestro_args[@]}" "$here/flows/tasks/auth-register.yaml"
 
 token=$(call "$auth/auth.v1.AuthService/Login" "{\"email\":\"$email\",\"password\":\"$password\"}" | jq -r .accessToken)
-ttl=$(lifetime "$token")
-if [ "$ttl" -ge "$wait_s" ]; then
-  echo "access tokens live ${ttl}s; start auth with AUTH_ACCESS_TTL below ${wait_s}s (and above 60s) for this flow" >&2
+ttl=$(lifetime "$token" || true)
+if ! [[ "$ttl" =~ ^[0-9]+$ ]] || [ "$ttl" -le 60 ] || [ "$ttl" -ge "$wait_s" ]; then
+  echo "access tokens live '${ttl}'s; start auth with AUTH_ACCESS_TTL above 60s and below ${wait_s}s for this flow" >&2
   exit 2
 fi
 task_id=$(call "$tasks/tasks.v1.TasksService/CreateTask" '{"title":"Unassigned expiry task"}' "$token" | jq -r .task.id)
 
 maestro "${maestro_args[@]}" -e TASK_ID="$task_id" "$here/flows/token-expiry/open.yaml"
 
+auto_time=$("$adb" shell settings get global auto_time | tr -d '\r')
+[[ "$auto_time" =~ ^[01]$ ]] || auto_time=1
 trap restore_clock EXIT
 "$adb" shell settings put global auto_time 0
 "$adb" shell date -u "$(date -u -d '-10 minutes' +%m%d%H%M%Y.%S)" >/dev/null
