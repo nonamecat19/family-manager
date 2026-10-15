@@ -980,3 +980,20 @@ together with E16, E39 and E48.
 
 To unblock: the owner writes "W12: A approved" (or B, or another model) here, answers 2 and 3, and
 runs /escalations.
+
+## E50 — TS clients retry once after a 401: delegated gate decision (landed locally, owner review before push)
+
+AGENT DECISION, 2026-12-09, under E31. This is not the owner's review. Local master only: no push,
+deploy or credential. No change to `services/auth` or `libs/go/auth`.
+`packages/api`'s auth interceptor now force-refreshes through @fm/auth's single-flight refresh (new
+additive `refreshAccessToken` on the auth context) and retries a unary, non-public call once when
+it fails with Unauthenticated and the refreshed token is different. This implements ADR 0005's
+"refreshes on 401". There is at most one forced refresh per rejected token, and scoped notes/tasks
+clients keep their scope check. Security verifier: pass (no loop, write applied once); its
+follow-ups landed as `bcb429a3`. Range: `3bcefbf2^..bcb429a3`. Device evidence: the
+`just test-android-token-expiry` flow fails on a build without the change (CompleteTask logged
+`unauthenticated`, "You are signed out") and passes with it (one 401, then saved).
+Owner to review: `git diff 3bcefbf2^..bcb429a3 -- packages/api packages/auth`, in particular the
+storm guard and that the retried write is applied once. Open: when another app on the device has
+already rotated the shared refresh token, the first 401 still forces one extra rotation (bounded,
+not a loop); fixing that needs a session.ts change, which C1 excluded.
