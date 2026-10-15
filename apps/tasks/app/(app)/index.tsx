@@ -1,4 +1,4 @@
-import { toDisplayError, useFamily, useMembers } from "@fm/api";
+import { toDisplayError, toErrorText, useFamily, useMembers } from "@fm/api";
 import {
   TaskStatus,
   useCompleteTask,
@@ -14,7 +14,7 @@ import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.tsx";
-import { Fab, Screen, ScreenHeader, useTheme } from "@fm/ui";
+import { ErrorText, Fab, Screen, ScreenHeader, useTheme } from "@fm/ui";
 
 import { TaskItem } from "../../components/task/TaskItem.tsx";
 import { TaskFilters } from "../../components/task/TaskFilters.tsx";
@@ -81,6 +81,7 @@ export default function TaskListScreen() {
     );
   }
 
+  const toggleError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : null;
   const tasks = tasksQuery.data?.pages.flatMap((page) => page.tasks) ?? [];
   const memberList = members.data?.members ?? [];
   const memberColorMap = new Map(memberList.map((member, index) => [member.userId, memberColor(index, theme)]));
@@ -96,6 +97,8 @@ export default function TaskListScreen() {
       onPress={() => handleTaskPress(item)}
       disabled={completeTask.isPending || reopenTask.isPending}
       onToggle={() => {
+        completeTask.reset();
+        reopenTask.reset();
         if (item.status === TaskStatus.OPEN) {
           completeTask.mutate(item.id);
         } else {
@@ -129,6 +132,11 @@ export default function TaskListScreen() {
           <View className="gap-5 pt-sm pb-1">
             <ScreenHeader title={t("tasks.title")} />
             <TaskFilters filter={filter} onChange={setFilter} labels={filterLabels} />
+            {toggleError ? (
+              <View testID="tasks-toggle-error" accessibilityRole="alert">
+                <ErrorText>{toErrorText(toggleError, t("tasks.toggleFailed"))}</ErrorText>
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={

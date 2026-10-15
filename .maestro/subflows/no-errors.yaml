@@ -3,5 +3,5 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
     timeout: 5000
 - assertNotVisible:
-    id: "gate-message|error-boundary|notifications-failed"
+    id: "gate-message|error-boundary|notifications-failed|tasks-toggle-error|task-action-error"
 - assertNotVisible: "Could not load.*|That did not load.*|Не вдалося завантажити.*"

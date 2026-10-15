@@ -6,7 +6,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
+import { Button, Card, ErrorText, Icon, Screen, ScreenHeader, useTheme, dialogName } from "@fm/ui";
 import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
@@ -87,19 +87,34 @@ export default function TaskDetailScreen() {
   const assignees = task.assigneeUserIds.map((id) => memberMap.get(id)).filter(Boolean);
 
   const handleComplete = async () => {
-    await completeTask.mutateAsync(task.id);
-    await taskQuery.refetch();
+    try {
+      await completeTask.mutateAsync(task.id);
+      await taskQuery.refetch();
+    } catch {
+      return;
+    }
   };
 
   const handleReopen = async () => {
-    await reopenTask.mutateAsync(task.id);
-    await taskQuery.refetch();
+    try {
+      await reopenTask.mutateAsync(task.id);
+      await taskQuery.refetch();
+    } catch {
+      return;
+    }
   };
 
   const handleDelete = async () => {
-    await deleteTask.mutateAsync(task.id);
+    try {
+      await deleteTask.mutateAsync(task.id);
+    } catch {
+      setShowDeleteConfirm(false);
+      return;
+    }
     router.back();
   };
+
+  const actionError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : deleteTask.isError ? deleteTask.error : null;
 
   const openEdit = () => {
     setEditData({
@@ -218,6 +233,11 @@ export default function TaskDetailScreen() {
                 <Button title={isDone ? t("tasks.markOpen") : t("tasks.markDone")} tone="quiet" onPress={isDone ? handleReopen : handleComplete} />
                 <Button title={t("common.delete")} tone="quiet" onPress={() => setShowDeleteConfirm(true)} />
               </View>
+              {actionError ? (
+                <View testID="task-action-error" accessibilityRole="alert">
+                  <ErrorText>{toErrorText(actionError, t("tasks.toggleFailed"))}</ErrorText>
+                </View>
+              ) : null}
             </View>
           </Card>
         </View>

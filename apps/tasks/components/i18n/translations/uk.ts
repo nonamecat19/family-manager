@@ -43,6 +43,7 @@ export const uk = {
 
   "tasks.title": "Завдання",
   "tasks.empty": "Завдань поки немає. Натисніть +, щоб додати.",
+  "tasks.toggleFailed": "Не вдалося зберегти зміну. Перевірте з’єднання і спробуйте знову.",
   "tasks.add": "Додати завдання",
   "tasks.titleLabel": "Назва",
   "tasks.notesLabel": "Нотатки",
