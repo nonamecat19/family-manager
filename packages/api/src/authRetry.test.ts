@@ -228,3 +228,38 @@ test("errors carry no token text", async () => {
   assert.ok(error instanceof ConnectError);
   assert.doesNotMatch(`${error.message} ${error.rawMessage} ${JSON.stringify(error.details)}`, /secret-token/);
 });
+
+test("clients from createClients refresh once after a rejection and send the write once more", async () => {
+  await import("./services/finance.ts");
+  const { createClients } = await import("./client.ts");
+  const sent: { auth: string | null; key: string }[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (_url: string | URL | Request, init?: RequestInit) => {
+    const auth = new Headers(init?.headers).get("Authorization");
+    const body = typeof init?.body === "string" ? init.body : new TextDecoder().decode(init?.body as Uint8Array);
+    sent.push({ auth, key: JSON.parse(body).idempotencyKey });
+    if (auth !== "Bearer fresh") {
+      return new Response(JSON.stringify({ code: "unauthenticated", message: "expired" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const clients = createClients({
+      baseUrl: "http://api.test",
+      getAccessToken: async () => "stale",
+      authRecovery: authRecovery(async () => "fresh"),
+    });
+    await clients.finance.deleteTransaction({ transactionId: "x1" });
+  } finally {
+    globalThis.fetch = original;
+  }
+
+  assert.deepEqual(
+    sent.map((entry) => entry.auth),
+    ["Bearer stale", "Bearer fresh"],
+  );
+  assert.ok(sent.every((entry) => typeof entry.key === "string" && entry.key !== ""));
+});
