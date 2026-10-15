@@ -40,6 +40,10 @@ appId: ${APP_ID}
 - tapOn:
     id: "onboarding-submit"
 - extendedWaitUntil:
+    notVisible:
+      id: "onboarding-submit"
+    timeout: 60000
+- extendedWaitUntil:
     visible:
       id: "tab-home"
     timeout: 30000
