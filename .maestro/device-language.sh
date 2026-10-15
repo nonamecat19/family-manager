@@ -11,7 +11,9 @@ adb=${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb
 
 current() {
   local value
-  value="$("$adb" shell getprop persist.sys.locale | tr -d '\r')"
+  value="$("$adb" shell settings get system system_locales | tr -d '\r')"
+  [ "$value" != null ] || value=
+  [ -n "$value" ] || value="$("$adb" shell getprop persist.sys.locale | tr -d '\r')"
   [ -n "$value" ] || value="$("$adb" shell getprop ro.product.locale | tr -d '\r')"
   echo "$value"
 }
@@ -24,7 +26,9 @@ current() {
   echo "the device language is $(current) and adb has no root to change it; set it to $tag by hand" >&2
   exit 1; }
 
-"$adb" shell "setprop persist.sys.locale $tag; setprop sys.boot_completed 0; setprop ctl.restart zygote"
+"$adb" shell "settings put system system_locales $tag; setprop persist.sys.locale $tag"
+sleep 5
+"$adb" shell "setprop sys.boot_completed 0; setprop ctl.restart zygote"
 for _ in $(seq 90); do
   if [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] &&
     [[ "$("$adb" shell dumpsys window 2>/dev/null | grep mCurrentFocus=)" == *[Ll]auncher* ]]; then
