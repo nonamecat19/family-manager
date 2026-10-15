@@ -1,4 +1,3 @@
-
 function post(url, body, token) {
   var headers = { "Content-Type": "application/json", "Connect-Protocol-Version": "1" };
   if (token) headers.Authorization = "Bearer " + token;
