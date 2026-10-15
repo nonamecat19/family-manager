@@ -11,3 +11,4 @@ executionOrder:
     - "Recipes: favorites flow"
     - "Recipes: plan and shopping list"
     - "Auth: login"
+    - "Links: an unknown or sitemap link lands on home"

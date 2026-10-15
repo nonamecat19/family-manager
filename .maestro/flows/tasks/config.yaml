@@ -8,3 +8,4 @@ executionOrder:
     - "Tasks: create, assign to family members, filter and complete"
     - "Tasks: a write after the access token expired refreshes and saves"
     - "Birthdays: create birthday and show age"
+    - "Links: an unknown or sitemap link lands on home"

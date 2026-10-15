@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 60000
+- openLink: "${SCHEME}:///_sitemap"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- assertNotVisible: "Sitemap"
+- openLink: "${SCHEME}:///nowhere/at/all"
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- assertNotVisible: "Unmatched Route"
+- runFlow:
+    file: no-errors.yaml
