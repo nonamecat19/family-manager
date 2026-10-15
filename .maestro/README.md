@@ -40,7 +40,9 @@ short access token lifetime, above 60 seconds and below `TOKEN_EXPIRY_WAIT` (def
 example `AUTH_ACCESS_TTL=90s`. Never set that outside a local backend. The script registers an
 account, creates an unassigned task over the API, opens it under All, sets the device clock back
 ten minutes so the app still trusts its token, waits until the server no longer does, then
-completes the task. The clock is put back when the script exits. It needs `adb root`.
+completes the task. The clock is put back when the script exits. It needs `adb root`, and since
+switching adbd to root drops port forwards, it forwards 8081-8089 itself, to the same host ports
+or to ports shifted by `HOST_PORT_OFFSET`.
 
 ## Writing a flow
 
