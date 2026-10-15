@@ -86,7 +86,14 @@ export default function TaskDetailScreen() {
   const memberMap = new Map(memberList.map((m) => [m.userId, m]));
   const assignees = task.assigneeUserIds.map((id) => memberMap.get(id)).filter(Boolean);
 
+  const clearActionErrors = () => {
+    completeTask.reset();
+    reopenTask.reset();
+    deleteTask.reset();
+  };
+
   const handleComplete = async () => {
+    clearActionErrors();
     try {
       await completeTask.mutateAsync(task.id);
       await taskQuery.refetch();
@@ -96,6 +103,7 @@ export default function TaskDetailScreen() {
   };
 
   const handleReopen = async () => {
+    clearActionErrors();
     try {
       await reopenTask.mutateAsync(task.id);
       await taskQuery.refetch();
@@ -105,6 +113,7 @@ export default function TaskDetailScreen() {
   };
 
   const handleDelete = async () => {
+    clearActionErrors();
     try {
       await deleteTask.mutateAsync(task.id);
     } catch {
@@ -117,6 +126,7 @@ export default function TaskDetailScreen() {
   const actionError = completeTask.isError ? completeTask.error : reopenTask.isError ? reopenTask.error : deleteTask.isError ? deleteTask.error : null;
 
   const openEdit = () => {
+    clearActionErrors();
     setEditData({
       title: task.title,
       notes: task.notes,
