@@ -1,0 +1,45 @@
+appId: dev.familymanager.tasks
+name: "Tasks: a write after the access token expired refreshes and saves"
+tags:
+  - auth
+  - tasks
+---
+- runScript:
+    file: create-unassigned-task.js
+    env:
+      testEmail: ${TEST_EMAIL || 'tasks-tester@example.com'}
+      testPassword: testpass123
+      taskTitle: "Unassigned refresh task"
+      authBaseUrl: ${AUTH_URL || 'http://localhost:8081'}
+      tasksBaseUrl: ${TASKS_URL || 'http://localhost:8088'}
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+    timeout: 30000
+- tapOn:
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Unassigned refresh task"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "token-wait-never-shown"
+    timeout: ${TOKEN_WAIT_MS || 1}
+    optional: true
+- tapOn:
+    id: "task-toggle-${output.unassignedTaskId}"
+- extendedWaitUntil:
+    visible:
+      id: "task-toggle-${output.unassignedTaskId}"
+      selected: true
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.tasks

@@ -1,5 +1,3 @@
-var authUrl = "http://localhost:8081";
-var familyUrl = "http://localhost:8082";
 
 function post(url, body, token) {
   var headers = { "Content-Type": "application/json", "Connect-Protocol-Version": "1" };
@@ -30,7 +28,7 @@ function familyIDFromToken(token) {
   return JSON.parse(output).family_id;
 }
 
-var owner = post(authUrl + "/auth.v1.AuthService/Login", {
+var owner = post(authBaseUrl + "/auth.v1.AuthService/Login", {
   email: testEmail,
   password: testPassword
 });
@@ -38,20 +36,20 @@ var familyID = familyIDFromToken(owner.accessToken);
 if (!familyID) throw new Error("Test account has no family membership");
 
 var memberEmail = testEmail.replace("@", "+partner@");
-var invitation = post(familyUrl + "/family.v1.FamilyService/InviteMember", {
+var invitation = post(familyBaseUrl + "/family.v1.FamilyService/InviteMember", {
   familyId: familyID,
   email: memberEmail,
   role: "ROLE_MEMBER"
 }, owner.accessToken);
-post(authUrl + "/auth.v1.AuthService/Register", {
+post(authBaseUrl + "/auth.v1.AuthService/Register", {
   email: memberEmail,
   password: testPassword,
   name: "Partner"
 });
-var member = post(authUrl + "/auth.v1.AuthService/Login", {
+var member = post(authBaseUrl + "/auth.v1.AuthService/Login", {
   email: memberEmail,
   password: testPassword
 });
-post(familyUrl + "/family.v1.FamilyService/AcceptInvitation", {
+post(familyBaseUrl + "/family.v1.FamilyService/AcceptInvitation", {
   token: invitation.token
 }, member.accessToken);

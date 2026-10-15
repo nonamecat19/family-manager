@@ -8,6 +8,8 @@ tags:
     env:
       testEmail: ${TEST_EMAIL || 'tasks-tester@example.com'}
       testPassword: testpass123
+      authBaseUrl: ${AUTH_URL || 'http://localhost:8081'}
+      familyBaseUrl: ${FAMILY_URL || 'http://localhost:8082'}
 - launchApp
 - extendedWaitUntil:
     visible:
