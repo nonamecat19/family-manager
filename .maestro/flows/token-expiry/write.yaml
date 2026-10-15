@@ -1,0 +1,19 @@
+appId: dev.familymanager.tasks
+name: "Token expiry 2/2: the write rejected as unauthenticated refreshes and saves"
+tags:
+  - auth
+---
+- assertVisible:
+    id: "task-toggle-${TASK_ID}"
+    selected: false
+- tapOn:
+    id: "task-toggle-${TASK_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "task-toggle-${TASK_ID}"
+      selected: true
+    timeout: 30000
+- runFlow:
+    file: ../../subflows/no-errors.yaml
+    env:
+      APP_ID: dev.familymanager.tasks

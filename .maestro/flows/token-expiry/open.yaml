@@ -1,0 +1,24 @@
+appId: dev.familymanager.tasks
+name: "Token expiry 1/2: open the unassigned task under All"
+tags:
+  - auth
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+    timeout: 60000
+- tapOn:
+    id: "tasks-filter-all"
+- extendedWaitUntil:
+    visible:
+      id: "tasks-filter-all"
+      selected: true
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "task-toggle-${TASK_ID}"
+    timeout: 30000
+- assertVisible:
+    id: "task-toggle-${TASK_ID}"
+    selected: false

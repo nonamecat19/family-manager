@@ -396,3 +396,6 @@ ui-stories-check *args:
 web-guard app="notes" *args:
     node --test tools/web-guard/web-guard.test.mjs
     node tools/web-guard/web-guard.mjs {{app}} {{args}}
+
+test-android-token-expiry lang=env("TEST_LANG", "en"):
+    PATH="$PATH:$HOME/.maestro/bin" bash .maestro/token-expiry.sh {{lang}}
