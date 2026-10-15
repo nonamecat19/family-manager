@@ -40,8 +40,8 @@
     "visual-import": 5
   },
   "app/(auth)/login.tsx": {
-    "class-name": 3,
-    "visual-import": 2
+    "class-name": 2,
+    "visual-import": 1
   },
   "app/_layout.tsx": {
     "component": 1,

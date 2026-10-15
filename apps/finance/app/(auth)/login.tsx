@@ -3,9 +3,9 @@ import { tokensFromResponse, useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { KeyboardAvoidingView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
+import { Body, Button, Caption, Display, Field, KeyboardArea, Screen, ScrollArea, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
 import { useScreenTitle } from "../../components/screenTitle.ts";
@@ -50,10 +50,8 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        behavior="padding"
-        className="flex-1 justify-center gap-4.5 px-xl"
-      >
+      <KeyboardArea>
+        <ScrollArea centered padding="xl" gap="lg">
         <View>
           <View className="mb-lg h-[44px] w-[44px] items-center justify-center rounded-full border border-accent">
             <Icon name="wallet" size={22} color={organic.accent[600]} />
@@ -113,7 +111,8 @@ export default function LoginScreen() {
         {telegram.available ? <TelegramLogin telegram={telegram} /> : null}
 
         <LanguageSection compact value={locale} onChange={setLocale} />
-      </KeyboardAvoidingView>
+        </ScrollArea>
+      </KeyboardArea>
     </Screen>
   );
 }

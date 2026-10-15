@@ -8,10 +8,11 @@ export interface ScrollAreaProps {
   horizontal?: boolean;
   padding?: Responsive<Space>;
   gap?: Responsive<Space>;
+  centered?: boolean;
   testID?: string;
 }
 
-export function ScrollArea({ children, horizontal = false, padding = "none", gap = "none", testID }: ScrollAreaProps) {
+export function ScrollArea({ children, horizontal = false, padding = "none", gap = "none", centered = false, testID }: ScrollAreaProps) {
   const at = useBreakpoint();
   return (
     <ScrollView
@@ -22,7 +23,11 @@ export function ScrollArea({ children, horizontal = false, padding = "none", gap
       showsHorizontalScrollIndicator={Platform.OS === "web"}
       showsVerticalScrollIndicator={Platform.OS === "web"}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: space(padding, at), gap: space(gap, at) }}
+      contentContainerStyle={{
+        padding: space(padding, at),
+        gap: space(gap, at),
+        ...(centered ? { flexGrow: 1, justifyContent: "center" as const } : null),
+      }}
     >
       {children}
     </ScrollView>
