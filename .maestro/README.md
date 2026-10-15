@@ -28,6 +28,20 @@ requested language.
 Each run registers a fresh account. Flows other than `smoke-launch` and `auth-register` use the
 session left by `auth-register`, so run the whole app folder unless the device is already signed in.
 
+The task flows reach the backend from the host as well (`setup-second-member.js`,
+`create-unassigned-task.js`). If the backend is not on ports 8081-8088, pass its URLs with
+`-e AUTH_URL=... -e FAMILY_URL=... -e TASKS_URL=...`.
+
+## Expired access token
+
+`just test-android-token-expiry [en|uk]` checks that a write rejected as unauthenticated refreshes
+the token and saves. It needs the release APK of tasks and a backend whose auth service runs with a
+short access token lifetime, above 60 seconds and below `TOKEN_EXPIRY_WAIT` (default 100), for
+example `AUTH_ACCESS_TTL=90s`. Never set that outside a local backend. The script registers an
+account, creates an unassigned task over the API, opens it under All, sets the device clock back
+ten minutes so the app still trusts its token, waits until the server no longer does, then
+completes the task. The clock is put back when the script exits. It needs `adb root`.
+
 ## Writing a flow
 
 - Find elements by `testID` (`id:`), never by translated text. Text is only for data the flow
