@@ -6,4 +6,5 @@ executionOrder:
     - "Smoke: app launches"
     - "Auth: register, create a family, land on tasks"
     - "Tasks: create, assign to family members, filter and complete"
+    - "Tasks: a write after the access token expired refreshes and saves"
     - "Birthdays: create birthday and show age"
