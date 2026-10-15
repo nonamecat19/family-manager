@@ -28,7 +28,12 @@ restore_clock() {
   "$adb" shell date -u "$(date -u +%m%d%H%M%Y.%S)" >/dev/null || true
 }
 
+"$adb" root >/dev/null
+"$adb" wait-for-device
 bash "$here/device-language.sh" "$lang"
+for port in 8081 8082 8083 8084 8085 8086 8087 8088 8089; do
+  "$adb" reverse tcp:$port tcp:$(( port + ${HOST_PORT_OFFSET:-0} )) >/dev/null
+done
 maestro "${maestro_args[@]}" "$here/flows/tasks/auth-register.yaml"
 
 token=$(call "$auth/auth.v1.AuthService/Login" "{\"email\":\"$email\",\"password\":\"$password\"}" | jq -r .accessToken)
@@ -41,8 +46,6 @@ task_id=$(call "$tasks/tasks.v1.TasksService/CreateTask" '{"title":"Unassigned e
 
 maestro "${maestro_args[@]}" -e TASK_ID="$task_id" "$here/flows/token-expiry/open.yaml"
 
-"$adb" root >/dev/null
-"$adb" wait-for-device
 trap restore_clock EXIT
 "$adb" shell settings put global auto_time 0
 "$adb" shell date -u "$(date -u -d '-10 minutes' +%m%d%H%M%Y.%S)" >/dev/null
