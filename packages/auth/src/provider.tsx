@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { decodeAccessClaims, type AccessClaims } from "./claims.ts";
+import { refreshUnlessRotated } from "./refreshAccess.ts";
 import {
   SessionManager,
   type BeforeEndHook,
@@ -96,11 +97,9 @@ export function AuthProvider({
 
   const refreshAccessToken = useCallback(
     async (rejected: string) => {
-      await manager.load();
-      const current = manager.current();
-      const tokens = current && current.accessToken !== rejected ? current : await manager.forceRefresh();
+      const token = await refreshUnlessRotated(manager, rejected);
       sync();
-      return tokens?.accessToken ?? null;
+      return token;
     },
     [manager, sync],
   );
