@@ -269,6 +269,10 @@ func (h *Handler) CreateTask(
 	if priority == "" {
 		priority = "medium"
 	}
+	difficulty, err := protoDifficulty(msg.GetDifficulty())
+	if err != nil {
+		return nil, err
+	}
 	dl, err := schedule.ParseDeadline(msg.GetDueOn(), msg.GetDueTime())
 	if err != nil {
 		return nil, reject(rpc.ReasonInvalidDeadline, nil, "%v", err)
@@ -312,6 +316,7 @@ func (h *Handler) CreateTask(
 			DueTime:         dueTime,
 			DueAt:           dueAt,
 			CreatedByUserID: c.userID,
+			Difficulty:      difficulty,
 		}, source)
 		if innerErr != nil {
 			return h.internal(ctx, innerErr, "create task")
@@ -388,6 +393,12 @@ func (h *Handler) UpdateTask(
 			return nil, invalid("priority is required")
 		}
 	}
+	var newDifficulty *string
+	if msg.Difficulty != nil {
+		if newDifficulty, err = protoDifficulty(msg.GetDifficulty()); err != nil {
+			return nil, err
+		}
+	}
 	replaceAssignees := msg.Assignees != nil
 	var newAssignees []pgtype.UUID
 	if replaceAssignees {
@@ -432,6 +443,10 @@ func (h *Handler) UpdateTask(
 			if msg.Priority != nil {
 				priority = newPriority
 			}
+			difficulty := existing.Difficulty
+			if msg.Difficulty != nil {
+				difficulty = newDifficulty
+			}
 			dl, innerErr := mergeDeadline(deadlineOf(existing), msg.DueOn, msg.DueTime)
 			if innerErr != nil {
 				return innerErr
@@ -457,7 +472,7 @@ func (h *Handler) UpdateTask(
 				DueOn:      dueOn,
 				DueTime:    dueTime,
 				DueAt:      dueAt,
-				Difficulty: existing.Difficulty,
+				Difficulty: difficulty,
 			})
 			if innerErr != nil {
 				return h.internal(ctx, innerErr, "update task")
@@ -860,6 +875,7 @@ func toProtoTask(t db.Task, assignees []string, now time.Time, loc *time.Locatio
 		Title:             t.Title,
 		Notes:             t.Notes,
 		Priority:          protoPriorityFromString(t.Priority),
+		Difficulty:        protoDifficultyFromString(t.Difficulty),
 		Status:            protoStatusFromString(t.Status),
 		DueOn:             dl.On,
 		DueTime:           dl.Time,
@@ -901,6 +917,37 @@ func protoPriorityFromString(s string) tasksv1.Priority {
 		return tasksv1.Priority_PRIORITY_URGENT
 	default:
 		return tasksv1.Priority_PRIORITY_UNSPECIFIED
+	}
+}
+
+func protoDifficulty(d tasksv1.Difficulty) (*string, error) {
+	switch d {
+	case tasksv1.Difficulty_DIFFICULTY_UNSPECIFIED:
+		return nil, nil
+	case tasksv1.Difficulty_DIFFICULTY_EASY:
+		return new("easy"), nil
+	case tasksv1.Difficulty_DIFFICULTY_MEDIUM:
+		return new("medium"), nil
+	case tasksv1.Difficulty_DIFFICULTY_HARD:
+		return new("hard"), nil
+	default:
+		return nil, invalid("unknown difficulty: %v", d)
+	}
+}
+
+func protoDifficultyFromString(s *string) tasksv1.Difficulty {
+	if s == nil {
+		return tasksv1.Difficulty_DIFFICULTY_UNSPECIFIED
+	}
+	switch *s {
+	case "easy":
+		return tasksv1.Difficulty_DIFFICULTY_EASY
+	case "medium":
+		return tasksv1.Difficulty_DIFFICULTY_MEDIUM
+	case "hard":
+		return tasksv1.Difficulty_DIFFICULTY_HARD
+	default:
+		return tasksv1.Difficulty_DIFFICULTY_UNSPECIFIED
 	}
 }
 
