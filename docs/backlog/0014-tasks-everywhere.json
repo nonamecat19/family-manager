@@ -99,9 +99,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "doing",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9f1c6c1e",
       "blocked_reason": null,
       "id": "k05",
       "title": "Add difficulty picker and task badges to @fm/ui",
@@ -301,9 +301,9 @@
         "k05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0669c6f3",
       "blocked_reason": null,
       "id": "k14",
       "title": "Add a wide tasks layout to @fm/ui",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:10:09.734Z"
+  "updated_at": "2026-12-10T23:18:04.004Z"
 }
