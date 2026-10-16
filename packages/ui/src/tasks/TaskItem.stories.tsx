@@ -11,6 +11,7 @@ const strings: TaskItemStrings = {
   markDone: "Mark done",
   reopen: "Reopen task",
   priority: { none: "", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" },
+  difficulty: { none: "Not set", easy: "Easy", medium: "Medium", hard: "Hard" },
 };
 
 const filters: Record<TaskFilter, string> = { mine: "Mine", all: "All", done: "Done" };
@@ -32,10 +33,11 @@ const water: TaskView = {
   overdue: false,
   due: "Today 18:00",
   assignees: people,
+  difficulty: "hard",
 };
 
 const others: TaskView[] = [
-  { id: "bills", title: "Pay the bill", priority: "low", done: false, overdue: true, due: "Overdue", assignees: people.slice(0, 1) },
+  { id: "bills", title: "Pay the bill", priority: "low", done: false, overdue: true, due: "Overdue", assignees: people.slice(0, 1), difficulty: "easy" },
   { id: "bins", title: "Take the bins out", priority: "medium", done: true, overdue: false, assignees: [] },
 ];
 
@@ -71,6 +73,8 @@ export const List: Story = {
     await expect(args.onPress).toHaveBeenCalledOnce();
     await expect(canvas.getByTestId("task-toggle-bins")).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByText("+2")).toBeVisible();
+    await expect(canvas.getByText("Hard")).toBeVisible();
+    await expect(canvas.getByText("Easy")).toBeVisible();
     const all = canvas.getByRole("tab", { name: filters.all });
     all.focus();
     await userEvent.keyboard(" ");

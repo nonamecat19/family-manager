@@ -21,6 +21,7 @@ const meta = {
         { id: "c", initials: "MA" },
         { id: "d", initials: "TA" },
       ],
+      difficulty: "hard",
     },
     strings: {
       edit: "Edit",
@@ -28,6 +29,7 @@ const meta = {
       markDone: "Mark done",
       markOpen: "Mark open",
       priority: { none: "", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" },
+      difficulty: { none: "Not set", easy: "Easy", medium: "Medium", hard: "Hard" },
     },
     error: "Could not complete the task. Check your connection.",
     onToggle: fn(),
@@ -49,6 +51,7 @@ export const Overdue: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
     await expect(args.onToggle).toHaveBeenCalledOnce();
     await expect(args.onDelete).toHaveBeenCalledOnce();
+    await expect(canvas.getByText("Hard")).toBeVisible();
     await expect(canvas.getByTestId("task-action-error")).toHaveAttribute("role", "alert");
   },
 };

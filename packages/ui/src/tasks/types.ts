@@ -2,11 +2,17 @@ export type TaskPriority = "none" | "low" | "medium" | "high" | "urgent";
 
 export type TaskChoice = Exclude<TaskPriority, "none">;
 
+export type TaskDifficulty = "none" | "easy" | "medium" | "hard";
+
 export type TaskFilter = "mine" | "all" | "done";
 
 export const TASK_FILTERS: readonly TaskFilter[] = ["mine", "all", "done"];
 
 export const PRIORITY_CHOICES: readonly TaskChoice[] = ["low", "medium", "high", "urgent"];
+
+export const DIFFICULTY_CHOICES: readonly TaskDifficulty[] = ["none", "easy", "medium", "hard"];
+
+export const DIFFICULTY_STEPS = 3;
 
 export interface TaskAssigneeView {
   id: string;
@@ -23,6 +29,7 @@ export interface TaskView {
   overdue: boolean;
   due?: string;
   assignees: readonly TaskAssigneeView[];
+  difficulty?: TaskDifficulty;
 }
 
 export interface TaskMemberView {
@@ -38,10 +45,15 @@ export interface TaskFormValue {
   dueOn: string;
   dueTime: string;
   assigneeIds: readonly string[];
+  difficulty?: TaskDifficulty;
 }
 
 export function shownPriority(priority: TaskPriority): boolean {
   return priority === "low" || priority === "high" || priority === "urgent";
+}
+
+export function difficultyLevel(difficulty: TaskDifficulty | undefined): number {
+  return difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : difficulty === "hard" ? 3 : 0;
 }
 
 export function memberInitials(name: string): string {

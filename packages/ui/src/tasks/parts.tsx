@@ -4,9 +4,8 @@ import type { Theme } from "@fm/theme";
 
 import { Touchable } from "../actions/Touchable.tsx";
 import { BADGE_TEXT_MAX_SCALE } from "../data/Avatar.tsx";
-import { Badge } from "../data/Badge.tsx";
 import { useTheme } from "../theme.tsx";
-import { shownPriority, visibleAssignees, type TaskAssigneeView, type TaskPriority } from "./types.ts";
+import { visibleAssignees, type TaskAssigneeView } from "./types.ts";
 
 export function assigneeTint(t: Theme, index: number): { bg: string; fg: string } {
   const slots = [
@@ -76,11 +75,6 @@ export function AssigneeStack({ assignees, size }: { assignees: readonly TaskAss
       ) : null}
     </View>
   );
-}
-
-export function PriorityBadge({ priority, label }: { priority: TaskPriority; label: string }) {
-  if (!shownPriority(priority)) return null;
-  return <Badge label={label} tone={priority === "low" ? "neutral" : "danger"} />;
 }
 
 export function DoneToggle({

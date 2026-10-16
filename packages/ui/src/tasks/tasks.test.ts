@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { clampReminder, memberInitials, shownPriority, toggleAssignee, visibleAssignees, type TaskPriority } from "./types.ts";
+import { clampReminder, DIFFICULTY_CHOICES, difficultyLevel, memberInitials, shownPriority, toggleAssignee, visibleAssignees, type TaskPriority } from "./types.ts";
 
 describe("tasks blocks", () => {
   it("shows a badge only for priorities that differ from the default", () => {
     const all: TaskPriority[] = ["none", "low", "medium", "high", "urgent"];
     expect(all.filter(shownPriority)).toEqual(["low", "high", "urgent"]);
+  });
+
+  it("ranks difficulty from unset to hard", () => {
+    expect(DIFFICULTY_CHOICES.map(difficultyLevel)).toEqual([0, 1, 2, 3]);
+    expect(difficultyLevel(undefined)).toBe(0);
   });
 
   it("takes two upper-case letters for initials", () => {

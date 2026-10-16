@@ -11,6 +11,8 @@ const strings: TaskFormStrings = {
   notes: "Notes",
   priority: "Priority",
   priorities: { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" },
+  difficulty: "Difficulty",
+  difficulties: { none: "Not set", easy: "Easy", medium: "Medium", hard: "Hard" },
   dueDate: "Due date",
   dueTime: "Due time",
   assignees: "Assignees",
@@ -47,13 +49,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Edit: Story = {
   args: {
-    initial: { title: "Water the tomatoes", notes: "Use the rain barrel", priority: "high", dueOn: "2026-06-15", dueTime: "18:30", assigneeIds: ["olena"] },
+    initial: { title: "Water the tomatoes", notes: "Use the rain barrel", priority: "high", dueOn: "2026-06-15", dueTime: "18:30", assigneeIds: ["olena"], difficulty: "hard" },
     error: "Could not save the task.",
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: "High" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("button", { name: "Urgent" }));
+    await expect(canvas.getByTestId("task-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas.getByTestId("task-difficulty-none"));
+    await expect(canvas.getByTestId("task-difficulty-none")).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("button", { name: "Clear Due date" }));
     await expect(canvas.queryByRole("button", { name: "Clear Due time" })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Urgent" })).toHaveAttribute("aria-pressed", "true");
