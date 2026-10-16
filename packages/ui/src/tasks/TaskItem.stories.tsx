@@ -45,7 +45,7 @@ const meta = {
   title: "Tasks/TaskItem",
   component: TaskItem,
   subcomponents: { TaskFilters },
-  args: { task: water, strings, onPress: fn(), onToggle: fn(), disabled: false },
+  args: { task: water, strings, onPress: fn(), onToggle: fn(), disabled: false, selected: false },
   render: function Render(args) {
     const [filter, setFilter] = useState<TaskFilter>("mine");
     return (

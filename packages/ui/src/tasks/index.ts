@@ -14,6 +14,7 @@ export { TaskDetail, type TaskDetailProps, type TaskDetailStrings } from "./Task
 export { TaskFilters, type TaskFiltersProps } from "./TaskFilters.tsx";
 export { TaskForm, type TaskFormProps, type TaskFormStrings } from "./TaskForm.tsx";
 export { TaskItem, type TaskItemProps, type TaskItemStrings } from "./TaskItem.tsx";
+export { TasksWorkspace, type TasksWorkspaceProps } from "./TasksWorkspace.tsx";
 export {
   DIFFICULTY_CHOICES,
   difficultyLevel,
@@ -29,3 +30,4 @@ export {
   type TaskPriority,
   type TaskView,
 } from "./types.ts";
+export { tasksSideBySide } from "./workspace.ts";
