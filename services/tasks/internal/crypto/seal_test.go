@@ -2,6 +2,7 @@ package crypto
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"strings"
 	"testing"
@@ -120,5 +121,48 @@ func TestEmptyPlaintextAndMinimalBlobs(t *testing.T) {
 	}
 	if _, err := b.Open(sealed[:13], Owner("f", "u")); !errors.Is(err, ErrCiphertext) {
 		t.Fatalf("version+nonce without a tag: %v", err)
+	}
+}
+
+func TestPinGoldenCiphertextsOpen(t *testing.T) {
+	cases := []struct {
+		family    string
+		user      string
+		plaintext string
+		sealed    string
+	}{
+		{"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60", "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "1//0gRefreshTokenForTheFixture-0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "01a624dca1c2215175fef173abfeb09e85237ae2d332e1063e7f9080cae4654dac4e5885bc679592f51d1decfe1a09dcbf43c99bfdcebb037fe079eac49c6ec087c932c8bce9c5b67c1f2424a6a1ba875ac3fa0faf1b0ffdc348a2e49a7f6525"},
+		{"fam", "user", "1//0gRefreshTokenForTheFixture-user", "0130254fd14814d692bb21a94d09040b0e7a980735749f20b2faf3f97bf8907ed4b1990dbf1cc75c786b0317e6e16f82b287fd9bb0a6076cadff7a2082031e29"},
+	}
+	b, err := NewBox("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		sealed, err := hex.DecodeString(c.sealed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		owner := Owner(c.family, c.user)
+		got, err := b.Open(sealed, owner)
+		if err != nil || got != c.plaintext {
+			t.Fatalf("%s/%s: Open = %q, %v; want %q", c.family, c.user, got, err, c.plaintext)
+		}
+		sealed[len(sealed)-1] ^= 1
+		if _, err := b.Open(sealed, owner); !errors.Is(err, ErrCiphertext) || err.Error() != "crypto: malformed or foreign ciphertext" {
+			t.Fatalf("tampered golden: %v", err)
+		}
+	}
+}
+
+func TestPinErrorText(t *testing.T) {
+	if _, err := NewBox("not base64!"); err == nil || !strings.HasPrefix(err.Error(), "crypto: key must be base64: ") {
+		t.Fatalf("bad base64: %v", err)
+	}
+	if _, err := NewBox("c2hvcnQ="); err == nil || err.Error() != "crypto: key must decode to 32 bytes, got 5" {
+		t.Fatalf("short key: %v", err)
+	}
+	if _, err := box(t).Open([]byte{1, 2}, Owner("f", "u")); err == nil || err.Error() != "crypto: malformed or foreign ciphertext" {
+		t.Fatalf("short: %v", err)
 	}
 }
