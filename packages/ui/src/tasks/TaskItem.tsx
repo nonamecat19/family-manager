@@ -2,13 +2,15 @@ import { Text, View } from "react-native";
 
 import { Touchable } from "../actions/Touchable.tsx";
 import { useTheme } from "../theme.tsx";
-import { AssigneeStack, DoneToggle, PriorityBadge } from "./parts.tsx";
-import type { TaskPriority, TaskView } from "./types.ts";
+import { DifficultyBadge, PriorityBadge } from "./badges.tsx";
+import { AssigneeStack, DoneToggle } from "./parts.tsx";
+import type { TaskDifficulty, TaskPriority, TaskView } from "./types.ts";
 
 export interface TaskItemStrings {
   markDone: string;
   reopen: string;
   priority: Record<TaskPriority, string>;
+  difficulty?: Record<TaskDifficulty, string>;
 }
 
 export interface TaskItemProps {
@@ -55,6 +57,7 @@ export function TaskItem({ task, strings, onPress, onToggle, disabled = false }:
             {task.title}
           </Text>
           <PriorityBadge priority={task.priority} label={strings.priority[task.priority]} />
+          {strings.difficulty && task.difficulty ? <DifficultyBadge difficulty={task.difficulty} label={strings.difficulty[task.difficulty]} /> : null}
         </View>
         {task.notes ? (
           <Text numberOfLines={1} style={{ marginTop: 4, fontSize: 13, color: t.muted, fontFamily: t.fonts?.body }}>

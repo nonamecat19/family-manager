@@ -13,14 +13,17 @@ import { TimeField } from "../pickers/TimeField";
 import { Label } from "../text/Heading.tsx";
 import { useTheme } from "../theme.tsx";
 import { AssigneePicker } from "./AssigneePicker.tsx";
+import { DifficultyPicker } from "./DifficultyPicker.tsx";
 import { assigneeTint } from "./parts.tsx";
-import { PRIORITY_CHOICES, type TaskChoice, type TaskFormValue, type TaskMemberView } from "./types.ts";
+import { PRIORITY_CHOICES, type TaskChoice, type TaskDifficulty, type TaskFormValue, type TaskMemberView } from "./types.ts";
 
 export interface TaskFormStrings {
   title: string;
   notes: string;
   priority: string;
   priorities: Record<TaskChoice, string>;
+  difficulty?: string;
+  difficulties?: Record<TaskDifficulty, string>;
   dueDate: string;
   dueTime: string;
   assignees: string;
@@ -49,6 +52,7 @@ export function TaskForm({ initial, members, strings, locale, onSave, onCancel, 
   const [dueOn, setDueOn] = useState(initial.dueOn);
   const [dueTime, setDueTime] = useState(initial.dueTime);
   const [assigneeIds, setAssigneeIds] = useState<readonly string[]>(initial.assigneeIds);
+  const [difficulty, setDifficulty] = useState<TaskDifficulty>(initial.difficulty ?? "none");
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const chosen = assigneeIds.flatMap((id) => {
@@ -60,7 +64,7 @@ export function TaskForm({ initial, members, strings, locale, onSave, onCancel, 
     if (title.trim() === "" || busy) return;
     setBusy(true);
     try {
-      await onSave({ title: title.trim(), notes: notes.trim(), priority, dueOn, dueTime: dueOn ? dueTime : "", assigneeIds });
+      await onSave({ title: title.trim(), notes: notes.trim(), priority, dueOn, dueTime: dueOn ? dueTime : "", assigneeIds, difficulty });
     } finally {
       setBusy(false);
     }
@@ -82,6 +86,10 @@ export function TaskForm({ initial, members, strings, locale, onSave, onCancel, 
           ))}
         </View>
       </View>
+
+      {strings.difficulty && strings.difficulties ? (
+        <DifficultyPicker label={strings.difficulty} value={difficulty} onChange={setDifficulty} labels={strings.difficulties} disabled={busy} />
+      ) : null}
 
       <DateField
         testID="task-due-date"

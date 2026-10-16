@@ -5,8 +5,9 @@ import { ErrorText } from "../chrome/ErrorText.tsx";
 import { Card } from "../data/Card.tsx";
 import { Icon } from "../icons.tsx";
 import { useTheme } from "../theme.tsx";
-import { AssigneeStack, DoneToggle, PriorityBadge } from "./parts.tsx";
-import type { TaskPriority, TaskView } from "./types.ts";
+import { DifficultyBadge, PriorityBadge } from "./badges.tsx";
+import { AssigneeStack, DoneToggle } from "./parts.tsx";
+import type { TaskDifficulty, TaskPriority, TaskView } from "./types.ts";
 
 export interface TaskDetailStrings {
   edit: string;
@@ -14,6 +15,7 @@ export interface TaskDetailStrings {
   markDone: string;
   markOpen: string;
   priority: Record<TaskPriority, string>;
+  difficulty?: Record<TaskDifficulty, string>;
 }
 
 export interface TaskDetailProps {
@@ -47,6 +49,7 @@ export function TaskDetail({ task, strings, error, onToggle, onEdit, onDelete }:
               {task.title}
             </Text>
             <PriorityBadge priority={task.priority} label={strings.priority[task.priority]} />
+            {strings.difficulty && task.difficulty ? <DifficultyBadge difficulty={task.difficulty} label={strings.difficulty[task.difficulty]} /> : null}
           </View>
           {task.notes ? <Text style={{ marginTop: 8, fontSize: 15, color: t.muted, fontFamily: t.fonts?.body }}>{task.notes}</Text> : null}
           {task.due || task.assignees.length > 0 ? (
