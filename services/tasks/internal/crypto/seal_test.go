@@ -87,8 +87,8 @@ func TestKeyValidation(t *testing.T) {
 func TestSealedBlobIsVersioned(t *testing.T) {
 	b := box(t)
 	sealed, _ := b.Seal("token", Owner("f", "u"))
-	if sealed[0] != version1 {
-		t.Fatalf("first byte = %d, want version %d", sealed[0], version1)
+	if sealed[0] != 1 {
+		t.Fatalf("first byte = %d, want version 1", sealed[0])
 	}
 	sealed[0] = 9
 	if _, err := b.Open(sealed, Owner("f", "u")); !errors.Is(err, ErrCiphertext) {
