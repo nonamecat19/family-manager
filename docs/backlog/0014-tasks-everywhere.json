@@ -13,9 +13,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "doing",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4745c26d",
       "blocked_reason": null,
       "id": "k01",
       "title": "Add task difficulty to tasks.v1",
@@ -34,9 +34,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f715b390",
       "blocked_reason": null,
       "id": "k02",
       "title": "Store task difficulty",
@@ -56,9 +56,9 @@
         "k02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b4540e8f",
       "blocked_reason": null,
       "id": "k03",
       "title": "Read and write difficulty in the tasks service",
@@ -79,9 +79,9 @@
         "k01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f0a8bc22",
       "blocked_reason": null,
       "id": "k04",
       "title": "Expose difficulty in @fm/api",
@@ -169,9 +169,9 @@
         "k04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "dddd2314",
       "blocked_reason": null,
       "id": "k08",
       "title": "Build the task list widget snapshot",
@@ -456,5 +456,5 @@
       "notes": "Walk the blast radius in the brief and review in a fresh context. Try sign-in and the full task flow in a browser and in the desktop app against local services."
     }
   ],
-  "updated_at": "2026-12-10T23:08:54.732Z"
+  "updated_at": "2026-12-10T23:10:09.734Z"
 }
