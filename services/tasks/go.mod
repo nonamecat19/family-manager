@@ -10,17 +10,21 @@ replace (
 	github.com/nnc/family-manager/libs/go/events => ../../libs/go/events
 	github.com/nnc/family-manager/libs/go/logger => ../../libs/go/logger
 	github.com/nnc/family-manager/libs/go/rpc => ../../libs/go/rpc
+	github.com/nnc/family-manager/libs/go/seal => ../../libs/go/seal
+	github.com/nnc/family-manager/libs/go/service => ../../libs/go/service
 	github.com/nnc/family-manager/sdk/go => ../../sdk/go
 )
 
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/nnc/family-manager/libs/go/auth v0.0.0-00010101000000-000000000000
-	github.com/nnc/family-manager/libs/go/database v0.0.0-00010101000000-000000000000
-	github.com/nnc/family-manager/libs/go/events v0.0.0-00010101000000-000000000000
+	github.com/nnc/family-manager/libs/go/auth v0.0.0
+	github.com/nnc/family-manager/libs/go/database v0.0.0
+	github.com/nnc/family-manager/libs/go/events v0.0.0
 	github.com/nnc/family-manager/libs/go/logger v0.0.0
-	github.com/nnc/family-manager/libs/go/rpc v0.0.0-00010101000000-000000000000
+	github.com/nnc/family-manager/libs/go/rpc v0.0.0
+	github.com/nnc/family-manager/libs/go/seal v0.0.0
+	github.com/nnc/family-manager/libs/go/service v0.0.0
 	github.com/nnc/family-manager/sdk/go v0.0.0
 	github.com/spf13/viper v1.21.0
 	google.golang.org/protobuf v1.36.12

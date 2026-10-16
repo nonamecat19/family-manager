@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +18,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/serve"
 	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/calsync"
@@ -34,8 +33,7 @@ import (
 	"github.com/nnc/family-manager/services/tasks/internal/store"
 )
 
-var healthcheck = flag.Bool("healthcheck", false,
-	"probe this container's own /healthz over loopback and exit")
+var healthcheck = serve.HealthcheckFlag(flag.CommandLine)
 
 var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
 
@@ -43,11 +41,7 @@ func main() {
 	flag.Parse()
 
 	if *healthcheck {
-		if err := probe(); err != nil {
-			fmt.Fprintln(os.Stderr, "healthcheck:", err)
-			os.Exit(1)
-		}
-		return
+		os.Exit(serve.Healthcheck(os.Stderr, httpPort))
 	}
 
 	if err := run(); err != nil {
@@ -56,12 +50,12 @@ func main() {
 	}
 }
 
-func probe() error {
+func httpPort() (string, error) {
 	cfg, err := config.Load()
 	if err != nil {
-		return err
+		return "", err
 	}
-	return rpc.Probe(cfg.HTTPPort, 0)
+	return cfg.HTTPPort, nil
 }
 
 func run() error {
@@ -95,15 +89,12 @@ func run() error {
 		return nil
 	}
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "tasks", RetryOnFailedConnect: true})
+	bus, err := serve.ConnectBus(ctx, serve.BusConfig{URL: cfg.NATSURL, Name: "tasks", Stream: "tasks"}, log)
 	if err != nil {
-		log.Warn("events disabled", slog.String("error", err.Error()))
-	} else {
+		return err
+	}
+	if bus != nil {
 		defer bus.Close()
-		if err := bus.EnsureStream(ctx, "tasks"); err != nil {
-			log.Warn("ensure stream failed, retrying in background", slog.String("error", err.Error()))
-			go bus.EnsureStreamEventually(ctx, "tasks", log)
-		}
 	}
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
@@ -182,29 +173,14 @@ func run() error {
 	publicSrv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
 	internalSrv := newServer(cfg.GRPCPort, internalMux(h, health, log))
 
-	errc := make(chan error, 2)
-	serve := func(srv *http.Server, name string) {
-		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("%s listener: %w", name, err)
-		}
-	}
-	go serve(publicSrv, "public")
-	go serve(internalSrv, "internal")
-
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
-		log.Info("shutting down")
-		health.Drain()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := publicSrv.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
-		return internalSrv.Shutdown(shutdownCtx)
-	}
+	return serve.Run(ctx, serve.Options{
+		Listeners: []serve.Listener{
+			{Name: "public", Server: publicSrv},
+			{Name: "internal", Server: internalSrv},
+		},
+		Log:   log,
+		Drain: health.Drain,
+	})
 }
 
 func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Pinger, log *slog.Logger) *http.ServeMux {
@@ -233,15 +209,7 @@ func internalMux(h *handler.Handler, pool database.Pinger, log *slog.Logger) *ht
 
 const maxRequestBytes = 1 << 20
 
-func newServer(port string, root http.Handler) *http.Server {
-	return &http.Server{
-		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           root,
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-}
+var newServer = serve.NewServer
 
 func busOrNil(bus *events.Bus) handler.EventBus {
 	if bus == nil {
@@ -256,11 +224,4 @@ func runReminders(ctx context.Context, q db.Querier, bus *events.Bus, tick time.
 		return
 	}
 	schedule.NewReminders(schedule.NewReminderPoster(q, bus, time.Now, log), tick, log).Run(ctx)
-}
-
-func h1AndUnencryptedH2() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
 }

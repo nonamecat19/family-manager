@@ -10,8 +10,10 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/nnc/family-manager/libs/go/database"
-	"github.com/nnc/family-manager/libs/go/rpc"
+	svcconfig "github.com/nnc/family-manager/libs/go/service/config"
 )
+
+const prefix = "TASKS"
 
 type Config struct {
 	DatabaseURL string
@@ -81,79 +83,57 @@ func (c *Config) validateGoogle() error {
 	return nil
 }
 
+func (c *Config) loadOwn(v *viper.Viper) error {
+	c.FamilyAddr = strings.TrimSuffix(v.GetString("FAMILY_ADDR"), "/")
+	c.FamilyPublicAddr = strings.TrimSuffix(v.GetString("FAMILY_PUBLIC_ADDR"), "/")
+	c.DefaultTimezone = v.GetString("DEFAULT_TIMEZONE")
+	c.GoogleClientID = strings.TrimSpace(v.GetString("GOOGLE_CLIENT_ID"))
+	c.GoogleClientSecret = strings.TrimSpace(v.GetString("GOOGLE_CLIENT_SECRET"))
+	c.GoogleRedirectURL = strings.TrimSpace(v.GetString("GOOGLE_REDIRECT_URL"))
+	c.TokenKey = strings.TrimSpace(v.GetString("TOKEN_KEY"))
+	c.ReminderTick = v.GetDuration("REMINDER_TICK")
+	c.SyncTick = v.GetDuration("SYNC_TICK")
+
+	if c.FamilyAddr == "" {
+		return fmt.Errorf("config: TASKS_FAMILY_ADDR (family's internal listener, :9090) is required")
+	}
+	if c.FamilyPublicAddr == "" {
+		return fmt.Errorf("config: TASKS_FAMILY_PUBLIC_ADDR (family's public listener, :8080) is required")
+	}
+	if _, err := time.LoadLocation(c.DefaultTimezone); err != nil {
+		return fmt.Errorf("config: TASKS_DEFAULT_TIMEZONE %q: %w", c.DefaultTimezone, err)
+	}
+	if c.ReminderTick <= 0 || c.SyncTick <= 0 {
+		return fmt.Errorf("config: TASKS_REMINDER_TICK and TASKS_SYNC_TICK must be positive")
+	}
+	return c.validateGoogle()
+}
+
 func Load() (*Config, error) {
-	v := viper.New()
-	v.SetEnvPrefix("TASKS")
-	v.AutomaticEnv()
-
-	v.SetDefault("HTTP_PORT", "8080")
-	v.SetDefault("GRPC_PORT", "9090")
-	v.SetDefault("NATS_URL", "nats://localhost:4222")
-	v.SetDefault("LOG_LEVEL", "info")
-	v.SetDefault("LOG_JSON", false)
-	v.SetDefault("ISSUER", "family-manager")
-	v.SetDefault("AUDIENCE", "family-manager")
-	v.SetDefault("DEFAULT_TIMEZONE", "Europe/Kyiv")
-	v.SetDefault("REMINDER_TICK", "1m")
-	v.SetDefault("SYNC_TICK", "5m")
-
-	cfg := &Config{
-		DatabaseURL:        v.GetString("DATABASE_URL"),
-		HTTPPort:           v.GetString("HTTP_PORT"),
-		GRPCPort:           v.GetString("GRPC_PORT"),
-		NATSURL:            v.GetString("NATS_URL"),
-		JWKSURL:            v.GetString("JWKS_URL"),
-		Issuer:             v.GetString("ISSUER"),
-		Audience:           v.GetString("AUDIENCE"),
-		FamilyAddr:         strings.TrimSuffix(v.GetString("FAMILY_ADDR"), "/"),
-		FamilyPublicAddr:   strings.TrimSuffix(v.GetString("FAMILY_PUBLIC_ADDR"), "/"),
-		DefaultTimezone:    v.GetString("DEFAULT_TIMEZONE"),
-		GoogleClientID:     strings.TrimSpace(v.GetString("GOOGLE_CLIENT_ID")),
-		GoogleClientSecret: strings.TrimSpace(v.GetString("GOOGLE_CLIENT_SECRET")),
-		GoogleRedirectURL:  strings.TrimSpace(v.GetString("GOOGLE_REDIRECT_URL")),
-		TokenKey:           strings.TrimSpace(v.GetString("TOKEN_KEY")),
-		ReminderTick:       v.GetDuration("REMINDER_TICK"),
-		SyncTick:           v.GetDuration("SYNC_TICK"),
-		LogLevel:           v.GetString("LOG_LEVEL"),
-		LogJSON:            v.GetBool("LOG_JSON"),
-	}
-
-	maxConns, err := database.ParseMaxConns(v.GetString("DB_MAX_CONNS"))
+	cfg := &Config{}
+	common, err := svcconfig.LoadCommon(viper.New(), prefix, svcconfig.Defaults{
+		Values: svcconfig.Merge(svcconfig.Standard(), map[string]any{
+			"DEFAULT_TIMEZONE": "Europe/Kyiv",
+			"REMINDER_TICK":    "1m",
+			"SYNC_TICK":        "5m",
+		}),
+		Required: svcconfig.StandardRequired(),
+		Validate: cfg.loadOwn,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("config: TASKS_DB_MAX_CONNS: %w", err)
-	}
-	cfg.DBMaxConns = maxConns
-	migrateMode, err := database.ParseMigrationMode(v.GetString("MIGRATE_MODE"))
-	if err != nil {
-		return nil, fmt.Errorf("config: TASKS_MIGRATE_MODE: %w", err)
-	}
-	cfg.MigrateMode = migrateMode
-
-	if cfg.DatabaseURL == "" {
-		return nil, fmt.Errorf("config: TASKS_DATABASE_URL is required")
-	}
-	if cfg.JWKSURL == "" {
-		return nil, fmt.Errorf("config: TASKS_JWKS_URL is required")
-	}
-	if cfg.FamilyAddr == "" {
-		return nil, fmt.Errorf("config: TASKS_FAMILY_ADDR (family's internal listener, :9090) is required")
-	}
-	if cfg.FamilyPublicAddr == "" {
-		return nil, fmt.Errorf("config: TASKS_FAMILY_PUBLIC_ADDR (family's public listener, :8080) is required")
-	}
-	if _, err := time.LoadLocation(cfg.DefaultTimezone); err != nil {
-		return nil, fmt.Errorf("config: TASKS_DEFAULT_TIMEZONE %q: %w", cfg.DefaultTimezone, err)
-	}
-	if cfg.ReminderTick <= 0 || cfg.SyncTick <= 0 {
-		return nil, fmt.Errorf("config: TASKS_REMINDER_TICK and TASKS_SYNC_TICK must be positive")
-	}
-	if err := cfg.validateGoogle(); err != nil {
 		return nil, err
 	}
-	corsOrigins, err := rpc.ParseAllowedOrigins(v.GetString("CORS_ALLOWED_ORIGINS"))
-	if err != nil {
-		return nil, fmt.Errorf("config: TASKS_CORS_ALLOWED_ORIGINS: %w", err)
-	}
-	cfg.CORSAllowedOrigins = corsOrigins
+	cfg.DatabaseURL = common.DatabaseURL
+	cfg.DBMaxConns = common.DBMaxConns
+	cfg.MigrateMode = common.MigrateMode
+	cfg.HTTPPort = common.HTTPPort
+	cfg.GRPCPort = common.GRPCPort
+	cfg.NATSURL = common.NATSURL
+	cfg.JWKSURL = common.JWKSURL
+	cfg.Issuer = common.Issuer
+	cfg.Audience = common.Audience
+	cfg.LogLevel = common.LogLevel
+	cfg.LogJSON = common.LogJSON
+	cfg.CORSAllowedOrigins = common.CORSAllowedOrigins
 	return cfg, nil
 }
