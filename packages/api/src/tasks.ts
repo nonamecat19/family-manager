@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
+  Difficulty,
   Priority,
   TaskStatus,
   TaskFilter as TaskFilterEnum,
@@ -37,8 +38,12 @@ import type {
 import { useClients } from "./hooks.ts";
 import { normalizeTaskPageSize, queryKeys } from "./queryKeys.ts";
 import type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
+import { changeTaskOptimistically, patchTask, restoreTaskCaches } from "./taskOptimistic.ts";
+import type { TaskCacheSnapshot } from "./taskOptimistic.ts";
 
-export { Priority, TaskStatus, TaskFilterEnum as TaskFilter };
+export { Difficulty, Priority, TaskStatus, TaskFilterEnum as TaskFilter };
+export { changeTaskInList, changeTaskInPages, patchTask } from "./taskOptimistic.ts";
+export type { TaskChange, TaskPatch } from "./taskOptimistic.ts";
 export type { Task, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
 export type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
 
@@ -66,9 +71,32 @@ export interface UpdateTaskInput {
   title?: string;
   notes?: string;
   priority?: Priority;
+  difficulty?: Difficulty;
   dueOn?: string;
   dueTime?: string;
   assigneeUserIds?: string[];
+}
+
+export interface CreateTaskInput {
+  title: string;
+  notes?: string;
+  priority?: Priority;
+  difficulty?: Difficulty;
+  dueOn?: string;
+  dueTime?: string;
+  assigneeUserIds?: string[];
+}
+
+export function makeCreateTaskRequest(input: CreateTaskInput) {
+  return create(CreateTaskRequestSchema, {
+    title: input.title,
+    notes: input.notes ?? "",
+    priority: input.priority ?? Priority.MEDIUM,
+    difficulty: input.difficulty ?? Difficulty.UNSPECIFIED,
+    dueOn: input.dueOn ?? "",
+    dueTime: input.dueTime ?? "",
+    assigneeUserIds: input.assigneeUserIds ?? [],
+  });
 }
 
 export function makeUpdateTaskRequest(input: UpdateTaskInput) {
@@ -77,6 +105,7 @@ export function makeUpdateTaskRequest(input: UpdateTaskInput) {
     title: input.title,
     notes: input.notes,
     priority: input.priority,
+    difficulty: input.difficulty,
     dueOn: input.dueOn,
     dueTime: input.dueTime,
     assignees: input.assigneeUserIds === undefined
@@ -124,15 +153,8 @@ export function useCreateTask() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { title: string; notes?: string; priority?: Priority; dueOn?: string; dueTime?: string; assigneeUserIds?: string[] }) => {
-      const res = await tasks.createTask(create(CreateTaskRequestSchema, {
-        title: input.title,
-        notes: input.notes ?? "",
-        priority: input.priority ?? Priority.MEDIUM,
-        dueOn: input.dueOn ?? "",
-        dueTime: input.dueTime ?? "",
-        assigneeUserIds: input.assigneeUserIds ?? [],
-      }));
+    mutationFn: async (input: CreateTaskInput) => {
+      const res = await tasks.createTask(makeCreateTaskRequest(input));
       return res.task;
     },
     onSuccess: () => {
@@ -150,7 +172,10 @@ export function useUpdateTask() {
       const res = await tasks.updateTask(makeUpdateTaskRequest(input));
       return res.task;
     },
-    onSuccess: (_, vars) => {
+    onMutate: (input: UpdateTaskInput): Promise<TaskCacheSnapshot> =>
+      changeTaskOptimistically(qc, input.id, (task) => patchTask(task, input)),
+    onError: (_error, _input, snapshot) => restoreTaskCaches(qc, snapshot),
+    onSettled: (_task, _error, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.task(vars.id) });
       qc.invalidateQueries({ queryKey: queryKeys.tasks });
     },
@@ -166,7 +191,10 @@ export function useCompleteTask() {
       const res = await tasks.completeTask(create(CompleteTaskRequestSchema, { taskId: id }));
       return res.task;
     },
-    onSuccess: (_, id) => {
+    onMutate: (id: string): Promise<TaskCacheSnapshot> =>
+      changeTaskOptimistically(qc, id, (task) => patchTask(task, { status: TaskStatus.DONE })),
+    onError: (_error, _id, snapshot) => restoreTaskCaches(qc, snapshot),
+    onSettled: (_task, _error, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.task(id) });
       qc.invalidateQueries({ queryKey: queryKeys.tasks });
     },
@@ -182,7 +210,10 @@ export function useReopenTask() {
       const res = await tasks.reopenTask(create(ReopenTaskRequestSchema, { taskId: id }));
       return res.task;
     },
-    onSuccess: (_, id) => {
+    onMutate: (id: string): Promise<TaskCacheSnapshot> =>
+      changeTaskOptimistically(qc, id, (task) => patchTask(task, { status: TaskStatus.OPEN })),
+    onError: (_error, _id, snapshot) => restoreTaskCaches(qc, snapshot),
+    onSettled: (_task, _error, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.task(id) });
       qc.invalidateQueries({ queryKey: queryKeys.tasks });
     },
@@ -197,7 +228,9 @@ export function useDeleteTask() {
     mutationFn: async (id: string) => {
       await tasks.deleteTask(create(DeleteTaskRequestSchema, { taskId: id }));
     },
-    onSuccess: (_, id) => {
+    onMutate: (id: string): Promise<TaskCacheSnapshot> => changeTaskOptimistically(qc, id, () => null),
+    onError: (_error, _id, snapshot) => restoreTaskCaches(qc, snapshot),
+    onSettled: (_result, _error, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.task(id) });
       qc.invalidateQueries({ queryKey: queryKeys.tasks });
     },

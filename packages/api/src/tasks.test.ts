@@ -77,3 +77,35 @@ test("clearing all assignees sends a present, empty AssigneeList message", () =>
 
   assert.deepEqual(request.assignees?.userIds, []);
 });
+
+test("create requests send the chosen difficulty and none when it is left out", () => {
+  const { makeCreateTaskRequest } = loadFunctions(["makeCreateTaskRequest"], {
+    create: (_schema: unknown, value: unknown) => value,
+    CreateTaskRequestSchema: {},
+    Priority: { MEDIUM: 2 },
+    Difficulty: { UNSPECIFIED: 0 },
+  });
+  assert.ok(makeCreateTaskRequest);
+  const hard = makeCreateTaskRequest({ title: "Fence", difficulty: 3 } as never) as { difficulty: number; priority: number };
+  const plain = makeCreateTaskRequest({ title: "Milk" } as never) as { difficulty: number; priority: number };
+
+  assert.equal(hard.difficulty, 3);
+  assert.equal(plain.difficulty, 0);
+  assert.equal(plain.priority, 2);
+});
+
+test("update requests leave difficulty out unless it changes, and send unspecified to clear it", () => {
+  const { makeUpdateTaskRequest } = loadFunctions(["makeUpdateTaskRequest"], {
+    create: (_schema: unknown, value: unknown) => value,
+    UpdateTaskRequestSchema: {},
+    AssigneeListSchema: {},
+  });
+  assert.ok(makeUpdateTaskRequest);
+  const kept = makeUpdateTaskRequest({ id: "task-1", title: "Rename" } as never) as { difficulty?: number };
+  const changed = makeUpdateTaskRequest({ id: "task-1", difficulty: 1 } as never) as { difficulty?: number };
+  const cleared = makeUpdateTaskRequest({ id: "task-1", difficulty: 0 } as never) as { difficulty?: number };
+
+  assert.equal(kept.difficulty, undefined);
+  assert.equal(changed.difficulty, 1);
+  assert.equal(cleared.difficulty, 0);
+});
