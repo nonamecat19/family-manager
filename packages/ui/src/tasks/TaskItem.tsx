@@ -19,12 +19,25 @@ export interface TaskItemProps {
   onPress: () => void;
   onToggle: () => void;
   disabled?: boolean;
+  selected?: boolean;
 }
 
-export function TaskItem({ task, strings, onPress, onToggle, disabled = false }: TaskItemProps) {
+export function TaskItem({ task, strings, onPress, onToggle, disabled = false, selected = false }: TaskItemProps) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 12,
+        marginHorizontal: -8,
+        marginVertical: -6,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+        borderRadius: t.radius.md,
+        backgroundColor: selected ? t.accentSoft : undefined,
+      }}
+    >
       <View style={{ marginTop: 6 }}>
         <DoneToggle
           testID={`task-toggle-${task.id}`}
@@ -38,6 +51,7 @@ export function TaskItem({ task, strings, onPress, onToggle, disabled = false }:
       <Touchable
         testID={`task-${task.id}`}
         disabled={disabled}
+        current={selected ? true : undefined}
         onPress={onPress}
         radius={t.radius.sm}
         layer={false}
