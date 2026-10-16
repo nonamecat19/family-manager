@@ -3,14 +3,17 @@ import { test } from "node:test";
 
 import type { Clients } from "./client.ts";
 import {
+  assigneeInitials,
   birthdaysWidgetSnapshot,
   isDueTodayOrOverdue,
+  taskListGroup,
+  tasksListWidgetSnapshot,
   tasksWidgetSnapshot,
   widgetCompleteTask,
 } from "./widgetTasks.ts";
 
-function fakeClients(tasks: Record<string, unknown>): Clients {
-  return { tasks } as unknown as Clients;
+function fakeClients(tasks: Record<string, unknown>, family: Record<string, unknown> = {}): Clients {
+  return { tasks, family } as unknown as Clients;
 }
 
 function task(over: Record<string, unknown>) {
@@ -22,8 +25,27 @@ function task(over: Record<string, unknown>) {
     dueOn: "",
     dueTime: "",
     overdue: false,
+    difficulty: 0,
+    assigneeUserIds: [],
     ...over,
   };
+}
+
+const TODAY = "2026-12-06";
+
+function pagedTasks(all: unknown[], pageSize = 100) {
+  const seen: { pageToken: string; pageSize: number; filter: number }[] = [];
+  const listTasks = async (req: { pageToken: string; pageSize: number; filter: number }) => {
+    seen.push(req);
+    const start = req.pageToken === "" ? 0 : Number(req.pageToken);
+    const end = start + pageSize;
+    return { tasks: all.slice(start, end), nextPageToken: end < all.length ? String(end) : "" };
+  };
+  return { listTasks, seen };
+}
+
+function members(...list: { userId: string; displayName: string; email?: string }[]) {
+  return { listMembers: async () => ({ members: list.map((m) => ({ email: "", ...m })) }) };
 }
 
 test("isDueTodayOrOverdue accepts overdue, today and earlier, and rejects future or undated", () => {
@@ -91,4 +113,106 @@ test("widgetCompleteTask calls CompleteTask with the id only", async () => {
   const result = await widgetCompleteTask(clients, "t1");
   assert.deepEqual(calls, [{ taskId: "t1" }]);
   assert.equal(result?.id, "t1");
+});
+
+test("taskListGroup puts overdue, today, later and undated tasks in their groups", () => {
+  assert.equal(taskListGroup({ dueOn: TODAY, overdue: true }, TODAY), "overdue");
+  assert.equal(taskListGroup({ dueOn: "2026-12-01", overdue: false }, TODAY), "overdue");
+  assert.equal(taskListGroup({ dueOn: TODAY, overdue: false }, TODAY), "today");
+  assert.equal(taskListGroup({ dueOn: "2026-12-07", overdue: false }, TODAY), "later");
+  assert.equal(taskListGroup({ dueOn: "", overdue: false }, TODAY), "none");
+});
+
+test("tasksListWidgetSnapshot orders overdue, today, upcoming, undated, then by deadline and priority", async () => {
+  const { listTasks } = pagedTasks([
+    task({ id: "none-low", priority: 1 }),
+    task({ id: "later", dueOn: "2026-12-09" }),
+    task({ id: "today-untimed", dueOn: TODAY, priority: 4 }),
+    task({ id: "none-urgent", priority: 4 }),
+    task({ id: "today-9-low", dueOn: TODAY, dueTime: "09:00", priority: 1 }),
+    task({ id: "late", dueOn: "2026-12-02", overdue: true }),
+    task({ id: "today-9-high", dueOn: TODAY, dueTime: "09:00", priority: 3 }),
+    task({ id: "sooner", dueOn: "2026-12-08" }),
+    task({ id: "done", dueOn: TODAY, status: 2 }),
+  ]);
+  const snapshot = await tasksListWidgetSnapshot(fakeClients({ listTasks }, members()), TODAY);
+
+  assert.deepEqual(snapshot.rows.map((row) => row.id), [
+    "late",
+    "today-9-high",
+    "today-9-low",
+    "today-untimed",
+    "sooner",
+    "later",
+    "none-urgent",
+    "none-low",
+  ]);
+  assert.deepEqual(snapshot.rows.map((row) => row.group), [
+    "overdue", "today", "today", "today", "later", "later", "none", "none",
+  ]);
+  assert.deepEqual(snapshot.counts, { open: 8, overdue: 1, today: 3, later: 2, none: 2 });
+  assert.equal(snapshot.today, TODAY);
+});
+
+test("tasksListWidgetSnapshot counts every open task, not only the first page of 100", async () => {
+  const all = Array.from({ length: 250 }, (_, i) =>
+    task({ id: `t${String(i).padStart(3, "0")}`, dueOn: i < 120 ? "2026-12-01" : "", overdue: i < 120 }),
+  );
+  const { listTasks, seen } = pagedTasks(all);
+  const snapshot = await tasksListWidgetSnapshot(fakeClients({ listTasks }, members()), TODAY);
+
+  assert.equal(seen.length, 3);
+  assert.deepEqual(seen.map((req) => req.pageToken), ["", "100", "200"]);
+  assert.ok(seen.every((req) => req.filter === 1 && req.pageSize === 100));
+  assert.deepEqual(snapshot.counts, { open: 250, overdue: 120, today: 0, later: 0, none: 130 });
+  assert.equal(snapshot.rows.length, 12);
+});
+
+test("tasksListWidgetSnapshot keeps only what a row shows: difficulty, deadline and assignee initials", async () => {
+  const { listTasks } = pagedTasks([
+    task({
+      id: "t1",
+      title: "x".repeat(80),
+      notes: "never shown",
+      priority: 3,
+      difficulty: 3,
+      dueOn: TODAY,
+      dueTime: "18:30",
+      assigneeUserIds: ["u1", "u2", "gone", "u3", "u4"],
+    }),
+  ]);
+  const family = members(
+    { userId: "u1", displayName: "Олена" },
+    { userId: "u2", displayName: " sergiy " },
+    { userId: "u3", displayName: "", email: "ann@example.com" },
+    { userId: "u4", displayName: "Bo" },
+  );
+  const snapshot = await tasksListWidgetSnapshot(fakeClients({ listTasks }, family), TODAY);
+
+  assert.deepEqual(snapshot.rows[0], {
+    id: "t1",
+    title: `${"x".repeat(59)}…`,
+    priority: 3,
+    difficulty: 3,
+    dueOn: TODAY,
+    dueTime: "18:30",
+    group: "today",
+    assignees: ["ОЛ", "SE", "AN"],
+    moreAssignees: 1,
+  });
+});
+
+test("tasksListWidgetSnapshot still lists tasks when members cannot be read", async () => {
+  const { listTasks } = pagedTasks([task({ id: "t1", assigneeUserIds: ["u1"] })]);
+  const family = { listMembers: async () => { throw new Error("family is down"); } };
+  const snapshot = await tasksListWidgetSnapshot(fakeClients({ listTasks }, family), TODAY);
+
+  assert.deepEqual(snapshot.rows.map((row) => [row.id, row.assignees, row.moreAssignees]), [["t1", [], 0]]);
+});
+
+test("assigneeInitials uses the first two letters in upper case", () => {
+  assert.equal(assigneeInitials("олена"), "ОЛ");
+  assert.equal(assigneeInitials("  bo "), "BO");
+  assert.equal(assigneeInitials("A"), "A");
+  assert.equal(assigneeInitials(""), "");
 });
