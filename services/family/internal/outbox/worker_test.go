@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/service/outbox"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/family/db"
 	"google.golang.org/protobuf/proto"
@@ -35,6 +37,28 @@ func (s *memoryStore) RecordFamilyOutboxFailure(_ context.Context, arg db.Record
 	s.attempts++
 	s.lastError = *arg.LastError
 	return 1, nil
+}
+
+type oneRow struct {
+	adapter
+	row     db.FamilyEventOutbox
+	claimed bool
+}
+
+func (s *oneRow) Claim(context.Context, int, time.Duration) ([]outbox.Row, error) {
+	if s.claimed {
+		return nil, nil
+	}
+	s.claimed = true
+	return []outbox.Row{toRow(s.row)}, nil
+}
+
+func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
+	_, _ = w.relay(&oneRow{adapter: adapter{w.store}, row: row}).ProcessOne(ctx)
+}
+
+func (w *Worker) drain(ctx context.Context) {
+	_ = w.relay(adapter{w.store}).Drain(ctx)
 }
 
 type publisher struct {
