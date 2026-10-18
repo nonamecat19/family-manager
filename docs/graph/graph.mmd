@@ -324,6 +324,7 @@ graph LR
   service_family -->|DEPENDS_ON| golib_go
   service_family -->|DEPENDS_ON| golib_logger
   service_family -->|DEPENDS_ON| golib_rpc
+  service_family -->|DEPENDS_ON| golib_service
   service_family -->|IMPLEMENTS| proto_libs_proto_family_v1_family_proto
   service_family -->|PERSISTS_TO| table_families
   service_family -->|PERSISTS_TO| table_family_event_outbox
@@ -422,6 +423,7 @@ graph LR
   service_notifications -->|DEPENDS_ON| golib_go
   service_notifications -->|DEPENDS_ON| golib_logger
   service_notifications -->|DEPENDS_ON| golib_rpc
+  service_notifications -->|DEPENDS_ON| golib_service
   service_notifications -->|IMPLEMENTS| proto_libs_proto_notifications_v1_notifications_proto
   service_notifications -->|PERSISTS_TO| table_notification_mutes
   service_notifications -->|PERSISTS_TO| table_processed_events
