@@ -4,7 +4,7 @@
   "go-healthcheck-probe": 8,
   "go-pool-in-tx": 7,
   "go-membership-stale-check": 3,
-  "go-outbox-retry-delay": 3,
+  "go-outbox-retry-delay": 2,
   "go-test-database-url": 18,
   "go-want-reason": 6,
   "go-seal-box": 2,
