@@ -1193,3 +1193,17 @@ and E54.
   4. The finance and recipes outboxes retry forever on unknown JSON fields and never dead-letter,
      so the backlog can grow without bound (s17 pin). Owner decision.
   5. Retry ladders differ per service. Owner decision; kept as options.
+
+## E56 — 0016/s59 currency table via an `@fm/i18n/currency` subpath: delegated gate decision (amends E55)
+
+AGENT DECISION, not the owner's. Local master only; nothing here permits a push, a deploy or a
+relaxed gate rule. Cites E31 and E55.
+
+- **Why:** money.ts cannot import the `@fm/i18n` root. The root index loads react-native and
+  expo modules, so @fm/api's plain-Node tests fail, and the exports map blocks importing format.ts.
+- **Approved:** the 19-entry table and `currencyDigits` move unchanged into a new
+  `packages/i18n/src/currency.ts` with no imports, exported as `"./currency"`. format.ts imports
+  it, and index.ts keeps re-exporting `currencyDigits`. money.ts imports `@fm/i18n/currency`.
+- **Scope:** E55's file list plus `packages/i18n/src/currency.ts` and the exports line in
+  `packages/i18n/package.json`. The lockfile still changes only by the @fm/api -> @fm/i18n link.
+  No catalog edits (lane r-ts has s46).
