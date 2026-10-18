@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +18,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/serve"
 	"github.com/nnc/family-manager/sdk/go/notifications/v1/notificationsv1connect"
 	"github.com/nnc/family-manager/services/notifications/internal/config"
 	dbfs "github.com/nnc/family-manager/services/notifications/internal/db"
@@ -34,10 +33,11 @@ const maxRequestBytes = 64 << 10
 
 const settingsTTL = time.Minute
 
-var healthcheck = flag.Bool("healthcheck", false,
-	"probe this container's own /healthz over loopback and exit")
+var healthcheck = serve.HealthcheckFlag(flag.CommandLine)
 
 var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
+
+var newServer = serve.NewServer
 
 var consumedDomains = []string{"family", "finance", "recipes", "tasks", "notes"}
 
@@ -45,9 +45,8 @@ func main() {
 	flag.Parse()
 
 	if *healthcheck {
-		if err := probe(); err != nil {
-			fmt.Fprintln(os.Stderr, "healthcheck:", err)
-			os.Exit(1)
+		if code := serve.Healthcheck(os.Stderr, httpPort); code != 0 {
+			os.Exit(code)
 		}
 		return
 	}
@@ -58,12 +57,12 @@ func main() {
 	}
 }
 
-func probe() error {
+func httpPort() (string, error) {
 	cfg, err := config.Load()
 	if err != nil {
-		return err
+		return "", err
 	}
-	return rpc.Probe(cfg.HTTPPort, 0)
+	return cfg.HTTPPort, nil
 }
 
 func run() error {
@@ -117,7 +116,7 @@ func run() error {
 		ReceiptDelay: cfg.ReceiptDelay,
 	})
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "notifications", RetryOnFailedConnect: true})
+	bus, err := serve.ConnectBus(ctx, serve.BusConfig{URL: cfg.NATSURL, Name: "notifications", Required: true}, log)
 	if err != nil {
 		return err
 	}
@@ -140,26 +139,13 @@ func run() error {
 	background.Go(func() { notifier.RunReceipts(workCtx, cfg.ReceiptInterval) })
 
 	h := handler.New(handler.Options{Queries: st.Queries(), Tx: st, Log: log})
-	srv := newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))
-
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("listening", slog.String("listener", "public"), slog.String("addr", srv.Addr))
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("public listener: %w", err)
-		}
-	}()
-
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
-		log.Info("shutting down")
-		health.Drain()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		return srv.Shutdown(shutdownCtx)
-	}
+	return serve.Run(ctx, serve.Options{
+		Listeners: []serve.Listener{
+			{Name: "public", Server: newServer(cfg.HTTPPort, rpc.CORS(cfg.CORSAllowedOrigins, publicMux(h, verifier, health, log)))},
+		},
+		Log:   log,
+		Drain: health.Drain,
+	})
 }
 
 func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Pinger, log *slog.Logger) *http.ServeMux {
@@ -173,21 +159,4 @@ func publicMux(h *handler.Handler, verifier *fmauth.Verifier, pool database.Ping
 	database.RegisterProbes(mux, pool)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 	return mux
-}
-
-func newServer(port string, root http.Handler) *http.Server {
-	return &http.Server{
-		Addr:              fmt.Sprintf(":%s", port),
-		Handler:           root,
-		Protocols:         h1AndUnencryptedH2(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
-}
-
-func h1AndUnencryptedH2() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
 }
