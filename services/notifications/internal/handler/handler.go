@@ -10,16 +10,19 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	fmauth "github.com/nnc/family-manager/libs/go/auth"
-	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/service/caller"
+	"github.com/nnc/family-manager/libs/go/service/membership"
 	notificationsv1 "github.com/nnc/family-manager/sdk/go/notifications/v1"
 	"github.com/nnc/family-manager/services/notifications/db"
 	"github.com/nnc/family-manager/services/notifications/internal/topics"
 )
+
+var refusals = caller.Refusals{
+	BadSubject: &caller.Refusal{Code: connect.CodeUnauthenticated, Message: "token subject is not a user id"},
+}
 
 const (
 	maxTokenBytes  = 256
@@ -54,7 +57,7 @@ func New(opts Options) *Handler {
 func (h *Handler) RegisterPushToken(
 	ctx context.Context, req *connect.Request[notificationsv1.RegisterPushTokenRequest],
 ) (*connect.Response[notificationsv1.RegisterPushTokenResponse], error) {
-	claims, userID, err := caller(ctx)
+	c, err := caller.FromClaims(ctx, refusals)
 	if err != nil {
 		return nil, err
 	}
@@ -76,18 +79,12 @@ func (h *Handler) RegisterPushToken(
 		return nil, invalid(fmt.Sprintf("device_id must be at most %d characters", maxDeviceRunes))
 	}
 
-	var familyID pgtype.UUID
-	if claims.FamilyID != "" {
-		if id, err := pgconv.UUID(claims.FamilyID); err == nil {
-			familyID = id
-		}
-	}
-	if familyID.Valid {
-		revision, err := h.q.GetUserFamilyRevision(ctx, db.GetUserFamilyRevisionParams{FamilyID: familyID, UserID: userID})
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if c.Family.Valid {
+		ended, err := membership.Ended(ctx, h.revision, c.Family, c.User, c.Generation)
+		if err != nil {
 			return nil, rpc.Internal(ctx, h.log, err, "get member revision")
 		}
-		if err == nil && revision.Removed && revision.Revision > claims.MembershipGeneration {
+		if ended {
 			return nil, rpc.NewError(connect.CodeFailedPrecondition, rpc.ReasonMembershipStale,
 				errors.New("this membership has ended; sign in again"), nil)
 		}
@@ -95,9 +92,9 @@ func (h *Handler) RegisterPushToken(
 
 	rows, err := h.q.UpsertPushToken(ctx, db.UpsertPushTokenParams{
 		Token:                token,
-		UserID:               userID,
-		FamilyID:             familyID,
-		MembershipGeneration: claims.MembershipGeneration,
+		UserID:               c.User,
+		FamilyID:             c.Family,
+		MembershipGeneration: c.Generation,
 		Platform:             platform,
 		App:                  app,
 		DeviceID:             deviceID,
@@ -115,7 +112,7 @@ func (h *Handler) RegisterPushToken(
 func (h *Handler) UnregisterPushToken(
 	ctx context.Context, req *connect.Request[notificationsv1.UnregisterPushTokenRequest],
 ) (*connect.Response[notificationsv1.UnregisterPushTokenResponse], error) {
-	_, userID, err := caller(ctx)
+	c, err := caller.FromClaims(ctx, refusals)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +121,7 @@ func (h *Handler) UnregisterPushToken(
 		return nil, invalid("token is required")
 	}
 	if _, err := h.q.DeleteUserPushToken(ctx, db.DeleteUserPushTokenParams{
-		Token: token, UserID: userID,
+		Token: token, UserID: c.User,
 	}); err != nil {
 		return nil, rpc.Internal(ctx, h.log, err, "delete push token")
 	}
@@ -134,11 +131,11 @@ func (h *Handler) UnregisterPushToken(
 func (h *Handler) GetPreferences(
 	ctx context.Context, _ *connect.Request[notificationsv1.GetPreferencesRequest],
 ) (*connect.Response[notificationsv1.GetPreferencesResponse], error) {
-	_, userID, err := caller(ctx)
+	c, err := caller.FromClaims(ctx, refusals)
 	if err != nil {
 		return nil, err
 	}
-	muted, err := h.q.ListMutes(ctx, userID)
+	muted, err := h.q.ListMutes(ctx, c.User)
 	if err != nil {
 		return nil, rpc.Internal(ctx, h.log, err, "list mutes")
 	}
@@ -151,7 +148,7 @@ func (h *Handler) GetPreferences(
 func (h *Handler) SetPreferences(
 	ctx context.Context, req *connect.Request[notificationsv1.SetPreferencesRequest],
 ) (*connect.Response[notificationsv1.SetPreferencesResponse], error) {
-	_, userID, err := caller(ctx)
+	c, err := caller.FromClaims(ctx, refusals)
 	if err != nil {
 		return nil, err
 	}
@@ -172,11 +169,11 @@ func (h *Handler) SetPreferences(
 	slices.Sort(muted)
 
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
-		if err := q.DeleteMutes(ctx, userID); err != nil {
+		if err := q.DeleteMutes(ctx, c.User); err != nil {
 			return fmt.Errorf("delete mutes: %w", err)
 		}
 		for _, m := range muted {
-			if err := q.InsertMute(ctx, db.InsertMuteParams{UserID: userID, Topic: m}); err != nil {
+			if err := q.InsertMute(ctx, db.InsertMuteParams{UserID: c.User, Topic: m}); err != nil {
 				return fmt.Errorf("insert mute: %w", err)
 			}
 		}
@@ -221,17 +218,9 @@ func platformFromProto(p notificationsv1.Platform) (string, bool) {
 	}
 }
 
-func caller(ctx context.Context) (*fmauth.Claims, pgtype.UUID, error) {
-	claims, err := fmauth.Require(ctx)
-	if err != nil {
-		return nil, pgtype.UUID{}, err
-	}
-	userID, err := pgconv.UUID(claims.UserID)
-	if err != nil {
-		return nil, pgtype.UUID{}, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("token subject is not a user id"))
-	}
-	return claims, userID, nil
+func (h *Handler) revision(ctx context.Context, family, user pgtype.UUID) (membership.Revision, error) {
+	r, err := h.q.GetUserFamilyRevision(ctx, db.GetUserFamilyRevisionParams{FamilyID: family, UserID: user})
+	return membership.Revision{Revision: r.Revision, Removed: r.Removed}, err
 }
 
 func catalog() []*notificationsv1.Topic {
