@@ -9,3 +9,5 @@ export { Badge, Card, Display, Loading } from "./primitives.tsx";
 export { Body, Title } from "./text/deprecated.tsx";
 export { ThemeProvider, useTheme } from "./theme.tsx";
 export { organic } from "./tokens.ts";
+export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";
+export { useDocumentTitle } from "./useDocumentTitle.ts";
