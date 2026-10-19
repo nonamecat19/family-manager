@@ -4,6 +4,7 @@ import { Modal, Platform, Pressable, Text, useWindowDimensions, View } from "rea
 import { Icon, type IconName } from "../icons.tsx";
 import { useTheme } from "../theme.tsx";
 import { Touchable, type HostNode } from "./Touchable.tsx";
+import { dialogName } from "../dialogName.ts";
 
 export interface MenuItem {
   key: string;
@@ -31,10 +32,6 @@ function bodyHasFocus(): boolean {
   if (Platform.OS !== "web" || typeof document === "undefined") return true;
   const active = document.activeElement;
   return active === null || active === document.body;
-}
-
-function dialogName(label: string) {
-  return Platform.OS === "web" ? ({ "aria-label": label } as object) : {};
 }
 
 export function Menu({ label, items, icon = "dots-three", testID }: MenuProps) {

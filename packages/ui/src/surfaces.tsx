@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Modal, Pressable, Text, View, type ViewProps } fr
 import { useUiTranslate } from "./labels.tsx";
 import { Display } from "./primitives.tsx";
 import { useTheme } from "./theme.tsx";
+import { dialogName } from "./dialogName.ts";
 
 function formatMacro(grams: number): string {
   return Number.isInteger(grams) ? String(grams) : grams.toFixed(1);
@@ -23,7 +24,7 @@ export function Sheet({
   const t = useTheme();
   const tLabel = useUiTranslate();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} {...dialogName(title)}>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         <Pressable
           accessibilityRole="button"

@@ -11,3 +11,4 @@ export { ThemeProvider, useTheme } from "./theme.tsx";
 export { organic } from "./tokens.ts";
 export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";
 export { useDocumentTitle } from "./useDocumentTitle.ts";
+export { dialogName } from "./dialogName.ts";
