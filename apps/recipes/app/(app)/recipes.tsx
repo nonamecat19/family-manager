@@ -4,7 +4,7 @@ import { RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Icon, initialOf, organic, tintFor, Avatar, Chip, Display, Kicker, PrimaryButton, RatingMark, Screen, Sheet } from "@fm/ui";
+import { Icon, initialOf, organic, tintFor, Avatar, Chip, Display, Kicker, PrimaryButton, RatingMark, Screen, Sheet, pressA11y } from "@fm/ui";
 
 import { useI18n, type TranslationKey } from "../../components/i18n/index.tsx";
 import { formatDuration } from "../../components/organic/format.ts";
@@ -156,9 +156,8 @@ export default function RecipeListScreen() {
                 return (
                   <Pressable
                     key={option.labelKey}
-                    accessibilityRole="button"
+                    {...pressA11y("button", { selected: active })}
                     accessibilityLabel={t("recipesList.sortBy", { label })}
-                    accessibilityState={{ selected: active }}
                     onPress={() => setSort(option.value)}
                     className={`rounded-full px-3.25 py-1.5 ${active ? "bg-accent-200" : ""}`}
                   >

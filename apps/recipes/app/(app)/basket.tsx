@@ -2,7 +2,7 @@ import { useMealPlan, useSumIngredients, useTotalIngredients } from "@fm/api/rec
 import type { IngredientTotal } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { CheckIcon, organic, DashedButton, Display, Screen } from "@fm/ui";
+import { CheckIcon, organic, DashedButton, Display, Screen, pressA11y } from "@fm/ui";
 
 import { useBasket } from "../../components/basket.tsx";
 import { ingredientKey } from "../../components/basketState.ts";
@@ -65,15 +65,14 @@ export default function ShoppingListScreen() {
               {group.items.map((item, i) => {
                 const key = ingredientKey(item);
                 const on = basket.checked[key] === true;
+                const toggle = () => basket.toggleChecked(key);
                 return (
                   <Pressable
                     key={key}
                     testID="basket-item"
-                    accessibilityRole="checkbox"
+                    {...pressA11y("checkbox", { checked: on }, toggle)}
                     accessibilityLabel={item.name}
-                    accessibilityState={{ checked: on }}
-                    aria-checked={on}
-                    onPress={() => basket.toggleChecked(key)}
+                    onPress={toggle}
                     className={`flex-row items-center gap-3.25 py-3 ${
                       i === group.items.length - 1 ? "" : "border-b border-divider"
                     }`}
