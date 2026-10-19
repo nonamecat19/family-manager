@@ -5,6 +5,7 @@ import { Tabs, useRouter, useSegments } from "expo-router";
 import { hiddenTabOptions, GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
 
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
+import { useScreenTitle } from "../../components/screenTitle.ts";
 
 export default function AppLayout() {
   return (
@@ -16,6 +17,7 @@ export default function AppLayout() {
 
 function Gate() {
   const { t } = useI18n();
+  useScreenTitle();
   const family = useFamily();
   const router = useRouter();
   const segments = useSegments();

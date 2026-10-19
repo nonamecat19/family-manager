@@ -8,11 +8,13 @@ import { KeyboardAvoidingView, Text, View } from "react-native";
 import { Body, Button, Caption, Display, Field, Screen, TextLink, LanguageSection } from "@fm/ui/notes-app";
 
 import { useI18n } from "../../components/i18n/index.ts";
+import { useScreenTitle } from "../../components/screenTitle.ts";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
 export default function LoginScreen() {
   const { t, locale, setLocale } = useI18n();
+  useScreenTitle();
   const { auth } = useClients();
   const { signIn } = useAuth();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });

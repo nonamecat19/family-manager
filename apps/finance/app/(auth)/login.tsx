@@ -8,6 +8,7 @@ import { KeyboardAvoidingView, Text, View } from "react-native";
 import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
+import { useScreenTitle } from "../../components/screenTitle.ts";
 
 const telegramBot = (Constants.expoConfig?.extra as { telegramBot?: string } | undefined)?.telegramBot;
 
@@ -15,6 +16,7 @@ export default function LoginScreen() {
   const { auth } = useClients();
   const { signIn } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  useScreenTitle();
   const telegram = useTelegramLogin({ bot: telegramBot, open: Linking.openURL });
 
   const [mode, setMode] = useState<"login" | "register">("login");

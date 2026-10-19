@@ -135,4 +135,13 @@ export const en = {
   "notifications.topic.family.member.removed": "Someone leaves the family",
   "notifications.topic.tasks.task.assigned": "A task is assigned to you",
   "notifications.topic.tasks.task.due": "A task is due",
+  "titles.app": "Family Tasks",
+  "titles.tasks": "Tasks",
+  "titles.birthdays": "Birthdays",
+  "titles.birthdayNew": "New birthday",
+  "titles.onboarding": "Welcome",
+  "titles.settings": "Settings",
+  "titles.taskNew": "New task",
+  "titles.task": "Task",
+  "titles.login": "Sign in",
 } as const satisfies Translations;
