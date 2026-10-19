@@ -1,7 +1,7 @@
 import { ColorPicker } from "./ColorPicker.tsx";
 import { useI18n } from "./i18n/index.ts";
 import { PICKER_WHITE, PRESET_COLORS, type ControllerSettings, type LedCommand, type LedConnection } from "../lib/index.ts";
-import { Badge, Body, Button, Card, Display, ErrorText, Field, InlineAction, Title, useTheme } from "@fm/ui/core";
+import { Badge, Body, Button, Card, Display, ErrorText, Field, InlineAction, Title, useTheme, pressA11y } from "@fm/ui/core";
 import { useEffect, useState } from "react";
 import { Keyboard, Pressable, Text, View } from "react-native";
 
@@ -151,9 +151,8 @@ function ColorChoice({ name, color, selected, disabled, onPress }: { name: strin
   const { t } = useI18n();
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { disabled, selected })}
       accessibilityLabel={t("color.set", { color: name })}
-      accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingVertical: 8, borderRadius: theme.radius.md, borderWidth: selected ? 2 : 1, borderColor: selected ? theme.accent.DEFAULT : theme.divider, backgroundColor: theme.surface, opacity: disabled ? 0.5 : 1 }}
