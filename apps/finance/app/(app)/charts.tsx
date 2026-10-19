@@ -181,7 +181,7 @@ function GranularityStrip({
     day: t("charts.granularity.day"),
   };
   return (
-    <View className="flex-row justify-center gap-4.2">
+    <View accessibilityRole="tablist" className="flex-row justify-center gap-4.2">
       {GRANULARITIES.map((option) => {
         const active = option === value;
         const choose = () => onChange(option);
