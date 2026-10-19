@@ -66,9 +66,10 @@ export function Pane({
   );
 }
 
-export function Kbd({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Kbd({ children, className = "", hidden = false }: { children: ReactNode; className?: string; hidden?: boolean }) {
   return (
     <View
+      aria-hidden={hidden || undefined}
       className={`flex-none items-center justify-center rounded-md border border-neutral-300 bg-neutral-100 px-1.5 py-0.5 ${className}`}
     >
       <Text className="font-fig-med text-11 text-neutral-600">{children}</Text>

@@ -369,26 +369,24 @@ export function RailSidebar() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("rail.search")}
         onPress={shell.openPalette}
         className="h-[32px] flex-row items-center gap-sm rounded-xl border border-neutral-300 bg-surface px-2.5"
       >
         <Icon name="magnifying-glass" size={14} color={organic.neutral[700]} />
         <Text className="font-fig text-13 text-neutral-700">{t("rail.search")}</Text>
         <View className="ml-auto">
-          <Kbd>⌘K</Kbd>
+          <Kbd hidden>⌘K</Kbd>
         </View>
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("rail.newNote")}
         onPress={() => shell.newNote()}
         className="h-[34px] flex-row items-center justify-center gap-1.75 rounded-xl border border-accent"
       >
         <Icon name="plus" size={14} color={organic.accent.DEFAULT} />
         <Text className="font-fig-med text-13 text-accent-700">{t("rail.newNote")}</Text>
-        <Kbd>⌘N</Kbd>
+        <Kbd hidden>⌘N</Kbd>
       </Pressable>
 
       <View className="gap-0.25">
@@ -629,39 +627,38 @@ function RailRow({
 }) {
   const { t } = useI18n();
   return (
-    <Pressable
-      {...pressA11y("button", { current: active })}
-      accessibilityLabel={label}
-      onPress={onPress}
-      onLongPress={onMenu}
+    <View
       className={`h-[30px] flex-row items-center gap-2.25 rounded-xl ${nested ? "pl-5.5 pr-2.5" : "px-2.5"}`}
       style={active ? { backgroundColor: organic.accent[100] } : undefined}
     >
-      {icon ? (
-        <Icon
-          name={icon}
-          size={15}
-          color={active ? organic.accent[700] : (iconColor ?? organic.neutral[700])}
-          weight={active ? "fill" : "regular"}
-        />
-      ) : nested ? (
-        <View className="h-1.25 w-1.25 rounded-full bg-neutral-600" />
-      ) : null}
-      <Text
-        numberOfLines={1}
-        className={`shrink font-fig text-13 ${active ? "text-accent-800" : "text-neutral-700"}`}
+      <Pressable
+        {...pressA11y("button", { current: active })}
+        onPress={onPress}
+        onLongPress={onMenu}
+        className="min-w-0 flex-1 flex-row items-center gap-2.25 self-stretch"
       >
-        {label}
-      </Text>
-      {typeof count === "number" && count > 0 ? (
-        <Text className="ml-auto font-fig text-11 text-neutral-600">{count}</Text>
-      ) : null}
-      {onMenu ? (
-        <View className={typeof count === "number" && count > 0 ? "" : "ml-auto"}>
-          <MiniButton icon="dots-three" label={t("rail.notebookActions")} size={14} onPress={onMenu} />
-        </View>
-      ) : null}
-    </Pressable>
+        {icon ? (
+          <Icon
+            name={icon}
+            size={15}
+            color={active ? organic.accent[700] : (iconColor ?? organic.neutral[700])}
+            weight={active ? "fill" : "regular"}
+          />
+        ) : nested ? (
+          <View className="h-1.25 w-1.25 rounded-full bg-neutral-600" />
+        ) : null}
+        <Text
+          numberOfLines={1}
+          className={`shrink font-fig text-13 ${active ? "text-accent-800" : "text-neutral-700"}`}
+        >
+          {label}
+        </Text>
+        {typeof count === "number" && count > 0 ? (
+          <Text className="ml-auto font-fig text-11 text-neutral-600">{count}</Text>
+        ) : null}
+      </Pressable>
+      {onMenu ? <MiniButton icon="dots-three" label={t("rail.notebookActions")} size={14} onPress={onMenu} /> : null}
+    </View>
   );
 }
 
@@ -1101,7 +1098,6 @@ function CardRow({
   return (
     <Pressable
       {...pressA11y("button", { current: selected })}
-      accessibilityLabel={note.title || t("common.untitled")}
       onPress={onPress}
       className="gap-1.25 border-b border-neutral-300 px-lg py-3.25"
       style={
@@ -1160,7 +1156,6 @@ function DenseRow({ note, selected, onPress }: { note: Note; selected: boolean; 
   return (
     <Pressable
       {...pressA11y("button", { current: selected })}
-      accessibilityLabel={note.title || t("common.untitled")}
       onPress={onPress}
       className="h-[30px] flex-row items-center gap-sm px-lg"
       style={selected ? { backgroundColor: organic.accent[100] } : undefined}
