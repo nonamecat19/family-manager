@@ -111,3 +111,4 @@ export {
 } from "./preferences.tsx";
 export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";
 export { useDocumentTitle } from "./useDocumentTitle.ts";
+export { dialogName } from "./dialogName.ts";

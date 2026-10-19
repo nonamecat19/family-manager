@@ -6,6 +6,7 @@ import { CheckIcon, Icon } from "../icons.tsx";
 import { useTheme } from "../theme.tsx";
 import { FormField } from "./FormField.tsx";
 import { inputTreatment } from "./TextField.tsx";
+import { dialogName } from "../dialogName.ts";
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -129,7 +130,7 @@ export function Select<T extends string>({
             </Text>
             <Icon name="caret-down" size={16} color={t.neutral[700]} />
           </Touchable>
-          <Modal transparent visible={anchor !== null} onRequestClose={close} animationType="none" {...(Platform.OS === "web" ? ({ "aria-label": label } as object) : null)}>
+          <Modal transparent visible={anchor !== null} onRequestClose={close} animationType="none" {...dialogName(label)}>
             <Pressable accessible={false} focusable={false} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
             {anchor ? (
               <View
