@@ -1,5 +1,5 @@
 import type { Money } from "@fm/api";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 
 import { IconCircle, MoneyText } from "@/components/kit";
 import { Badge, Divider, Avatar } from "@fm/ui";
@@ -15,7 +15,7 @@ export interface TransactionRowProps {
   income?: boolean;
   templateLabel?: string;
   onPress?: () => void;
-  onLongPress?: () => void;
+  onDelete?: () => void;
   divider?: boolean;
 }
 
@@ -30,7 +30,7 @@ export function TransactionRow({
   income = false,
   templateLabel,
   onPress,
-  onLongPress,
+  onDelete,
   divider = true,
 }: TransactionRowProps) {
   const body = (
@@ -54,12 +54,21 @@ export function TransactionRow({
 
   return (
     <View>
-      {onPress || onLongPress ? (
+      {onPress || onDelete ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={title}
           onPress={onPress}
-          onLongPress={onLongPress}
+          onLongPress={onDelete}
+          {...(Platform.OS === "web" && onDelete
+            ? {
+                onKeyDown: (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
+                  if (event.nativeEvent.key !== "Delete" && event.nativeEvent.key !== "Backspace") return;
+                  event.preventDefault?.();
+                  onDelete();
+                },
+              }
+            : null)}
           style={({ pressed }) => (pressed ? { opacity: 0.75 } : null)}
         >
           {body}

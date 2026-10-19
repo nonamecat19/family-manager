@@ -326,7 +326,7 @@ export default function TransactionsScreen() {
                           params: { transactionId: transaction.id },
                         })
                       }
-                      onLongPress={() => confirmDelete(transaction.id, title)}
+                      onDelete={() => confirmDelete(transaction.id, title)}
                       divider={index < day.transactions.length - 1}
                     />
                   );

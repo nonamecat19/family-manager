@@ -15,6 +15,7 @@ import {
   useAccounts,
   useCategoryTree,
   useCreateTransaction,
+  useDeleteTransaction,
   useFinanceMembers,
   useFinanceSettings,
   useLogTemplate,
@@ -40,7 +41,7 @@ import {
   DateSheet,
   MemberSheet,
 } from "@/components/screens/add-transaction/pickers";
-import { Button, iconOr, Kicker, Screen, ScreenHeader } from "@fm/ui";
+import { Button, iconOr, Kicker, Screen, ScreenHeader, showAlert } from "@fm/ui";
 
 type Kind = "expense" | "income";
 
@@ -73,6 +74,7 @@ export default function AddTransactionScreen() {
   const existing = useTransaction(editingId);
   const createTransaction = useCreateTransaction();
   const updateTransaction = useUpdateTransaction();
+  const deleteTransaction = useDeleteTransaction();
   const logTemplate = useLogTemplate();
 
   const baseCurrency = settings.data?.baseCurrencyCode || "UAH";
@@ -257,7 +259,34 @@ export default function AddTransactionScreen() {
     }
   };
 
-  const busy = createTransaction.isPending || updateTransaction.isPending || logTemplate.isPending;
+  const remove = () => {
+    if (editingId === "") return;
+    showAlert(t("transactions.deleteConfirm"), "", [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          setError(null);
+          setErrorRef(null);
+          deleteTransaction.mutate(editingId, {
+            onSuccess: () => router.back(),
+            onError: (e) => {
+              const shown = toDisplayError(e, t("add.deleteError"));
+              setError(shown.message);
+              setErrorRef(shown.reference ?? null);
+            },
+          });
+        },
+      },
+    ]);
+  };
+
+  const busy =
+    createTransaction.isPending ||
+    updateTransaction.isPending ||
+    logTemplate.isPending ||
+    deleteTransaction.isPending;
 
   return (
     <Screen>
@@ -405,6 +434,9 @@ export default function AddTransactionScreen() {
               onPress={() => void submit()}
               disabled={busy}
             />
+            {editingId !== "" ? (
+              <Button title={t("add.delete")} tone="dangerLink" onPress={remove} disabled={busy} testID="transaction-delete" />
+            ) : null}
           </View>
         </>
       )}
