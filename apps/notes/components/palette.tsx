@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n, type Translate, type TranslationKey } from "./i18n/index.ts";
-import { Icon, organic, type IconName } from "@fm/ui/notes-app";
+import { Icon, organic, type IconName, pressA11y } from "@fm/ui/notes-app";
 import { FailureNote } from "@fm/ui/notes";
 import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
@@ -29,9 +29,8 @@ export function FacetPill({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { selected: active })}
       accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
       onPress={onPress}
       className={`flex-none rounded-full border px-2.25 py-0.75 ${
         active ? "border-accent bg-accent-100" : "border-transparent bg-neutral-200"
@@ -270,9 +269,8 @@ function HitRow({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { current: selected })}
       accessibilityLabel={hit.title}
-      accessibilityState={{ selected }}
       onPress={onPress}
       className={`flex-row items-center gap-2.75 rounded-xl px-2.5 py-2.25 ${
         selected ? "bg-accent-100" : ""

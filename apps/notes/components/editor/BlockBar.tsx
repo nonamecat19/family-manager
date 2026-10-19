@@ -2,7 +2,7 @@ import { BlockType } from "@fm/sdk/notes/v1/notes_pb";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n, type TranslationKey } from "../i18n/index.ts";
-import { Icon, organic, type IconName } from "@fm/ui/notes-app";
+import { Icon, organic, type IconName, pressA11y } from "@fm/ui/notes-app";
 
 
 export interface BlockBarProps {
@@ -113,9 +113,8 @@ function BarButton({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { selected: active, disabled })}
       accessibilityLabel={label}
-      accessibilityState={{ selected: active, disabled }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={4}

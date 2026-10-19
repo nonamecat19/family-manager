@@ -3,7 +3,7 @@ import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
-import { Divider, Icon, organic, type IconName } from "@fm/ui/notes-app";
+import { Divider, Icon, organic, type IconName, pressA11y } from "@fm/ui/notes-app";
 import { ConflictChoice, RichBlockInput, type RichBlockLabels } from "@fm/ui/notes";
 import type { RichText, Selection } from "@fm/ui/marks";
 import { useI18n } from "../i18n/index.ts";
@@ -345,9 +345,7 @@ function BlockRow({
     return wrap(
       <View className="flex-row items-start gap-2.5 py-0.75">
         <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: block.checked, disabled: !editable || locked }}
-          aria-checked={block.checked}
+          {...pressA11y("checkbox", { checked: block.checked, disabled: !editable || locked }, onToggle)}
           accessibilityLabel={block.text || t("blockBar.todo")}
           disabled={!editable || locked}
           onPress={onToggle}
@@ -434,9 +432,8 @@ function GutterButton({
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { disabled: !onPress })}
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !onPress }}
       disabled={!onPress}
       onPress={onPress}
       hitSlop={6}
