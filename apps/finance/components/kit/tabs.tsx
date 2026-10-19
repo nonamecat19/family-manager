@@ -60,7 +60,7 @@ export function PeriodTabs({ value, onChange, options = PERIOD_TABS, className =
     custom: t("common.period.custom"),
   };
   return (
-    <View className={`flex-row items-center justify-between ${className}`}>
+    <View accessibilityRole="tablist" className={`flex-row items-center justify-between ${className}`}>
       {options.map((option) => {
         const active = option === value;
         const choose = () => onChange(option);
