@@ -148,4 +148,13 @@ export const uk = {
   "notifications.topic.family.member.removed": "Хтось покинув родину",
   "notifications.topic.tasks.task.assigned": "Вам призначено завдання",
   "notifications.topic.tasks.task.due": "Настав термін виконання завдання",
+  "titles.app": "Родинні завдання",
+  "titles.tasks": "Завдання",
+  "titles.birthdays": "Дні народження",
+  "titles.birthdayNew": "Новий день народження",
+  "titles.onboarding": "Вітаємо",
+  "titles.settings": "Налаштування",
+  "titles.taskNew": "Нове завдання",
+  "titles.task": "Завдання",
+  "titles.login": "Вхід",
 } as const satisfies TranslationShape<typeof en>;

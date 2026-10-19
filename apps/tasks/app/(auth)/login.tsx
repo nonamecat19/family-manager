@@ -6,11 +6,13 @@ import { KeyboardAvoidingView, View } from "react-native";
 import { Body, Button, Caption, Display, Field, Screen, TextLink, Icon, organic, LanguageSection } from "@fm/ui";
 
 import { useI18n } from "../../components/i18n/index.tsx";
+import { useScreenTitle } from "../../components/screenTitle.ts";
 
 export default function LoginScreen() {
   const { auth } = useClients();
   const { signIn } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  useScreenTitle();
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");

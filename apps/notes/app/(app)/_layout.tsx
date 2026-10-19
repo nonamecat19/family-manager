@@ -58,6 +58,7 @@ import { useAuth } from "@fm/auth";
 import { StatusStrip } from "@fm/ui/notes";
 import { buildListRows } from "../../components/listRows.ts";
 import { newNoteTitle, splitTitle } from "../../components/newNote.ts";
+import { useScreenTitle } from "../../components/screenTitle.ts";
 
 
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -164,6 +165,7 @@ export default function AppLayout() {
 
 function Gate() {
   const { t } = useI18n();
+  useScreenTitle();
   const family = useFamily();
   const router = useRouter();
   const segments = useSegments();
