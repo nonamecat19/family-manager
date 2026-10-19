@@ -122,6 +122,8 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
 
   "add.title": "Нова операція",
   "add.editTitle": "Редагувати операцію",
+  "add.delete": "Видалити операцію",
+  "add.deleteError": "Не вдалося видалити операцію. Спробуйте ще раз.",
   "add.amount": "Сума",
   "add.templates": "Шаблони",
   "add.newTemplate": "Новий",

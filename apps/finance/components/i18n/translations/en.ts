@@ -87,6 +87,8 @@ export const en = {
 
   "add.title": "New transaction",
   "add.editTitle": "Edit transaction",
+  "add.delete": "Delete transaction",
+  "add.deleteError": "Could not delete the transaction. Try again.",
   "add.amount": "Amount",
   "add.templates": "Templates",
   "add.newTemplate": "New",
