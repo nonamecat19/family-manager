@@ -47,6 +47,7 @@ import {
   useTabScreenOptions,
   type IconName,
   pressA11y,
+  dialogName,
 } from "@fm/ui/notes-app";
 import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
@@ -715,7 +716,7 @@ export function ActionSheet({
 }) {
   const { t } = useI18n();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} {...dialogName(title)}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("common.close")}
@@ -796,7 +797,7 @@ function NotebookDialog({
   const [name, setName] = useState(initialName);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} {...dialogName(title)}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("common.close")}

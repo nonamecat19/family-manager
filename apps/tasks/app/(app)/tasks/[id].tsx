@@ -7,7 +7,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../../components/i18n/index.tsx";
-import { Button, Card, Icon, Screen, ScreenHeader, useTheme, pressA11y } from "@fm/ui";
+import { Button, Card, Icon, Screen, ScreenHeader, useTheme, pressA11y, dialogName } from "@fm/ui";
 import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
@@ -219,7 +219,7 @@ export default function TaskDetailScreen() {
         </View>
       </ScrollView>
 
-      <Modal visible={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} accessibilityLabel={t("common.cancel")}>
+      <Modal visible={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} accessibilityLabel={t("common.cancel")} title={t("tasks.deleteConfirm")}>
         <View className="rounded-2xl bg-bg p-6 gap-4">
           <Text className="text-19 font-fig-bold text-fg">{t("tasks.deleteConfirm")}</Text>
           <Text className="text-15 text-neutral-600">{t("tasks.deleteConfirmMessage")}</Text>
@@ -242,10 +242,10 @@ export default function TaskDetailScreen() {
   );
 }
 
-function Modal({ visible, onClose, accessibilityLabel, children }: { visible: boolean; onClose: () => void; accessibilityLabel: string; children: React.ReactNode }) {
+function Modal({ visible, onClose, accessibilityLabel, title, children }: { visible: boolean; onClose: () => void; accessibilityLabel: string; title: string; children: React.ReactNode }) {
   if (!visible) return null;
   return (
-    <NativeModal visible transparent animationType="fade" onRequestClose={onClose}>
+    <NativeModal visible transparent animationType="fade" onRequestClose={onClose} {...dialogName(title)}>
       <View className="flex-1 items-center justify-center p-4">
         <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onClose} className="absolute inset-0 bg-neutral-900/50" />
         <View className="w-full">{children}</View>
@@ -274,7 +274,7 @@ function EditTaskSheet({
   if (!visible) return null;
 
   return (
-    <Modal visible onClose={onClose} accessibilityLabel={t("common.cancel")}>
+    <Modal visible onClose={onClose} accessibilityLabel={t("common.cancel")} title={t("common.edit")}>
       <KeyboardAvoidingView behavior="padding" className="w-full max-h-[90%] rounded-t-[28px] bg-bg">
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
           <View className="flex-row items-center justify-between">
