@@ -59,7 +59,7 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui/notes-app";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic, pressA11y } from "@fm/ui/notes-app";
 import { FailureNote, ItemTask, NoteFilesPanel, PhotoBlock, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
 import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
@@ -697,9 +697,8 @@ function CommentsColumn({
               <Text className="font-fig text-11.5 text-neutral-700">{t("common.cancel")}</Text>
             </Pressable>
             <Pressable
-              accessibilityRole="button"
+              {...pressA11y("button", { disabled: body.trim() === "" })}
               accessibilityLabel={t("note.addComment")}
-              accessibilityState={{ disabled: body.trim() === "" }}
               disabled={body.trim() === ""}
               onPress={submit}
               className="ml-auto"
@@ -739,9 +738,8 @@ function CommentThread({
 
       {resolved.length > 0 ? (
         <Pressable
-          accessibilityRole="button"
+          {...pressA11y("button", { expanded: showResolved })}
           accessibilityLabel={t("note.resolved")}
-          accessibilityState={{ expanded: showResolved }}
           onPress={() => setShowResolved((current) => !current)}
           className="flex-row items-center gap-1.5 py-0.5"
         >

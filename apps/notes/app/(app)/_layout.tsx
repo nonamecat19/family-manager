@@ -46,6 +46,7 @@ import {
   tabIcon,
   useTabScreenOptions,
   type IconName,
+  pressA11y,
 } from "@fm/ui/notes-app";
 import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
@@ -626,9 +627,8 @@ function RailRow({
   const { t } = useI18n();
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { current: active })}
       accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
       onPress={onPress}
       onLongPress={onMenu}
       className={`h-[30px] flex-row items-center gap-2.25 rounded-xl ${nested ? "pl-5.5 pr-2.5" : "px-2.5"}`}
@@ -730,9 +730,8 @@ export function ActionSheet({
           {actions.map((action) => (
             <Pressable
               key={action.key}
-              accessibilityRole="button"
+              {...pressA11y("button", { selected: action.selected ?? false })}
               accessibilityLabel={action.label}
-              accessibilityState={{ selected: action.selected ?? false }}
               onPress={() => {
                 onClose();
                 action.onPress();
@@ -1098,9 +1097,8 @@ function CardRow({
   const { relative } = useDates();
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { current: selected })}
       accessibilityLabel={note.title || t("common.untitled")}
-      accessibilityState={{ selected }}
       onPress={onPress}
       className="gap-1.25 border-b border-neutral-300 px-lg py-3.25"
       style={
@@ -1158,9 +1156,8 @@ function DenseRow({ note, selected, onPress }: { note: Note; selected: boolean; 
   const { stamp } = useDates();
   return (
     <Pressable
-      accessibilityRole="button"
+      {...pressA11y("button", { current: selected })}
       accessibilityLabel={note.title || t("common.untitled")}
-      accessibilityState={{ selected }}
       onPress={onPress}
       className="h-[30px] flex-row items-center gap-sm px-lg"
       style={selected ? { backgroundColor: organic.accent[100] } : undefined}
