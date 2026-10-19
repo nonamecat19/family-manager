@@ -106,7 +106,6 @@ export default function HomeScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("home.thisWeeksPlan")}
           onPress={() => router.push("/(app)/meal-plan")}
           className="flex-row items-center gap-lg rounded-2xl bg-accent2-200 px-5 py-4.5"
         >
@@ -126,7 +125,6 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           testID="home-favorites"
-          accessibilityLabel={t("home.favorites")}
           onPress={() => router.push("/(app)/favorites")}
           className="flex-row items-center justify-between rounded-2xl border-2 border-dashed border-neutral-400 px-5 py-3.75"
         >
@@ -156,7 +154,6 @@ function CategoryCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={category.name}
       onPress={onPress}
       className="min-h-[100px] flex-1 basis-[45%] justify-between gap-xl rounded-2xl px-lg pb-4.25 pt-3.75"
       style={{ backgroundColor: tint.bg }}
@@ -193,7 +190,6 @@ function TopRatedCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={recipe.title}
       onPress={onPress}
       className="w-[158px] flex-none rounded-2xl bg-neutral-100 p-3.5 shadow-card"
     >

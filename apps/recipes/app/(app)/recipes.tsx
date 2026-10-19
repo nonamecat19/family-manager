@@ -310,7 +310,6 @@ function RecipeRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={recipe.title}
       onPress={onPress}
       className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 py-3 pl-3 pr-lg shadow-card"
     >

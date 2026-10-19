@@ -57,7 +57,6 @@ function FavoriteCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={recipe.title}
       onPress={onPress}
       className="flex-1 basis-[45%] rounded-2xl bg-neutral-100 p-3.5 shadow-card"
     >

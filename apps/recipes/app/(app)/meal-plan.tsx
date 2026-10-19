@@ -188,6 +188,7 @@ function WeekTab() {
                     accessibilityRole="button"
                     accessibilityLabel={t("mealPlan.removeMealFromDay", {
                       title: recipe?.title ?? t("mealPlan.unknownRecipe"),
+                      slot: t(SLOT_LABEL_KEYS[entry.slot] ?? "mealPlan.slotMeal"),
                       day: day.name,
                     })}
                     onPress={() =>
@@ -222,7 +223,11 @@ function WeekTab() {
               <Pressable
                 accessibilityRole="button"
                 testID={`plan-day-${day.iso}`}
-                accessibilityLabel={t("mealPlan.planAMealForDay", { day: day.name, num: day.num })}
+                accessibilityLabel={t("mealPlan.planAMealForDay", {
+                  state: dayEntries.length === 0 ? t("mealPlan.nothingPlanned") : t("mealPlan.addAnother"),
+                  day: day.name,
+                  num: day.num,
+                })}
                 onPress={() => setAddingTo(day.iso)}
                 className="flex-row items-center justify-between rounded-xl border-[1.5px] border-dashed border-neutral-400 px-3.75 py-2.75"
               >
@@ -252,7 +257,6 @@ function WeekTab() {
                 key={r.id}
                 accessibilityRole="button"
                 testID="plan-recipe"
-                accessibilityLabel={r.title}
                 onPress={() => {
                   if (addingTo === null) return;
                   planMeal.mutate({ recipeId: r.id, date: addingTo, slot, servings: 0 });
