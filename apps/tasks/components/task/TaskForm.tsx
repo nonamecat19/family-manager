@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native
 
 import { toISODate } from "@fm/api";
 import { Priority } from "@fm/api/tasks";
-import { Button, Field, Icon, Kicker, useTheme, pressA11y } from "@fm/ui";
+import { Button, Field, Icon, Kicker, useTheme, pressA11y, dialogName } from "@fm/ui";
 import { memberColor } from "../kit/tokens.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { taskDateForPicker, taskTimeForPicker, taskTimeFromPicker } from "./utils.tsx";
@@ -214,7 +214,7 @@ function PickerSheet({ visible, titleKey, onClose, onDone, children }: { visible
   const { t } = useI18n();
   const theme = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} {...dialogName(t(titleKey))}>
       <View className="flex-1 justify-end">
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.cancel")} onPress={onClose} className="absolute inset-0 bg-neutral-900/50" />
         <View className="rounded-t-[28px] bg-bg p-4">
@@ -243,7 +243,7 @@ function AssigneePicker({ visible, onClose, members, selected, onChange }: {
   const theme = useTheme();
   if (!visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} {...dialogName(t("tasks.assigneesLabel"))}>
       <View className="flex-1 justify-end">
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.cancel")} onPress={onClose} className="absolute inset-0 bg-neutral-900/50" />
         <View className="max-h-[80%] rounded-t-[28px] bg-bg p-4">

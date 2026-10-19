@@ -19,6 +19,7 @@ import {
   SettingsSection,
   useTheme,
   pressA11y,
+  dialogName,
 } from "@fm/ui";
 
 export function GoogleCalendarSection() {
@@ -182,6 +183,7 @@ export function GoogleCalendarSection() {
         transparent
         animationType="fade"
         onRequestClose={() => setShowCalendarPicker(false)}
+        {...dialogName(t("settings.selectCalendar"))}
       >
         <View className="flex-1 justify-center p-4">
           <View

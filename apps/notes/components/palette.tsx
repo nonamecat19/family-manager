@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n, type Translate, type TranslationKey } from "./i18n/index.ts";
-import { Icon, organic, type IconName, pressA11y } from "@fm/ui/notes-app";
+import { Icon, organic, type IconName, pressA11y, dialogName } from "@fm/ui/notes-app";
 import { FailureNote } from "@fm/ui/notes";
 import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
@@ -135,7 +135,7 @@ export function Palette({ visible, onClose, onOpenNote, onOpenNotebook, onCreate
   let flatIndex = -1;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} {...dialogName(t("search.title"))}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("common.close")}
