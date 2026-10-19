@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Priority, TaskStatus, type Task } from "@fm/api/tasks";
 
-import { useTheme } from "@fm/ui";
+import { useTheme, pressA11y } from "@fm/ui";
 
 import { useI18n } from "../i18n/index.tsx";
 import { priorityLabel, dueLabel, memberInitials } from "./utils.tsx";
@@ -43,18 +43,16 @@ export function TaskItem({ task, memberColors, onPress, onToggle, disabled = fal
   return (
     <Pressable
       testID={`task-${task.id}`}
-      accessibilityRole="button"
+      {...pressA11y("button", { selected: isDone })}
       accessibilityLabel={task.title}
-      accessibilityState={{ selected: isDone }}
       disabled={disabled}
       onPress={onPress}
       className="flex-row items-start gap-3"
     >
       <Pressable
         testID={`task-toggle-${task.id}`}
-        accessibilityRole="button"
+        {...pressA11y("button", { selected: isDone })}
         accessibilityLabel={isDone ? tr("tasks.reopenTask") : tr("tasks.markDone")}
-        accessibilityState={{ selected: isDone }}
         disabled={disabled}
         onPress={(event) => {
           event.stopPropagation();

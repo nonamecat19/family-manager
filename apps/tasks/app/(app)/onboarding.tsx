@@ -7,7 +7,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.tsx";
-import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection } from "@fm/ui";
+import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic, LanguageSection, pressA11y } from "@fm/ui";
 
 const FALLBACK_TIMEZONE = "Europe/Kyiv";
 
@@ -167,9 +167,8 @@ export default function OnboardingScreen() {
           </View>
 
           <Pressable
-            accessibilityRole="button"
+            {...pressA11y("button", { disabled: busy })}
             accessibilityLabel={t("onboarding.inviteByLink")}
-            accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={() => setInviteOpen(true)}
             className="mt-2.8 flex-row items-center justify-center gap-1.4 rounded-md border border-dashed border-neutral-400 px-4.2 py-2.8"

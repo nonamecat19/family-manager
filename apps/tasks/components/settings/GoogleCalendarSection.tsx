@@ -18,6 +18,7 @@ import {
   SettingsLinkRow,
   SettingsSection,
   useTheme,
+  pressA11y,
 } from "@fm/ui";
 
 export function GoogleCalendarSection() {
@@ -213,8 +214,7 @@ export function GoogleCalendarSection() {
               {calendars.map((calendar) => (
                 <Pressable
                   key={calendar.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: connection?.calendarId === calendar.id }}
+                  {...pressA11y("button", { selected: connection?.calendarId === calendar.id })}
                   onPress={() => void handleCalendarSelect(calendar.id)}
                   disabled={busy}
                   className={`mb-2 flex-row items-center justify-between rounded-xl px-4 py-3.5 ${connection?.calendarId === calendar.id ? "bg-accent/10" : "bg-neutral-100"}`}

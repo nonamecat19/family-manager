@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native
 
 import { toISODate } from "@fm/api";
 import { Priority } from "@fm/api/tasks";
-import { Button, Field, Icon, Kicker, useTheme } from "@fm/ui";
+import { Button, Field, Icon, Kicker, useTheme, pressA11y } from "@fm/ui";
 import { memberColor } from "../kit/tokens.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { taskDateForPicker, taskTimeForPicker, taskTimeFromPicker } from "./utils.tsx";
@@ -80,9 +80,8 @@ export function TaskForm({ members, initialData, onSave, onClose }: TaskFormProp
           {priorityOptions.map((option) => (
             <Pressable
               key={option.value}
-              accessibilityRole="button"
+              {...pressA11y("button", { selected: priority === option.value })}
               accessibilityLabel={option.label}
-              accessibilityState={{ selected: priority === option.value }}
               onPress={() => setPriority(option.value)}
               className={`flex-1 items-center justify-center rounded-full border-2 py-2.5 ${priority === option.value ? "border-accent bg-accent" : "border-neutral-300"}`}
             >
@@ -255,14 +254,13 @@ function AssigneePicker({ visible, onClose, members, selected, onChange }: {
           <ScrollView className="max-h-64">
             {members.map((member, index) => {
               const isSelected = selected.includes(member.userId);
+              const toggle = () => onChange(isSelected ? selected.filter((id) => id !== member.userId) : [...selected, member.userId]);
               const color = memberColor(index);
               return (
                 <Pressable
                   key={member.userId}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isSelected }}
-                  aria-checked={isSelected}
-                  onPress={() => onChange(isSelected ? selected.filter((id) => id !== member.userId) : [...selected, member.userId])}
+                  {...pressA11y("checkbox", { checked: isSelected }, toggle)}
+                  onPress={toggle}
                   className="flex-row items-center gap-3 px-4 py-3.5"
                 >
                   <View className="h-8 w-8 flex-none items-center justify-center rounded-full" style={{ backgroundColor: color }}>
