@@ -134,7 +134,7 @@ func (q *Queries) GetSuggestionByNotification(ctx context.Context, arg GetSugges
 const insertSuggestion = `-- name: InsertSuggestion :one
 INSERT INTO suggestions (family_id, user_id, membership_generation, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id)
 SELECT $1, $2, capture_memberships.membership_generation, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15 FROM capture_memberships WHERE capture_memberships.family_id = $1 AND capture_memberships.user_id = $2
-ON CONFLICT (family_id, user_id, notification_id) DO NOTHING
+ON CONFLICT (notification_id) DO NOTHING
 RETURNING id, family_id, user_id, notification_id, status, amount_minor, currency_code, direction, merchant, card_hint, balance_minor, balance_currency_code, parser_id, occurred_at, suggested_account_id, suggested_category_id, finance_transaction_id, decided_at, created_at, updated_at, membership_generation
 `
 
