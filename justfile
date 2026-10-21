@@ -198,6 +198,9 @@ test-telegram-emu:
 test-telegram:
     cd services/telegram && go test -tags e2e -count=1 -v ./e2e/
 
+test-capture-e2e:
+    cd services/capture && go test -tags e2e -count=1 -v ./e2e/
+
 test-android app flow="":
     #!/usr/bin/env bash
     set -euo pipefail
