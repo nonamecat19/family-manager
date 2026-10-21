@@ -24,12 +24,16 @@ its owner confirms the suggestion into a finance transaction through
 `FinanceService.CreateTransaction`.
 When `family.member.removed` arrives, capture deletes that member's notifications, suggestions,
 prefill rules, settings and tombstones for the former family. The consumer is idempotent and uses
-both ids from the event; retries cannot affect another member or family.
+both ids from the event; retries cannot affect another member or family. Every row carries the
+membership generation that wrote it, and cleanup covers the removed generation and older ones, so a
+removal processed after a rejoin still deletes the ended membership's rows and leaves the new ones.
+The membership record itself (`capture_memberships`) is kept, marked inactive, to refuse stale
+tokens and late events.
 
 ### Sealed in the service
 The notification `title` and `text` are encrypted with AES-256-GCM under one service key,
-`CAPTURE_SEAL_KEY` (base64, 32 bytes, read from the environment, never committed). Boot fails
-without it. The scheme is the one `services/tasks` uses for Google refresh tokens: a version byte, a
+`CAPTURE_SEAL_KEY` (base64, 32 bytes, read from the environment or from the file named by
+`CAPTURE_SEAL_KEY_FILE`, never committed). Boot fails without it. The scheme is the one `services/tasks` uses for Google refresh tokens: a version byte, a
 random 12-byte nonce, and additional data bound to the domain, family id, user id, notification
 row id and field name (`title` or `text`). A row or field copied to another owner, notification or
 column fails to open. The service allocates the row id before sealing. The code is copied into
@@ -40,6 +44,11 @@ These fields are stored unencrypted, because the inbox lists, sorts and counts t
 detection and learned prefill match on them:
 - **Parsed suggestion fields:** amount, currency, direction, `merchant`, card hint (the last digits)
   and balance. On transfers, `merchant` is the counterparty, often a person's name.
+- **Suggestion state:** `status`, `decided_at`, the suggested account and category ids, row
+  timestamps and the ids linking a suggestion to its notification and owner.
+- **Membership records:** `capture_memberships` holds family id, user id, event revision, membership
+  generation, active flag and update time. It has no automatic expiry. Every other table also stores
+  the membership generation.
 - **Delivery metadata:** package name, device id, notification key, `posted_at`, `received_at`,
   `occurred_at`, parser id, and the capture settings' `allowed_packages`.
 - **Outcome:** the confirmed finance transaction id.
@@ -64,8 +73,9 @@ detection and learned prefill match on them:
   row and its suggestion, and in the same transaction writes a tombstone of (family_id, user_id,
   device_id, notification_key). A late re-upload of that key is then answered `DUPLICATE` and the
   item does not come back. The tombstone holds no text.
-- **Membership removal.** Removing or leaving a family deletes every capture row for that
-  (family id, user id), including clear parsed data, rules, settings and tombstones.
+- **Membership removal.** Removing or leaving a family deletes the notifications, suggestions,
+  rules, settings and tombstones of that (family id, user id), including clear parsed data. Only the
+  inactive membership record remains.
 
 ### Device side
 The app drops notifications from packages that are not on the owner's allow-list before they are
@@ -78,10 +88,10 @@ fields. Tests exercise error and retry paths with fixture text and assert no con
 contains it.
 
 ### Logs
-Title, text and the parsed fields are never logged by the service or the app. Parser failures are
-logged with the parser id and a reason code only. `rpc.Internal` and `rpc.Recover` log error and
+Title, text and the parsed fields are never logged by the service or the app. A notification no
+parser understands is stored without a log line. `rpc.Internal` and `rpc.Recover` log error and
 panic values, so capture code must not wrap notification content in errors. The submit handler's
-tests assert this.
+tests assert that parsed, unparsed and storage failure submissions log no notification content.
 
 ### Key rotation
 Rotation is not built in v1. The version byte reserves room for it: a later change can add a
