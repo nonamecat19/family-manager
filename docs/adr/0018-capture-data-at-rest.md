@@ -60,6 +60,17 @@ detection and learned prefill match on them:
   kept in clear to reject a late retry after the owner deletes a notification. They expire one
   year after deletion.
 
+The complete column list. Only `title_sealed` and `text_sealed` are encrypted:
+
+| table | columns stored in clear |
+|---|---|
+| `captured_notifications` | `id`, `family_id`, `user_id`, `membership_generation`, `device_id`, `notification_key`, `package_name`, `posted_at`, `received_at` |
+| `suggestions` | `id`, `family_id`, `user_id`, `membership_generation`, `notification_id`, `status`, `amount_minor`, `currency_code`, `direction`, `merchant`, `card_hint`, `balance_minor`, `balance_currency_code`, `parser_id`, `occurred_at`, `suggested_account_id`, `suggested_category_id`, `finance_transaction_id`, `decided_at`, `created_at`, `updated_at` |
+| `capture_settings` | `family_id`, `user_id`, `membership_generation`, `enabled`, `allowed_packages`, `created_at`, `updated_at` |
+| `prefill_rules` | `family_id`, `user_id`, `membership_generation`, `match_kind`, `match_value`, `account_id`, `category_id`, `created_at`, `updated_at` |
+| `deleted_notification_keys` | `family_id`, `user_id`, `membership_generation`, `device_id`, `notification_key`, `deleted_at` |
+| `capture_memberships` | `family_id`, `user_id`, `revision`, `membership_generation`, `active`, `updated_at` |
+
 ### Retention
 - **Purge.** A purge loop nulls the sealed title and text (the API reports this as `text_purged`)
   in three cases:
@@ -68,7 +79,9 @@ detection and learned prefill match on them:
   - 365 days after receipt for suggestions still pending.
 
   The parsed fields stay for the inbox history while the member remains in the family. Pending
-  suggestions lose their raw text after 365 days even if no decision has been made.
+  suggestions lose their raw text after 365 days even if no decision has been made. The purge reads
+  only the current membership generation. Rows of an ended membership are removed by the
+  `family.member.removed` cleanup instead, so they depend on that event being processed.
 - **Delete.** The owner can delete any captured notification at any time. The delete removes the
   row and its suggestion, and in the same transaction writes a tombstone of (family_id, user_id,
   device_id, notification_key). A late re-upload of that key is then answered `DUPLICATE` and the
