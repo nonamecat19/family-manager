@@ -59,13 +59,20 @@ func (m *MemberRemoved) Handle(ctx context.Context, subject events.Subject, payl
 		state, err := q.ApplyCaptureMemberRemoved(ctx, db.ApplyCaptureMemberRemovedParams{
 			FamilyID: familyID, UserID: userID, Revision: event.GetRevision(), MembershipGeneration: event.GetMembershipGeneration(),
 		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			current, err := q.LockCaptureMembership(ctx, db.LockCaptureMembershipParams{
+				FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration(),
+			})
+			if err != nil {
+				return fmt.Errorf("read newer membership: %w", err)
+			}
+			if current.MembershipGeneration <= event.GetMembershipGeneration() {
+				return nil
+			}
+		case err != nil:
 			return fmt.Errorf("apply member removal revision: %w", err)
-		}
-		if state.MembershipGeneration != event.GetMembershipGeneration() || state.Active {
+		case state.MembershipGeneration != event.GetMembershipGeneration() || state.Active:
 			return nil
 		}
 		if _, err := q.CleanupCaptureGenerationOnMemberRemoved(ctx, db.CleanupCaptureGenerationOnMemberRemovedParams{FamilyID: familyID, UserID: userID, MembershipGeneration: event.GetMembershipGeneration()}); err != nil {

@@ -44,8 +44,23 @@ type fakeQuerier struct {
 	revision   int64
 	generation int64
 	active     bool
+	removed    int64
 	failAt     string
 	failure    error
+}
+
+func (q *fakeQuerier) removedGeneration() int64 {
+	if q.removed != 0 {
+		return q.removed
+	}
+	return q.generation
+}
+
+func (q *fakeQuerier) LockCaptureMembership(_ context.Context, arg db.LockCaptureMembershipParams) (db.LockCaptureMembershipRow, error) {
+	if arg.FamilyID != q.familyID || arg.UserID != q.userID {
+		return db.LockCaptureMembershipRow{}, errors.New("unexpected member scope")
+	}
+	return db.LockCaptureMembershipRow{MembershipGeneration: q.generation, Active: q.active}, nil
 }
 
 func (q *fakeQuerier) ApplyCaptureMemberRemoved(_ context.Context, arg db.ApplyCaptureMemberRemovedParams) (db.ApplyCaptureMemberRemovedRow, error) {
@@ -64,7 +79,7 @@ func (q *fakeQuerier) cleanup(name string, familyID, userID pgtype.UUID, generat
 	if familyID != q.familyID || userID != q.userID {
 		return 0, fmt.Errorf("%s received unexpected member scope", name)
 	}
-	if generation != q.generation {
+	if generation != q.removedGeneration() {
 		return 0, fmt.Errorf("%s received unexpected generation %d", name, generation)
 	}
 	if name == q.failAt {
@@ -152,14 +167,28 @@ func TestHandlePropagatesCleanupErrorsForRetry(t *testing.T) {
 	}
 }
 
-func TestHandleStaleRemovalDoesNotCleanRejoinedGeneration(t *testing.T) {
+func TestHandleRemovalAfterRejoinCleansOnlyTheEndedGeneration(t *testing.T) {
 	handler, store := newTestHandler(t, 7, "", nil)
-	store.q.revision, store.q.generation, store.q.active = 8, 4, true
-	if err := handler.Handle(context.Background(), events.SubjectFamilyMemberRemoved, removedPayload(t, 7, 3)); err != nil {
+	store.q.revision, store.q.generation, store.q.active, store.q.removed = 8, 8, true, 6
+	if err := handler.Handle(context.Background(), events.SubjectFamilyMemberRemoved, removedPayload(t, 7, 6)); err != nil {
 		t.Fatal(err)
 	}
-	if len(store.q.calls) != 0 || store.q.generation != 4 || !store.q.active {
-		t.Fatalf("stale removal changed current membership: calls=%v generation=%d active=%v", store.q.calls, store.q.generation, store.q.active)
+	if !reflect.DeepEqual(store.q.calls, cleanupNames) || !store.committed {
+		t.Fatalf("cleanup calls = %v committed=%v, want %v", store.q.calls, store.committed, cleanupNames)
+	}
+	if store.q.revision != 8 || store.q.generation != 8 || !store.q.active {
+		t.Fatalf("late removal changed current membership: revision=%d generation=%d active=%v", store.q.revision, store.q.generation, store.q.active)
+	}
+}
+
+func TestHandleStaleRemovalOfTheCurrentGenerationDoesNothing(t *testing.T) {
+	handler, store := newTestHandler(t, 8, "", nil)
+	store.q.generation = 6
+	if err := handler.Handle(context.Background(), events.SubjectFamilyMemberRemoved, removedPayload(t, 7, 6)); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.q.calls) != 0 || !store.q.active {
+		t.Fatalf("stale removal cleaned the current membership: calls=%v active=%v", store.q.calls, store.q.active)
 	}
 }
 
