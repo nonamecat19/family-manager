@@ -34,20 +34,20 @@ RETURNING revision, membership_generation, active;
 
 -- name: CleanupCaptureGenerationOnMemberRemoved :execrows
 DELETE FROM suggestions
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3;
 
 -- name: CleanupCapturedGenerationOnMemberRemoved :execrows
 DELETE FROM captured_notifications
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3;
 
 -- name: CleanupDeletedKeysGenerationOnMemberRemoved :execrows
 DELETE FROM deleted_notification_keys
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3;
 
 -- name: CleanupPrefillGenerationOnMemberRemoved :execrows
 DELETE FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3;
 
 -- name: CleanupSettingsGenerationOnMemberRemoved :execrows
 DELETE FROM capture_settings
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3;
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3;

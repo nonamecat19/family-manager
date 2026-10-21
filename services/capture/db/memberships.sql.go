@@ -87,7 +87,7 @@ func (q *Queries) ApplyCaptureMemberRemoved(ctx context.Context, arg ApplyCaptur
 
 const cleanupCaptureGenerationOnMemberRemoved = `-- name: CleanupCaptureGenerationOnMemberRemoved :execrows
 DELETE FROM suggestions
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3
 `
 
 type CleanupCaptureGenerationOnMemberRemovedParams struct {
@@ -106,7 +106,7 @@ func (q *Queries) CleanupCaptureGenerationOnMemberRemoved(ctx context.Context, a
 
 const cleanupCapturedGenerationOnMemberRemoved = `-- name: CleanupCapturedGenerationOnMemberRemoved :execrows
 DELETE FROM captured_notifications
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3
 `
 
 type CleanupCapturedGenerationOnMemberRemovedParams struct {
@@ -125,7 +125,7 @@ func (q *Queries) CleanupCapturedGenerationOnMemberRemoved(ctx context.Context, 
 
 const cleanupDeletedKeysGenerationOnMemberRemoved = `-- name: CleanupDeletedKeysGenerationOnMemberRemoved :execrows
 DELETE FROM deleted_notification_keys
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3
 `
 
 type CleanupDeletedKeysGenerationOnMemberRemovedParams struct {
@@ -144,7 +144,7 @@ func (q *Queries) CleanupDeletedKeysGenerationOnMemberRemoved(ctx context.Contex
 
 const cleanupPrefillGenerationOnMemberRemoved = `-- name: CleanupPrefillGenerationOnMemberRemoved :execrows
 DELETE FROM prefill_rules
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3
 `
 
 type CleanupPrefillGenerationOnMemberRemovedParams struct {
@@ -163,7 +163,7 @@ func (q *Queries) CleanupPrefillGenerationOnMemberRemoved(ctx context.Context, a
 
 const cleanupSettingsGenerationOnMemberRemoved = `-- name: CleanupSettingsGenerationOnMemberRemoved :execrows
 DELETE FROM capture_settings
-WHERE family_id = $1 AND user_id = $2 AND membership_generation = $3
+WHERE family_id = $1 AND user_id = $2 AND membership_generation <= $3
 `
 
 type CleanupSettingsGenerationOnMemberRemovedParams struct {
