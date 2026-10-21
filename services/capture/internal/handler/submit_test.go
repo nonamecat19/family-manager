@@ -1,9 +1,13 @@
 package handler
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -198,5 +202,59 @@ func TestDuplicateSubmissionDoesNotScanCaptureHistory(t *testing.T) {
 	}
 	if q.keyLookups != 1 || q.historyLists != 0 || len(q.rows) != 250 {
 		t.Fatalf("key lookups = %d, history lists = %d, stored rows = %d", q.keyLookups, q.historyLists, len(q.rows))
+	}
+}
+
+type failingSuggestionQuerier struct{ *submitQuerier }
+
+func (q failingSuggestionQuerier) InsertSuggestion(context.Context, db.InsertSuggestionParams) (db.Suggestion, error) {
+	return db.Suggestion{}, errors.New("suggestion insert failed")
+}
+
+func TestSubmitNotificationsNeverLogsNotificationContent(t *testing.T) {
+	raw, err := os.ReadFile("../parser/testdata/monobank/uk_purchase.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.TrimSpace(string(raw))
+	const title = "private-title-marker"
+	const unparsed = "private-unparsed-marker"
+	var logs bytes.Buffer
+	box, err := crypto.NewBox("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit := func(q db.Querier, key, text string) error {
+		h := New(Options{Queries: q, Tx: &submitTx{q: q}, Box: box, Log: slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))})
+		item := &capturev1.CapturedNotification{DeviceId: "device-a", NotificationKey: key, PackageName: "com.bank.mobile", Title: title, Text: text}
+		_, err := h.SubmitNotifications(settingsContext(testMemberAID), connect.NewRequest(&capturev1.SubmitNotificationsRequest{Notifications: []*capturev1.CapturedNotification{item}}))
+		return err
+	}
+	ok := newSubmitQuerier()
+	if err := submit(ok, "parsed", body); err != nil {
+		t.Fatal(err)
+	}
+	if err := submit(ok, "unparsed", unparsed); err != nil {
+		t.Fatal(err)
+	}
+	failing := failingSuggestionQuerier{newSubmitQuerier()}
+	if err := submit(failing, "failing", body); connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("error = %v, want internal", err)
+	}
+	got := logs.String()
+	if !strings.Contains(got, "suggestion insert failed") {
+		t.Fatalf("internal error path was not logged through the handler logger: %q", got)
+	}
+	merchant := ""
+	for _, suggestion := range ok.suggestions {
+		merchant = suggestion.Merchant
+	}
+	if merchant == "" {
+		t.Fatal("fixture produced no merchant to look for")
+	}
+	for _, secret := range []string{body, title, unparsed, merchant} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("log contains notification content %q: %s", secret, got)
+		}
 	}
 }
