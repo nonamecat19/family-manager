@@ -256,8 +256,11 @@ enter a backup. The signing key and the R2 secret are kept in the operator's pas
 instead, and rotating the signing key logs every device out.
 
 Plaintext exists only in a `mktemp -d` directory (mode 0700, `umask 077`, under
-`BACKUP_STAGING_DIR`, default `$TMPDIR` or `/tmp`) and is removed on success and on any failure,
-together with any partial archive. Every dump is read back with `pg_restore --list` before the run
+`BACKUP_STAGING_DIR`, default `$TMPDIR` or `/tmp`) and is removed on success and on any failure the shell can trap (including SIGTERM and SIGHUP),
+together with any partial archive. A run killed with SIGKILL or lost to a power cut leaves its
+staging directory behind; the next run deletes every stale `fm-backup.*` directory before it
+starts, takes a `flock` so two runs cannot overlap, and refuses a staging directory inside
+`BACKUP_ROOT`. An off-site copy failure fails the run but keeps the local encrypted archive. Every dump is read back with `pg_restore --list` before the run
 is allowed to succeed. Fourteen encrypted runs are kept. They can still hold raw capture text that
 the 90 and 365 day purges have since nulled in the live database, until the run ages out.
 
