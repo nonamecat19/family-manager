@@ -59,8 +59,8 @@ cleanup() {
   if [[ -n "$STAGE" && -d "$STAGE" ]]; then
     rm -rf -- "$STAGE"
   fi
+  rm -f -- "$PARTIAL"
   if (( code != 0 )); then
-    rm -f -- "$PARTIAL"
     warn "run failed — removed the plaintext staging directory and any incomplete archive"
   fi
   exit "$code"
