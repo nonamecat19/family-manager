@@ -120,11 +120,11 @@ func capturedFixture(t *testing.T) (*Handler, *capturedQuerier, *capturedTransac
 		DeviceID: "device-a", NotificationKey: "notification-a", PackageName: "com.bank.mobile",
 		PostedAt: pgconv.TimestampFrom(now), ReceivedAt: pgconv.TimestampFrom(now),
 	}
-	row.TitleSealed, err = box.Seal("Payment received", crypto.Owner("capture", testFamilyID, testMemberAID, row.NotificationKey, "title"))
+	row.TitleSealed, err = box.Seal("Payment received", crypto.Owner("capture", testFamilyID, testMemberAID, testCapturedID, "title"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	row.TextSealed, err = box.Seal("125 UAH at Store", crypto.Owner("capture", testFamilyID, testMemberAID, row.NotificationKey, "text"))
+	row.TextSealed, err = box.Seal("125 UAH at Store", crypto.Owner("capture", testFamilyID, testMemberAID, testCapturedID, "text"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,6 +161,15 @@ func TestListCapturedNotificationsDecryptsOwnerAndIncludesSuggestionAfterPurge(t
 	got := resp.Msg.Notifications[0]
 	if !got.TextPurged || got.Title != "" || got.Text != "" || got.Suggestion == nil {
 		t.Fatalf("purged notification = %+v", got)
+	}
+}
+
+func TestListCapturedNotificationsRejectsSealedFieldsMovedFromAnotherRow(t *testing.T) {
+	h, q, _, row := capturedFixture(t)
+	q.notifications[0].ID = pgconv.MustUUID(testSuggestionAID)
+	q.notifications[0].NotificationKey = pgconv.UUIDString(row.ID)
+	if _, err := h.ListCapturedNotifications(settingsContext(testMemberAID), connect.NewRequest(&capturev1.ListCapturedNotificationsRequest{})); connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("moved sealed fields opened: %v", err)
 	}
 }
 

@@ -804,9 +804,6 @@ func (h *Handler) toProtoStoredNotification(n db.CapturedNotification, familyID,
 	if len(n.TitleSealed) > 0 {
 		title, err := h.box.Open(n.TitleSealed, owner)
 		if err != nil {
-			title, err = h.box.Open(n.TitleSealed, crypto.Owner("capture", familyID, userID, n.NotificationKey, "title"))
-		}
-		if err != nil {
 			return nil, fmt.Errorf("open notification title: %w", err)
 		}
 		stored.Title = title
@@ -814,9 +811,6 @@ func (h *Handler) toProtoStoredNotification(n db.CapturedNotification, familyID,
 	owner = crypto.Owner("capture", familyID, userID, pgconv.UUIDString(n.ID), "text")
 	if len(n.TextSealed) > 0 {
 		text, err := h.box.Open(n.TextSealed, owner)
-		if err != nil {
-			text, err = h.box.Open(n.TextSealed, crypto.Owner("capture", familyID, userID, n.NotificationKey, "text"))
-		}
 		if err != nil {
 			return nil, fmt.Errorf("open notification text: %w", err)
 		}
