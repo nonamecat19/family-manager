@@ -43,9 +43,15 @@ STAMP=$(date -u +%Y-%m-%dT%H-%M-%SZ)
 OUT="$BACKUP_ROOT/$STAMP.tar.gz.age"
 PARTIAL="$OUT.partial"
 STAGE=""
-WRITTEN=0
 
 [[ ! -e "$OUT" ]] || die "$OUT already exists — refusing to overwrite a backup"
+
+case "$(cd "$STAGING_BASE" 2>/dev/null && pwd -P)/" in
+  "$(cd "$BACKUP_ROOT" && pwd -P)"/*) die "BACKUP_STAGING_DIR must not be inside BACKUP_ROOT" ;;
+esac
+exec 9>"$STAGING_BASE/fm-backup.lock"
+flock -n 9 || die "another backup is running"
+find "$STAGING_BASE" -mindepth 1 -maxdepth 1 -type d -name 'fm-backup.*' -exec rm -rf -- {} +
 
 cleanup() {
   local code=$?
@@ -55,7 +61,6 @@ cleanup() {
   fi
   if (( code != 0 )); then
     rm -f -- "$PARTIAL"
-    (( WRITTEN )) && rm -f -- "$OUT"
     warn "run failed — removed the plaintext staging directory and any incomplete archive"
   fi
   exit "$code"
@@ -92,7 +97,6 @@ tar -C "$STAGE" -czf - "$STAMP" | age -r "$BACKUP_ENCRYPTION_KEY" -o "$PARTIAL"
 [[ -s "$PARTIAL" ]] || die "encrypted archive is empty"
 head -c 21 "$PARTIAL" | grep -q '^age-encryption.org/v1' || die "archive is not an age file"
 mv -- "$PARTIAL" "$OUT"
-WRITTEN=1
 chmod 0600 "$OUT"
 rm -rf -- "$STAGE"
 STAGE=""

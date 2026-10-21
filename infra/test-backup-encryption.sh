@@ -74,7 +74,12 @@ case "$cmd" in
     if [[ "${FAKE_FAIL:-}" == "pg_dump" ]]; then exit 1; fi
     for d in "$BACKUP_STAGING_DIR"/fm-backup.*; do
       [[ -d "$d" ]] && stat -c '%a' "$d" > "$FAKE_RECORD/stage-mode"
+      for r in "$d"/*/; do
+        [[ -d "$r" ]] && stat -c '%a' "$r" > "$FAKE_RECORD/rundir-mode"
+        [[ -f "${r}globals.sql" ]] && stat -c '%a' "${r}globals.sql" > "$FAKE_RECORD/globals-mode"
+      done
     done
+    if [[ -n "${FAKE_SLEEP:-}" ]]; then : > "$FAKE_RECORD/in-dump"; sleep 30; fi
     umask > "$FAKE_RECORD/umask"
     cat "$FAKE_DUMP"
     ;;
@@ -95,18 +100,22 @@ export FAKE_DUMP FAKE_RECORD="$T" FAKE_RESTORE_OUT="$T/restored.dump"
 export BACKUP_SKIP_ROOT_CHECK=1 DEPLOY_DIR="$DEPLOY" COMPOSE_FILE="$DEPLOY/docker-compose.prod.yml"
 export BACKUP_ROOT="$ROOT" BACKUP_STAGING_DIR="$STAGING" MIN_FREE_MB=0
 
-run_backup() { "$REPO/infra/backup.sh" >"$T/backup.out" 2>&1; }
+run_backup() { ( umask 022; "$REPO/infra/backup.sh" >"$T/backup.out" 2>&1 ); }
 
 unset BACKUP_ENCRYPTION_KEY
 if BACKUP_ENCRYPTION_KEY="" run_backup; then fail "backup succeeded with an empty BACKUP_ENCRYPTION_KEY"; fi
+grep -q 'BACKUP_ENCRYPTION_KEY is empty' "$T/backup.out" || fail "empty key was not refused by the explicit guard"
 [[ -z "$(find "$ROOT" -mindepth 1 -type f)" ]] || fail "an empty key left files in the backup directory"
-[[ -z "$(ls -A "$STAGING")" ]] || fail "an empty key left a staging directory"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "an empty key left a staging directory"
 pass "empty BACKUP_ENCRYPTION_KEY aborts without writing anything"
 
 if BACKUP_ENCRYPTION_KEY="$IDENTITY_SECRET" run_backup; then fail "backup accepted a private identity as the recipient"; fi
+grep -q 'private age identity' "$T/backup.out" || fail "private identity was not refused by the explicit guard"
 pass "a private age identity is refused as the encryption key"
 
 export BACKUP_ENCRYPTION_KEY="$RECIPIENT"
+mkdir -p "$STAGING/fm-backup.stale/leftover"
+printf 'stale plaintext\n' > "$STAGING/fm-backup.stale/leftover/old.dump"
 for i in $(seq 1 16); do
   printf 'old-run-%s\n' "$i" > "$ROOT/2000-01-$(printf '%02d' "$i")T00-00-00Z.tar.gz.age"
 done
@@ -122,10 +131,20 @@ NEW=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort |
 [[ -n "$NEW" ]] || fail "no new encrypted archive"
 [[ "$(readlink "$ROOT/latest")" == "$NEW" ]] || fail "latest does not point at the new archive"
 [[ -z "$(find "$ROOT" -mindepth 1 -not -name '*.tar.gz.age' -not -name latest)" ]] || fail "unexpected files in the backup directory"
-[[ -z "$(ls -A "$STAGING")" ]] || fail "plaintext staging directory left behind after success"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "plaintext staging directory left behind after success"
+[[ ! -e "$STAGING/fm-backup.stale" ]] || fail "stale plaintext staging from a killed run was not removed"
+[[ "$(cat "$T/rundir-mode")" == "700" ]] || fail "run directory mode was $(cat "$T/rundir-mode"), want 700"
+[[ "$(cat "$T/globals-mode")" == "600" ]] || fail "dump file mode was $(cat "$T/globals-mode"), want 600"
 [[ "$(cat "$T/stage-mode")" == "700" ]] || fail "staging directory mode was $(cat "$T/stage-mode"), want 700"
 [[ "$(cat "$T/umask")" == "0077" ]] || fail "umask was $(cat "$T/umask"), want 0077"
 pass "only encrypted files remain; staging was 0700 under umask 077 and is gone"
+
+for f in "$NEW"; do
+  [[ "$(head -c 21 "$f")" == "age-encryption.org/v1" ]] || fail "$f is not an age file"
+  if gzip -t "$f" 2>/dev/null; then fail "$f is readable as gzip"; fi
+  if tar -tzf "$f" >/dev/null 2>&1; then fail "$f is readable as a tar archive"; fi
+done
+pass "every stored backup is an age file, not a gzip or tar"
 
 if grep -rqa -- "$MARKER" "$ROOT"; then fail "plaintext marker found in the backup directory"; fi
 if grep -rqa -- "$SEAL_KEY" "$ROOT"; then fail "seal key found in the backup directory"; fi
@@ -159,7 +178,7 @@ run_restore() { "$REPO/infra/restore.sh" --drill capture latest >"$T/restore.out
 rm -f "$FAKE_RESTORE_OUT"
 BACKUP_AGE_IDENTITY="$IDENTITY" run_restore || { cat "$T/restore.out" >&2; fail "restore drill failed"; }
 grep -qa -- "$MARKER" "$FAKE_RESTORE_OUT" || fail "restore.sh did not feed the decrypted dump to pg_restore"
-[[ -z "$(ls -A "$STAGING")" ]] || fail "restore left plaintext in the staging directory"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "restore left plaintext in the staging directory"
 if BACKUP_AGE_IDENTITY="$WRONG_IDENTITY" run_restore; then fail "restore succeeded with the wrong identity"; fi
 if BACKUP_AGE_IDENTITY="" run_restore; then fail "restore ran without an identity"; fi
 pass "restore.sh decrypts with the held identity and cleans up; fails without it"
@@ -168,8 +187,43 @@ BEFORE=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sor
 if FAKE_FAIL=pg_dump run_backup; then fail "backup succeeded although pg_dump failed"; fi
 AFTER=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | md5sum)
 [[ "$BEFORE" == "$AFTER" ]] || fail "a failed run changed the set of archives"
-[[ -z "$(ls -A "$STAGING")" ]] || fail "a failed run left a plaintext staging directory"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "a failed run left a plaintext staging directory"
 [[ -z "$(find "$ROOT" -name '*.partial')" ]] || fail "a failed run left a partial archive"
 pass "failed run removes plaintext staging and partial archives"
+
+printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 1\n' > "$FAKEBIN/age"
+chmod 0755 "$FAKEBIN/age"
+if run_backup; then fail "backup succeeded although age failed"; fi
+rm -f "$FAKEBIN/age"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "an age failure left plaintext staging"
+[[ -z "$(find "$ROOT" -name '*.partial')" ]] || fail "an age failure left a partial archive"
+AFTER=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | md5sum)
+[[ "$BEFORE" == "$AFTER" ]] || fail "an age failure changed the set of archives"
+pass "encryption failure leaves no plaintext and no partial archive"
+
+printf '#!/usr/bin/env bash\nexit 1\n' > "$FAKEBIN/scp"
+chmod 0755 "$FAKEBIN/scp"
+if BACKUP_OFFSITE=scp BACKUP_OFFSITE_DEST=nowhere:/x run_backup; then fail "backup succeeded although the off-site copy failed"; fi
+rm -f "$FAKEBIN/scp"
+[[ -z "$(find "$STAGING" -mindepth 1 -not -name fm-backup.lock)" ]] || fail "an off-site failure left plaintext staging"
+[[ -z "$(find "$ROOT" -name '*.partial')" ]] || fail "an off-site failure left a partial archive"
+LAST=$(find "$ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz.age' | sort | tail -n 1)
+[[ "$(head -c 21 "$LAST")" == "age-encryption.org/v1" ]] || fail "off-site failure damaged the local encrypted archive"
+pass "off-site failure keeps the local encrypted archive and leaves no plaintext"
+
+sleep 1.2
+: > "$T/in-dump" && rm -f "$T/in-dump"
+( umask 022; FAKE_SLEEP=1 "$REPO/infra/backup.sh" >"$T/backup.out" 2>&1 ) &
+BG=$!
+for _ in $(seq 1 100); do [[ -e "$T/in-dump" ]] && break; sleep 0.1; done
+[[ -e "$T/in-dump" ]] || fail "backup never reached pg_dump"
+pkill -TERM -f "$REPO/infra/backup.sh\$" || fail "could not signal the running backup"
+wait "$BG" 2>/dev/null || true
+pkill -f '^sleep 30$' 2>/dev/null || true
+[[ -z "$(find "$STAGING" -mindepth 1 -type d)" ]] || fail "SIGTERM left plaintext staging"
+pass "SIGTERM during a dump removes plaintext staging"
+
+if BACKUP_STAGING_DIR="$ROOT/staging" run_backup; then fail "a staging directory inside BACKUP_ROOT was accepted"; fi
+pass "staging inside the backup directory is refused"
 
 printf '\nAll backup encryption checks passed.\n'
