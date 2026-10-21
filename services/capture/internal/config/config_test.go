@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -88,6 +90,39 @@ func TestDurationsOverride(t *testing.T) {
 	}
 	if cfg.Retention != 24*time.Hour || cfg.PurgeInterval != 5*time.Minute {
 		t.Fatalf("unexpected durations: %s %s", cfg.Retention, cfg.PurgeInterval)
+	}
+}
+
+func TestSealKeyFileReplacesEnv(t *testing.T) {
+	base(t)
+	t.Setenv("CAPTURE_SEAL_KEY", "")
+	path := filepath.Join(t.TempDir(), "seal")
+	if err := os.WriteFile(path, []byte(testKey+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CAPTURE_SEAL_KEY_FILE", path)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.SealKey) != 32 {
+		t.Fatalf("seal key length = %d, want 32", len(cfg.SealKey))
+	}
+}
+
+func TestSealKeyFileMissingOrInvalidFailsBoot(t *testing.T) {
+	base(t)
+	t.Setenv("CAPTURE_SEAL_KEY_FILE", filepath.Join(t.TempDir(), "absent"))
+	if _, err := Load(); err == nil {
+		t.Fatal("expected an error for an unreadable seal key file")
+	}
+	bad := filepath.Join(t.TempDir(), "bad")
+	if err := os.WriteFile(bad, []byte("short"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CAPTURE_SEAL_KEY_FILE", bad)
+	if _, err := Load(); err == nil {
+		t.Fatal("expected an error for a malformed seal key file")
 	}
 }
 

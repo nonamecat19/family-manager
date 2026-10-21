@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"time"
 
@@ -87,7 +88,15 @@ func Load() (*Config, error) {
 	if cfg.JWKSURL == "" {
 		return nil, fmt.Errorf("config: CAPTURE_JWKS_URL is required")
 	}
-	key, err := parseSealKey(strings.TrimSpace(v.GetString("SEAL_KEY")))
+	rawKey := strings.TrimSpace(v.GetString("SEAL_KEY"))
+	if path := v.GetString("SEAL_KEY_FILE"); path != "" {
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("config: read CAPTURE_SEAL_KEY_FILE: %w", err)
+		}
+		rawKey = strings.TrimSpace(string(body))
+	}
+	key, err := parseSealKey(rawKey)
 	if err != nil {
 		return nil, err
 	}
