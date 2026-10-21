@@ -240,27 +240,66 @@ under load grows past `mem_limit` and is OOM-killed instead of collecting.
 ADR 0004 is explicit that a VPS with no tested restore is worse than a managed platform. There
 is now a nightly backup, and a restore drill that has been run.
 
-`family-manager-backup.timer` fires `backup.sh` at 03:20 daily. Each run writes to
-`/var/backups/family-manager/<UTC timestamp>/`:
+`family-manager-backup.timer` fires `backup.sh` at 03:20 daily. Backups are always encrypted:
+the script refuses to run when `BACKUP_ENCRYPTION_KEY` is empty, and it refuses a private age
+identity there. Each run produces one file,
+`/var/backups/family-manager/<UTC timestamp>.tar.gz.age`, an `age` archive of:
 
 - `pg_dump -Fc` of every non-template database, discovered from the cluster rather than listed,
   so the `notes` database is backed up without anyone editing the script.
 - `globals.sql` — roles and grants. Without it, a restore onto a fresh cluster produces
   databases whose owner does not exist.
-- `config.tar.gz` — `.env` and `secrets/`, mode 0600. Not data, but the signing key and the R2
-  secret are the two things that cannot be retyped: rotating the key logs every device out, and
-  Cloudflare shows an R2 secret exactly once.
+- a `pg_restore --list` table of contents per dump.
 
-Every dump is read back with `pg_restore --list` before the run is allowed to succeed, and a run
-that fails partway deletes its own directory — so the newest directory present is always a
-complete backup. Fourteen runs are kept; at ~224 KB a run that is under 4 MB.
+Deployment config is deliberately not archived: `.env`, `secrets/` and `CAPTURE_SEAL_KEY` never
+enter a backup. The signing key and the R2 secret are kept in the operator's password manager
+instead, and rotating the signing key logs every device out.
+
+Plaintext exists only in a `mktemp -d` directory (mode 0700, `umask 077`, under
+`BACKUP_STAGING_DIR`, default `$TMPDIR` or `/tmp`) and is removed on success and on any failure,
+together with any partial archive. Every dump is read back with `pg_restore --list` before the run
+is allowed to succeed. Fourteen encrypted runs are kept. They can still hold raw capture text that
+the 90 and 365 day purges have since nulled in the live database, until the run ages out.
+
+`BACKUP_ENCRYPTION_KEY` is the age public recipient (`age1...`), not a secret. Give it to the
+timer with a drop-in, then reload systemd:
+
+```sh
+mkdir -p /etc/systemd/system/family-manager-backup.service.d
+printf '[Service]\nEnvironment=BACKUP_ENCRYPTION_KEY=age1...\n' \
+  > /etc/systemd/system/family-manager-backup.service.d/key.conf
+systemctl daemon-reload
+```
+
+Two secrets are held outside the VPS and outside backup storage, in separate places, each
+readable only by the restore operator:
+
+- the **age identity** (`AGE-SECRET-KEY-...`, from `age-keygen`), which opens the archives;
+- `CAPTURE_SEAL_KEY`, which opens the sealed raw notification text inside a restored capture
+  database.
+
+Escrow them separately (for example two password-manager entries with different owners). An
+archive restores structure and parsed data without the seal key, but the raw text is unreadable
+without it; the seal key without the identity cannot reach the archive at all. Never put either in
+the repo, in `.env` on the backup host, or next to the backups.
+
+`infra/test-backup-encryption.sh` is the deterministic check: fake keys, a fake dump and a fake
+`docker`, covering encryption, restore, failure cleanup and retention. It needs `age`,
+`age-keygen`, `openssl` and `go`. Run it after any change to `backup.sh` or `restore.sh`. It does
+not replace an operator restore drill with real data.
 
 ### Restoring
 
 ```sh
-ssh root@79.108.160.103 /opt/family-manager/restore.sh --drill recipes   # rehearse
-ssh root@79.108.160.103 /opt/family-manager/restore.sh recipes           # for real
+export BACKUP_AGE_IDENTITY=/path/to/identity.txt
+/opt/family-manager/restore.sh --drill recipes
+/opt/family-manager/restore.sh recipes
 ```
+
+Run on the VPS as root. `restore.sh` decrypts the chosen run (default `latest`) into a 0700 temp
+directory, restores from the dump and deletes the plaintext on exit. The identity file is fetched
+from escrow for the session only and removed afterwards. Restoring `capture` additionally needs
+the matching `CAPTURE_SEAL_KEY` in the service environment, or the raw text stays unreadable.
 
 `--drill` restores into a scratch database, compares every table's row count against the live
 one, prints the result and drops the scratch copy. Run it after any change to the schema or the
@@ -421,7 +460,7 @@ Next scheduled drill: 2027-01-01
 
 - [ ] `restore.sh --drill <database>` passes for all databases
 - [ ] Off-site copy verified (S3/GCS/SCP)
-- [ ] Decryption test passes with off-host private key
+- [ ] `bash infra/test-backup-encryption.sh` passes and a drill decrypts with the off-host identity
 - [ ] Backup size within expected range (no silent truncation)
 - [ ] `globals.sql` includes all roles and grants
 

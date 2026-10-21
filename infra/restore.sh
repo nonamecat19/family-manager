@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/family-manager}"
 COMPOSE_FILE="${COMPOSE_FILE:-$DEPLOY_DIR/docker-compose.prod.yml}"
@@ -15,11 +15,26 @@ if [[ ${1:-} == "--drill" ]]; then DRILL=1; shift; fi
 DB="${1:-}"
 RUN="${2:-latest}"
 [[ -n "$DB" ]] || die "usage: $0 [--drill] <database> [backup-run]"
-[[ ${EUID} -eq 0 ]] || die "run this as root"
+[[ ${EUID} -eq 0 || -n ${BACKUP_SKIP_ROOT_CHECK:-} ]] || die "run this as root"
 
-RUN_DIR="$BACKUP_ROOT/$RUN"
-DUMP="$RUN_DIR/$DB.dump"
-[[ -r "$DUMP" ]] || die "no dump at $DUMP (available runs: $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%f ' | sort))"
+BACKUP_AGE_IDENTITY="${BACKUP_AGE_IDENTITY:-}"
+ARCHIVE="$BACKUP_ROOT/$RUN"
+[[ -L "$ARCHIVE" ]] && ARCHIVE=$(readlink -f "$ARCHIVE")
+[[ "$ARCHIVE" == *.tar.gz.age && -r "$ARCHIVE" ]] || die "no encrypted backup at $ARCHIVE (available: $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -name '*.tar.gz.age' -printf '%f ' | sort))"
+[[ -n "$BACKUP_AGE_IDENTITY" && -r "$BACKUP_AGE_IDENTITY" ]] || die "set BACKUP_AGE_IDENTITY to the readable age identity file held off this host"
+command -v age >/dev/null 2>&1 || die "age not installed"
+
+umask 077
+STAGE=$(mktemp -d "${BACKUP_STAGING_DIR:-${TMPDIR:-/tmp}}/fm-restore.XXXXXXXX")
+chmod 0700 "$STAGE"
+cleanup_stage() { rm -rf -- "$STAGE"; }
+trap cleanup_stage EXIT
+trap 'exit 1' ERR
+
+age -d -i "$BACKUP_AGE_IDENTITY" "$ARCHIVE" | tar -xzf - -C "$STAGE" --wildcards "*/$DB.dump" \
+  || die "could not decrypt $ARCHIVE or it holds no $DB dump"
+DUMP=$(find "$STAGE" -name "$DB.dump" -type f | head -n 1)
+[[ -n "$DUMP" && -r "$DUMP" ]] || die "no $DB dump inside $ARCHIVE"
 
 cd "$DEPLOY_DIR"
 PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
@@ -33,7 +48,7 @@ if (( DRILL )); then
   log "Drill: restoring $DB from $RUN into $TARGET"
   psql_q postgres "DROP DATABASE IF EXISTS \"$TARGET\"" >/dev/null
   psql_q postgres "CREATE DATABASE \"$TARGET\"" >/dev/null
-  trap 'docker exec -i "$PG" psql -U "$PGUSER" -d postgres -tAc "DROP DATABASE IF EXISTS \"'"$TARGET"'\"" >/dev/null 2>&1 || true' EXIT
+  trap 'docker exec -i "$PG" psql -U "$PGUSER" -d postgres -tAc "DROP DATABASE IF EXISTS \"'"$TARGET"'\"" >/dev/null 2>&1 || true; cleanup_stage' EXIT
 
   docker exec -i "$PG" pg_restore -U "$PGUSER" -d "$TARGET" --no-owner --no-acl < "$DUMP" \
     || die "restore failed — this backup would not have worked"
