@@ -89,22 +89,30 @@ keyring keyed by version, seal new rows with the newest key, and re-seal or purg
 then, changing `CAPTURE_SEAL_KEY` makes every unpurged sealed row unreadable.
 
 ### Backups
-Before the first production capture deployment, the backup job encrypts each completed backup
-archive, including database dumps and deployment configuration. It does not place
-`CAPTURE_SEAL_KEY` or the backup decryption key inside the archive. Both keys are stored separately
-from the backup storage, with access limited to the restore operator. A restore test must verify
-that the encrypted archive opens with the separately held backup key and that the separately held
-capture seal key opens a captured raw notification. Failed or incomplete plaintext staging is
-removed. The existing 14-run backup retention remains; deleted or purged text can still be present
-in encrypted retained backups until those runs expire.
+`infra/backup.sh` encrypts every backup with `age` and refuses to run when `BACKUP_ENCRYPTION_KEY`
+is empty. The archive holds database dumps and `globals.sql` only: `.env`, `secrets/` and
+`CAPTURE_SEAL_KEY` are never archived. Plaintext exists only in a `umask 077` temporary directory
+that an EXIT/ERR trap removes on success and on failure. The age identity that opens the archives
+and `CAPTURE_SEAL_KEY` are escrowed separately from each other, outside the VPS and outside
+backup storage, readable only by the restore operator (`infra/README.md`).
+`infra/test-backup-encryption.sh` proves with fake keys that plaintext, the seal key and the
+identity are absent from stored backups, that the archive opens only with the held identity, that a
+sealed raw-notification fixture opens only with its own seal key, and that failures leave no
+plaintext. The existing 14-run retention remains; deleted or purged text can still be present in
+encrypted retained backups until those runs expire. A restore drill with real local data is an
+operator step.
+
+**Precondition for deploy:** the backup change (backlog unit bk) must be applied on the VPS, with
+`BACKUP_ENCRYPTION_KEY` set on the backup timer and the two escrowed keys in place, before
+`services/capture` is deployed to production. The prod deploy surface (unit hp) is gated on bk.
 
 ## Consequences
 
 - **Lost key.** Losing `CAPTURE_SEAL_KEY` makes all unpurged raw text unreadable. The parsed
   suggestions stay usable.
-- **Backups.** The current `infra/backup.sh` writes clear database dumps and archives `.env` and
-  `secrets` beside them. The gated backup change above is required before capture's first
-  production deployment; the current script does not satisfy this ADR.
+- **Backups.** Retained encrypted backups can hold raw text that the live purge has already nulled.
+  Losing the age identity makes every backup unreadable; losing `CAPTURE_SEAL_KEY` makes the raw
+  text inside them unreadable.
 - **Phone.** A rooted or compromised phone can read queued items as they are captured, before
   encryption. The Keystore protects the queue only at rest.
 - **Approval.** A human must accept this ADR before the first production deploy of
