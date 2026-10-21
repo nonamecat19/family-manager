@@ -223,7 +223,26 @@ pkill -f '^sleep 30$' 2>/dev/null || true
 [[ -z "$(find "$STAGING" -mindepth 1 -type d)" ]] || fail "SIGTERM left plaintext staging"
 pass "SIGTERM during a dump removes plaintext staging"
 
+sleep 1.2
+rm -f "$T/in-age"
+printf '#!/usr/bin/env bash\nwhile [[ $# -gt 0 ]]; do [[ "$1" == "-o" ]] && out="$2"; shift; done\nprintf partial > "$out"\n: > "%s/in-age"\nsleep 31\n' "$T" > "$FAKEBIN/age"
+chmod 0755 "$FAKEBIN/age"
+( umask 022; "$REPO/infra/backup.sh" >"$T/backup.out" 2>&1 ) &
+BG=$!
+for _ in $(seq 1 100); do [[ -e "$T/in-age" ]] && break; sleep 0.1; done
+[[ -e "$T/in-age" ]] || fail "backup never reached age"
+[[ -n "$(find "$ROOT" -name '*.partial')" ]] || fail "no partial archive existed to be cleaned"
+pkill -TERM -f "$REPO/infra/backup.sh\$" || fail "could not signal the running backup"
+wait "$BG" 2>/dev/null || true
+pkill -f '^sleep 31$' 2>/dev/null || true
+rm -f "$FAKEBIN/age"
+[[ -z "$(find "$ROOT" -name '*.partial')" ]] || fail "SIGTERM during encryption left a partial archive"
+[[ -z "$(find "$STAGING" -mindepth 1 -type d)" ]] || fail "SIGTERM during encryption left plaintext staging"
+pass "SIGTERM during encryption removes the partial archive and plaintext staging"
+
+mkdir -p "$ROOT/staging"
 if BACKUP_STAGING_DIR="$ROOT/staging" run_backup; then fail "a staging directory inside BACKUP_ROOT was accepted"; fi
+grep -q 'must not be inside BACKUP_ROOT' "$T/backup.out" || fail "staging inside the backup directory was not refused by the explicit guard"
 pass "staging inside the backup directory is refused"
 
 printf '\nAll backup encryption checks passed.\n'
