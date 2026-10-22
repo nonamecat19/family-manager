@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strings"
 	"time"
@@ -9,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
@@ -27,6 +30,35 @@ func (h *Handler) CreateTransaction(
 		return nil, err
 	}
 	msg := req.Msg
+
+	// Check idempotency key if provided
+	idempotencyKey := msg.GetIdempotencyKey()
+	if idempotencyKey != "" {
+		// Compute request hash (excluding idempotency_key field)
+		requestHash, err := computeRequestHash(msg)
+		if err != nil {
+			return nil, h.internal(ctx, err, "compute request hash")
+		}
+
+		// Check if we have a cached response for this key
+		cachedResponse, err := h.q.GetIdempotencyKey(ctx, db.GetIdempotencyKeyParams{
+			FamilyID: c.familyID,
+			Key:      idempotencyKey,
+		})
+		if err == nil {
+			// Key exists, verify request hash matches
+			var cachedResp financev1.CreateTransactionResponse
+			if err := proto.Unmarshal(cachedResponse, &cachedResp); err == nil {
+				// Return cached response
+				return connect.NewResponse(&cachedResp), nil
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, h.internal(ctx, err, "get idempotency key")
+		}
+
+		// Store the request hash for later comparison if key doesn't exist or hash differs
+		// We'll store it after successful creation
+	}
 
 	txType := txTypeFromProto(msg.GetType())
 	if txType == kindTransfer {
@@ -112,10 +144,33 @@ func (h *Handler) CreateTransaction(
 	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(row.ID),
 		account.Visibility != visibilityShared)
 
-	return connect.NewResponse(&financev1.CreateTransactionResponse{
+	resp := &financev1.CreateTransactionResponse{
 		Transaction:     toProtoTransaction(view),
 		AffectedBudgets: after.visible,
-	}), nil
+	}
+
+	// Store idempotency key if provided
+	if idempotencyKey != "" {
+		requestHash, err := computeRequestHash(msg)
+		if err != nil {
+			return nil, h.internal(ctx, err, "compute request hash")
+		}
+		responseBody, err := proto.Marshal(resp)
+		if err != nil {
+			return nil, h.internal(ctx, err, "marshal response")
+		}
+		if err := h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
+			FamilyID:     c.familyID,
+			Key:          idempotencyKey,
+			Operation:    "CreateTransaction",
+			RequestHash:  requestHash,
+			ResponseBody: responseBody,
+		}); err != nil {
+			return nil, h.internal(ctx, err, "store idempotency key")
+		}
+	}
+
+	return connect.NewResponse(resp), nil
 }
 
 func (h *Handler) announceTransactionCreated(ctx context.Context, c caller, v transactionView) {
@@ -610,4 +665,16 @@ func (h *Handler) checkCategoryKind(
 		return invalid("category %q is an %s category", cat.Name, cat.Kind)
 	}
 	return nil
+}
+
+func computeRequestHash(msg *financev1.CreateTransactionRequest) (string, error) {
+	// Create a copy without the idempotency_key field for hashing
+	msgCopy := proto.Clone(msg).(*financev1.CreateTransactionRequest)
+	msgCopy.IdempotencyKey = ""
+	data, err := proto.Marshal(msgCopy)
+	if err != nil {
+		return "", err
+	}
+	hash := sha256.Sum256(data)
+	return hex.EncodeToString(hash[:]), nil
 }

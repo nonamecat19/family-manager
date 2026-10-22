@@ -40,6 +40,7 @@ type Querier interface {
 	DeleteBudget(ctx context.Context, arg DeleteBudgetParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)
 	DeleteCategoryGroup(ctx context.Context, arg DeleteCategoryGroupParams) (int64, error)
+	DeleteExpiredIdempotencyKeys(ctx context.Context) error
 	DeleteInstallment(ctx context.Context, arg DeleteInstallmentParams) (int64, error)
 	DeleteInvestment(ctx context.Context, arg DeleteInvestmentParams) (int64, error)
 	DeleteMember(ctx context.Context, arg DeleteMemberParams) (int64, error)
@@ -55,6 +56,7 @@ type Querier interface {
 	GetCategoryGroup(ctx context.Context, arg GetCategoryGroupParams) (CategoryGroup, error)
 	GetCategoryGroupByRole(ctx context.Context, arg GetCategoryGroupByRoleParams) (CategoryGroup, error)
 	GetFinanceSettings(ctx context.Context, familyID pgtype.UUID) (FinanceSetting, error)
+	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) ([]byte, error)
 	GetInstallmentByID(ctx context.Context, id pgtype.UUID) (Installment, error)
 	GetInvestment(ctx context.Context, arg GetInvestmentParams) (Investment, error)
 	GetMember(ctx context.Context, arg GetMemberParams) (FinanceMember, error)
@@ -98,6 +100,7 @@ type Querier interface {
 	SetAccountArchived(ctx context.Context, arg SetAccountArchivedParams) (Account, error)
 	SetAccountVisibility(ctx context.Context, arg SetAccountVisibilityParams) (Account, error)
 	SetCategoryArchived(ctx context.Context, arg SetCategoryArchivedParams) error
+	SetIdempotencyKey(ctx context.Context, arg SetIdempotencyKeyParams) error
 	SetInvestmentValue(ctx context.Context, arg SetInvestmentValueParams) (Investment, error)
 	SetOverspendNotifications(ctx context.Context, arg SetOverspendNotificationsParams) (FinanceSetting, error)
 	SumBudgetSpend(ctx context.Context, arg SumBudgetSpendParams) (int64, error)
