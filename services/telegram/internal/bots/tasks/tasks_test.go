@@ -8,9 +8,11 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/telegram/db"
 	"github.com/nnc/family-manager/services/telegram/internal/bot"
 	"github.com/nnc/family-manager/services/telegram/internal/i18n"
@@ -23,6 +25,7 @@ type fixture struct {
 	api      *fakeAPI
 	sessions *fakeSessions
 	states   *fakeStates
+	tasks    *fakeTasks
 	ran      []string
 }
 
@@ -31,20 +34,14 @@ func newFixture(t *testing.T) *fixture {
 	api := newFakeAPI(t)
 	sessions := newFakeSessions()
 	states := &fakeStates{}
-	f := &fixture{api: api, sessions: sessions, states: states}
+	tasks := newFakeTasks()
+	f := &fixture{api: api, sessions: sessions, states: states, tasks: tasks}
 
-	opts := Bot(&http.Client{}, "http://tasks:8080")
-	f.bot = bot.New(bot.Options{
-		Name:      "tasks",
-		Intro:     opts.Intro,
-		API:       api.client(t),
-		Sessions:  sessions,
-		States:    states,
-		Commands:  opts.Commands,
-		Callbacks: opts.Callbacks,
-		OnText:    opts.OnText,
-		Home:      opts.Home,
-	})
+	opts := BotWithClient(tasks)
+	opts.API = api.client(t)
+	opts.Sessions = sessions
+	opts.States = states
+	f.bot = bot.New(opts)
 	return f
 }
 
@@ -93,6 +90,283 @@ func TestAddCommandWithoutArgsShowsUsage(t *testing.T) {
 	f.bot.Handle(context.Background(), message("/add"))
 
 	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAddUsage))
+}
+
+func TestAddCommandParsesTitleOnly(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandParsesToday(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk today"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandParsesTomorrow(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk tomorrow"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandParsesUkrainianToday(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Купити молоко сьогодні"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Купити молоко"))
+}
+
+func TestAddCommandParsesUkrainianTomorrow(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Купити молоко завтра"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Купити молоко"))
+}
+
+func TestAddCommandParsesISODate(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk 2026-10-15"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandParsesISODateWithTime(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk 2026-10-15 18:30"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandParsesTodayWithTime(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk today 18:00"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksAdded, "Buy milk"))
+}
+
+func TestAddCommandBadDateShowsError(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), message("/add Buy milk 2026-13-45"))
+
+	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.TasksBadDate))
+}
+
+func TestTodayCommandShowsTasksDueToday(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	now := time.Now()
+	today := now.Format(time.DateOnly)
+	tomorrow := now.AddDate(0, 0, 1).Format(time.DateOnly)
+
+	f.tasks.tasks["t1"] = &tasksv1.Task{
+		Id:        "t1",
+		Title:     "Task due today",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:     today,
+		DueTime:   "10:00",
+		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+	}
+	f.tasks.tasks["t2"] = &tasksv1.Task{
+		Id:        "t2",
+		Title:     "Task due tomorrow",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:     tomorrow,
+		DueTime:   "10:00",
+		Priority:  tasksv1.Priority_PRIORITY_LOW,
+	}
+	f.tasks.tasks["t3"] = &tasksv1.Task{
+		Id:        "t3",
+		Title:     "Task done today",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
+		DueOn:     today,
+		DueTime:   "10:00",
+		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+	}
+
+	f.bot.Handle(context.Background(), message("/today"))
+
+	reply := f.api.last(t)
+	contains(t, reply, "Task due today")
+	contains(t, reply, "10:00")
+	if strings.Contains(reply, "Task due tomorrow") {
+		t.Fatalf("tomorrow task should not appear in /today: %s", reply)
+	}
+	if strings.Contains(reply, "Task done today") {
+		t.Fatalf("done task should not appear in /today: %s", reply)
+	}
+}
+
+func TestMineCommandShowsOpenTasksAssignedToMe(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.tasks.tasks["t1"] = &tasksv1.Task{
+		Id:        "t1",
+		Title:     "My open task",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:     "2026-10-15",
+		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+	}
+	f.tasks.tasks["t2"] = &tasksv1.Task{
+		Id:        "t2",
+		Title:     "My done task",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
+		DueOn:     "2026-10-15",
+		Priority:  tasksv1.Priority_PRIORITY_LOW,
+	}
+	f.tasks.tasks["t3"] = &tasksv1.Task{
+		Id:        "t3",
+		Title:     "Other task",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		DueOn:     "2026-10-15",
+		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+	}
+
+	f.bot.Handle(context.Background(), message("/mine"))
+
+	reply := f.api.last(t)
+	contains(t, reply, "My open task")
+	if strings.Contains(reply, "My done task") {
+		t.Fatalf("done task should not appear in /mine: %s", reply)
+	}
+	contains(t, reply, "Other task")
+}
+
+func TestDoneCommandShowsKeyboardWithOpenTasks(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.tasks.tasks["t1"] = &tasksv1.Task{
+		Id:        "t1",
+		Title:     "Task one",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+	}
+	f.tasks.tasks["t2"] = &tasksv1.Task{
+		Id:        "t2",
+		Title:     "Task two",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority:  tasksv1.Priority_PRIORITY_LOW,
+	}
+	f.tasks.tasks["t3"] = &tasksv1.Task{
+		Id:        "t3",
+		Title:     "Done task",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
+		Priority:  tasksv1.Priority_PRIORITY_HIGH,
+	}
+
+	f.bot.Handle(context.Background(), message("/done"))
+
+	reply := f.api.last(t)
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksPickDone))
+	msg := f.api.lastMessage(t)
+	if msg.ReplyMarkup == nil {
+		t.Fatal("expected keyboard with done buttons")
+	}
+	foundOne := false
+	foundTwo := false
+	for _, row := range msg.ReplyMarkup.InlineKeyboard {
+		for _, btn := range row {
+			if strings.Contains(btn.Text, "Task one") {
+				foundOne = true
+			}
+			if strings.Contains(btn.Text, "Task two") {
+				foundTwo = true
+			}
+			if strings.Contains(btn.Text, "Done task") {
+				t.Fatalf("done task should not appear in /done keyboard: %s", btn.Text)
+			}
+		}
+	}
+	if !foundOne {
+		t.Fatalf("expected Task one button in keyboard")
+	}
+	if !foundTwo {
+		t.Fatalf("expected Task two button in keyboard")
+	}
+	found := false
+	for _, row := range msg.ReplyMarkup.InlineKeyboard {
+		for _, btn := range row {
+			if btn.CallbackData == "tdone:t1" || btn.CallbackData == "tdone:t2" {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("expected done callback buttons in keyboard")
+	}
+}
+
+func TestDonePickMarksTaskDone(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.tasks.tasks["t1"] = &tasksv1.Task{
+		Id:        "t1",
+		Title:     "Task to complete",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_OPEN,
+		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+	}
+
+	f.bot.Handle(context.Background(), callback("tdone:t1"))
+
+	reply := f.api.last(t)
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksMarkedDone))
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksDoneOK))
+
+	if f.tasks.tasks["t1"].Status != tasksv1.TaskStatus_TASK_STATUS_DONE {
+		t.Fatalf("task should be marked done, got %v", f.tasks.tasks["t1"].Status)
+	}
+}
+
+func TestDonePickAlreadyDoneShowsError(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.tasks.tasks["t1"] = &tasksv1.Task{
+		Id:        "t1",
+		Title:     "Already done",
+		Status:    tasksv1.TaskStatus_TASK_STATUS_DONE,
+		Priority:  tasksv1.Priority_PRIORITY_MEDIUM,
+	}
+
+	f.bot.Handle(context.Background(), callback("tdone:t1"))
+
+	reply := f.api.last(t)
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksAlreadyDone))
+}
+
+func TestDonePickNotFoundShowsError(t *testing.T) {
+	f := newFixture(t)
+	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+
+	f.bot.Handle(context.Background(), callback("tdone:nonexistent"))
+
+	reply := f.api.last(t)
+	contains(t, reply, i18n.T(i18n.Default, i18n.TasksGone))
 }
 
 func TestFreeTextGoesToOnText(t *testing.T) {

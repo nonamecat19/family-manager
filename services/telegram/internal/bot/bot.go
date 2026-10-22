@@ -167,6 +167,8 @@ func (b *Bot) Name() string { return b.name }
 
 func (b *Bot) API() *telegram.Client { return b.api }
 
+func (b *Bot) Sessions() Sessions { return b.sessions }
+
 func (b *Bot) Username() string { return b.username }
 
 func (b *Bot) Connect(ctx context.Context) error {

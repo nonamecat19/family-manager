@@ -28,13 +28,42 @@ func Bot(httpClient *http.Client, addr string) bot.Options {
 		Intro: intro,
 		Home:  c.home,
 		Commands: []bot.Command{
-			{Name: "add", Args: "[title] [date] [time]", Help: string(i18n.HelpTasksAdd), Run: c.add},
+			{Name: "add", Args: "[title] [today|tomorrow|YYYY-MM-DD] [HH:MM]", Help: string(i18n.HelpTasksAdd), Run: c.add},
 			{Name: "today", Help: string(i18n.HelpTasksToday), Run: c.today},
 			{Name: "mine", Help: string(i18n.HelpTasksMine), Run: c.mine},
 			{Name: "done", Help: string(i18n.HelpTasksDone), Run: c.done},
+			{Name: "remind", Help: string(i18n.HelpTasksRemind), Run: c.remind},
+			{Name: "digest", Help: string(i18n.HelpTasksDigest), Run: c.digest},
 		},
 		Callbacks: []bot.Callback{
 			{Prefix: "tdone", Run: c.donePick},
+			{Prefix: "rma", Run: c.remindAck},
+			{Prefix: "rms1", Run: c.remindSnooze1h},
+			{Prefix: "rmsd", Run: c.remindSnoozeDay},
+		},
+		OnText: c.onText,
+	}
+}
+
+func BotWithClient(rpc tasksv1connect.TasksServiceClient) bot.Options {
+	c := &client{rpc: rpc}
+
+	return bot.Options{
+		Intro: intro,
+		Home:  c.home,
+		Commands: []bot.Command{
+			{Name: "add", Args: "[title] [today|tomorrow|YYYY-MM-DD] [HH:MM]", Help: string(i18n.HelpTasksAdd), Run: c.add},
+			{Name: "today", Help: string(i18n.HelpTasksToday), Run: c.today},
+			{Name: "mine", Help: string(i18n.HelpTasksMine), Run: c.mine},
+			{Name: "done", Help: string(i18n.HelpTasksDone), Run: c.done},
+			{Name: "remind", Help: string(i18n.HelpTasksRemind), Run: c.remind},
+			{Name: "digest", Help: string(i18n.HelpTasksDigest), Run: c.digest},
+		},
+		Callbacks: []bot.Callback{
+			{Prefix: "tdone", Run: c.donePick},
+			{Prefix: "rma", Run: c.remindAck},
+			{Prefix: "rms1", Run: c.remindSnooze1h},
+			{Prefix: "rmsd", Run: c.remindSnoozeDay},
 		},
 		OnText: c.onText,
 	}
@@ -45,22 +74,17 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 		return cc.Reply(ctx, cc.T(i18n.TasksAddUsage))
 	}
 
-	parts := strings.SplitN(cc.Args, " ", 3)
-	title := parts[0]
-	var dueOn, dueTime string
-
-	if len(parts) >= 2 {
-		dueOn = parts[1]
-	}
-	if len(parts) >= 3 {
-		dueTime = parts[2]
+	title, dueOn, dueTime := parseAddArgs(cc, cc.Args)
+	if title == "" {
+		return cc.Reply(ctx, cc.T(i18n.TasksAddUsage))
 	}
 
 	if dueOn != "" {
-		dueOn = parseDate(cc, dueOn)
-		if dueOn == "" {
+		parsed := parseDate(cc, dueOn)
+		if parsed == "" {
 			return bot.Invalid("%s", cc.T(i18n.TasksBadDate))
 		}
+		dueOn = parsed
 	}
 
 	req := connect.NewRequest(&tasksv1.CreateTaskRequest{
@@ -78,6 +102,74 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 	return cc.Reply(ctx, cc.T(i18n.TasksAdded, bot.Esc(res.Msg.GetTask().GetTitle())))
 }
 
+func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string) {
+	parts := strings.Fields(args)
+	if len(parts) == 0 {
+		return "", "", ""
+	}
+
+	now := time.Now()
+	todayStr := now.Format(time.DateOnly)
+	tomorrowStr := now.AddDate(0, 0, 1).Format(time.DateOnly)
+
+	dateKeywords := map[string]string{
+		"today":       todayStr,
+		"tomorrow":    tomorrowStr,
+		"сьогодні":    todayStr,
+		"завтра":      tomorrowStr,
+	}
+
+	titleParts := []string{}
+	for i, part := range parts {
+		lower := strings.ToLower(part)
+		if val, ok := dateKeywords[lower]; ok {
+			dueOn = val
+			if i+1 < len(parts) && looksLikeTime(parts[i+1]) {
+				dueTime = parts[i+1]
+				titleParts = append(titleParts, parts[:i]...)
+			} else {
+				titleParts = append(titleParts, parts[:i]...)
+			}
+			return strings.Join(titleParts, " "), dueOn, dueTime
+		}
+		if looksLikeDate(part) {
+			dueOn = part
+			if i+1 < len(parts) && looksLikeTime(parts[i+1]) {
+				dueTime = parts[i+1]
+				titleParts = append(titleParts, parts[:i]...)
+			} else {
+				titleParts = append(titleParts, parts[:i]...)
+			}
+			return strings.Join(titleParts, " "), dueOn, dueTime
+		}
+		if looksLikeTime(part) && i > 0 {
+			if looksLikeDate(parts[i-1]) {
+				dueOn = parts[i-1]
+				dueTime = part
+				titleParts = append(titleParts, parts[:i-1]...)
+				return strings.Join(titleParts, " "), dueOn, dueTime
+			}
+		}
+		titleParts = append(titleParts, part)
+	}
+
+	return strings.Join(titleParts, " "), "", ""
+}
+
+func looksLikeTime(s string) bool {
+	return strings.Contains(s, ":") && len(s) >= 4 && len(s) <= 5
+}
+
+func looksLikeDate(s string) bool {
+	if len(s) != 10 {
+		return false
+	}
+	if s[4] != '-' || s[7] != '-' {
+		return false
+	}
+	return true
+}
+
 func (c *client) today(ctx context.Context, cc *bot.Context) error {
 	res, err := c.list(ctx, cc, &tasksv1.ListTasksRequest{
 		Filter: tasksv1.TaskFilter_TASK_FILTER_OPEN,
@@ -87,13 +179,11 @@ func (c *client) today(ctx context.Context, cc *bot.Context) error {
 	}
 
 	now := time.Now()
+	todayStr := now.Format(time.DateOnly)
 	var filtered []*tasksv1.Task
 	for _, t := range res {
-		if t.GetDueOn() != "" {
-			dueDate, err := time.Parse(time.DateOnly, t.GetDueOn())
-			if err == nil && !dueDate.After(now) {
-				filtered = append(filtered, t)
-			}
+		if t.GetDueOn() == todayStr {
+			filtered = append(filtered, t)
 		}
 	}
 	return c.showTasks(ctx, cc, filtered, i18n.TasksToday)
@@ -106,25 +196,32 @@ func (c *client) mine(ctx context.Context, cc *bot.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.showTasks(ctx, cc, res, i18n.TasksMine)
+
+	var filtered []*tasksv1.Task
+	for _, t := range res {
+		if t.GetStatus() == tasksv1.TaskStatus_TASK_STATUS_OPEN {
+			filtered = append(filtered, t)
+		}
+	}
+	return c.showTasks(ctx, cc, filtered, i18n.TasksMine)
 }
 
 func (c *client) done(ctx context.Context, cc *bot.Context) error {
 	res, err := c.list(ctx, cc, &tasksv1.ListTasksRequest{
-		Filter: tasksv1.TaskFilter_TASK_FILTER_MINE,
+		Filter: tasksv1.TaskFilter_TASK_FILTER_OPEN,
 	})
 	if err != nil {
 		return err
 	}
 
 	if len(res) == 0 {
-		return cc.Reply(ctx, cc.T(i18n.TasksNothingMine))
+		return cc.Reply(ctx, cc.T(i18n.TasksNothingOpen))
 	}
 
 	var buttons []bot.Button
 	for _, t := range res {
 		if t.GetStatus() == tasksv1.TaskStatus_TASK_STATUS_OPEN {
-			buttons = append(buttons, bot.Data(bot.Esc(t.GetTitle()), fmt.Sprintf("tdone:%s", t.GetId())))
+			buttons = append(buttons, bot.Data(cc.T(i18n.TasksButtonDone)+" "+bot.Esc(t.GetTitle()), fmt.Sprintf("tdone:%s", t.GetId())))
 		}
 	}
 
@@ -235,6 +332,177 @@ func parseDate(cc *bot.Context, raw string) string {
 	}
 
 	return ""
+}
+
+func (c *client) remind(ctx context.Context, cc *bot.Context) error {
+	res, err := c.rpc.ListMyDueReminders(ctx, connect.NewRequest(&tasksv1.ListMyDueRemindersRequest{}))
+	if err != nil {
+		return err
+	}
+
+	if len(res.Msg.Reminders) == 0 {
+		return cc.Reply(ctx, cc.T(i18n.TasksNothingDue))
+	}
+
+	lines := []string{bot.Bold(cc.T(i18n.TasksReminderTitle)), ""}
+	keyboard := bot.Keyboard{}
+
+	for _, r := range res.Msg.Reminders {
+		var line string
+		switch r.GetKind() {
+		case tasksv1.ReminderKind_REMINDER_KIND_TASK_DUE:
+			task := r.GetTask()
+			if task == nil {
+				continue
+			}
+			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, task.GetTitle(), r.GetRemindAt().AsTime().Format("15:04")), "")
+		case tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY:
+			birthday := r.GetBirthday()
+			if birthday == nil {
+				continue
+			}
+			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, birthday.GetName(), birthday.GetNextOn(), birthday.GetDaysUntil()), "")
+		}
+		lines = append(lines, line)
+
+		keyboard = append(keyboard,
+			bot.Row(
+				bot.Data(cc.T(i18n.TasksButtonDone), fmt.Sprintf("rma:%s", r.GetId())),
+				bot.Data(cc.T(i18n.TasksButtonHour), fmt.Sprintf("rms1:%s", r.GetId())),
+				bot.Data(cc.T(i18n.TasksButtonTomorrow), fmt.Sprintf("rmsd:%s", r.GetId())),
+			),
+		)
+	}
+	keyboard = append(keyboard, bot.Row(bot.Data(cc.T(i18n.Menu), "home")))
+
+	return cc.Send(ctx, strings.Join(lines, "\n"), keyboard)
+}
+
+func (c *client) remindAck(ctx context.Context, cc *bot.Context) error {
+	reminderID := cc.Payload()
+	if reminderID == "" {
+		return bot.Invalid("%s", cc.T(i18n.TasksGone))
+	}
+
+	req := connect.NewRequest(&tasksv1.AckReminderRequest{
+		ReminderId: reminderID,
+	})
+	cc.Authorize(req)
+
+	_, err := c.rpc.AckReminder(ctx, req)
+	if err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return bot.Invalid("%s", cc.T(i18n.TasksGone))
+		}
+		return err
+	}
+
+	return cc.Toast(ctx, cc.T(i18n.TasksMarkedDone))
+}
+
+func (c *client) remindSnooze1h(ctx context.Context, cc *bot.Context) error {
+	reminderID := cc.Payload()
+	if reminderID == "" {
+		return bot.Invalid("%s", cc.T(i18n.TasksGone))
+	}
+
+	req := connect.NewRequest(&tasksv1.SnoozeReminderRequest{
+		ReminderId: reminderID,
+		Option:     tasksv1.SnoozeOption_SNOOZE_OPTION_ONE_HOUR,
+	})
+	cc.Authorize(req)
+
+	res, err := c.rpc.SnoozeReminder(ctx, req)
+	if err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return bot.Invalid("%s", cc.T(i18n.TasksGone))
+		}
+		return err
+	}
+
+	return cc.Toast(ctx, fmt.Sprintf(cc.T(i18n.TasksSnoozed), res.Msg.GetRemindAt().AsTime().Format("15:04")))
+}
+
+func (c *client) remindSnoozeDay(ctx context.Context, cc *bot.Context) error {
+	reminderID := cc.Payload()
+	if reminderID == "" {
+		return bot.Invalid("%s", cc.T(i18n.TasksGone))
+	}
+
+	req := connect.NewRequest(&tasksv1.SnoozeReminderRequest{
+		ReminderId: reminderID,
+		Option:     tasksv1.SnoozeOption_SNOOZE_OPTION_TOMORROW_MORNING,
+	})
+	cc.Authorize(req)
+
+	res, err := c.rpc.SnoozeReminder(ctx, req)
+	if err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return bot.Invalid("%s", cc.T(i18n.TasksGone))
+		}
+		return err
+	}
+
+	return cc.Toast(ctx, fmt.Sprintf(cc.T(i18n.TasksSnoozed), res.Msg.GetRemindAt().AsTime().Format("15:04")))
+}
+
+func (c *client) digest(ctx context.Context, cc *bot.Context) error {
+	res, err := c.rpc.GetDigest(ctx, connect.NewRequest(&tasksv1.GetDigestRequest{}))
+	if err != nil {
+		return err
+	}
+
+	if !res.Msg.GetDue() {
+		return cc.Reply(ctx, cc.T(i18n.TasksDigestEmpty))
+	}
+
+	date := res.Msg.GetDate()
+	lines := []string{bot.Bold(fmt.Sprintf(cc.T(i18n.TasksDigestTitle), date)), ""}
+
+	if len(res.Msg.GetToday()) > 0 {
+		lines = append(lines, bot.Bold(cc.T(i18n.TasksToday)))
+		for _, t := range res.Msg.GetToday() {
+			dueTime := ""
+			if t.GetDueTime() != "" {
+				dueTime = " " + t.GetDueTime()[:5]
+			}
+			lines = append(lines, fmt.Sprintf("• %s%s", bot.Esc(t.GetTitle()), dueTime))
+		}
+		lines = append(lines, "")
+	}
+
+	if len(res.Msg.GetOverdue()) > 0 {
+		lines = append(lines, bot.Bold(cc.T(i18n.TasksOverdue)))
+		for _, t := range res.Msg.GetOverdue() {
+			dueTime := ""
+			if t.GetDueTime() != "" {
+				dueTime = " " + t.GetDueTime()[:5]
+			}
+			lines = append(lines, fmt.Sprintf("• %s%s", bot.Esc(t.GetTitle()), dueTime))
+		}
+		lines = append(lines, "")
+	}
+
+	if len(res.Msg.GetUpcomingBirthdays()) > 0 {
+		lines = append(lines, bot.Bold(cc.T(i18n.TasksBirthdaysThisWeek)))
+		for _, b := range res.Msg.GetUpcomingBirthdays() {
+			line := fmt.Sprintf("🎂 %s — %s", bot.Esc(b.GetName()), b.GetNextOn())
+			if b.GetTurningAge() > 0 {
+				line += fmt.Sprintf(" (%s %d)", cc.T(i18n.TasksBirthdayTurning), b.GetTurningAge())
+			}
+			lines = append(lines, line)
+		}
+		if len(res.Msg.GetUpcomingBirthdays()) > 5 {
+			lines = append(lines, fmt.Sprintf(cc.T(i18n.TasksMore), len(res.Msg.GetUpcomingBirthdays())-5))
+		}
+		lines = append(lines, "")
+	}
+
+	keyboard := bot.Keyboard{
+		bot.Row(bot.Data(cc.T(i18n.Menu), "home")),
+	}
+
+	return cc.Send(ctx, strings.Join(lines, "\n"), keyboard)
 }
 
 func formatPriority(cc *bot.Context, p tasksv1.Priority) string {
