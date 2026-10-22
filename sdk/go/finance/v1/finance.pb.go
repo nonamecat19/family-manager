@@ -4604,6 +4604,7 @@ type BootstrapHouseholdRequest struct {
 	Timezone            string                 `protobuf:"bytes,2,opt,name=timezone,proto3" json:"timezone,omitempty"`
 	SeedDefaultTaxonomy bool                   `protobuf:"varint,3,opt,name=seed_default_taxonomy,json=seedDefaultTaxonomy,proto3" json:"seed_default_taxonomy,omitempty"`
 	WeekStartsOn        Weekday                `protobuf:"varint,4,opt,name=week_starts_on,json=weekStartsOn,proto3,enum=finance.v1.Weekday" json:"week_starts_on,omitempty"`
+	IdempotencyKey      string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -4664,6 +4665,13 @@ func (x *BootstrapHouseholdRequest) GetWeekStartsOn() Weekday {
 		return x.WeekStartsOn
 	}
 	return Weekday_WEEKDAY_UNSPECIFIED
+}
+
+func (x *BootstrapHouseholdRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type BootstrapHouseholdResponse struct {
@@ -4949,6 +4957,7 @@ type UpdateFinanceSettingsRequest struct {
 	OverspendNotificationsEnabled *bool                  `protobuf:"varint,3,opt,name=overspend_notifications_enabled,json=overspendNotificationsEnabled,proto3,oneof" json:"overspend_notifications_enabled,omitempty"`
 	PinLockEnabled                *bool                  `protobuf:"varint,4,opt,name=pin_lock_enabled,json=pinLockEnabled,proto3,oneof" json:"pin_lock_enabled,omitempty"`
 	Timezone                      *string                `protobuf:"bytes,5,opt,name=timezone,proto3,oneof" json:"timezone,omitempty"`
+	IdempotencyKey                string                 `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields                 protoimpl.UnknownFields
 	sizeCache                     protoimpl.SizeCache
 }
@@ -5018,6 +5027,13 @@ func (x *UpdateFinanceSettingsRequest) GetTimezone() string {
 	return ""
 }
 
+func (x *UpdateFinanceSettingsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateFinanceSettingsResponse struct {
 	state         protoimpl.MessageState    `protogen:"open.v1"`
 	Settings      *HouseholdFinanceSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -5063,10 +5079,11 @@ func (x *UpdateFinanceSettingsResponse) GetSettings() *HouseholdFinanceSettings 
 }
 
 type SetOverspendNotificationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Enabled        bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SetOverspendNotificationsRequest) Reset() {
@@ -5104,6 +5121,13 @@ func (x *SetOverspendNotificationsRequest) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *SetOverspendNotificationsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type SetOverspendNotificationsResponse struct {
@@ -5456,6 +5480,7 @@ type CreateAccountRequest struct {
 	Icon                    string                 `protobuf:"bytes,6,opt,name=icon,proto3" json:"icon,omitempty"`
 	ColorStep               int32                  `protobuf:"varint,7,opt,name=color_step,json=colorStep,proto3" json:"color_step,omitempty"`
 	ExcludedFromFamilyTotal bool                   `protobuf:"varint,8,opt,name=excluded_from_family_total,json=excludedFromFamilyTotal,proto3" json:"excluded_from_family_total,omitempty"`
+	IdempotencyKey          string                 `protobuf:"bytes,9,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -5546,6 +5571,13 @@ func (x *CreateAccountRequest) GetExcludedFromFamilyTotal() bool {
 	return false
 }
 
+func (x *CreateAccountRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
@@ -5600,6 +5632,7 @@ type UpdateAccountRequest struct {
 	ColorStep               *int32                 `protobuf:"varint,6,opt,name=color_step,json=colorStep,proto3,oneof" json:"color_step,omitempty"`
 	ExcludedFromFamilyTotal *bool                  `protobuf:"varint,7,opt,name=excluded_from_family_total,json=excludedFromFamilyTotal,proto3,oneof" json:"excluded_from_family_total,omitempty"`
 	OpeningBalance          *Money                 `protobuf:"bytes,8,opt,name=opening_balance,json=openingBalance,proto3" json:"opening_balance,omitempty"`
+	IdempotencyKey          string                 `protobuf:"bytes,9,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -5690,6 +5723,13 @@ func (x *UpdateAccountRequest) GetOpeningBalance() *Money {
 	return nil
 }
 
+func (x *UpdateAccountRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
@@ -5735,11 +5775,12 @@ func (x *UpdateAccountResponse) GetAccount() *Account {
 }
 
 type ArchiveAccountRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Archived      bool                   `protobuf:"varint,2,opt,name=archived,proto3" json:"archived,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	AccountId      string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Archived       bool                   `protobuf:"varint,2,opt,name=archived,proto3" json:"archived,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ArchiveAccountRequest) Reset() {
@@ -5784,6 +5825,13 @@ func (x *ArchiveAccountRequest) GetArchived() bool {
 		return x.Archived
 	}
 	return false
+}
+
+func (x *ArchiveAccountRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type ArchiveAccountResponse struct {
@@ -5831,10 +5879,11 @@ func (x *ArchiveAccountResponse) GetAccount() *Account {
 }
 
 type DeleteAccountRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	AccountId      string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteAccountRequest) Reset() {
@@ -5870,6 +5919,13 @@ func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteAccountRequest) GetAccountId() string {
 	if x != nil {
 		return x.AccountId
+	}
+	return ""
+}
+
+func (x *DeleteAccountRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -5913,6 +5969,7 @@ func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
 type ReorderAccountsRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	AccountIdsInOrder []string               `protobuf:"bytes,1,rep,name=account_ids_in_order,json=accountIdsInOrder,proto3" json:"account_ids_in_order,omitempty"`
+	IdempotencyKey    string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -5952,6 +6009,13 @@ func (x *ReorderAccountsRequest) GetAccountIdsInOrder() []string {
 		return x.AccountIdsInOrder
 	}
 	return nil
+}
+
+func (x *ReorderAccountsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type ReorderAccountsResponse struct {
@@ -5999,6 +6063,7 @@ type TransferBetweenAccountsRequest struct {
 	OccurredOn     string                 `protobuf:"bytes,5,opt,name=occurred_on,json=occurredOn,proto3" json:"occurred_on,omitempty"`
 	Note           string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
 	MemberId       string                 `protobuf:"bytes,7,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -6078,6 +6143,13 @@ func (x *TransferBetweenAccountsRequest) GetNote() string {
 func (x *TransferBetweenAccountsRequest) GetMemberId() string {
 	if x != nil {
 		return x.MemberId
+	}
+	return ""
+}
+
+func (x *TransferBetweenAccountsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -6231,13 +6303,14 @@ func (x *ListCategoryTreeResponse) GetGroups() []*GroupNode {
 }
 
 type CreateCategoryGroupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Kind          TransactionKind        `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.TransactionKind" json:"kind,omitempty"`
-	Icon          string                 `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
-	ColorStep     int32                  `protobuf:"varint,4,opt,name=color_step,json=colorStep,proto3" json:"color_step,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind           TransactionKind        `protobuf:"varint,2,opt,name=kind,proto3,enum=finance.v1.TransactionKind" json:"kind,omitempty"`
+	Icon           string                 `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
+	ColorStep      int32                  `protobuf:"varint,4,opt,name=color_step,json=colorStep,proto3" json:"color_step,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateCategoryGroupRequest) Reset() {
@@ -6298,6 +6371,13 @@ func (x *CreateCategoryGroupRequest) GetColorStep() int32 {
 	return 0
 }
 
+func (x *CreateCategoryGroupRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateCategoryGroupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Group         *CategoryGroup         `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
@@ -6343,14 +6423,15 @@ func (x *CreateCategoryGroupResponse) GetGroup() *CategoryGroup {
 }
 
 type UpdateCategoryGroupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Icon          *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
-	ColorStep     *int32                 `protobuf:"varint,4,opt,name=color_step,json=colorStep,proto3,oneof" json:"color_step,omitempty"`
-	Archived      *bool                  `protobuf:"varint,5,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	GroupId        string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Icon           *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	ColorStep      *int32                 `protobuf:"varint,4,opt,name=color_step,json=colorStep,proto3,oneof" json:"color_step,omitempty"`
+	Archived       *bool                  `protobuf:"varint,5,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateCategoryGroupRequest) Reset() {
@@ -6418,6 +6499,13 @@ func (x *UpdateCategoryGroupRequest) GetArchived() bool {
 	return false
 }
 
+func (x *UpdateCategoryGroupRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateCategoryGroupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Group         *CategoryGroup         `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
@@ -6466,6 +6554,7 @@ type DeleteCategoryGroupRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	GroupId           string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	ReassignToGroupId string                 `protobuf:"bytes,2,opt,name=reassign_to_group_id,json=reassignToGroupId,proto3" json:"reassign_to_group_id,omitempty"`
+	IdempotencyKey    string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -6510,6 +6599,13 @@ func (x *DeleteCategoryGroupRequest) GetGroupId() string {
 func (x *DeleteCategoryGroupRequest) GetReassignToGroupId() string {
 	if x != nil {
 		return x.ReassignToGroupId
+	}
+	return ""
+}
+
+func (x *DeleteCategoryGroupRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -6561,6 +6657,7 @@ func (x *DeleteCategoryGroupResponse) GetMovedCategories() int32 {
 type ReorderCategoryGroupsRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	GroupIdsInOrder []string               `protobuf:"bytes,1,rep,name=group_ids_in_order,json=groupIdsInOrder,proto3" json:"group_ids_in_order,omitempty"`
+	IdempotencyKey  string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -6602,6 +6699,13 @@ func (x *ReorderCategoryGroupsRequest) GetGroupIdsInOrder() []string {
 	return nil
 }
 
+func (x *ReorderCategoryGroupsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type ReorderCategoryGroupsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -6639,13 +6743,14 @@ func (*ReorderCategoryGroupsResponse) Descriptor() ([]byte, []int) {
 }
 
 type CreateCategoryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Icon          string                 `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
-	Kind          TransactionKind        `protobuf:"varint,4,opt,name=kind,proto3,enum=finance.v1.TransactionKind" json:"kind,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	GroupId        string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Icon           string                 `protobuf:"bytes,3,opt,name=icon,proto3" json:"icon,omitempty"`
+	Kind           TransactionKind        `protobuf:"varint,4,opt,name=kind,proto3,enum=finance.v1.TransactionKind" json:"kind,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateCategoryRequest) Reset() {
@@ -6706,6 +6811,13 @@ func (x *CreateCategoryRequest) GetKind() TransactionKind {
 	return TransactionKind_TRANSACTION_KIND_UNSPECIFIED
 }
 
+func (x *CreateCategoryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateCategoryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Category      *Category              `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
@@ -6751,13 +6863,14 @@ func (x *CreateCategoryResponse) GetCategory() *Category {
 }
 
 type UpdateCategoryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Icon          *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
-	Archived      *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	CategoryId     string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Icon           *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	Archived       *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateCategoryRequest) Reset() {
@@ -6818,6 +6931,13 @@ func (x *UpdateCategoryRequest) GetArchived() bool {
 	return false
 }
 
+func (x *UpdateCategoryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateCategoryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Category      *Category              `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
@@ -6863,11 +6983,12 @@ func (x *UpdateCategoryResponse) GetCategory() *Category {
 }
 
 type MoveCategoryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	TargetGroupId string                 `protobuf:"bytes,2,opt,name=target_group_id,json=targetGroupId,proto3" json:"target_group_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	CategoryId     string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	TargetGroupId  string                 `protobuf:"bytes,2,opt,name=target_group_id,json=targetGroupId,proto3" json:"target_group_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MoveCategoryRequest) Reset() {
@@ -6910,6 +7031,13 @@ func (x *MoveCategoryRequest) GetCategoryId() string {
 func (x *MoveCategoryRequest) GetTargetGroupId() string {
 	if x != nil {
 		return x.TargetGroupId
+	}
+	return ""
+}
+
+func (x *MoveCategoryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -6962,6 +7090,7 @@ type DeleteCategoryRequest struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	CategoryId           string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
 	ReassignToCategoryId string                 `protobuf:"bytes,2,opt,name=reassign_to_category_id,json=reassignToCategoryId,proto3" json:"reassign_to_category_id,omitempty"`
+	IdempotencyKey       string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -7006,6 +7135,13 @@ func (x *DeleteCategoryRequest) GetCategoryId() string {
 func (x *DeleteCategoryRequest) GetReassignToCategoryId() string {
 	if x != nil {
 		return x.ReassignToCategoryId
+	}
+	return ""
+}
+
+func (x *DeleteCategoryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -7058,6 +7194,7 @@ type ReorderCategoriesRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	GroupId            string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
 	CategoryIdsInOrder []string               `protobuf:"bytes,2,rep,name=category_ids_in_order,json=categoryIdsInOrder,proto3" json:"category_ids_in_order,omitempty"`
+	IdempotencyKey     string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -7106,6 +7243,13 @@ func (x *ReorderCategoriesRequest) GetCategoryIdsInOrder() []string {
 	return nil
 }
 
+func (x *ReorderCategoriesRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type ReorderCategoriesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -7143,18 +7287,19 @@ func (*ReorderCategoriesResponse) Descriptor() ([]byte, []int) {
 }
 
 type CreateTransactionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Type          TransactionType        `protobuf:"varint,1,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
-	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	CategoryId    string                 `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
-	OccurredOn    string                 `protobuf:"bytes,5,opt,name=occurred_on,json=occurredOn,proto3" json:"occurred_on,omitempty"`
-	Note          string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
-	Merchant      string                 `protobuf:"bytes,7,opt,name=merchant,proto3" json:"merchant,omitempty"`
-	MemberId      string                 `protobuf:"bytes,8,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	TemplateId    string                 `protobuf:"bytes,9,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Type           TransactionType        `protobuf:"varint,1,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
+	AccountId      string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CategoryId     string                 `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,4,opt,name=amount,proto3" json:"amount,omitempty"`
+	OccurredOn     string                 `protobuf:"bytes,5,opt,name=occurred_on,json=occurredOn,proto3" json:"occurred_on,omitempty"`
+	Note           string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
+	Merchant       string                 `protobuf:"bytes,7,opt,name=merchant,proto3" json:"merchant,omitempty"`
+	MemberId       string                 `protobuf:"bytes,8,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	TemplateId     string                 `protobuf:"bytes,9,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,10,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateTransactionRequest) Reset() {
@@ -7246,6 +7391,13 @@ func (x *CreateTransactionRequest) GetMemberId() string {
 func (x *CreateTransactionRequest) GetTemplateId() string {
 	if x != nil {
 		return x.TemplateId
+	}
+	return ""
+}
+
+func (x *CreateTransactionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -7391,18 +7543,19 @@ func (x *GetTransactionResponse) GetTransaction() *Transaction {
 }
 
 type UpdateTransactionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TransactionId string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
-	Type          *TransactionType       `protobuf:"varint,2,opt,name=type,proto3,enum=finance.v1.TransactionType,oneof" json:"type,omitempty"`
-	AccountId     *string                `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
-	CategoryId    *string                `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
-	OccurredOn    *string                `protobuf:"bytes,5,opt,name=occurred_on,json=occurredOn,proto3,oneof" json:"occurred_on,omitempty"`
-	Note          *string                `protobuf:"bytes,6,opt,name=note,proto3,oneof" json:"note,omitempty"`
-	Merchant      *string                `protobuf:"bytes,7,opt,name=merchant,proto3,oneof" json:"merchant,omitempty"`
-	MemberId      *string                `protobuf:"bytes,8,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,9,opt,name=amount,proto3" json:"amount,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId  string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	Type           *TransactionType       `protobuf:"varint,2,opt,name=type,proto3,enum=finance.v1.TransactionType,oneof" json:"type,omitempty"`
+	AccountId      *string                `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
+	CategoryId     *string                `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
+	OccurredOn     *string                `protobuf:"bytes,5,opt,name=occurred_on,json=occurredOn,proto3,oneof" json:"occurred_on,omitempty"`
+	Note           *string                `protobuf:"bytes,6,opt,name=note,proto3,oneof" json:"note,omitempty"`
+	Merchant       *string                `protobuf:"bytes,7,opt,name=merchant,proto3,oneof" json:"merchant,omitempty"`
+	MemberId       *string                `protobuf:"bytes,8,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,9,opt,name=amount,proto3" json:"amount,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,10,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateTransactionRequest) Reset() {
@@ -7498,6 +7651,13 @@ func (x *UpdateTransactionRequest) GetAmount() *Money {
 	return nil
 }
 
+func (x *UpdateTransactionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateTransactionResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Transaction     *Transaction           `protobuf:"bytes,1,opt,name=transaction,proto3" json:"transaction,omitempty"`
@@ -7551,10 +7711,11 @@ func (x *UpdateTransactionResponse) GetAffectedBudgets() []*BudgetStatus {
 }
 
 type DeleteTransactionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TransactionId string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId  string                 `protobuf:"bytes,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteTransactionRequest) Reset() {
@@ -7590,6 +7751,13 @@ func (*DeleteTransactionRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteTransactionRequest) GetTransactionId() string {
 	if x != nil {
 		return x.TransactionId
+	}
+	return ""
+}
+
+func (x *DeleteTransactionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -7903,16 +8071,17 @@ func (x *ListTemplatesResponse) GetTemplates() []*QuickTemplate {
 }
 
 type CreateTemplateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
-	Icon          string                 `protobuf:"bytes,2,opt,name=icon,proto3" json:"icon,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
-	Type          TransactionType        `protobuf:"varint,4,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
-	CategoryId    string                 `protobuf:"bytes,5,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	AccountId     string                 `protobuf:"bytes,6,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	MemberId      string                 `protobuf:"bytes,7,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Label          string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	Icon           string                 `protobuf:"bytes,2,opt,name=icon,proto3" json:"icon,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	Type           TransactionType        `protobuf:"varint,4,opt,name=type,proto3,enum=finance.v1.TransactionType" json:"type,omitempty"`
+	CategoryId     string                 `protobuf:"bytes,5,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	AccountId      string                 `protobuf:"bytes,6,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	MemberId       string                 `protobuf:"bytes,7,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateTemplateRequest) Reset() {
@@ -7994,6 +8163,13 @@ func (x *CreateTemplateRequest) GetMemberId() string {
 	return ""
 }
 
+func (x *CreateTemplateRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreateTemplateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Template      *QuickTemplate         `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
@@ -8039,16 +8215,17 @@ func (x *CreateTemplateResponse) GetTemplate() *QuickTemplate {
 }
 
 type UpdateTemplateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TemplateId    string                 `protobuf:"bytes,1,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
-	Label         *string                `protobuf:"bytes,2,opt,name=label,proto3,oneof" json:"label,omitempty"`
-	Icon          *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
-	CategoryId    *string                `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
-	AccountId     *string                `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
-	MemberId      *string                `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
-	Amount        *Money                 `protobuf:"bytes,7,opt,name=amount,proto3" json:"amount,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TemplateId     string                 `protobuf:"bytes,1,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	Label          *string                `protobuf:"bytes,2,opt,name=label,proto3,oneof" json:"label,omitempty"`
+	Icon           *string                `protobuf:"bytes,3,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	CategoryId     *string                `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
+	AccountId      *string                `protobuf:"bytes,5,opt,name=account_id,json=accountId,proto3,oneof" json:"account_id,omitempty"`
+	MemberId       *string                `protobuf:"bytes,6,opt,name=member_id,json=memberId,proto3,oneof" json:"member_id,omitempty"`
+	Amount         *Money                 `protobuf:"bytes,7,opt,name=amount,proto3" json:"amount,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateTemplateRequest) Reset() {
@@ -8130,6 +8307,13 @@ func (x *UpdateTemplateRequest) GetAmount() *Money {
 	return nil
 }
 
+func (x *UpdateTemplateRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type UpdateTemplateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Template      *QuickTemplate         `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
@@ -8175,10 +8359,11 @@ func (x *UpdateTemplateResponse) GetTemplate() *QuickTemplate {
 }
 
 type DeleteTemplateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TemplateId    string                 `protobuf:"bytes,1,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TemplateId     string                 `protobuf:"bytes,1,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DeleteTemplateRequest) Reset() {
@@ -8214,6 +8399,13 @@ func (*DeleteTemplateRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteTemplateRequest) GetTemplateId() string {
 	if x != nil {
 		return x.TemplateId
+	}
+	return ""
+}
+
+func (x *DeleteTemplateRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
 	}
 	return ""
 }
@@ -15568,12 +15760,13 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"categories\x18\x02 \x03(\v2\x14.finance.v1.CategoryR\n" +
 	"categories\x120\n" +
 	"\x06budget\x18\x03 \x01(\v2\x18.finance.v1.BudgetStatusR\x06budget\x12%\n" +
-	"\x0ecategory_count\x18\x04 \x01(\x05R\rcategoryCount\"\xd4\x01\n" +
+	"\x0ecategory_count\x18\x04 \x01(\x05R\rcategoryCount\"\xfd\x01\n" +
 	"\x19BootstrapHouseholdRequest\x12,\n" +
 	"\x12base_currency_code\x18\x01 \x01(\tR\x10baseCurrencyCode\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x122\n" +
 	"\x15seed_default_taxonomy\x18\x03 \x01(\bR\x13seedDefaultTaxonomy\x129\n" +
-	"\x0eweek_starts_on\x18\x04 \x01(\x0e2\x13.finance.v1.WeekdayR\fweekStartsOn\"\xc7\x01\n" +
+	"\x0eweek_starts_on\x18\x04 \x01(\x0e2\x13.finance.v1.WeekdayR\fweekStartsOn\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"\xc7\x01\n" +
 	"\x1aBootstrapHouseholdResponse\x12@\n" +
 	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\x121\n" +
 	"\x06groups\x18\x02 \x03(\v2\x19.finance.v1.CategoryGroupR\x06groups\x124\n" +
@@ -15592,22 +15785,24 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x1foverspend_notifications_enabled\x18\a \x01(\bR\x1doverspendNotificationsEnabled\"\x1b\n" +
 	"\x19GetFinanceSettingsRequest\"^\n" +
 	"\x1aGetFinanceSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\"\x9e\x03\n" +
+	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\"\xc7\x03\n" +
 	"\x1cUpdateFinanceSettingsRequest\x121\n" +
 	"\x12base_currency_code\x18\x01 \x01(\tH\x00R\x10baseCurrencyCode\x88\x01\x01\x12>\n" +
 	"\x0eweek_starts_on\x18\x02 \x01(\x0e2\x13.finance.v1.WeekdayH\x01R\fweekStartsOn\x88\x01\x01\x12K\n" +
 	"\x1foverspend_notifications_enabled\x18\x03 \x01(\bH\x02R\x1doverspendNotificationsEnabled\x88\x01\x01\x12-\n" +
 	"\x10pin_lock_enabled\x18\x04 \x01(\bH\x03R\x0epinLockEnabled\x88\x01\x01\x12\x1f\n" +
-	"\btimezone\x18\x05 \x01(\tH\x04R\btimezone\x88\x01\x01B\x15\n" +
+	"\btimezone\x18\x05 \x01(\tH\x04R\btimezone\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKeyB\x15\n" +
 	"\x13_base_currency_codeB\x11\n" +
 	"\x0f_week_starts_onB\"\n" +
 	" _overspend_notifications_enabledB\x13\n" +
 	"\x11_pin_lock_enabledB\v\n" +
 	"\t_timezone\"a\n" +
 	"\x1dUpdateFinanceSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\"<\n" +
+	"\bsettings\x18\x01 \x01(\v2$.finance.v1.HouseholdFinanceSettingsR\bsettings\"e\n" +
 	" SetOverspendNotificationsRequest\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\"=\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"=\n" +
 	"!SetOverspendNotificationsResponse\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\"=\n" +
 	"\x12ListMembersRequest\x12'\n" +
@@ -15627,7 +15822,7 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"C\n" +
 	"\x12GetAccountResponse\x12-\n" +
-	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"\xe7\x02\n" +
+	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"\x90\x03\n" +
 	"\x14CreateAccountRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12+\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.finance.v1.AccountKindR\x04kind\x12=\n" +
@@ -15639,9 +15834,10 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x04icon\x18\x06 \x01(\tR\x04icon\x12\x1d\n" +
 	"\n" +
 	"color_step\x18\a \x01(\x05R\tcolorStep\x12;\n" +
-	"\x1aexcluded_from_family_total\x18\b \x01(\bR\x17excludedFromFamilyTotal\"F\n" +
+	"\x1aexcluded_from_family_total\x18\b \x01(\bR\x17excludedFromFamilyTotal\x12'\n" +
+	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\"F\n" +
 	"\x15CreateAccountResponse\x12-\n" +
-	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"\xd7\x03\n" +
+	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"\x80\x04\n" +
 	"\x14UpdateAccountRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x17\n" +
@@ -15654,7 +15850,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\n" +
 	"color_step\x18\x06 \x01(\x05H\x04R\tcolorStep\x88\x01\x01\x12@\n" +
 	"\x1aexcluded_from_family_total\x18\a \x01(\bH\x05R\x17excludedFromFamilyTotal\x88\x01\x01\x12:\n" +
-	"\x0fopening_balance\x18\b \x01(\v2\x11.finance.v1.MoneyR\x0eopeningBalanceB\a\n" +
+	"\x0fopening_balance\x18\b \x01(\v2\x11.finance.v1.MoneyR\x0eopeningBalance\x12'\n" +
+	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\a\n" +
 	"\x05_kindB\r\n" +
 	"\v_visibilityB\a\n" +
@@ -15662,20 +15859,23 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\v_color_stepB\x1d\n" +
 	"\x1b_excluded_from_family_total\"F\n" +
 	"\x15UpdateAccountResponse\x12-\n" +
-	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"R\n" +
+	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"{\n" +
 	"\x15ArchiveAccountRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1a\n" +
-	"\barchived\x18\x02 \x01(\bR\barchived\"G\n" +
+	"\barchived\x18\x02 \x01(\bR\barchived\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"G\n" +
 	"\x16ArchiveAccountResponse\x12-\n" +
-	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"5\n" +
+	"\aaccount\x18\x01 \x01(\v2\x13.finance.v1.AccountR\aaccount\"^\n" +
 	"\x14DeleteAccountRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\"\x17\n" +
-	"\x15DeleteAccountResponse\"I\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x17\n" +
+	"\x15DeleteAccountResponse\"r\n" +
 	"\x16ReorderAccountsRequest\x12/\n" +
-	"\x14account_ids_in_order\x18\x01 \x03(\tR\x11accountIdsInOrder\"\x19\n" +
-	"\x17ReorderAccountsResponse\"\xa5\x02\n" +
+	"\x14account_ids_in_order\x18\x01 \x03(\tR\x11accountIdsInOrder\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x19\n" +
+	"\x17ReorderAccountsResponse\"\xce\x02\n" +
 	"\x1eTransferBetweenAccountsRequest\x12&\n" +
 	"\x0ffrom_account_id\x18\x01 \x01(\tR\rfromAccountId\x12\"\n" +
 	"\rto_account_id\x18\x02 \x01(\tR\vtoAccountId\x12)\n" +
@@ -15684,7 +15884,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\voccurred_on\x18\x05 \x01(\tR\n" +
 	"occurredOn\x12\x12\n" +
 	"\x04note\x18\x06 \x01(\tR\x04note\x12\x1b\n" +
-	"\tmember_id\x18\a \x01(\tR\bmemberId\"\\\n" +
+	"\tmember_id\x18\a \x01(\tR\bmemberId\x12'\n" +
+	"\x0fidempotency_key\x18\b \x01(\tR\x0eidempotencyKey\"\\\n" +
 	"\x1fTransferBetweenAccountsResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\"\x8a\x01\n" +
 	"\x17ListCategoryTreeRequest\x12/\n" +
@@ -15692,70 +15893,79 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x10include_archived\x18\x02 \x01(\bR\x0fincludeArchived\x12\x13\n" +
 	"\x05as_of\x18\x03 \x01(\tR\x04asOf\"I\n" +
 	"\x18ListCategoryTreeResponse\x12-\n" +
-	"\x06groups\x18\x01 \x03(\v2\x15.finance.v1.GroupNodeR\x06groups\"\x94\x01\n" +
+	"\x06groups\x18\x01 \x03(\v2\x15.finance.v1.GroupNodeR\x06groups\"\xbd\x01\n" +
 	"\x1aCreateCategoryGroupRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12/\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1b.finance.v1.TransactionKindR\x04kind\x12\x12\n" +
 	"\x04icon\x18\x03 \x01(\tR\x04icon\x12\x1d\n" +
 	"\n" +
-	"color_step\x18\x04 \x01(\x05R\tcolorStep\"N\n" +
+	"color_step\x18\x04 \x01(\x05R\tcolorStep\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"N\n" +
 	"\x1bCreateCategoryGroupResponse\x12/\n" +
-	"\x05group\x18\x01 \x01(\v2\x19.finance.v1.CategoryGroupR\x05group\"\xdc\x01\n" +
+	"\x05group\x18\x01 \x01(\v2\x19.finance.v1.CategoryGroupR\x05group\"\x85\x02\n" +
 	"\x1aUpdateCategoryGroupRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
 	"\x04icon\x18\x03 \x01(\tH\x01R\x04icon\x88\x01\x01\x12\"\n" +
 	"\n" +
 	"color_step\x18\x04 \x01(\x05H\x02R\tcolorStep\x88\x01\x01\x12\x1f\n" +
-	"\barchived\x18\x05 \x01(\bH\x03R\barchived\x88\x01\x01B\a\n" +
+	"\barchived\x18\x05 \x01(\bH\x03R\barchived\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\a\n" +
 	"\x05_iconB\r\n" +
 	"\v_color_stepB\v\n" +
 	"\t_archived\"N\n" +
 	"\x1bUpdateCategoryGroupResponse\x12/\n" +
-	"\x05group\x18\x01 \x01(\v2\x19.finance.v1.CategoryGroupR\x05group\"h\n" +
+	"\x05group\x18\x01 \x01(\v2\x19.finance.v1.CategoryGroupR\x05group\"\x91\x01\n" +
 	"\x1aDeleteCategoryGroupRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12/\n" +
-	"\x14reassign_to_group_id\x18\x02 \x01(\tR\x11reassignToGroupId\"H\n" +
+	"\x14reassign_to_group_id\x18\x02 \x01(\tR\x11reassignToGroupId\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"H\n" +
 	"\x1bDeleteCategoryGroupResponse\x12)\n" +
-	"\x10moved_categories\x18\x01 \x01(\x05R\x0fmovedCategories\"K\n" +
+	"\x10moved_categories\x18\x01 \x01(\x05R\x0fmovedCategories\"t\n" +
 	"\x1cReorderCategoryGroupsRequest\x12+\n" +
-	"\x12group_ids_in_order\x18\x01 \x03(\tR\x0fgroupIdsInOrder\"\x1f\n" +
-	"\x1dReorderCategoryGroupsResponse\"\x8b\x01\n" +
+	"\x12group_ids_in_order\x18\x01 \x03(\tR\x0fgroupIdsInOrder\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x1f\n" +
+	"\x1dReorderCategoryGroupsResponse\"\xb4\x01\n" +
 	"\x15CreateCategoryRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04icon\x18\x03 \x01(\tR\x04icon\x12/\n" +
-	"\x04kind\x18\x04 \x01(\x0e2\x1b.finance.v1.TransactionKindR\x04kind\"J\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x1b.finance.v1.TransactionKindR\x04kind\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"J\n" +
 	"\x16CreateCategoryResponse\x120\n" +
-	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"\xaa\x01\n" +
+	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"\xd3\x01\n" +
 	"\x15UpdateCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\tR\n" +
 	"categoryId\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
 	"\x04icon\x18\x03 \x01(\tH\x01R\x04icon\x88\x01\x01\x12\x1f\n" +
-	"\barchived\x18\x04 \x01(\bH\x02R\barchived\x88\x01\x01B\a\n" +
+	"\barchived\x18\x04 \x01(\bH\x02R\barchived\x88\x01\x01\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_nameB\a\n" +
 	"\x05_iconB\v\n" +
 	"\t_archived\"J\n" +
 	"\x16UpdateCategoryResponse\x120\n" +
-	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"^\n" +
+	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"\x87\x01\n" +
 	"\x13MoveCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\tR\n" +
 	"categoryId\x12&\n" +
-	"\x0ftarget_group_id\x18\x02 \x01(\tR\rtargetGroupId\"H\n" +
+	"\x0ftarget_group_id\x18\x02 \x01(\tR\rtargetGroupId\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"H\n" +
 	"\x14MoveCategoryResponse\x120\n" +
-	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"o\n" +
+	"\bcategory\x18\x01 \x01(\v2\x14.finance.v1.CategoryR\bcategory\"\x98\x01\n" +
 	"\x15DeleteCategoryRequest\x12\x1f\n" +
 	"\vcategory_id\x18\x01 \x01(\tR\n" +
 	"categoryId\x125\n" +
-	"\x17reassign_to_category_id\x18\x02 \x01(\tR\x14reassignToCategoryId\"G\n" +
+	"\x17reassign_to_category_id\x18\x02 \x01(\tR\x14reassignToCategoryId\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"G\n" +
 	"\x16DeleteCategoryResponse\x12-\n" +
-	"\x12moved_transactions\x18\x01 \x01(\x05R\x11movedTransactions\"h\n" +
+	"\x12moved_transactions\x18\x01 \x01(\x05R\x11movedTransactions\"\x91\x01\n" +
 	"\x18ReorderCategoriesRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x121\n" +
-	"\x15category_ids_in_order\x18\x02 \x03(\tR\x12categoryIdsInOrder\"\x1b\n" +
-	"\x19ReorderCategoriesResponse\"\xc5\x02\n" +
+	"\x15category_ids_in_order\x18\x02 \x03(\tR\x12categoryIdsInOrder\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"\x1b\n" +
+	"\x19ReorderCategoriesResponse\"\xee\x02\n" +
 	"\x18CreateTransactionRequest\x12/\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x1b.finance.v1.TransactionTypeR\x04type\x12\x1d\n" +
 	"\n" +
@@ -15769,14 +15979,16 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\bmerchant\x18\a \x01(\tR\bmerchant\x12\x1b\n" +
 	"\tmember_id\x18\b \x01(\tR\bmemberId\x12\x1f\n" +
 	"\vtemplate_id\x18\t \x01(\tR\n" +
-	"templateId\"\x9b\x01\n" +
+	"templateId\x12'\n" +
+	"\x0fidempotency_key\x18\n" +
+	" \x01(\tR\x0eidempotencyKey\"\x9b\x01\n" +
 	"\x19CreateTransactionResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12C\n" +
 	"\x10affected_budgets\x18\x02 \x03(\v2\x18.finance.v1.BudgetStatusR\x0faffectedBudgets\">\n" +
 	"\x15GetTransactionRequest\x12%\n" +
 	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\"S\n" +
 	"\x16GetTransactionResponse\x129\n" +
-	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\"\xca\x03\n" +
+	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\"\xf3\x03\n" +
 	"\x18UpdateTransactionRequest\x12%\n" +
 	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\x124\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x1b.finance.v1.TransactionTypeH\x00R\x04type\x88\x01\x01\x12\"\n" +
@@ -15789,7 +16001,9 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x04note\x18\x06 \x01(\tH\x04R\x04note\x88\x01\x01\x12\x1f\n" +
 	"\bmerchant\x18\a \x01(\tH\x05R\bmerchant\x88\x01\x01\x12 \n" +
 	"\tmember_id\x18\b \x01(\tH\x06R\bmemberId\x88\x01\x01\x12)\n" +
-	"\x06amount\x18\t \x01(\v2\x11.finance.v1.MoneyR\x06amountB\a\n" +
+	"\x06amount\x18\t \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12'\n" +
+	"\x0fidempotency_key\x18\n" +
+	" \x01(\tR\x0eidempotencyKeyB\a\n" +
 	"\x05_typeB\r\n" +
 	"\v_account_idB\x0e\n" +
 	"\f_category_idB\x0e\n" +
@@ -15800,9 +16014,10 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"_member_id\"\x9b\x01\n" +
 	"\x19UpdateTransactionResponse\x129\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x17.finance.v1.TransactionR\vtransaction\x12C\n" +
-	"\x10affected_budgets\x18\x02 \x03(\v2\x18.finance.v1.BudgetStatusR\x0faffectedBudgets\"A\n" +
+	"\x10affected_budgets\x18\x02 \x03(\v2\x18.finance.v1.BudgetStatusR\x0faffectedBudgets\"j\n" +
 	"\x18DeleteTransactionRequest\x12%\n" +
-	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\"`\n" +
+	"\x0etransaction_id\x18\x01 \x01(\tR\rtransactionId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"`\n" +
 	"\x19DeleteTransactionResponse\x12C\n" +
 	"\x10affected_budgets\x18\x01 \x03(\v2\x18.finance.v1.BudgetStatusR\x0faffectedBudgets\"\xea\x02\n" +
 	"\x17ListTransactionsRequest\x12'\n" +
@@ -15827,7 +16042,7 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\x14ListTemplatesRequest\x12\"\n" +
 	"\rowner_user_id\x18\x01 \x01(\tR\vownerUserId\"P\n" +
 	"\x15ListTemplatesResponse\x127\n" +
-	"\ttemplates\x18\x01 \x03(\v2\x19.finance.v1.QuickTemplateR\ttemplates\"\xfa\x01\n" +
+	"\ttemplates\x18\x01 \x03(\v2\x19.finance.v1.QuickTemplateR\ttemplates\"\xa3\x02\n" +
 	"\x15CreateTemplateRequest\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
 	"\x04icon\x18\x02 \x01(\tR\x04icon\x12)\n" +
@@ -15837,9 +16052,10 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"categoryId\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x06 \x01(\tR\taccountId\x12\x1b\n" +
-	"\tmember_id\x18\a \x01(\tR\bmemberId\"O\n" +
+	"\tmember_id\x18\a \x01(\tR\bmemberId\x12'\n" +
+	"\x0fidempotency_key\x18\b \x01(\tR\x0eidempotencyKey\"O\n" +
 	"\x16CreateTemplateResponse\x125\n" +
-	"\btemplate\x18\x01 \x01(\v2\x19.finance.v1.QuickTemplateR\btemplate\"\xc3\x02\n" +
+	"\btemplate\x18\x01 \x01(\v2\x19.finance.v1.QuickTemplateR\btemplate\"\xec\x02\n" +
 	"\x15UpdateTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12\x19\n" +
@@ -15850,7 +16066,8 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x05 \x01(\tH\x03R\taccountId\x88\x01\x01\x12 \n" +
 	"\tmember_id\x18\x06 \x01(\tH\x04R\bmemberId\x88\x01\x01\x12)\n" +
-	"\x06amount\x18\a \x01(\v2\x11.finance.v1.MoneyR\x06amountB\b\n" +
+	"\x06amount\x18\a \x01(\v2\x11.finance.v1.MoneyR\x06amount\x12'\n" +
+	"\x0fidempotency_key\x18\b \x01(\tR\x0eidempotencyKeyB\b\n" +
 	"\x06_labelB\a\n" +
 	"\x05_iconB\x0e\n" +
 	"\f_category_idB\r\n" +
@@ -15858,10 +16075,11 @@ const file_finance_v1_finance_proto_rawDesc = "" +
 	"\n" +
 	"_member_id\"O\n" +
 	"\x16UpdateTemplateResponse\x125\n" +
-	"\btemplate\x18\x01 \x01(\v2\x19.finance.v1.QuickTemplateR\btemplate\"8\n" +
+	"\btemplate\x18\x01 \x01(\v2\x19.finance.v1.QuickTemplateR\btemplate\"a\n" +
 	"\x15DeleteTemplateRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
-	"templateId\"\x18\n" +
+	"templateId\x12'\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tR\x0eidempotencyKey\"\x18\n" +
 	"\x16DeleteTemplateResponse\"L\n" +
 	"\x17ReorderTemplatesRequest\x121\n" +
 	"\x15template_ids_in_order\x18\x01 \x03(\tR\x12templateIdsInOrder\"\x1a\n" +

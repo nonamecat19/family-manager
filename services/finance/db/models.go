@@ -94,6 +94,15 @@ type FinanceSetting struct {
 	UpdatedAt                     pgtype.Timestamptz
 }
 
+type IdempotencyKey struct {
+	FamilyID     pgtype.UUID
+	Key          string
+	Operation    string
+	RequestHash  string
+	ResponseBody []byte
+	CreatedAt    pgtype.Timestamptz
+}
+
 type Installment struct {
 	ID              pgtype.UUID
 	FamilyID        pgtype.UUID

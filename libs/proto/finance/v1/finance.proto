@@ -646,6 +646,7 @@ message BootstrapHouseholdRequest {
   string timezone = 2;
   bool seed_default_taxonomy = 3;
   Weekday week_starts_on = 4;
+  string idempotency_key = 5;
 }
 message BootstrapHouseholdResponse {
   HouseholdFinanceSettings settings = 1;
@@ -677,6 +678,7 @@ message UpdateFinanceSettingsRequest {
   optional bool overspend_notifications_enabled = 3;
   optional bool pin_lock_enabled = 4;
   optional string timezone = 5;
+  string idempotency_key = 6;
 }
 message UpdateFinanceSettingsResponse {
   HouseholdFinanceSettings settings = 1;
@@ -684,6 +686,7 @@ message UpdateFinanceSettingsResponse {
 
 message SetOverspendNotificationsRequest {
   bool enabled = 1;
+  string idempotency_key = 2;
 }
 message SetOverspendNotificationsResponse {
   bool enabled = 1;
@@ -724,6 +727,7 @@ message CreateAccountRequest {
   string icon = 6;
   int32 color_step = 7;
   bool excluded_from_family_total = 8;
+  string idempotency_key = 9;
 }
 message CreateAccountResponse {
   Account account = 1;
@@ -738,6 +742,7 @@ message UpdateAccountRequest {
   optional int32 color_step = 6;
   optional bool excluded_from_family_total = 7;
   Money opening_balance = 8;
+  string idempotency_key = 9;
 }
 message UpdateAccountResponse {
   Account account = 1;
@@ -746,6 +751,7 @@ message UpdateAccountResponse {
 message ArchiveAccountRequest {
   string account_id = 1;
   bool archived = 2;
+  string idempotency_key = 3;
 }
 message ArchiveAccountResponse {
   Account account = 1;
@@ -753,11 +759,13 @@ message ArchiveAccountResponse {
 
 message DeleteAccountRequest {
   string account_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteAccountResponse {}
 
 message ReorderAccountsRequest {
   repeated string account_ids_in_order = 1;
+  string idempotency_key = 2;
 }
 message ReorderAccountsResponse {}
 
@@ -769,6 +777,7 @@ message TransferBetweenAccountsRequest {
   string occurred_on = 5;
   string note = 6;
   string member_id = 7;
+  string idempotency_key = 8;
 }
 message TransferBetweenAccountsResponse {
   Transaction transaction = 1;
@@ -789,6 +798,7 @@ message CreateCategoryGroupRequest {
   TransactionKind kind = 2;
   string icon = 3;
   int32 color_step = 4;
+  string idempotency_key = 5;
 }
 message CreateCategoryGroupResponse {
   CategoryGroup group = 1;
@@ -800,6 +810,7 @@ message UpdateCategoryGroupRequest {
   optional string icon = 3;
   optional int32 color_step = 4;
   optional bool archived = 5;
+  string idempotency_key = 6;
 }
 message UpdateCategoryGroupResponse {
   CategoryGroup group = 1;
@@ -808,6 +819,7 @@ message UpdateCategoryGroupResponse {
 message DeleteCategoryGroupRequest {
   string group_id = 1;
   string reassign_to_group_id = 2;
+  string idempotency_key = 3;
 }
 message DeleteCategoryGroupResponse {
   int32 moved_categories = 1;
@@ -815,6 +827,7 @@ message DeleteCategoryGroupResponse {
 
 message ReorderCategoryGroupsRequest {
   repeated string group_ids_in_order = 1;
+  string idempotency_key = 2;
 }
 message ReorderCategoryGroupsResponse {}
 
@@ -823,6 +836,7 @@ message CreateCategoryRequest {
   string name = 2;
   string icon = 3;
   TransactionKind kind = 4;
+  string idempotency_key = 5;
 }
 message CreateCategoryResponse {
   Category category = 1;
@@ -833,6 +847,7 @@ message UpdateCategoryRequest {
   optional string name = 2;
   optional string icon = 3;
   optional bool archived = 4;
+  string idempotency_key = 5;
 }
 message UpdateCategoryResponse {
   Category category = 1;
@@ -841,6 +856,7 @@ message UpdateCategoryResponse {
 message MoveCategoryRequest {
   string category_id = 1;
   string target_group_id = 2;
+  string idempotency_key = 3;
 }
 message MoveCategoryResponse {
   Category category = 1;
@@ -849,6 +865,7 @@ message MoveCategoryResponse {
 message DeleteCategoryRequest {
   string category_id = 1;
   string reassign_to_category_id = 2;
+  string idempotency_key = 3;
 }
 message DeleteCategoryResponse {
   int32 moved_transactions = 1;
@@ -857,6 +874,7 @@ message DeleteCategoryResponse {
 message ReorderCategoriesRequest {
   string group_id = 1;
   repeated string category_ids_in_order = 2;
+  string idempotency_key = 3;
 }
 message ReorderCategoriesResponse {}
 
@@ -871,6 +889,7 @@ message CreateTransactionRequest {
   string merchant = 7;
   string member_id = 8;
   string template_id = 9;
+  string idempotency_key = 10;
 }
 message CreateTransactionResponse {
   Transaction transaction = 1;
@@ -894,6 +913,7 @@ message UpdateTransactionRequest {
   optional string merchant = 7;
   optional string member_id = 8;
   Money amount = 9;
+  string idempotency_key = 10;
 }
 message UpdateTransactionResponse {
   Transaction transaction = 1;
@@ -902,6 +922,7 @@ message UpdateTransactionResponse {
 
 message DeleteTransactionRequest {
   string transaction_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteTransactionResponse {
   repeated BudgetStatus affected_budgets = 1;
@@ -941,6 +962,7 @@ message CreateTemplateRequest {
   string category_id = 5;
   string account_id = 6;
   string member_id = 7;
+  string idempotency_key = 8;
 }
 message CreateTemplateResponse {
   QuickTemplate template = 1;
@@ -954,6 +976,7 @@ message UpdateTemplateRequest {
   optional string account_id = 5;
   optional string member_id = 6;
   Money amount = 7;
+  string idempotency_key = 8;
 }
 message UpdateTemplateResponse {
   QuickTemplate template = 1;
@@ -961,11 +984,13 @@ message UpdateTemplateResponse {
 
 message DeleteTemplateRequest {
   string template_id = 1;
+  string idempotency_key = 2;
 }
 message DeleteTemplateResponse {}
 
 message ReorderTemplatesRequest {
   repeated string template_ids_in_order = 1;
+  string idempotency_key = 2;
 }
 message ReorderTemplatesResponse {}
 
