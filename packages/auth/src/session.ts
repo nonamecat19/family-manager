@@ -2,6 +2,7 @@ export interface Tokens {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
+  generation: number;
 }
 
 export interface TokenStore {
@@ -38,6 +39,7 @@ export function tokensFromResponse(
     accessToken: res.accessToken,
     refreshToken: res.refreshToken,
     expiresAt: now + Number(res.expiresIn) * 1000,
+    generation: 0,
   };
 }
 
@@ -45,6 +47,7 @@ export class SessionManager {
   private tokens: Tokens | null = null;
   private inFlight: Promise<Tokens | null> | null = null;
   private loaded = false;
+  private generation = 0;
   private readonly beforeEnd = new Set<BeforeEndHook>();
 
   private readonly store: TokenStore;
@@ -64,9 +67,14 @@ export class SessionManager {
     this.isRejection = isRejection;
   }
 
+  currentGeneration(): number {
+    return this.generation;
+  }
+
   async load(): Promise<Tokens | null> {
     if (!this.loaded) {
       this.tokens = await this.store.read();
+      this.generation = this.tokens?.generation ?? 0;
       this.loaded = true;
     }
     return this.tokens;
@@ -82,12 +90,15 @@ export class SessionManager {
   }
 
   async set(tokens: Tokens): Promise<void> {
-    this.tokens = tokens;
+    this.generation++;
+    const tokensWithGen = { ...tokens, generation: this.generation };
+    this.tokens = tokensWithGen;
     this.loaded = true;
-    await this.store.write(tokens);
+    await this.store.write(tokensWithGen);
   }
 
   async clear(): Promise<void> {
+    this.generation++;
     this.tokens = null;
     this.loaded = true;
     this.inFlight = null;
@@ -106,8 +117,12 @@ export class SessionManager {
     hookTimeoutMs: number = BEFORE_END_TIMEOUT_MS,
   ): Promise<void> {
     const tokens = this.tokens;
+    const genAtStart = this.generation;
     if (tokens) {
       await this.runBeforeEnd(hookTimeoutMs);
+    }
+    if (this.generation !== genAtStart) {
+      return;
     }
     if (revoke && tokens) {
       try {
@@ -115,6 +130,9 @@ export class SessionManager {
       } catch (error) {
         void error;
       }
+    }
+    if (this.generation !== genAtStart) {
+      return;
     }
     await this.clear();
   }
@@ -134,10 +152,11 @@ export class SessionManager {
   async ensureFresh(): Promise<Tokens | null> {
     await this.load();
     const tokens = this.tokens;
+    const genAtStart = this.generation;
     if (!tokens) return null;
     if (!needsRefresh(tokens, this.now())) return tokens;
 
-    this.inFlight ??= this.doRefresh(tokens.refreshToken).finally(() => {
+    this.inFlight ??= this.doRefresh(tokens.refreshToken, genAtStart).finally(() => {
       this.inFlight = null;
     });
     return this.inFlight;
@@ -146,17 +165,21 @@ export class SessionManager {
   async forceRefresh(): Promise<Tokens | null> {
     await this.load();
     const tokens = this.tokens;
+    const genAtStart = this.generation;
     if (!tokens) return null;
 
-    this.inFlight ??= this.doRefresh(tokens.refreshToken).finally(() => {
+    this.inFlight ??= this.doRefresh(tokens.refreshToken, genAtStart).finally(() => {
       this.inFlight = null;
     });
     return this.inFlight;
   }
 
-  private async doRefresh(refreshToken: string): Promise<Tokens | null> {
+  private async doRefresh(refreshToken: string, expectedGeneration: number): Promise<Tokens | null> {
     try {
       const fresh = await this.refreshFn(refreshToken);
+      if (this.generation !== expectedGeneration) {
+        return null;
+      }
       await this.set(fresh);
       return fresh;
     } catch (error) {
