@@ -80,7 +80,7 @@ test("ensureFresh returns the token untouched when it is not due", async () => {
 
 test("ensureFresh refreshes inside the margin and persists the result", async () => {
   const store = memoryStore({ ...fresh, expiresAt: NOW + 30_000 });
-  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000 };
+  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000, generation: 1 };
 
   const seen: string[] = [];
   const mgr = new SessionManager(
@@ -99,7 +99,7 @@ test("ensureFresh refreshes inside the margin and persists the result", async ()
 
 test("concurrent ensureFresh calls collapse onto one refresh", async () => {
   const store = memoryStore({ ...fresh, expiresAt: NOW + 30_000 });
-  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000 };
+  const rotated: Tokens = { accessToken: "a2", refreshToken: "r2", expiresAt: NOW + 900_000, generation: 1 };
 
   let refreshes = 0;
   const mgr = new SessionManager(
