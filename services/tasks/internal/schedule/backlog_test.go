@@ -76,7 +76,7 @@ type countingBus struct {
 	onPublish func(int)
 }
 
-func (b *countingBus) Publish(context.Context, events.Subject, proto.Message) error {
+func (b *countingBus) PublishWithID(context.Context, events.Subject, string, proto.Message) error {
 	b.published++
 	if b.onPublish != nil {
 		b.onPublish(b.published)

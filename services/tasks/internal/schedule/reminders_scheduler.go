@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -18,7 +19,7 @@ import (
 )
 
 type EventBus interface {
-	Publish(ctx context.Context, subject events.Subject, msg proto.Message) error
+	PublishWithID(ctx context.Context, subject events.Subject, messageID string, msg proto.Message) error
 }
 
 type ReminderPoster interface {
@@ -208,7 +209,7 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 	}
 
 	if p.bus != nil {
-		if err := p.bus.Publish(ctx, subject, msg); err != nil {
+		if err := p.bus.PublishWithID(ctx, subject, reminderEventID(r), msg); err != nil {
 			return err
 		}
 	}
@@ -221,4 +222,8 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 		UserID:   r.UserID,
 	})
 	return err
+}
+
+func reminderEventID(r db.TaskReminder) string {
+	return pgconv.UUIDString(r.ID) + ":" + strconv.FormatInt(r.RemindAt.Time.UnixMicro(), 10)
 }
