@@ -223,7 +223,19 @@ def command_record(args):
     return apps.record(args.name)
 
 
+def check_verify():
+    for script in ("check_go_inventory.py", "turbo_cache.py"):
+        code = subprocess.run([sys.executable, "-B", str(PERF / "verify" / script)], cwd=ROOT).returncode
+        if code != 0:
+            return code
+    print("verify: PASS")
+    return 0
+
+
 def command_check(args):
+    if args.name == "verify":
+        sys.stdout.reconfigure(line_buffering=True)
+        return check_verify()
     if args.name.startswith("app-"):
         return apps.check(args.name)
     if args.name in GO_CHECKS:

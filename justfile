@@ -60,12 +60,7 @@ go-sync:
     go work sync
 
 check-go:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for dir in $(go list -m -f '{{{{.Dir}}'); do
-      echo "--- $dir"
-      (cd "$dir" && go build ./... && go vet ./... && go test -race -shuffle=on ./...)
-    done
+    bash tools/perf/verify/check-go.sh
 
 lint-go:
     #!/usr/bin/env bash

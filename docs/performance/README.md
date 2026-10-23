@@ -74,6 +74,31 @@ Android cold start is the median `TotalTime` of ten `adb shell am start -W` laun
 
 Record a new baseline only with a reviewed change that explains the size difference.
 
+## Local verification
+
+`just perf-check verify` is deterministic and checks two things: `check-go` still runs build, vet and race plus shuffle tests for every module and reports every failing module, and Turborepo hashes miss and hit as expected across nine kinds of change in a temporary copy of the tree. It needs installed dependencies. Timings are recorded here and are not blocking.
+
+`just check-go` checks four modules at a time (`CHECK_GO_JOBS` overrides it) and no longer stops at the first failing module. Measured on a 16-core machine that was also running other work (load average 11 to 40), three samples each, with `python3 tools/perf/verify/bench_go.py`:
+
+| path | one module at a time, median | four modules, median |
+|---|---|---|
+| cold build cache | 165.2 s | 109.0 s |
+| warm build cache | 36.8 s | 14.0 s |
+
+`check-ts` on the same machine took a 12.8 s median with `--force` and 0.30 s fully cached.
+
+Turborepo inputs, before and after:
+
+| change | before | after |
+|---|---|---|
+| `libs/proto` without regeneration | every task misses | every task hits; generated `sdk/typescript` is what invalidates |
+| root `.env` | every task misses | every task hits |
+| `@fm/config` or another workspace dependency | `lint` served stale results | dependents miss |
+| an app's `tailwind.config.js` | `@fm/theme` test served a stale result | it misses |
+| an app's `.env*` file | `build` served a stale result | that app's `build` misses |
+
+The median hit rate across the nine scenarios rose from 0.57 to 0.89. `EXPO_PUBLIC_*` variables still invalidate every task of the Expo apps through Turborepo framework inference.
+
 ## Result format
 
 Results use `result_version: 1`, a `profile` object, and `samples`, where each metric maps to an array of numeric observations. The profile must include `comparison_key`; create a machine profile with the `profile` command and copy it into the result. Collect at least 10 observations for meaningful median and p95 comparisons. Metric names, units, statistic selection, absolute limits, and allowed regressions live in [budgets-v1.json](budgets-v1.json).
