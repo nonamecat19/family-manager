@@ -1,0 +1,696 @@
+{
+  "brief": "0013-notes-family-memory",
+  "base": null,
+  "created_at": "2026-12-07T15:13:02.312Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0023-notes-sync.md",
+        "docs/adr/README.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n01",
+      "title": "Write ADR 0023 for sync, merge and history",
+      "kind": "docs",
+      "acceptance": "test -s docs/adr/0023-notes-sync.md && grep -q 0023 docs/adr/README.md",
+      "notes": "Block operations, conflict copies, polling before streaming, change feed, retention of versions and trash, and who may see history. Describe old clients that know none of this. Amends ADR 0012 where needed."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "sdk/"
+      ],
+      "depends_on": [
+        "n01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n02",
+      "title": "Add trash, versions, personal stars and Inbox to notes.v1",
+      "kind": "contract",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "Additive: RestoreNote, PurgeNote, ListNoteVersions, GetNoteVersion, RestoreNoteVersion, and trash and inbox filters. ToggleStar keeps its shape and becomes personal. DeleteNote now moves to trash."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/main/resources/db/migration/",
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n03",
+      "title": "Keep deleted notes for 30 days",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Nullable deleted_at. Trash is hidden from lists, search, widgets, shares and the bot. Only the owner restores or purges. Purge runs daily. Decide and test what deleting a notebook does to its notes; they must not vanish."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/main/resources/db/migration/",
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n04",
+      "title": "Store note versions",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "One snapshot per author per ten minutes, plus before every restore or overwrite. Keep all for 30 days, then one a day for a year. Others see only versions made after the note was shared with them, so private drafts do not leak. Restoring creates a new version."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/main/resources/db/migration/",
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n05",
+      "title": "Make stars personal and add the Inbox filter",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "New note_stars table; copy existing stars to the note owner. Keep the old column until a later cleanup so a rollback works. Viewers with read-only access can star. Inbox is the caller's own notes without a notebook."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/",
+        "libs/proto/notes/v1/notes.proto"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n06",
+      "title": "Give each family a shared Home notebook",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Created once per family on first use, shared with the family for editing, named in the creator's language, safe under concurrent first opens. It can be renamed or unshared. Existing notes do not move."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "sdk/"
+      ],
+      "depends_on": [
+        "n01",
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n07",
+      "title": "Add block operations to notes.v1",
+      "kind": "contract",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "ApplyNoteOps: insert, update, move, delete and set checked by block id, with base version and an operation id for safe retries. The response holds the merged note and any conflicts. UpdateNote stays for old clients."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "n04",
+        "n07"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n08",
+      "title": "Merge block operations on the server",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Run under a row lock. Different blocks merge; a check changes only the checked flag; the same text changed twice keeps both, marked as a conflict. Edit beats delete. Store operation ids for retries. Property-based test: replaying or reordering never loses inserted text."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/api/src/notes.ts",
+        "packages/api/src/noteOps.ts",
+        "apps/notes/components/editor/useNoteDraft.ts"
+      ],
+      "depends_on": [
+        "n08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n09",
+      "title": "Save through operations and refresh open notes",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api && pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Compute operations from the draft. Poll an open, focused note about every three seconds by version and stop in the background. Remote changes must not move the cursor or replace the block being typed. Replace the reload or overwrite banner with a small per-block choice."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "services/notes/src/",
+        "sdk/"
+      ],
+      "depends_on": [
+        "n03",
+        "n08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n10",
+      "title": "Add a change feed for offline sync",
+      "kind": "service",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "ListNoteChanges with a cursor, deletions, and notes the caller can no longer see, including removal from a notebook share or family. Beware of commit order when using timestamps or sequences as the cursor. Test revocation explicitly."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0023-notes-sync.md",
+        "apps/notes/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "n01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n11",
+      "title": "Choose local storage for web, desktop and Android",
+      "kind": "docs",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Prototype expo-sqlite, including its web support in Tauri's WebKitGTK, against IndexedDB behind one interface. Measure 5,000 notes. Decide on encryption at rest; text is wiped on sign-out and family change."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/components/offline/",
+        "packages/api/src/"
+      ],
+      "depends_on": [
+        "n09",
+        "n10",
+        "n11"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n12",
+      "title": "Read and edit every note offline",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api && pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Local store first, network second. Persist the operation queue per user and merge the old capture queue into it without losing items. Show offline, syncing and failed states. Test an app kill mid-sync, token expiry, revoked access with pending edits, and switching user."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "services/notes/src/",
+        "sdk/"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n13",
+      "title": "Add private attachments to notes.v1 and the service",
+      "kind": "service",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "Attachment table, private bucket, upload by short-lived presigned URL with size and type limits, then confirmation. Reading checks access, then returns a link valid for five minutes. Never set a public policy; test that anonymous access fails. Delete files with the purged note and clean up unfinished uploads. Keep files referenced by versions. Replaces public UploadNoteImage behaviour."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docker-compose.services.yml",
+        "infra/docker-compose.prod.yml",
+        "infra/.env.example",
+        "infra/README.md",
+        "docs/architecture.md"
+      ],
+      "depends_on": [
+        "n13"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_creates_private_r2_bucket_and_credentials",
+      "id": "n14",
+      "title": "Configure private attachment storage",
+      "kind": "infra",
+      "acceptance": "docker compose -f docker-compose.yml -f docker-compose.services.yml config -q",
+      "notes": "Bucket separate from recipes, with its own credentials, CORS for web and desktop, and a backup or versioning plan. Requires 0009/o15."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/notes/",
+        "apps/notes/",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "n13",
+        "n22"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n15",
+      "title": "Add photos and files to the editor",
+      "kind": "app",
+      "acceptance": "just ui-test notes && pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Camera, gallery, file picker, paste and drop. Resize photos and strip location data before upload. Queue uploads offline. Cache thumbnails, but remove them when access ends. Works locally without n14."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "services/notes/src/",
+        "sdk/"
+      ],
+      "depends_on": [
+        "n07"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n16",
+      "title": "Add inline formatting to notes.v1",
+      "kind": "contract",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "Marks with start, end and type: bold, italic, strikethrough, code, link. Offsets in UTF-16 units, which JavaScript and Java share. Allow only http, https, mailto and tel links. When an old client saves a block with unchanged text, keep its marks."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/design/notes-editor.md",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "n01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n17",
+      "title": "Prototype rich text input on Android and web",
+      "kind": "test",
+      "acceptance": "test -s docs/design/notes-editor.md",
+      "notes": "Throwaway prototype. Compare React Native TextInput with styled children against a maintained rich text library, on Android, web and WebKitGTK. Judge Ukrainian keyboards, autocorrect, paste, selection across blocks and undo. This decides n18."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/notes/"
+      ],
+      "depends_on": [
+        "n16",
+        "n17",
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n18",
+      "title": "Support bold, italic and links in the editor",
+      "kind": "package",
+      "acceptance": "just ui-test notes",
+      "notes": "Selection toolbar, Markdown typing, Ctrl+B, I and K, paste from web pages with cleanup, and undo. Marks move correctly when text is edited, and blocks split or join."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/main/resources/db/migration/",
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "n03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n19",
+      "title": "Search word forms and typos",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Postgres ships no Ukrainian dictionary, so combine simple full-text with pg_trgm word similarity. Apply access filters inside the query. Include comments and file names; rank title first, then recent. Test apostrophes, і/ї and 5,000 notes under 300 ms. The database role must be able to create the extension."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/notes/v1/notes.proto",
+        "services/notes/src/",
+        "services/notes/build.gradle",
+        "docker-compose.services.yml",
+        "infra/docker-compose.prod.yml"
+      ],
+      "depends_on": [
+        "n02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n20",
+      "title": "Publish notes events",
+      "kind": "service",
+      "acceptance": "just proto-check && just check-ts && just check-go && just check-java",
+      "notes": "Outbox plus a NATS publisher for notes.note.shared and notes.comment.added. Ids only, no note text. Notes must start and work when NATS is down. Match the header and dedupe format of libs/go/events."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notifications/internal/",
+        "packages/i18n/src/catalog/"
+      ],
+      "depends_on": [
+        "n20"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n21",
+      "title": "Notify people about shares and comments",
+      "kind": "service",
+      "acceptance": "cd services/notifications && go test -race ./... && cd ../.. && just check-ts",
+      "notes": "Topics can be switched off. Never notify the author; group bursts. Lock-screen text does not include note content. Opening the push leads to the note. Follow 0012/l19 for language."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/notes/"
+      ],
+      "depends_on": [
+        "n01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n22",
+      "title": "Build the new notes blocks in @fm/ui",
+      "kind": "package",
+      "acceptance": "just ui-test notes && just ui-stories-check",
+      "notes": "Together with 0011/d27. Capture bar, pinned card, note row with lock or people icon, checklist progress, sync state, conflict choice, history and trash views. Stories in both languages and themes, phone and desktop."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app/(app)/"
+      ],
+      "depends_on": [
+        "n05",
+        "n06",
+        "n12",
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n23",
+      "title": "Build the new phone home screen and quick capture",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just ui-boundary notes 'app/(app)/index.tsx'",
+      "notes": "Capture field at the bottom, pinned notes, date groups, filters and Inbox. Saving is instant and local, with undo. When a shared notebook is open, the field says who will see the note."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app/(app)/_layout.tsx",
+        "apps/notes/app/(app)/note/"
+      ],
+      "depends_on": [
+        "n12",
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n24",
+      "title": "Build the new desktop layout with focus mode",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just check-desktop",
+      "notes": "Three panes, collapsible side panel for comments and history, focus mode and a shortcut list. The global shortcut opens capture. Keep the 1024 breakpoint from ADR 0009. Together with 0011/d28."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app/(app)/"
+      ],
+      "depends_on": [
+        "n03",
+        "n04",
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n25",
+      "title": "Add trash and history screens",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Restore in one tap, days left in trash, version preview with differences by block and the author. Deleting shows undo instead of a confirmation, except for permanent deletion."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app/(app)/note/",
+        "packages/ui/src/notes/"
+      ],
+      "depends_on": [
+        "n06",
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n26",
+      "title": "Make sharing clear",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "One sheet: only me, family, or chosen people, with view or edit. Show access inherited from a notebook. Warn before moving a private note into a shared notebook. Check that unsharing also removes it from other devices on the next sync."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/tasks/v1/tasks.proto",
+        "libs/proto/notes/v1/notes.proto",
+        "services/tasks/",
+        "services/notes/src/",
+        "packages/api/src/",
+        "apps/notes/"
+      ],
+      "depends_on": [
+        "n09"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n27",
+      "title": "Turn a checklist item into a task",
+      "kind": "app",
+      "acceptance": "just proto-check && just check-go && just check-java && just check-ts",
+      "notes": "Split into contract, services and app commits. Additive source note and block ids on tasks, task id on blocks, idempotent creation. The task owns the done state. Warn that the family can see the task even if the note is private, and do not expose the note through the link. Handle deletion on either side."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app.config.js",
+        "apps/notes/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "n12",
+        "n15"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n28",
+      "title": "Accept shared text, links and photos from other Android apps",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just build-apk-release production notes",
+      "notes": "Saves to Inbox with an option to choose a notebook. Works offline and when signed out, by holding the item until sign-in. Validate incoming types and sizes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/lib/templates/",
+        "apps/notes/app/(app)/"
+      ],
+      "depends_on": [
+        "n22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n29",
+      "title": "Add note templates",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just i18n-check notes",
+      "notes": "Built in, in both languages: trip, doctor visit, home repair, guests, important contacts. Plus duplicate note. Custom templates can wait."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/components/widgets/",
+        "services/telegram/internal/bots/notes/"
+      ],
+      "depends_on": [
+        "n05",
+        "n09",
+        "n13"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n30",
+      "title": "Update widgets and the Telegram bot",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && cd services/telegram && go test -race ./...",
+      "notes": "Checklist widget with ticking through the set-checked operation. The bot saves photos and forwarded messages to Inbox and shows tickable checklists. Widgets on the home screen show private text, so add a hide-content option."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".maestro/flows/notes/",
+        "services/notes/src/test/"
+      ],
+      "depends_on": [
+        "n12",
+        "n15",
+        "n18",
+        "n19",
+        "n21",
+        "n23",
+        "n24",
+        "n25",
+        "n26",
+        "n27",
+        "n29",
+        "n30"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "id": "n31",
+      "title": "Test two people and offline work end to end",
+      "kind": "test",
+      "acceptance": "just test-android notes",
+      "notes": "Two accounts: live checklist, same-block edit, unshare while offline, trash, history and photo expiry. Fresh-context security review of access rules. Also use notes daily for a week before release."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/architecture.md",
+        "docs/stack.md",
+        "docs/graph/"
+      ],
+      "depends_on": [
+        "n19",
+        "n21",
+        "n23",
+        "n24",
+        "n25",
+        "n26",
+        "n27",
+        "n29",
+        "n30"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "n32",
+      "title": "Finish documentation and verification",
+      "kind": "docs",
+      "acceptance": "just verify && just graph-check",
+      "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
+    }
+  ],
+  "updated_at": "2026-12-07T15:13:03.373Z"
+}

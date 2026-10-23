@@ -1,0 +1,520 @@
+{
+  "brief": "0012-ukrainian-and-english",
+  "base": null,
+  "created_at": "2026-12-07T15:13:00.969Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0022-localization.md",
+        "docs/adr/README.md",
+        "docs/i18n/glossary.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l01",
+      "title": "Write ADR 0022, the glossary and the tone guide",
+      "kind": "docs",
+      "acceptance": "test -s docs/i18n/glossary.md && grep -q 0022 docs/adr/README.md",
+      "notes": "One term per concept in both languages: notebook, household, basket, budget, capture. Tone, typographic quotes, apostrophes and date formats. Amends ADR 0011. Ukrainian text uses the formal \"ви\", lowercase (owner decision, 2026-12-07); existing catalogs and bots are checked against it in l04 to l10, l19 and l21."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/i18n/src/"
+      ],
+      "depends_on": [
+        "l01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l02",
+      "title": "Give @fm/i18n one app factory and one set of formatters",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/i18n",
+      "notes": "Replace the three copied providers. Formatters for date, time, relative time, number, percent, money and lists always take the current locale and time zone. Verify Intl on Hermes Android, not only in Node. Migrate the old per-app storage keys without losing a saved choice."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/i18n-check/",
+        "justfile"
+      ],
+      "depends_on": [
+        "l01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l03",
+      "title": "Add just i18n-check",
+      "kind": "infra",
+      "acceptance": "node --test tools/i18n-check/ && just i18n-check",
+      "notes": "Checks keys, placeholders, one/few/many, missing and unused keys, English left in uk, Cyrillic in en, text typed into JSX or accessibility props, and toLocale calls without a locale. Covers TypeScript, Go and widget catalogs. Uses a baseline that can only shrink. An optional app argument requires zero for that app."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/i18n/src/catalog/",
+        "packages/ui/src/labels.tsx"
+      ],
+      "depends_on": [
+        "l02",
+        "l03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l04",
+      "title": "Translate the shared @fm/ui labels",
+      "kind": "package",
+      "acceptance": "just i18n-check ui && just check-ts",
+      "notes": "Common actions, settings, sign-in, family, notification topics and accessibility names move into one shared catalog. Remove the copies from app catalogs."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/finance/"
+      ],
+      "depends_on": [
+        "l04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l05",
+      "title": "Finish finance",
+      "kind": "app",
+      "acceptance": "just i18n-check finance && pnpm turbo run lint typecheck test --filter=@fm/app-finance",
+      "notes": "Fix the dates that ignore the chosen language in household, capture and the capture rows. Check currency symbols, decimal comma input, month names in the right case and bank capture texts."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/recipes/"
+      ],
+      "depends_on": [
+        "l04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l06",
+      "title": "Finish recipes",
+      "kind": "app",
+      "acceptance": "just i18n-check recipes && pnpm turbo run lint typecheck test --filter=@fm/app-recipes",
+      "notes": "Units, servings, timers, nutrition and meal plan days. Plural forms for servings and minutes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/tasks/"
+      ],
+      "depends_on": [
+        "l04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l07",
+      "title": "Finish tasks",
+      "kind": "app",
+      "acceptance": "just i18n-check tasks && pnpm turbo run lint typecheck test --filter=@fm/app-tasks",
+      "notes": "Repeat rules, reminders, birthdays and ages with correct plurals; week starts on Monday in Ukrainian."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/"
+      ],
+      "depends_on": [
+        "l04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l08",
+      "title": "Translate notes and connect it to the language setting",
+      "kind": "app",
+      "acceptance": "just i18n-check notes && pnpm turbo run lint typecheck test --filter=@fm/app-notes",
+      "notes": "Convert the 319-line static string module and format.ts. Module-level uses such as FACETS and ITEMS must move into components, or they will not change language. Add the language section to settings. Cover the palette, shortcuts and offline copy."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/home/"
+      ],
+      "depends_on": [
+        "l04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l09",
+      "title": "Translate home",
+      "kind": "app",
+      "acceptance": "just i18n-check home && pnpm turbo run lint typecheck test --filter=@fm/app-home",
+      "notes": "About 20 typed-in strings plus Bluetooth error messages. The app has no account, so it uses the device language and a local choice."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/tui/internal/"
+      ],
+      "depends_on": [
+        "l01",
+        "l03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l10",
+      "title": "Translate the fm terminal client",
+      "kind": "app",
+      "acceptance": "just i18n-check tui && cd apps/tui && go test -race ./...",
+      "notes": "Go catalog with a parity test. Order: --lang, account locale from the token, then LANG. Column widths must count runes or cells, not bytes. Command names stay English."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/preferences.tsx",
+        "apps/*/app/"
+      ],
+      "depends_on": [
+        "l05",
+        "l06",
+        "l07",
+        "l08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l11",
+      "title": "Let people choose a language before sign-in and everywhere in settings",
+      "kind": "app",
+      "acceptance": "just check-ts && just i18n-check",
+      "notes": "Same selector on sign-in, onboarding and settings. The choice made before sign-in is saved to a new account but never overwrites an existing one. Refresh settings when the app returns to the foreground. Set html lang on web."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/*/app.config.js",
+        "apps/*/components/widgets/widgets.json",
+        "packages/widgets/plugin/"
+      ],
+      "depends_on": [
+        "l08",
+        "l09"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l12",
+      "title": "Localize names, permission prompts and widget labels in native builds",
+      "kind": "app",
+      "acceptance": "pnpm turbo run test --filter=@fm/widgets && just check-ts",
+      "notes": "Expo locales for iOS; Android string resources through the widget config plugin, with values and values-uk. Notification channel names too. Check with prebuild. App names themselves follow the l01 glossary."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/widgets/src/",
+        "apps/*/components/widgets/"
+      ],
+      "depends_on": [
+        "l02",
+        "l08"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l13",
+      "title": "Localize widget content and refresh it on language change",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/widgets && just check-ts",
+      "notes": "Replace the copied strings.ts files. Notes widgets get Ukrainian. Background refresh uses the saved choice, and changing the language redraws widgets at once."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/proto/common/v1/errors.proto",
+        "sdk/",
+        "libs/go/rpc/"
+      ],
+      "depends_on": [
+        "l01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l14",
+      "title": "Add a shared error reason contract",
+      "kind": "contract",
+      "acceptance": "just proto-check && cd libs/go/rpc && go test -race ./...",
+      "notes": "Connect error detail with a stable reason and safe parameters. Additive, so old clients keep working. Helper in libs/go/rpc. rpc.Internal still hides causes and keeps the request reference. Register the domain in buf and the graph; notes needs the Java output too, which buf currently generates only for notes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/api/src/errors.ts",
+        "packages/i18n/src/catalog/"
+      ],
+      "depends_on": [
+        "l04",
+        "l14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l15",
+      "title": "Show localized errors in every app",
+      "kind": "package",
+      "acceptance": "just check-ts",
+      "notes": "Map reason, then Connect code, then a general message, always with the request reference. Raw server text is never shown. Test every reason in the contract for both languages."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/*/internal/handler/"
+      ],
+      "depends_on": [
+        "l14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l16",
+      "title": "Return error reasons from the Go services",
+      "kind": "service",
+      "acceptance": "just check-go",
+      "notes": "One commit per service: family, finance, recipes, tasks, notifications, capture. Only errors a user can cause or fix."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/auth/internal/handler/"
+      ],
+      "depends_on": [
+        "l14"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l17",
+      "title": "Return error reasons from auth",
+      "kind": "service",
+      "acceptance": "cd services/auth && go test -race ./...",
+      "notes": "Hand review. Reasons must not reveal whether an account exists, and lockout timing must stay as it is."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "l14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l18",
+      "title": "Return error reasons from notes",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Add error details to the hand-written Connect layer (ADR 0012). Generic codes only for notes the caller may not see."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notifications/internal/"
+      ],
+      "depends_on": [
+        "l01",
+        "l03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l19",
+      "title": "Send push notifications in the recipient's language and time zone",
+      "kind": "service",
+      "acceptance": "just i18n-check notifications && cd services/notifications && go test -race ./...",
+      "notes": "All titles and bodies in notify.go are English, and due times are printed in UTC. Read GetUserSettings from family's internal listener with a short cache, and fall back to uk and Europe/Kyiv if it fails. Recipients of one event may need different texts. Format money per locale. Reuse the telegram i18n approach; move it to libs/go on this second use."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/finance/internal/handler/"
+      ],
+      "depends_on": [
+        "l01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l20",
+      "title": "Create default finance categories in the user's language",
+      "kind": "service",
+      "acceptance": "cd services/finance && go test -race ./...",
+      "notes": "Use the locale of the person who creates the household. Existing categories are user data and stay unchanged. Any logic that looks categories up by name must use roles or ids instead."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/telegram/internal/"
+      ],
+      "depends_on": [
+        "l03"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l21",
+      "title": "Audit the Telegram bots",
+      "kind": "service",
+      "acceptance": "just i18n-check telegram && cd services/telegram && go test -race ./...",
+      "notes": "Register command descriptions for both languages with the Bot API. Check reminders, digest, server errors and dates. Before linking, use the language Telegram reports."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/",
+        ".maestro/flows/"
+      ],
+      "depends_on": [
+        "l11"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l22",
+      "title": "Test layouts with long text in both languages",
+      "kind": "test",
+      "acceptance": "just check-ts && just ui-test",
+      "notes": "Pseudo-locale 40 percent longer than English, 200 percent text size and narrow phones. Needs Storybook tests from 0011/d09."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".maestro/flows/"
+      ],
+      "depends_on": [
+        "l11",
+        "l12",
+        "l13",
+        "l15",
+        "l19"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "id": "l23",
+      "title": "Run the main flows in both languages on Android",
+      "kind": "test",
+      "acceptance": "for a in finance notes recipes tasks widgets; do just test-android $a || exit 1; done",
+      "notes": "Parametrize flows by language and use testIDs instead of visible text."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/i18n/"
+      ],
+      "depends_on": [
+        "l11",
+        "l13",
+        "l19",
+        "l21"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_reviews_ukrainian_text",
+      "id": "l24",
+      "title": "Native-speaker review of the Ukrainian text",
+      "kind": "docs",
+      "acceptance": "just i18n-check",
+      "notes": "Export all strings with screenshots into one review table, then apply the corrections."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml",
+        "tools/i18n-check/",
+        "AGENTS.md",
+        ".claude/skills/new-expo-app/"
+      ],
+      "depends_on": [
+        "l10",
+        "l12",
+        "l15",
+        "l16",
+        "l17",
+        "l18",
+        "l19",
+        "l20",
+        "l21"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "l25",
+      "title": "Enforce localization in CI and finish the documentation",
+      "kind": "infra",
+      "acceptance": "! test -e tools/i18n-check/baseline.json && just i18n-check && just verify",
+      "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
+    }
+  ],
+  "updated_at": "2026-12-07T15:13:02.255Z"
+}

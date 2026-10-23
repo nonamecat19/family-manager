@@ -1,0 +1,398 @@
+{
+  "brief": "0010-kubernetes",
+  "base": null,
+  "created_at": "2026-12-07T15:00:25.141Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0020-kubernetes.md",
+        "docs/adr/README.md",
+        "docs/stack.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k01",
+      "title": "Write ADR 0020 for Kubernetes as a second deployment target",
+      "kind": "docs",
+      "acceptance": "test -s docs/adr/0020-kubernetes.md && grep -q 0020 docs/adr/README.md",
+      "notes": "Amends ADR 0004. Record Kustomize over Helm, Caddy over another ingress, StatefulSets over operators, SOPS, one-replica services and resource needs. Say when Compose would be retired."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/rpc/",
+        "libs/go/database/",
+        "services/*/cmd/server/",
+        "services/notes/src/main/resources/application.yml"
+      ],
+      "depends_on": [
+        "k01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k02",
+      "title": "Split liveness from readiness",
+      "kind": "service",
+      "acceptance": "just check-go && just check-java",
+      "notes": "/livez answers without dependencies, /readyz checks the database and turns false on shutdown. Keep /healthz for Compose. Enable Spring probes in notes. Auth needs hand review."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/database/",
+        "services/*/cmd/server/"
+      ],
+      "depends_on": [
+        "k01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k03",
+      "title": "Lock migrations and add a migrate-only mode",
+      "kind": "package",
+      "acceptance": "cd libs/go/database && go test -race ./... && cd ../../.. && just check-go",
+      "notes": "database.Migrate has no lock. Hold a Postgres advisory lock on one dedicated connection for the whole run. Add /server -migrate, plus a setting that makes a normal start verify instead of apply; the default stays apply, so Compose is unchanged. Test two concurrent runs on real Postgres. Flyway in notes already locks, but needs an equivalent one-shot mode."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/*/cmd/server/"
+      ],
+      "depends_on": [
+        "k02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k04",
+      "title": "Check graceful shutdown in every service",
+      "kind": "service",
+      "acceptance": "just check-go",
+      "notes": "SIGTERM turns readiness off, drains HTTP, stops workers, flushes events, then closes the pool within the grace period. Start without NATS and reconnect; E27 lists workers that did not, so confirm the 0006/a15 fix."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/base/"
+      ],
+      "depends_on": [
+        "k02",
+        "k03",
+        "k04"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k05",
+      "title": "Create the shared base for all nine services",
+      "kind": "infra",
+      "acceptance": "kubectl kustomize infra/k8s/base >/dev/null",
+      "notes": "Deployments, Services, ConfigMaps and ServiceAccounts for auth, capture, family, finance, notes, notifications, recipes, tasks and telegram. Non-root, read-only filesystem (notes gets a tmp volume), no service account token, requests and limits from the README budget. auth, telegram and tasks: one replica, Recreate. Requires 0009/o01. Mount secret files readable by uid 65532."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/postgres/",
+        "infra/postgres/init/init-services.sh"
+      ],
+      "depends_on": [
+        "k01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k06",
+      "title": "Add the Postgres StatefulSet",
+      "kind": "infra",
+      "acceptance": "kubectl kustomize infra/k8s/postgres >/dev/null",
+      "notes": "Same major version and settings as Compose, its own volume, and a retained reclaim policy in prod. Reuse init-services.sh from one source. An idempotent Job creates databases and roles so a new service does not need manual steps."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/nats/"
+      ],
+      "depends_on": [
+        "k01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k07",
+      "title": "Add the NATS StatefulSet",
+      "kind": "infra",
+      "acceptance": "kubectl kustomize infra/k8s/nats >/dev/null",
+      "notes": "One replica with JetStream on a volume, using infra/nats.conf unchanged. Use the version chosen in 0008/v17."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/caddy/",
+        "infra/Caddyfile"
+      ],
+      "depends_on": [
+        "k05"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k08",
+      "title": "Run Caddy as the ingress",
+      "kind": "infra",
+      "acceptance": "kubectl kustomize infra/k8s/caddy >/dev/null && just infra-check",
+      "notes": "Reuse the Caddyfile with a certificate volume and Recreate strategy. LoadBalancer Service with externalTrafficPolicy Local. The local overlay uses Caddy's internal CA. Disable the Traefik bundled with k3s. Verify h2c and the 404 on /metrics."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/policies/"
+      ],
+      "depends_on": [
+        "k05",
+        "k06",
+        "k07",
+        "k08"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k09",
+      "title": "Restrict traffic with NetworkPolicies",
+      "kind": "infra",
+      "acceptance": "kubectl kustomize infra/k8s/policies >/dev/null",
+      "notes": "Default deny. Allow Caddy to :8080, and family:9090 only from auth, notifications and tasks; auth's private port only from telegram; database and NATS only from their clients; metrics only from the collector. Derive the list from compose addresses. Egress to the internet only where needed: Expo push, Telegram, Google, R2, ACME. Allow DNS."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/secrets/",
+        ".sops.yaml",
+        "justfile",
+        "tools/autonomy/gate-check.mjs"
+      ],
+      "depends_on": [
+        "k05"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k10",
+      "title": "Manage secrets with SOPS and age",
+      "kind": "infra",
+      "acceptance": "just k8s-secrets-check",
+      "notes": "Commit templates and encrypted files only. k8s-secrets-check fails on any unencrypted Secret. Decrypt straight into kubectl apply, never to disk. Covers signing key, seal key, token keys, database passwords, R2 and bot tokens. Local overlay generates throwaway values. The production age key is the owner's."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/overlays/",
+        "justfile"
+      ],
+      "depends_on": [
+        "k08",
+        "k09",
+        "k10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k11",
+      "title": "Add local and prod overlays with just k8s-up",
+      "kind": "infra",
+      "acceptance": "just k8s-check && just k8s-up",
+      "notes": "local: k3d, images built and imported, an S3 container for recipes. prod: GHCR images by sha, R2, real hosts, retained volumes. k8s-up runs migration Jobs, then waits for rollouts. k8s-check renders both overlays and validates them with a pinned kubeconform. Never touch a context other than the k3d one."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/k8s-smoke/",
+        "justfile"
+      ],
+      "depends_on": [
+        "k11"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k12",
+      "title": "Add an end-to-end cluster smoke test",
+      "kind": "test",
+      "acceptance": "just k8s-smoke",
+      "notes": "Through Caddy: register, create a family, write a note, task, transaction and recipe, then see an event consumed. Check that :9090 and /metrics are unreachable from outside, a disallowed pod is blocked by policy, and data survives deleting the Postgres pod."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml",
+        ".github/workflows/k8s-smoke.yml"
+      ],
+      "depends_on": [
+        "k12"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k13",
+      "title": "Validate manifests in CI and run the smoke test weekly",
+      "kind": "infra",
+      "acceptance": "just k8s-check",
+      "notes": "k8s-check on every push. The full smoke test runs weekly and on infra/k8s changes, and does not block the Compose deploy. Extend the 0009/o03 service inventory check to the manifests."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/observability/"
+      ],
+      "depends_on": [
+        "k11"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k14",
+      "title": "Connect the cluster to monitoring",
+      "kind": "infra",
+      "acceptance": "just k8s-check && just k8s-smoke",
+      "notes": "Alloy collects pod logs, metrics and OTLP traces. Reuse 0009 dashboards and alerts, adding crash loops, failed rollouts and full volumes. Keep service labels identical in Compose and Kubernetes. Requires 0009/o06 to o12."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/backup/",
+        "infra/backup.sh",
+        "infra/restore.sh"
+      ],
+      "depends_on": [
+        "k06",
+        "k10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k15",
+      "title": "Run encrypted backups as a CronJob",
+      "kind": "infra",
+      "acceptance": "just k8s-backup-drill",
+      "notes": "Same age format and off-site target as 0009/o15, so either platform restores the other's backups. backup.sh calls docker today; separate dump logic from how Postgres is reached. The drill restores into a scratch database and compares row counts."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/deploy-k8s.yml",
+        "infra/k8s/deploy.sh",
+        "justfile"
+      ],
+      "depends_on": [
+        "k13"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k16",
+      "title": "Add a manual Kubernetes deploy workflow with rollback",
+      "kind": "infra",
+      "acceptance": "just k8s-deploy-test",
+      "notes": "workflow_dispatch with a sha. Order: backup, migration Jobs, apply, wait for rollouts, smoke check, undo on failure. k8s-deploy-test proves rollback on k3d with a broken image. Namespace-scoped credentials in a protected environment. Must never run alongside the Compose deploy against live data."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/k8s/README.md"
+      ],
+      "depends_on": [
+        "k11"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_provisions_the_server_and_credentials",
+      "id": "k17",
+      "title": "Provision the production cluster",
+      "kind": "infra",
+      "acceptance": "kubectl --context fm-prod get nodes",
+      "notes": "Suggested: single-node k3s with 2 to 4 vCPU and 8 GiB. Includes firewall, private API access, encrypted k3s secrets, cluster state backup, an upgrade plan, and the production age key."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/runbooks/k8s-cutover.md"
+      ],
+      "depends_on": [
+        "k15",
+        "k16"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "k18",
+      "title": "Write and rehearse the cutover and rollback runbooks",
+      "kind": "docs",
+      "acceptance": "just k8s-backup-drill && test -s docs/runbooks/k8s-cutover.md",
+      "notes": "Lower DNS TTL, stop writers, drain outboxes, take the final dump, restore, check rows, switch DNS. Move the same signing and seal keys or users are signed out and captures become unreadable. Only one telegram poller may run. Measure downtime. Going back after new writes needs a reverse dump; name the point of no return."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/architecture.md",
+        "docs/stack.md",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "k14",
+        "k17",
+        "k18"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_decision_and_production_change",
+      "id": "k19",
+      "title": "Cut production over to Kubernetes",
+      "kind": "infra",
+      "acceptance": "curl -fsS https://auth.nonamecat.pp.ua/healthz",
+      "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
+    }
+  ],
+  "updated_at": "2026-12-07T15:00:26.443Z"
+}
