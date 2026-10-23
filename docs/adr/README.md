@@ -26,6 +26,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0017](0017-terminal-client.md) | `apps/tui`: a Go + Bubble Tea terminal client, `fm`, that signs in with a device code | accepted |
 | [0018](0018-capture-data-at-rest.md) | Seal and limit retention of captured bank notifications | proposed |
 | [0019](0019-home-screen-widgets.md) | Shared snapshots and app session for home-screen widgets | proposed |
+| [0020](0020-kubernetes.md) | Kubernetes as a second deployment target, Kustomize base and overlays | accepted |
 
 Write a new ADR when a change would displace a row in [../stack.md](../stack.md), add a
 container to `docker-compose.yml`, or alter a boundary rule in
