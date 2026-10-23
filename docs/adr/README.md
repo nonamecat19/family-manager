@@ -28,6 +28,7 @@ decision gets a new ADR that supersedes the old one, and the old one's status ch
 | [0019](0019-home-screen-widgets.md) | Shared snapshots and app session for home-screen widgets | proposed |
 | [0020](0020-kubernetes.md) | Kubernetes as a second deployment target, Kustomize base and overlays | accepted |
 | [0021](0021-design-system.md) | One component library in `@fm/ui`; no app-local UI | accepted |
+| [0022](0022-localization.md) | Ukrainian and English everywhere, Ukrainian fallback, errors as codes | accepted |
 
 Write a new ADR when a change would displace a row in [../stack.md](../stack.md), add a
 container to `docker-compose.yml`, or alter a boundary rule in
