@@ -1,0 +1,837 @@
+{
+  "brief": "0011-unified-design-system",
+  "base": null,
+  "created_at": "2026-12-07T15:04:18.522Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/0021-design-system.md",
+        "docs/adr/README.md",
+        "AGENTS.md",
+        "docs/stack.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d01",
+      "title": "Write ADR 0021: one component library, no app-local UI",
+      "kind": "docs",
+      "acceptance": "test -s docs/adr/0021-design-system.md && grep -q 0021 docs/adr/README.md",
+      "notes": "Amends ADR 0002, under which components accept className. Fix the three layers, what an app may contain, the platform file convention, the props style and how a new component is proposed. Update the AGENTS.md rule that allows arbitrary-value utilities in apps."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/design/inventory.md",
+        "docs/design/principles.md"
+      ],
+      "depends_on": [
+        "d01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d02",
+      "title": "Inventory every component and approve the visual direction",
+      "kind": "docs",
+      "acceptance": "test -s docs/design/inventory.md && test -s docs/design/principles.md",
+      "notes": "List each app component with its target: existing, merged, new or domain block. Take before screenshots of every screen on Android and web. The owner confirms the organic look, the accent policy and dark mode. Work that does not depend on looks continues without this answer."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/ui-boundary/",
+        "justfile"
+      ],
+      "depends_on": [
+        "d01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d03",
+      "title": "Add just ui-boundary with a shrinking baseline",
+      "kind": "infra",
+      "acceptance": "node --test tools/ui-boundary/ && just ui-boundary",
+      "notes": "AST based. Forbids in apps: visual react-native, react-native-svg and date picker imports, className, style, colour literals, and any JSX-returning component other than a route default export or a renderless provider. Also forbids @fm/api, SDK and router imports in packages/ui. Arguments: app and optional path; a path must have zero violations. The baseline may only go down."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/theme/",
+        "packages/config/organic.preset.cjs",
+        "packages/config/tailwind.preset.cjs"
+      ],
+      "depends_on": [
+        "d01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d04",
+      "title": "Make @fm/theme the only token source",
+      "kind": "package",
+      "acceptance": "pnpm turbo run test lint typecheck --filter=@fm/theme && just check-ts",
+      "notes": "Primitive tokens, then semantic roles: colour, type, spacing, radius, elevation, motion, size, breakpoint and z-index. Generate the Tailwind preset and fail the test when it is stale. Remove the old green palette after mapping income, expense, transfer and chart colours. No visible change in this unit."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/theme/src/",
+        "packages/ui/src/theme.tsx"
+      ],
+      "depends_on": [
+        "d02",
+        "d04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d05",
+      "title": "Add dark mode and text contrast tests",
+      "kind": "package",
+      "acceptance": "pnpm turbo run test --filter=@fm/theme",
+      "notes": "Light, dark and follow-system. Test every semantic text and background pair against WCAG AA; the current muted text on the page background may fail. Storing the preference is left to the apps; use the existing user settings only if no contract change is needed."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/icons.tsx",
+        "packages/ui/src/fonts.ts"
+      ],
+      "depends_on": [
+        "d04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d06",
+      "title": "Unify fonts and icons with Cyrillic support",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui",
+      "notes": "One font loader for all apps and Storybook. Check that Ukrainian glyphs exist in each weight, with a fallback. One icon registry covering every icon now drawn inside apps."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/.storybook/",
+        "packages/ui/package.json",
+        "justfile",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "d04"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d07",
+      "title": "Set up web Storybook",
+      "kind": "package",
+      "acceptance": "just storybook-build",
+      "notes": "Storybook 11 with @storybook/react-native-web-vite, pluginReactOptions.jsxImportSource set to nativewind, and the Tailwind preset. Toolbar for theme, language, width and text size. Docs and a11y addons. The framework sets babelrc to false, so pass any required plugins explicitly. Start with stories for Button and Field. Run after 0008/v13."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/storybook/",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "d07"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d08",
+      "title": "Create the on-device Storybook app",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/app-storybook && just build-apk-release production storybook",
+      "notes": "@storybook/react-native through withStorybook(withNativeWind(config)), loading stories from packages/ui. Needs reanimated, gesture-handler, bottom-sheet and slider; confirm that hoisting does not autolink them into product APKs. Exclude it from ui-boundary."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/vitest.config.ts",
+        "packages/ui/.storybook/",
+        "packages/ui/package.json",
+        "justfile",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "d07"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d09",
+      "title": "Run every story as an interaction and accessibility test",
+      "kind": "test",
+      "acceptance": "just ui-test",
+      "notes": "@storybook/addon-vitest in Chromium and WebKit through Playwright, with a11y.test set to error. WebKit approximates the Tauri webview on Linux. 'just ui-test name' filters by story path and fails when nothing matches. Replace the placeholder test script in @fm/ui."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/visual/",
+        "tools/ui-stories/",
+        "justfile"
+      ],
+      "depends_on": [
+        "d09",
+        "d02"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d10",
+      "title": "Add visual regression and a story coverage check",
+      "kind": "test",
+      "acceptance": "just ui-visual && just ui-stories-check",
+      "notes": "Screenshots in a pinned container: light and dark, phone and 1240px. Keep images in the repo, no paid service. ui-stories-check fails when an exported component has no story or an undocumented prop; it uses the same shrinking baseline approach until d21."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/verify.yml"
+      ],
+      "depends_on": [
+        "d03",
+        "d10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d11",
+      "title": "Run design system checks in CI",
+      "kind": "infra",
+      "acceptance": "just ui-boundary && just storybook-build && just ui-test && just ui-visual && just ui-stories-check",
+      "notes": "Cache browsers. Upload the Storybook build and image differences as artifacts. Publishing Storybook to a public address is a separate owner decision."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/layout/"
+      ],
+      "depends_on": [
+        "d09"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d12",
+      "title": "Build layout primitives",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test layout",
+      "notes": "Box, Stack, Inline, Grid, Spacer, Divider, Screen, ScrollArea and KeyboardArea. Token props only. Responsive props use shared breakpoints, including the 1024 desktop limit from ADR 0009. Safe areas are handled here."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/text/"
+      ],
+      "depends_on": [
+        "d09",
+        "d06"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d13",
+      "title": "Build text primitives",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test text",
+      "notes": "Text with roles, Heading, Label, Link, Money and Highlight. Tabular figures, truncation, 200 percent text size and long Ukrainian strings. Replace Body, Caption, Kicker, Muted and Title through deprecated aliases."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/actions/"
+      ],
+      "depends_on": [
+        "d12",
+        "d13"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d14",
+      "title": "Unify buttons, chips and menus",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test actions",
+      "notes": "Button with tone, size, icon and loading replaces PrimaryButton, OutlineButton, PillButton, DashedButton and RoundButton. Also IconButton, Fab, Chip, SegTabs and Menu. Hover, focus ring, pressed and disabled states; touch targets of at least 44."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/forms/"
+      ],
+      "depends_on": [
+        "d12",
+        "d13"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d15",
+      "title": "Unify form controls",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test forms",
+      "notes": "TextField, TextArea, AmountField, SearchField, Select, Checkbox, Switch, Radio, Stepper, Slider and FormField with errors. No form state library. Check the decimal comma, IME input and screen reader labels."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/pickers/",
+        "packages/ui/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "d15"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d16",
+      "title": "Build date, time and colour pickers for every platform",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test pickers",
+      "notes": "Wrap the native date picker and provide a web version with keyboard support; tasks uses the native module directly today. Move ColorPicker from home. Dates follow the locale and start on Monday for uk. Load through a subpath so apps that do not need the native module skip it."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/overlays/"
+      ],
+      "depends_on": [
+        "d14"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d17",
+      "title": "Unify sheets, dialogs, menus and toasts",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test overlays",
+      "notes": "One Sheet API: a bottom sheet on phones and a dialog or side panel on desktop. Replaces ScrollSheet, PickerSheet, ActionSheet and Modal. Focus trap and return, Escape, Android back button, keyboard avoidance, reduced motion and nested overlays."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/data/"
+      ],
+      "depends_on": [
+        "d12",
+        "d13"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d18",
+      "title": "Unify lists, rows, cards and states",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test data",
+      "notes": "Virtualized List and SectionList with headers, refresh and paging; ListRow, Card, Avatar, Badge, Stat, Progress, Skeleton, EmptyState and ErrorState. List owns scrolling, so the nested FlatList defect from audit 0007 cannot return. Include a 1,000-row story."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/shell/"
+      ],
+      "depends_on": [
+        "d14",
+        "d18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d19",
+      "title": "Build one adaptive app shell",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test shell",
+      "notes": "Tabs on phones, a rail on tablets, a sidebar and panes on desktop. Take the behaviour from the notes DesktopShell. Takes items and callbacks and knows nothing about expo-router. Includes a command palette and keyboard shortcut hints."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/charts/",
+        "packages/ui/src/media/"
+      ],
+      "depends_on": [
+        "d18"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d20",
+      "title": "Unify charts and media",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test charts",
+      "notes": "Donut, stacked bars, split bar, budget bar and legend from finance, replacing PieChart. Tooltips on hover and press, a text alternative, and meaning never carried by colour alone. Image with placeholder and error state."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/"
+      ],
+      "depends_on": [
+        "d14",
+        "d15",
+        "d17",
+        "d18",
+        "d19",
+        "d20"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d21",
+      "title": "Move existing @fm/ui modules to the new API",
+      "kind": "package",
+      "acceptance": "just ui-test && just ui-stories-check && just check-ts",
+      "notes": "Split into several commits: settings, family, preferences, chrome, surfaces. Public props drop className and style. Deprecated aliases stay until d40. Add a shared block for sign-in, onboarding, connected accounts and device approval, which four apps repeat."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/finance/"
+      ],
+      "depends_on": [
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d22",
+      "title": "Add finance blocks: accounts, transactions and capture",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test finance",
+      "notes": "TransactionRow, AccountRow, AmountRow, DateStrip, TemplateStrip, pickers, filters, and capture rows with the confirm sheet. Stories use fixtures with large amounts, several currencies and private items."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/finance/"
+      ],
+      "depends_on": [
+        "d22"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d23",
+      "title": "Add finance blocks: budgets, planning and insights",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test finance",
+      "notes": "Group and category cards with edit sheets, month and period steppers, subscriptions, installments, investments, reminders, insight cards and the widget gallery."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/finance/app/(app)/"
+      ],
+      "depends_on": [
+        "d22",
+        "d23"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d24",
+      "title": "Migrate finance: home, add, transactions and accounts",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-finance && just ui-boundary finance 'app/(app)/index.tsx' 'app/(app)/add.tsx' 'app/(app)/transactions.tsx' 'app/(app)/accounts.tsx'",
+      "notes": "One commit per screen. Compare with the d02 screenshots and list intended differences. No behaviour changes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/finance/app/"
+      ],
+      "depends_on": [
+        "d24"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d25",
+      "title": "Migrate the remaining finance screens",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-finance && just ui-boundary finance 'app'",
+      "notes": "Charts, categories, planning, capture, household, settings and sign-in. One commit per screen. Move non-route files out of app/: captureNotificationListener.ts and confirmationStore.ts."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/finance/components/"
+      ],
+      "depends_on": [
+        "d25",
+        "d37"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d26",
+      "title": "Delete finance UI components",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-finance && just ui-boundary finance",
+      "notes": "Delete the kit, screens and capture folders. Translations move to i18n/ and renderless parts to providers/. The finance baseline reaches zero."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/notes/"
+      ],
+      "depends_on": [
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d27",
+      "title": "Add notes blocks: editor, list, comments and sharing",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test notes",
+      "notes": "Split into commits; BlockEditor is the riskiest part. Keep cursor position, IME, paste, undo, block shortcuts and the offline conflict banner. Write interaction tests before moving the code."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/app/"
+      ],
+      "depends_on": [
+        "d27"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d28",
+      "title": "Migrate notes to the shared shell and blocks",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just ui-boundary notes 'app'",
+      "notes": "The layout file is about a thousand lines and contains DesktopShell, Rail and the list panes; move state into hooks first. One commit per screen. Coordinate with offline queue behaviour."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/components/",
+        "apps/notes/desktop/"
+      ],
+      "depends_on": [
+        "d28",
+        "d37"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d29",
+      "title": "Delete notes UI components and check the desktop app",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-notes && just ui-boundary notes && just desktop-build",
+      "notes": "Check in the real Tauri window: capture shortcut, resize around 1024, keyboard-only use, fonts and scrolling in WebKitGTK. Needs Rust and webkit2gtk-4.1."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/recipes/"
+      ],
+      "depends_on": [
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d30",
+      "title": "Add recipes blocks",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test recipes",
+      "notes": "RecipeCard, RecipeRow, CategoryCard, ingredient and step editors, StepTimer view, meal plan, BasketRow, rating and nutrition. Timer logic stays in the app."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/recipes/app/",
+        "apps/recipes/components/"
+      ],
+      "depends_on": [
+        "d30",
+        "d37"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d31",
+      "title": "Migrate recipes and delete its UI components",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-recipes && just ui-boundary recipes",
+      "notes": "One commit per screen. BasketProvider becomes a renderless provider. Keep the unsaved draft and upload retry behaviour fixed in the October audit."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/tasks/"
+      ],
+      "depends_on": [
+        "d16",
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d32",
+      "title": "Add tasks blocks",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck --filter=@fm/ui && just ui-test tasks",
+      "notes": "TaskItem, TaskFilters, TaskForm view, AssigneePicker, BirthdayItem, reminder and repeat pickers, and the Google Calendar section view."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/tasks/app/",
+        "apps/tasks/components/"
+      ],
+      "depends_on": [
+        "d32",
+        "d37"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d33",
+      "title": "Migrate tasks and delete its UI components",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-tasks && just ui-boundary tasks",
+      "notes": "One commit per screen. Suggested pilot: the smallest app with a full set of patterns. Feed API problems back into @fm/ui before starting finance and notes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/home/",
+        "apps/home/app/",
+        "apps/home/components/"
+      ],
+      "depends_on": [
+        "d16",
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d34",
+      "title": "Migrate home and delete its UI components",
+      "kind": "app",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-home && just ui-boundary home",
+      "notes": "ControllerCard and ColorPicker become shared. LED colour presets are device data, not theme colours; keep them in lib/ with an explicit allowlist entry. Good first migration because the app is small. Check BLE by hand."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/labels.tsx",
+        "packages/i18n/"
+      ],
+      "depends_on": [
+        "d23",
+        "d27",
+        "d30",
+        "d32",
+        "d34"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d35",
+      "title": "Translate all library text and test long strings",
+      "kind": "test",
+      "acceptance": "just ui-test && pnpm turbo run test --filter=@fm/i18n",
+      "notes": "Every built-in label and accessibility name comes from UiLabelsProvider, with uk and en key parity tested. Run stories with long pseudo-translated strings."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/docs/",
+        ".claude/skills/new-expo-app/"
+      ],
+      "depends_on": [
+        "d21"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d36",
+      "title": "Write the design system guide in Storybook",
+      "kind": "docs",
+      "acceptance": "just storybook-build",
+      "notes": "Foundations, choosing a component, content rules, accessibility, platform differences and a page on adding a component. Update the new-expo-app skill so new apps start with zero violations."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/widgets/src/",
+        "apps/*/components/widgets/"
+      ],
+      "depends_on": [
+        "d04"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d37",
+      "title": "Move home-screen widget renderers into @fm/widgets",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/widgets && just check-ts",
+      "notes": "The four android.tsx renderers use react-native-android-widget primitives and cannot use @fm/ui. Share tokens, including dark. Task handlers stay in the apps under widgets/ without JSX. Future iOS widgets read generated token values."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/performance/",
+        "packages/ui/package.json"
+      ],
+      "depends_on": [
+        "d26",
+        "d29",
+        "d31",
+        "d33",
+        "d34"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d38",
+      "title": "Check performance after migration",
+      "kind": "test",
+      "acceptance": "just perf-check baseline && pnpm turbo run build --filter='./apps/*'",
+      "notes": "Compare JS export size, cold start and long-list scrolling with the 0007 budgets. Confirm that finance does not bundle the notes editor; add side-effect metadata or narrower subpaths if it does. Device numbers wait for hardware and must be reported as missing, not assumed."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".maestro/flows/"
+      ],
+      "depends_on": [
+        "d26",
+        "d29",
+        "d31",
+        "d33",
+        "d34"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "id": "d39",
+      "title": "Run the full mobile regression on Android",
+      "kind": "test",
+      "acceptance": "for a in finance notes recipes tasks widgets; do just test-android $a || exit 1; done",
+      "notes": "Update selectors to stable testIDs from @fm/ui. Also check TalkBack on one main flow per app, 200 percent text and dark mode."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/ui/src/",
+        "tools/ui-boundary/",
+        "tools/ui-stories/",
+        "AGENTS.md",
+        "docs/stack.md",
+        "docs/graph/"
+      ],
+      "depends_on": [
+        "d11",
+        "d35",
+        "d36",
+        "d38"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "d40",
+      "title": "Remove aliases and baselines and lock the rule",
+      "kind": "package",
+      "acceptance": "! ls tools/ui-boundary/baseline.json tools/ui-stories/baseline.json 2>/dev/null && just ui-boundary && just ui-stories-check && just verify",
+      "notes": "Drop packages/ui from each app's Tailwind content if apps no longer need Tailwind themselves; NativeWind still has to compile library classes. Fresh-context review of the final rule set. Unblocks 0008/v19."
+    }
+  ],
+  "updated_at": "2026-12-07T15:04:20.365Z"
+}

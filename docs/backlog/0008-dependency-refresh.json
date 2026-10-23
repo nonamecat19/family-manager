@@ -1,0 +1,523 @@
+{
+  "brief": "0008-dependency-refresh",
+  "base": null,
+  "created_at": "2026-12-07T15:00:22.902Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "docs/upgrades/2026-12-baseline.md"
+      ],
+      "depends_on": [],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v01",
+      "title": "Record the pre-upgrade baseline and release sha",
+      "kind": "docs",
+      "acceptance": "just verify && just vuln",
+      "notes": "Write the current versions, test counts, pnpm audit result, APK sizes and the last sha without upgrades. That sha is what the owner releases first. Use a golangci-lint run under Go 1.26.9 (GOTOOLCHAIN=go1.26.9) because the host Go 1.27.4 breaks 2.12.2."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/"
+      ],
+      "depends_on": [
+        "v01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v02",
+      "title": "Move CI actions to current majors and pin govulncheck",
+      "kind": "infra",
+      "acceptance": "grep -rq 'govulncheck@v' .github/workflows/vuln.yml && ! grep -rqE 'setup-go@v5|setup-node@v4|setup-java@v4|login-action@v3|ssh-action@v1.2.0' .github/workflows",
+      "notes": "setup-go, setup-node, setup-java, upload-artifact, login-action, ssh-action. Pin third-party actions by commit sha. Weekly vuln has been red because govulncheck@latest needed Go 1.26 while the pushed tree had 1.25; pin its version so this cannot recur. Install golangci-lint at the justfile version, not the installer default. Closes PRs 34, 35, 36."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "go.work",
+        "services/*/Dockerfile",
+        "justfile",
+        ".golangci.yml",
+        ".github/workflows/deploy.yml",
+        "docs/stack.md"
+      ],
+      "depends_on": [
+        "v01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v03",
+      "title": "Upgrade Go to 1.27.4 with golangci-lint 2.15.0",
+      "kind": "infra",
+      "acceptance": "just check-go && just lint-go",
+      "notes": "Toolchain in go.work, all Docker build stages and the release-manifest job. Resolves E12 and the local 'export data version 5' failure. Confirm 2.15.0 works with Go 1.27 before touching code; new lint findings go into a separate commit."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "justfile",
+        "libs/proto/buf.gen.yaml",
+        "libs/proto/buf.gen.java.yaml",
+        ".github/workflows/verify.yml",
+        "sdk/"
+      ],
+      "depends_on": [
+        "v03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v04",
+      "title": "Upgrade buf to 1.76.0 and regenerate the SDKs",
+      "kind": "contract",
+      "acceptance": "just proto-clean && just proto-check",
+      "notes": "Also review remote plugin versions. The generated diff must contain no wire change. sqlc 1.31.1 is already the latest. Commit the regenerated output before running proto-clean."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/*/go.mod",
+        "libs/go/*/go.sum",
+        "sdk/go/go.mod"
+      ],
+      "depends_on": [
+        "v03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v05",
+      "title": "Upgrade shared Go libraries",
+      "kind": "package",
+      "acceptance": "just check-go && just vuln",
+      "notes": "pgx 5.13.0, connect 1.21.1, nats.go 1.56.0, jwt 5.4.0, minio-go 7.4.1, client_golang 1.25.0, x/crypto 0.60.0. Auth library needs hand review. Read pgx and nats.go release notes for pool and JetStream behaviour changes."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/*/go.mod",
+        "services/*/go.sum",
+        "apps/tui/go.mod",
+        "tools/release/go.mod",
+        "go.work.sum"
+      ],
+      "depends_on": [
+        "v05"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v06",
+      "title": "Align every Go service and tool with the shared versions",
+      "kind": "service",
+      "acceptance": "go work sync && git diff --exit-code -- '*.mod' && just check-go && just check-integration",
+      "notes": "Includes services/auth (hand review) and bubbletea 2.2.0 / lipgloss 2.1.1 in apps/tui. check-integration needs the four *_TEST_DATABASE_URL variables. Closes PRs 42 to 53."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/build.gradle",
+        "services/notes/gradle/wrapper/"
+      ],
+      "depends_on": [
+        "v01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v07",
+      "title": "Upgrade notes to Spring Boot 4.2.0 and Gradle 9.9.3",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Keep the protobuf-java runtime at or above the version buf generates for; recheck after v04. Verify the Gradle wrapper checksum. Needs JDK 26 or a JDK 26 container."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/build.gradle",
+        "services/notes/src/"
+      ],
+      "depends_on": [
+        "v07"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v08",
+      "title": "Upgrade Testcontainers to 2.x and minio-java to 9.x in notes",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Both are major versions; follow their migration notes. Drop the api.version=1.44 workaround if Docker negotiation works without it. Coordinate the storage test container with v18."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "package.json",
+        "packages/api/package.json",
+        "packages/widgets/package.json",
+        ".github/workflows/verify.yml"
+      ],
+      "depends_on": [
+        "v01"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v09",
+      "title": "Support Node 24 and remove the experimental TypeScript flag",
+      "kind": "package",
+      "acceptance": "pnpm turbo run test --force && ! grep -rl 'experimental-transform-types' packages/*/package.json",
+      "notes": "E29: the host's Node 26 rejects --experimental-transform-types, used by packages/api and packages/widgets. Replace syntax that needs transformation so plain type stripping works, or use one explicit loader. Test with Node 22, 24 and 26; generated SDK enums may be the blocker. CI moves to 24. Expo 58 needs ^22.13, ^24.3 or 26."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "v09"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v10",
+      "title": "Upgrade pnpm to 12 and low-risk JS tooling",
+      "kind": "package",
+      "acceptance": "pnpm install --frozen-lockfile && just check-ts",
+      "notes": "pnpm 12.26.0, turbo 2.11.14, eslint 10.16.0, typescript-eslint 8.74.0. Read the pnpm 12 migration notes for overrides, allowBuilds and hoisting. Closes PR 55."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/*/package.json",
+        "apps/*/package.json",
+        "sdk/typescript/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "v04",
+        "v10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v11",
+      "title": "Upgrade Connect, protobuf-es and TanStack Query",
+      "kind": "package",
+      "acceptance": "just check-ts",
+      "notes": "protobuf 2.17.0, connect and connect-web 2.3.0, react-query 5.108.6. Must match the generator from v04. Closes PR 54."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "package.json",
+        "**/package.json",
+        "packages/config/",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "v10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v12",
+      "title": "Upgrade TypeScript to 6.0.3",
+      "kind": "package",
+      "acceptance": "just check-ts",
+      "notes": "Not 7.x: typescript-eslint 8.74.0 allows <6.1.0. Fix deprecated compiler options in packages/config. Closes PR 38."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/*/package.json",
+        "packages/*/package.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "apps/*/app.config.js"
+      ],
+      "depends_on": [
+        "v11",
+        "v12"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v13",
+      "title": "Upgrade to Expo 58, React Native 0.88.1 and React 19.3.0",
+      "kind": "app",
+      "acceptance": "just check-ts && for a in finance notes recipes tasks home; do (cd apps/$a && npx expo install --check) || exit 1; done",
+      "notes": "One commit for all apps because versions are pinned by workspace overrides. Remove the metro 0.84.3 pins (Expo 58 uses ^0.84.6) and every override Expo now resolves itself. react-native-screens must be at least 4.30.1. Keep nativewind on 4.2.7 and Tailwind on 3.4. Read the Expo 58 changelog first. Closes PR 58."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/*/package.json",
+        "packages/widgets/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "v13"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v14",
+      "title": "Upgrade native modules outside the Expo release train",
+      "kind": "app",
+      "acceptance": "just check-ts && for a in finance notes recipes tasks; do just build-apk-release production $a || exit 1; done && just build-apk-release production home",
+      "notes": "google-signin 17, datetimepicker (the version Expo 58 recommends, not simply 9.3), ble-manager 13.0.3, react-native-android-widget, apple-targets 5. Read breaking changes for Google sign-in because it guards login."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".maestro/flows/"
+      ],
+      "depends_on": [
+        "v14"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "needs_android_device_or_booting_emulator",
+      "id": "v15",
+      "title": "Smoke-test every release APK on Android",
+      "kind": "test",
+      "acceptance": "for a in finance notes recipes tasks widgets; do just test-android $a || exit 1; done",
+      "notes": "Includes login, token refresh after 15 minutes, push, widgets, bank notification capture, and manual BLE in home. Needs an emulator or device; the emulator did not boot in earlier sessions."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docker-compose.yml",
+        "infra/docker-compose.prod.yml",
+        "services/*/Dockerfile"
+      ],
+      "depends_on": [
+        "v03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v16",
+      "title": "Pin all container images by version and digest",
+      "kind": "infra",
+      "acceptance": "! grep -rnE 'image: .*(:latest|caddy:2-alpine)$' docker-compose.yml infra/docker-compose.prod.yml && docker compose config -q",
+      "notes": "Caddy, Postgres 18 minor, Prometheus 3.16.0, Temurin. Distroless: check whether a Debian 13 base is published and move to it. Own images keep IMAGE_TAG but lose the ':-latest' default in prod."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docker-compose.yml",
+        "infra/docker-compose.prod.yml",
+        "infra/nats.conf",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "v06",
+        "v16"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v17",
+      "title": "Upgrade NATS server from 2.10 to 2.15.3",
+      "kind": "infra",
+      "acceptance": "just up-all && just test-capture-e2e",
+      "notes": "Read release notes for each minor. Test on a copy of an existing JetStream volume: streams, durables and pending messages survive. Document whether a downgrade can read the new store; if not, snapshot the volume first."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/",
+        "docker-compose.yml",
+        "docker-compose.services.yml",
+        "services/notes/src/test/"
+      ],
+      "depends_on": [
+        "v08"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_chooses_the_replacement_S3_server",
+      "id": "v18",
+      "title": "Replace the archived MinIO server in development and tests",
+      "kind": "infra",
+      "acceptance": "just check-go && just check-java",
+      "notes": "minio/minio is archived and compose uses :latest. Compare maintained S3 servers on presigned URLs, bucket policy and image size, then write an ADR amending 0007. Production uses R2 and is unaffected. Client libraries can stay."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/theme/",
+        "packages/config/",
+        "packages/ui/",
+        "apps/*/tailwind.config.js",
+        "apps/*/global.css"
+      ],
+      "depends_on": [
+        "v13"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "nativewind_5_is_still_a_release_candidate",
+      "id": "v19",
+      "title": "Move to NativeWind 5 and Tailwind 4",
+      "kind": "package",
+      "acceptance": "just check-ts",
+      "notes": "Presets in packages/theme and the organic preset must be converted once, then each app compared with before screenshots. Amend ADR 0002. Closes PR 29. Run after brief 0011: styling then lives in one package instead of five apps."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "packages/orchestrator/",
+        "pnpm-lock.yaml"
+      ],
+      "depends_on": [
+        "v12"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v20",
+      "title": "Upgrade the orchestrator to LangGraph 1.x, zod 4 and vitest 5",
+      "kind": "package",
+      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/orchestrator",
+      "notes": "Also better-sqlite3 13 and commander 15. Clears the four langsmith advisories. First check that the package is still used; deleting it is cheaper than upgrading it."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "apps/notes/desktop/src-tauri/Cargo.toml",
+        "apps/notes/desktop/src-tauri/Cargo.lock"
+      ],
+      "depends_on": [
+        "v01"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v21",
+      "title": "Update the Tauri desktop crates",
+      "kind": "app",
+      "acceptance": "CI=true just check-desktop",
+      "notes": "cargo update within Tauri 2; raise rust-version only if a crate requires it. Needs a Rust toolchain locally."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "docs/audits/"
+      ],
+      "depends_on": [
+        "v14",
+        "v20"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v22",
+      "title": "Resolve or document the remaining npm advisories",
+      "kind": "package",
+      "acceptance": "pnpm audit --prod --audit-level high",
+      "notes": "Start from the seven packages in the October audit. Delete overrides that upgrades made unnecessary. Anything left gets a written reachability reason and an explicit ignore entry."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/dependabot.yml"
+      ],
+      "depends_on": [
+        "v06",
+        "v07",
+        "v21"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v23",
+      "title": "Cover every ecosystem in Dependabot with grouped updates",
+      "kind": "infra",
+      "acceptance": "node -e \"const t=require('fs').readFileSync('.github/dependabot.yml','utf8');for(const x of ['services/tasks','services/capture','services/telegram','services/notifications','apps/tui','gradle','cargo','docker'])if(!t.includes(x))throw x\"",
+      "notes": "Today only 11 Go directories are listed. One grouped PR per ecosystem instead of one per module. Drop the React 19 ignore rule if it blocks patches."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/stack.md",
+        "docs/upgrades/",
+        "docs/graph/"
+      ],
+      "depends_on": [
+        "v02",
+        "v17",
+        "v22",
+        "v23"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "v24",
+      "title": "Final verification and stack documentation",
+      "kind": "docs",
+      "acceptance": "just verify && just lint-go && just vuln && just graph-check",
+      "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
+    }
+  ],
+  "updated_at": "2026-12-07T15:00:23.751Z"
+}

@@ -1,0 +1,460 @@
+{
+  "brief": "0009-observability-and-infra",
+  "base": null,
+  "created_at": "2026-12-07T15:00:23.820Z",
+  "units": [
+    {
+      "nodes": [],
+      "files": [
+        "services/auth/cmd/server/",
+        "services/auth/internal/config/",
+        "services/telegram/internal/config/",
+        "docker-compose.services.yml",
+        "infra/docker-compose.prod.yml"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o01",
+      "title": "Serve RedeemLinkToken and auth metrics on a private listener",
+      "kind": "service",
+      "acceptance": "cd services/auth && go test -race ./... && cd ../telegram && go test -race ./...",
+      "notes": "Closes E1. Use :9090 like family. The public mux must reject RedeemLinkToken, with a test. Telegram calls the private address for that rpc only. Deploy auth and telegram together."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/auth/internal/handler/devicelogin.go",
+        "services/auth/internal/handler/devicelogin_test.go"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o02",
+      "title": "Bound the device-login limiter",
+      "kind": "service",
+      "acceptance": "cd services/auth && go test -race ./internal/handler/",
+      "notes": "Closes E2: check the network window before creating a client entry, cap entries per map, and apply the /24 budget only under pressure. Test with many distinct /64 addresses."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "justfile",
+        "infra/prometheus/",
+        "infra/check.sh",
+        ".github/workflows/verify.yml"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o03",
+      "title": "Add just infra-check",
+      "kind": "infra",
+      "acceptance": "just infra-check",
+      "notes": "Runs compose config, caddy validate, promtool and shellcheck from pinned containers. Fails when a service is missing from the compose file, deploy matrix, deploy.sh, Caddyfile, .env.example, postgres init or Prometheus. Telegram is exempt from Caddy. It will first catch capture missing from deploy and tasks and capture missing from scraping; fix the scraping here, capture follows its own runbook via an explicit exemption."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/database/",
+        "libs/go/rpc/",
+        "libs/go/events/",
+        "services/*/cmd/server/"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o04",
+      "title": "Fill the metric gaps left after 0007/p02",
+      "kind": "package",
+      "acceptance": "just check-go && just perf-check telemetry-go",
+      "notes": "Pool, outbound RPC, event and worker metrics landed in 3423e80 (0007/p02, done). Compare them with the README alerts and o12: every alert input must exist, including oldest outbox age, exhausted deliveries, dropped calendar pushes (E30) and the notes pool. Add only what is missing. Bounded labels only."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/database/",
+        "services/*/internal/config/",
+        "services/notes/src/main/resources/application.yml",
+        "infra/docker-compose.prod.yml",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "o04"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o05",
+      "title": "Apply real connection pool limits",
+      "kind": "service",
+      "acceptance": "just check-go && just check-java && just infra-check",
+      "notes": "The README documents pool sizes that no service sets. Make the maximum configurable, keep the total below max_connections with room for backups and migrations, and correct the README table."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/logger/",
+        "docs/adr/0006-observability.md"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o06",
+      "title": "Build OpenTelemetry setup into libs/go/logger",
+      "kind": "package",
+      "acceptance": "cd libs/go/logger && go test -race ./...",
+      "notes": "W3C propagation, OTLP exporter, trace_id and span_id on every slog record, flush on shutdown. No endpoint means no export. An unreachable collector must not slow or stop a service. Amend ADR 0006: head sampling cannot always keep errors, so choose tail sampling in the collector or drop that promise."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "libs/go/rpc/",
+        "libs/go/database/",
+        "libs/go/events/",
+        "services/*/cmd/server/"
+      ],
+      "depends_on": [
+        "o06"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o07",
+      "title": "Trace RPC, Postgres and JetStream",
+      "kind": "package",
+      "acceptance": "just check-go",
+      "notes": "Server and client spans, pgx spans without arguments, traceparent in message headers. Outbox rows must keep the original trace context or link to it; a new column is an additive migration and its own commit. Keep X-Request-Id."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "services/notes/build.gradle",
+        "services/notes/src/main/resources/"
+      ],
+      "depends_on": [
+        "o06"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o08",
+      "title": "Trace and JSON-log the notes service",
+      "kind": "service",
+      "acceptance": "just check-java",
+      "notes": "Micrometer tracing over OTLP and Spring structured logging, using the same field names as Go. Check memory against the 448m limit."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docker-compose.observability.yml",
+        "infra/observability/",
+        "justfile"
+      ],
+      "depends_on": [
+        "o03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o09",
+      "title": "Add the monitoring stack as a separate compose file",
+      "kind": "infra",
+      "acceptance": "just obs-up && just obs-smoke",
+      "notes": "Grafana, Loki, Tempo, Alertmanager, Prometheus and Alloy, pinned, with memory limits and 7 to 14 day retention. obs-smoke sends one metric, log and trace and reads each back. Grafana binds to localhost and has no default password."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/observability/",
+        "infra/prometheus/",
+        "infra/Caddyfile"
+      ],
+      "depends_on": [
+        "o09"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o10",
+      "title": "Collect host, container, Postgres, NATS and Caddy signals",
+      "kind": "infra",
+      "acceptance": "just infra-check && just obs-smoke",
+      "notes": "Use Alloy's built-in exporters where they exist. Postgres gets a monitoring role with pg_monitor only. Redact Authorization headers and query strings before storage."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/observability/grafana/"
+      ],
+      "depends_on": [
+        "o04",
+        "o10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o11",
+      "title": "Provision Grafana dashboards from git",
+      "kind": "infra",
+      "acceptance": "just obs-smoke",
+      "notes": "Overview (rate, errors, latency per service), Postgres, NATS and outbox, host, and notes JVM. Link metrics to traces to logs. obs-smoke fails if a panel query names a metric that does not exist."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/prometheus/rules/",
+        "infra/prometheus/tests/",
+        "docs/runbooks/",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "o04",
+        "o10"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o12",
+      "title": "Turn README alerts into tested rules with runbooks",
+      "kind": "infra",
+      "acceptance": "just infra-check",
+      "notes": "Replace the README table. Cover service down, error rate, latency, outbox age, connections, disk, memory, certificate expiry, backup age and failed deliveries. promtool tests for firing and not firing."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/observability/alertmanager.yml",
+        "infra/.env.example"
+      ],
+      "depends_on": [
+        "o12"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o13",
+      "title": "Send alerts to Telegram",
+      "kind": "infra",
+      "acceptance": "just obs-smoke",
+      "notes": "Use Alertmanager's Telegram receiver with a separate bot, not services/telegram, which may be what is down. Group, repeat slowly, and mute during deploys. Token from a file."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/slo.md",
+        "infra/prometheus/rules/"
+      ],
+      "depends_on": [
+        "o11"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "needs_two_weeks_of_production_metrics",
+      "id": "o14",
+      "title": "Define service objectives for sign-in and core writes",
+      "kind": "docs",
+      "acceptance": "just infra-check",
+      "notes": "Two or three objectives, such as sign-in availability and write latency, with burn-rate alerts. Choose targets from at least two weeks of production data."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/backup.sh",
+        "infra/restore.sh",
+        "infra/test-backup-encryption.sh",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "o03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o15",
+      "title": "Make off-site backups work with R2 and report their age",
+      "kind": "infra",
+      "acceptance": "bash infra/test-backup-encryption.sh",
+      "notes": "Add an S3 endpoint option and drop STANDARD_IA where unsupported. Test against a local S3 server. Export last success time and size. Use a private bucket with write-only style credentials and lifecycle rules, separate from recipes. restore.sh can fetch from off-site."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/adr/",
+        "packages/api/",
+        "apps/*/app/_layout.tsx"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_decides_whether_family_crash_data_may_leave_the_stack",
+      "id": "o16",
+      "title": "Report app crashes and JS errors",
+      "kind": "app",
+      "acceptance": "just check-ts",
+      "notes": "Compare self-hosted and hosted options in an ADR. Strip note text, amounts and tokens; send X-Request-Id so a crash links to a trace."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/deploy.yml",
+        ".github/workflows/vuln.yml"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o17",
+      "title": "Scan images and publish an SBOM",
+      "kind": "infra",
+      "acceptance": "grep -rqiE 'sbom' .github/workflows/deploy.yml && grep -rqiE 'trivy|grype' .github/workflows",
+      "notes": "Build, scan, then push. Fail only on fixable critical findings; report the rest weekly. Enable provenance. Also scan git history for secrets once and report privately."
+    },
+    {
+      "nodes": [],
+      "files": [
+        ".github/workflows/deploy.yml",
+        "infra/deploy.sh",
+        "infra/bootstrap-vps.sh",
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "o03"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o18",
+      "title": "Deploy as a restricted user with config synced from git",
+      "kind": "infra",
+      "acceptance": "just infra-check",
+      "notes": "CI logs in as root and the VPS keeps hand-copied compose files. Use a deploy user whose key can run only the deploy command, and ship versioned config with the release. Docker access is still root-equivalent, so the forced command is the real boundary. Roll config back together with images."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/deploy.sh",
+        ".github/workflows/deploy.yml",
+        "tools/release/"
+      ],
+      "depends_on": [
+        "o15",
+        "o18"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o19",
+      "title": "Back up before migrations and gate risky deploys",
+      "kind": "infra",
+      "acceptance": "cd tools/release && go test ./... && cd ../.. && just infra-check",
+      "notes": "When a release contains new migrations, require a manual approval environment and take a verified backup first. Replace the manifest's placeholder checksums with real ones."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/README.md"
+      ],
+      "depends_on": [
+        "o13"
+      ],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_chooses_hosting_and_supplies_credentials",
+      "id": "o20",
+      "title": "Choose where monitoring runs and provision it",
+      "kind": "infra",
+      "acceptance": "just obs-smoke",
+      "notes": "Options: second small VPS, resized VPS, or Grafana Cloud. Connect over a private network, never a public Prometheus or Loki port. Includes the alert bot token and R2 backup credentials."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "infra/README.md"
+      ],
+      "depends_on": [],
+      "gate": "human",
+      "status": "blocked",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": "owner_creates_the_external_account",
+      "id": "o21",
+      "title": "Add an external uptime check",
+      "kind": "infra",
+      "acceptance": "curl -fsS https://auth.nonamecat.pp.ua/healthz",
+      "notes": "Runs outside the VPS, watches every public /healthz and certificate expiry, and alerts through a channel that does not depend on our stack. Also a dead-man check for Alertmanager and nightly backups."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "docs/runbooks/",
+        "docs/stack.md",
+        "docs/graph/"
+      ],
+      "depends_on": [
+        "o05",
+        "o07",
+        "o08",
+        "o11",
+        "o13",
+        "o19"
+      ],
+      "gate": "human",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "o22",
+      "title": "Prove it end to end with a failure drill",
+      "kind": "test",
+      "acceptance": "just verify && just infra-check && just obs-smoke",
+      "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
+    }
+  ],
+  "updated_at": "2026-12-07T15:00:25.033Z"
+}
