@@ -520,3 +520,9 @@ The lock works within one JS runtime only.
 - 0003: p9 needs an emulator; h1, h2 need real credentials.
 - Local tooling: no JDK 26 on the host (Notes tests passed in a JDK 26 container); the default
   node 26 rejects `--experimental-transform-types`, use node 22 for `just check-ts`.
+
+## E30 — 0007/p08 calendar retry queue cap (open, owner may change)
+
+p08 bounds the tasks calendar retry queue at 10000; pushes beyond it are dropped, logged and
+counted as `worker_items_total{result="dropped"}`. A dropped edit reaches Google only when the
+item changes again. The post-review p08 fixes were not re-reviewed by a fresh verifier.
