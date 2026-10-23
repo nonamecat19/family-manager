@@ -20,6 +20,7 @@ import (
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
+	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/calsync"
 	"github.com/nnc/family-manager/services/tasks/internal/config"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
@@ -86,13 +87,14 @@ func run() error {
 		log.Info("migrations applied", slog.Any("versions", applied))
 	}
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "tasks"})
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "tasks", RetryOnFailedConnect: true})
 	if err != nil {
 		log.Warn("events disabled", slog.String("error", err.Error()))
 	} else {
 		defer bus.Close()
 		if err := bus.EnsureStream(ctx, "tasks"); err != nil {
-			log.Warn("ensure stream failed", slog.String("error", err.Error()))
+			log.Warn("ensure stream failed, retrying in background", slog.String("error", err.Error()))
+			go bus.EnsureStreamEventually(ctx, "tasks", log)
 		}
 	}
 
@@ -149,8 +151,7 @@ func run() error {
 		}
 	}
 
-	reminderPoster := schedule.NewReminderPoster(st.Queries(), bus, time.Now, log)
-	go schedule.NewReminders(reminderPoster, cfg.ReminderTick, log).Run(ctx)
+	go runReminders(ctx, st.Queries(), bus, cfg.ReminderTick, log)
 
 	if pusher != nil {
 		go calsync.NewPuller(calsync.PullerOptions{
@@ -232,6 +233,14 @@ func busOrNil(bus *events.Bus) handler.EventBus {
 		return nil
 	}
 	return bus
+}
+
+func runReminders(ctx context.Context, q db.Querier, bus *events.Bus, tick time.Duration, log *slog.Logger) {
+	if bus == nil {
+		log.Warn("reminder scheduler disabled: no event bus")
+		return
+	}
+	schedule.NewReminders(schedule.NewReminderPoster(q, bus, time.Now, log), tick, log).Run(ctx)
 }
 
 func h1AndUnencryptedH2() *http.Protocols {
