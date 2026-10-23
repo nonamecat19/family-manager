@@ -526,3 +526,57 @@ The lock works within one JS runtime only.
 p08 bounds the tasks calendar retry queue at 10000; pushes beyond it are dropped, logged and
 counted as `worker_items_total{result="dropped"}`. A dropped edit reaches Google only when the
 item changes again. The post-review p08 fixes were not re-reviewed by a fresh verifier.
+
+## E31 — delegated gate decisions for 0008-0013 (2026-12-07)
+
+The owner added epics 0008-0013 and delegates gates to a separate decision agent. Each approval
+means "implement and commit to local master" for the named unit only; this entry is the scoped
+authorization where `gate-check` reports a STOP. Nothing here permits push, deploy, closing or
+commenting on GitHub PRs, non-local databases, creating accounts or credentials, committing a
+secret, or relaxing a gate-check rule (k10 may only add rules). Auth units (o01, o02, l17,
+v05/v06 auth module, k02/k03 auth wiring) need a security verifier. Two consecutive failures in
+the Go or JS toolchain lanes stop all lanes.
+
+Release: upgrades proceed locally. v01 records RELEASE_SHA; the owner's later
+`git push origin <sha>:master` stays a fast-forward. v01 must note the unpushed range, the open
+E16 review, capture missing from the deploy matrix (E29) and prod finance migrations 3/4 (E26).
+
+0008: v02 workflows only (pin actions by sha, no wider permissions or triggers). v03 Go 1.27.4,
+golangci 2.15.0 clean before code changes, lint fixes separate. v04 buf and Go/Java plugins only,
+es plugins move to v11, `buf breaking` clean. v05/v06 go.mod/go.sum (any libs/go/auth source edit
+STOPS). v09/v10 no new overrides. v12 only TS6-deprecated options in packages/config. v13 single
+revertable commit; requires expo-doctor, prebuild --clean, release assemble for five apps,
+check-ts and 0007 export budgets. v14 skip any major needing sign-in or BLE code changes. v16 pin
+digests, no env/port/volume change. v17 local copied volume only, README requires a snapshot.
+v20 upgrade the orchestrator (coordinator override: do not delete the package). v22 no
+unexplained high/critical ignore. v23, v24 yes (PR closing is the owner's). v15 needs a device;
+v19 waits for NativeWind 5 GA and 0011/d40. v18: SeaweedFS for dev/tests (fallback Garage, then
+final MinIO pinned, recorded unmaintained); ADR amends 0007.
+
+0009: o01-o07, o09-o13, o15, o17, o22 approved locally. o01 private auth :9090, never published.
+o05 default pool equals today's; prod sum <= max_connections-10 with arithmetic in the commit.
+o06 stable OTel only, no endpoint means no exporter, non-blocking, sample 100%. o07 no SQL text
+or args in spans; additive migrations. o09 Grafana on 127.0.0.1, generated gitignored password.
+o17 secret-scan hits go to the owner only. o18/o19 behind switches defaulting to current
+behaviour. o16: self-hosted only (GlitchTip-style), no PII, off without DSN. o20: second small
+self-hosted VPS (owner provisions). o14, o20 provisioning, o21, o13 bot creation: owner.
+
+0010: k01-k16, k18 approved, local k3d only, pinned tools in a gitignored dir. k02 keeps
+/healthz. k03 advisory lock with timeout, default behaviour unchanged. k16 workflow_dispatch
+only. k17 (4 vCPU/8 GiB, owner) and k19 cannot be automated.
+
+0011: d02 organic look everywhere, one shared accent, follow-system dark mode, per-device
+preference. d04 no visible change. d07/d09 after v13, stable Storybook. d10 screenshots <= 25 MB
+total, 300 KB each. d11 artifacts only. deletions only when all inbound edges go with them.
+d39 needs a device.
+
+0012: l17 one invalid_credentials reason, no counts or timing. l25 yes. l23, l24 owner.
+0013: n11 NoteStore interface, expo-sqlite on Android, IndexedDB on web/Tauri, wipe on sign-out.
+n17 plain TextInput by default; a library only if it passes where that fails (released within 6
+months, MIT/Apache, no native WebView). n18 flagged off on Android until tested. n15, n20
+(additive, boots without NATS), n28 yes. n14, n31 owner. n08/n09/n12 need property tests.
+
+Waves: W1 Go toolchain (v02-v06) | JS toolchain (v09-v14, v20, v22) | JVM/Rust/storage (v07,
+v08, v18, v21) | docs and tools (ADRs, d03, l03, o02, l02, l10). W2 Go libs and probes | infra |
+notes service | UI foundation. W3 Go services | infra and k8s | notes client | UI components.
+W4 one lane per app. W5 cross-cutting. justfile hunks append-only; one writer per shared file.
