@@ -39,10 +39,10 @@
         "p01"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "human_gate_shared_Go_telemetry_scope",
+      "commit": "3423e80",
+      "blocked_reason": null,
       "id": "p02",
       "title": "Expose Go database, outbound RPC, and worker saturation telemetry",
       "kind": "golib",
@@ -204,10 +204,10 @@
         "p02"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "waits_on_human_gated_p02",
+      "commit": "e611446",
+      "blocked_reason": null,
       "id": "p08",
       "title": "Benchmark and bound background-worker catch-up behavior",
       "kind": "service",
@@ -350,10 +350,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "existing_dirty_justfile_and_failing_TS_gate",
+      "commit": "2da7ddd",
+      "blocked_reason": null,
       "id": "p14",
       "title": "Reduce Turborepo invalidation and parallelize verification safely",
       "kind": "test",
@@ -390,7 +390,25 @@
       "kind": "infra",
       "acceptance": "just perf-smoke && just perf-check all && just verify",
       "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
+    },
+    {
+      "nodes": [],
+      "files": [
+        "tools/perf/perf.py"
+      ],
+      "depends_on": [
+        "p01"
+      ],
+      "gate": "auto",
+      "status": "done",
+      "attempts": 0,
+      "commit": "319046d",
+      "blocked_reason": null,
+      "id": "p16",
+      "title": "Perf harness for app export budgets (check app-<name>), per E20",
+      "kind": "test",
+      "acceptance": "just perf-check verify && just perf-smoke"
     }
   ],
-  "updated_at": "2026-12-06T11:10:29.817Z"
+  "updated_at": "2026-12-07T15:08:47.045Z"
 }
