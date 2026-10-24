@@ -1,4 +1,5 @@
-import { birthdaysWidgetSnapshot, tasksWidgetSnapshot, toISODate, type Clients } from "@fm/api";
+import { toISODate, type Clients } from "@fm/api";
+import { birthdaysWidgetSnapshot, tasksWidgetSnapshot } from "@fm/api/tasks";
 import type { SnapshotJson } from "@fm/widgets";
 
 export async function loadTasksWidgets(

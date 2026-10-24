@@ -1,10 +1,10 @@
 import {
   toDisplayError,
   useFamily,
-  useFamilySettings,
   useNotificationPreferences,
   useSetNotificationPreferences,
 } from "@fm/api";
+import { useFamilySettings } from "@fm/api/tasks";
 import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";

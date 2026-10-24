@@ -96,9 +96,6 @@ export {
   type SyncedNote,
 } from "./noteSync.ts";
 export { TITLE_FIELD, TITLE_LIMIT } from "./noteOps.ts";
-export * from "./tasks.ts";
-export * from "./birthdays.ts";
-export * from "./tasksSettings.ts";
 export * from "./identities.ts";
 export * from "./login.ts";
 export * from "./telegram.ts";
@@ -107,4 +104,3 @@ export * from "./notifications.ts";
 export { noteTapTarget, type NoteTapTarget } from "./notificationTap.ts";
 export * from "./widgetData.ts";
 export * from "./widgetActions.ts";
-export * from "./widgetTasks.ts";

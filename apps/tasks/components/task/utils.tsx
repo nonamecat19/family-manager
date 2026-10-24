@@ -1,4 +1,4 @@
-import { Priority, TaskStatus } from "@fm/api";
+import { Priority, TaskStatus } from "@fm/api/tasks";
 import { useI18n } from "../i18n/index.tsx";
 
 export function priorityLabel(priority: Priority): string {

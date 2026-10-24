@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import type { TaskListFilters } from "@fm/api";
+import type { TaskListFilters } from "@fm/api/tasks";
 
 import { useTheme } from "@fm/ui";
 

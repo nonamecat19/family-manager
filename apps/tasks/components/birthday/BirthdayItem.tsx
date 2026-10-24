@@ -1,4 +1,4 @@
-import { birthdayAge, shouldDisplayBirthdayAge, type Birthday } from "@fm/api";
+import { birthdayAge, shouldDisplayBirthdayAge, type Birthday } from "@fm/api/tasks";
 import { Pressable, Text, View } from "react-native";
 
 import { Badge, Icon, useTheme } from "@fm/ui";

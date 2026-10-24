@@ -1,4 +1,4 @@
-import type { BirthdaysWidgetSnapshot, TasksWidgetSnapshot } from "@fm/api";
+import type { BirthdaysWidgetSnapshot, TasksWidgetSnapshot } from "@fm/api/tasks";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileContent } from "@fm/widgets";
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
