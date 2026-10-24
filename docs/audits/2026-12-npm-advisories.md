@@ -14,8 +14,11 @@ compression. The `semver` override stays because it fixes hoisting.
 
 ## Ignored advisories
 
-The decode-uri-component and uuid entries have no fix their parent accepts. The zod, glob and
-minimatch entries have a partial or full fix in a later SDK 57 patch of `@expo/cli`; see below.
+The decode-uri-component entries have no fix their parent accepts. The others have a partial or full
+fix in later SDK 57 patches that were not taken: zod, glob and minimatch through `@expo/cli`; glob and
+minimatch also through `@expo/config` and `@expo/config-plugins`; uuid through
+`@expo/config-plugins` 57.0.11 and later, which moves to `xcode` 4 without uuid. They belong to one
+SDK 57 patch update, described below.
 
 | Advisory | Severity | Package and parent | Reachability |
 | --- | --- | --- | --- |
