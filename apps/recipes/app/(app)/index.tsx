@@ -1,4 +1,5 @@
-import { useMealPlan, useMembers, useRecipeCategories, useRecipes, useTotalIngredients } from "@fm/api";
+import { useMembers } from "@fm/api";
+import { useMealPlan, useRecipeCategories, useRecipes, useTotalIngredients } from "@fm/api/recipes";
 import { useAuth } from "@fm/auth";
 import type { Category, Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";

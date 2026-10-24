@@ -1,4 +1,5 @@
-import { useFamily, useInviteMember, useMembers, useRecipes } from "@fm/api";
+import { useFamily, useInviteMember, useMembers } from "@fm/api";
+import { useRecipes } from "@fm/api/recipes";
 import { useAuth } from "@fm/auth";
 import { Role } from "@fm/sdk/family/v1/family_pb";
 import { useRouter } from "expo-router";

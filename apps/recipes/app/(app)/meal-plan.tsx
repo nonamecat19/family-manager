@@ -5,7 +5,7 @@ import {
   useRecipes,
   useRemoveMealPlanEntry,
   useSumIngredients,
-} from "@fm/api";
+} from "@fm/api/recipes";
 import { MealSlot } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";

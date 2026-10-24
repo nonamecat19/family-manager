@@ -1,4 +1,5 @@
-import { useClients, type BasketItem } from "@fm/api";
+import { useClients } from "@fm/api";
+import { type BasketItem } from "@fm/api/recipes";
 import { useAuth } from "@fm/auth";
 import {
   createContext,
