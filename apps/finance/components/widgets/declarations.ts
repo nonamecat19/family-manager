@@ -1,4 +1,4 @@
-import { WidgetType } from "@fm/api";
+import { WidgetType } from "@fm/api/finance";
 import { declareWidgets, type WidgetSet } from "@fm/widgets";
 
 import config from "./widgets.json";

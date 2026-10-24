@@ -1,16 +1,18 @@
 import {
   toDisplayError,
-  useAccounts,
   useFamily,
-  useFinanceMembers,
-  useFinanceSettings,
   useNotificationPreferences,
   useSetNotificationPreferences,
   useTelegramLink,
+} from "@fm/api";
+import {
+  useAccounts,
+  useFinanceMembers,
+  useFinanceSettings,
   useTemplates,
   useUpdateFinanceSettings,
   useWidgets,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useAuth } from "@fm/auth";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";

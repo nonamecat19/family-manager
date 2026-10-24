@@ -1,8 +1,6 @@
+import { fromWire, parseAmount, toErrorText } from "@fm/api";
 import {
-  fromWire,
   InvestmentKind,
-  parseAmount,
-  toErrorText,
   useCreateInvestment,
   useDeleteInvestment,
   useFinanceSettings,
@@ -10,7 +8,7 @@ import {
   useSetInvestmentValue,
   useUpdateInvestment,
   type Investment,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";

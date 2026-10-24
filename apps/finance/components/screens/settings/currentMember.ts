@@ -1,4 +1,4 @@
-import { MemberRole, type Account, type Member, type QuickTemplate } from "@fm/api";
+import { MemberRole, type Account, type Member, type QuickTemplate } from "@fm/api/finance";
 
 export function currentMember(
   members: readonly Member[] | undefined,

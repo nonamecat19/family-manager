@@ -1,4 +1,4 @@
-import { useAccounts, useCategoryTree, TransactionKind } from "@fm/api";
+import { useAccounts, useCategoryTree, TransactionKind } from "@fm/api/finance";
 import {
   SuggestionStatus,
   Direction,

@@ -1,9 +1,8 @@
+import { currentPeriod, periodWindow, fromWire, type Money } from "@fm/api";
 import {
   BudgetTargetFilter,
   TransactionKind,
   WidgetType,
-  currentPeriod,
-  periodWindow,
   useAccounts,
   useBudgets,
   useCategoryTree,
@@ -15,13 +14,11 @@ import {
   useTransactionFeed,
   useWidgetData,
   useWidgets,
-  fromWire,
   type Account,
   type BudgetStatus,
   type MemberSpending,
-  type Money,
   type WidgetPayload,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useMemo } from "react";
 
 import { parseISO } from "@/components/kit";

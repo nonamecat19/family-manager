@@ -1,4 +1,5 @@
-import { fromWire, type QuickTemplate } from "@fm/api";
+import { fromWire } from "@fm/api";
+import { type QuickTemplate } from "@fm/api/finance";
 import { Text, View } from "react-native";
 
 import { AmountChip } from "@/components/kit";

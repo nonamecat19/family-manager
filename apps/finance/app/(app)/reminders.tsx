@@ -1,11 +1,11 @@
+import { toErrorText } from "@fm/api";
 import {
   ReminderKind,
-  toErrorText,
   useDeleteReminder,
   useReminders,
   useUpsertReminder,
   type Reminder,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";

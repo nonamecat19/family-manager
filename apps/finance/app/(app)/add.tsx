@@ -1,11 +1,15 @@
 import {
   addDays,
   fromWire,
-  MemberStatus,
   parseAmount,
   toDisplayError,
   toErrorText,
   toISODate,
+  type Money,
+  type WireMoney,
+} from "@fm/api";
+import {
+  MemberStatus,
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -17,10 +21,8 @@ import {
   useTemplates,
   useTransaction,
   useUpdateTransaction,
-  type Money,
   type QuickTemplate,
-  type WireMoney,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";

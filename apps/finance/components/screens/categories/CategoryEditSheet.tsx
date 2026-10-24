@@ -1,11 +1,11 @@
+import { toErrorText } from "@fm/api";
 import {
-  toErrorText,
   useDeleteCategory,
   useMoveCategory,
   useUpdateCategory,
   type Category,
   type GroupNode,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 

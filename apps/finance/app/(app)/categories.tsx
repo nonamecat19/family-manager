@@ -1,8 +1,6 @@
+import { fromWire, toDisplayError, toErrorText } from "@fm/api";
 import {
   CategoryGroupRole,
-  fromWire,
-  toDisplayError,
-  toErrorText,
   TransactionKind,
   useCategoryTree,
   useCreateCategory,
@@ -10,7 +8,7 @@ import {
   useFinanceSettings,
   type Category,
   type GroupNode,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";

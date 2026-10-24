@@ -1,11 +1,5 @@
-import {
-  fromWire,
-  parseAmount,
-  toErrorText,
-  toISODate,
-  useTransferBetweenAccounts,
-  type Account,
-} from "@fm/api";
+import { fromWire, parseAmount, toErrorText, toISODate } from "@fm/api";
+import { useTransferBetweenAccounts, type Account } from "@fm/api/finance";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 

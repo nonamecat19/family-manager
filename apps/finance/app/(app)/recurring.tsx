@@ -1,10 +1,6 @@
+import { fromWire, isISODate, parseAmount, toErrorText, toISODate, type Money } from "@fm/api";
 import {
-  fromWire,
-  isISODate,
-  parseAmount,
   RecurrenceUnit,
-  toErrorText,
-  toISODate,
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -16,10 +12,9 @@ import {
   useRecurringPayments,
   useSkipRecurringOccurrence,
   useUpdateRecurringPayment,
-  type Money,
   type RecurringPayment,
   type RecurringPaymentStatus,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";

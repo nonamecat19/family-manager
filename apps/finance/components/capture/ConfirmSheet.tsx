@@ -1,4 +1,5 @@
-import { parseAmount, TransactionKind, type Account, type GroupNode } from "@fm/api";
+import { parseAmount } from "@fm/api";
+import { TransactionKind, type Account, type GroupNode } from "@fm/api/finance";
 import { Direction, type Suggestion } from "@fm/api/capture";
 import { Badge, Button, Field, Sheet } from "@fm/ui";
 import { useEffect, useMemo, useState } from "react";

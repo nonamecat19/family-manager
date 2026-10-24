@@ -6,6 +6,10 @@ import {
   stepPeriod,
   toDisplayError,
   toISODate,
+  type PeriodInput,
+  type SteppablePeriod,
+} from "@fm/api";
+import {
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -15,9 +19,7 @@ import {
   useFinanceSettings,
   useTransactionFeed,
   type DaySection,
-  type PeriodInput,
-  type SteppablePeriod,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, FlatList, Text, View } from "react-native";
