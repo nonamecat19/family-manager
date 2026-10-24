@@ -1,12 +1,6 @@
 import { LoadError } from "@/components/kit/LoadError.tsx";
-import {
-  fromWire,
-  InsightKind,
-  monthPeriod,
-  useMemberBreakdown,
-  type Insight,
-  type Money,
-} from "@fm/api";
+import { fromWire, monthPeriod, type Money } from "@fm/api";
+import { InsightKind, useMemberBreakdown, type Insight } from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";

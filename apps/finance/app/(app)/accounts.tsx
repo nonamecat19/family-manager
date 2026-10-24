@@ -1,10 +1,6 @@
 import { LoadError } from "@/components/kit/LoadError.tsx";
-import {
-  fromWire,
-  useAccounts,
-  useFinanceMembers,
-  type Account,
-} from "@fm/api";
+import { fromWire } from "@fm/api";
+import { useAccounts, useFinanceMembers, type Account } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";

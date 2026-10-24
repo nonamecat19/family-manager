@@ -1,7 +1,5 @@
+import { fromWire, parseAmount, toErrorText, type Money } from "@fm/api";
 import {
-  fromWire,
-  parseAmount,
-  toErrorText,
   TransactionKind,
   TransactionType,
   useAccounts,
@@ -11,9 +9,8 @@ import {
   useFinanceSettings,
   useTemplates,
   useUpdateTemplate,
-  type Money,
   type QuickTemplate,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";

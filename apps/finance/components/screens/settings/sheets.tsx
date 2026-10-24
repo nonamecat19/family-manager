@@ -1,4 +1,5 @@
-import { fromWire, type Account, type HouseholdFinanceSettings } from "@fm/api";
+import { fromWire } from "@fm/api";
+import { type Account, type HouseholdFinanceSettings } from "@fm/api/finance";
 import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";

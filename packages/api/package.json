@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./capture": "./src/capture/index.ts"
+    "./capture": "./src/capture/index.ts",
+    "./finance": "./src/financeHooks.ts"
   },
   "scripts": {
     "lint": "eslint src",

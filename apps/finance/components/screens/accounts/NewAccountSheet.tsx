@@ -1,4 +1,5 @@
-import { AccountKind, AccountVisibility, money, toErrorText, useCreateAccount } from "@fm/api";
+import { money, toErrorText } from "@fm/api";
+import { AccountKind, AccountVisibility, useCreateAccount } from "@fm/api/finance";
 import { Button, Field, SettingsToggleRow } from "@fm/ui";
 import { useState } from "react";
 import { Text, View } from "react-native";

@@ -1,10 +1,6 @@
+import { fromWire, isISODate, parseAmount, toErrorText, toISODate } from "@fm/api";
 import {
-  fromWire,
   InstallmentStatus,
-  isISODate,
-  parseAmount,
-  toErrorText,
-  toISODate,
   useAccounts,
   useCancelInstallment,
   useCreateInstallment,
@@ -13,7 +9,7 @@ import {
   useInstallments,
   useUpdateInstallment,
   type Installment,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";

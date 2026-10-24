@@ -1,14 +1,14 @@
 import { LoadError } from "@/components/kit/LoadError.tsx";
+import { fromWire } from "@fm/api";
 import {
   BudgetTargetFilter,
-  fromWire,
   type SeriesBucket,
   SeriesStacking,
   TransactionKind,
   useBudgets,
   useCategoryTree,
   useSpendingSeries,
-} from "@fm/api";
+} from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";

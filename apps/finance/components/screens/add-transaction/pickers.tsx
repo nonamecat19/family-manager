@@ -1,4 +1,4 @@
-import type { Account, GroupNode, Member } from "@fm/api";
+import type { Account, GroupNode, Member } from "@fm/api/finance";
 import { Avatar, Icon, Kicker } from "@fm/ui";
 import { View } from "react-native";
 
