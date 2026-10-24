@@ -1,4 +1,4 @@
-import { useRecipe } from "@fm/api";
+import { useRecipe } from "@fm/api/recipes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";

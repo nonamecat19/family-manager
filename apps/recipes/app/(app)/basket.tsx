@@ -1,4 +1,4 @@
-import { useMealPlan, useSumIngredients, useTotalIngredients } from "@fm/api";
+import { useMealPlan, useSumIngredients, useTotalIngredients } from "@fm/api/recipes";
 import type { IngredientTotal } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";

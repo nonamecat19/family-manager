@@ -1,4 +1,4 @@
-import { useRecipes } from "@fm/api";
+import { useRecipes } from "@fm/api/recipes";
 import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";

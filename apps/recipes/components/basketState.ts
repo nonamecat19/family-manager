@@ -1,4 +1,4 @@
-import type { BasketItem } from "@fm/api";
+import type { BasketItem } from "@fm/api/recipes";
 
 export const BASKET_KEY_PREFIX = "recipes.basket.v1.";
 

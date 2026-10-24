@@ -1,4 +1,4 @@
-import { useFavoriteRecipes } from "@fm/api";
+import { useFavoriteRecipes } from "@fm/api/recipes";
 import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";

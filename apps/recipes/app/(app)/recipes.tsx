@@ -1,4 +1,4 @@
-import { useRecipeCategories, useRecipePages, useRecipeSubcategories } from "@fm/api";
+import { useRecipeCategories, useRecipePages, useRecipeSubcategories } from "@fm/api/recipes";
 import type { Recipe } from "@fm/sdk/recipes/v1/recipes_pb";
 import { RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useLocalSearchParams, useRouter } from "expo-router";
