@@ -15,6 +15,11 @@ function createMetroConfig(projectRoot, cssEntry = "./global.css") {
 
   config.resolver.unstable_enablePackageExports = true;
 
+  config.transformer.minifierConfig = {
+    ...config.transformer.minifierConfig,
+    output: { ...config.transformer.minifierConfig?.output, ascii_only: false },
+  };
+
   return withNativeWind(config, { input: cssEntry });
 }
 
