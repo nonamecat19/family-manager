@@ -1,10 +1,10 @@
-import type { Suggestion } from "@fm/api";
+import type { Suggestion } from "@fm/api/capture";
 import { Badge, Button, Card } from "@fm/ui";
 import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { formatMoney, type Translate } from "@/components/kit";
-import { Direction } from "@fm/api";
+import { Direction } from "@fm/api/capture";
 
 interface SuggestionRowProps {
   suggestion: Suggestion;

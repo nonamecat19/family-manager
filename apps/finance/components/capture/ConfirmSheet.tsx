@@ -1,11 +1,5 @@
-import {
-  Direction,
-  parseAmount,
-  TransactionKind,
-  type Account,
-  type GroupNode,
-  type Suggestion,
-} from "@fm/api";
+import { parseAmount, TransactionKind, type Account, type GroupNode } from "@fm/api";
+import { Direction, type Suggestion } from "@fm/api/capture";
 import { Badge, Button, Field, Sheet } from "@fm/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";

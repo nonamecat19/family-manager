@@ -4,7 +4,7 @@ import {
   useDeletePrefillRule,
   usePrefillRules,
   useUpdateCaptureSettings,
-} from "@fm/api";
+} from "@fm/api/capture";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Platform, ScrollView, Text, TextInput, View } from "react-native";

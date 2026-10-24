@@ -1,9 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-import type {
-  PendingSuggestionConfirmation,
-  SuggestionConfirmationStore,
-} from "@fm/api";
+import type { PendingSuggestionConfirmation, SuggestionConfirmationStore } from "@fm/api/capture";
 
 const keyPrefix = "family-manager.capture-confirmation.";
 let writeQueue = Promise.resolve();
