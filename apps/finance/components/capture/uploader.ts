@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import type { Client } from "@connectrpc/connect";
-import type { CaptureQueueStore, QueueStorage } from "@fm/api";
+import type { CaptureQueueStore, QueueStorage } from "@fm/api/capture";
 import {
   CapturedNotificationSchema,
   CaptureService,
@@ -64,7 +64,7 @@ export async function flushNativeCaptureQueue(
   const drained = await options.nativeQueue.drainNotificationQueue(100);
   if (drained.length === 0) return;
 
-  const flow = queueFlow ?? (await import("@fm/api"));
+  const flow = queueFlow ?? (await import("@fm/api/capture"));
   const storage = createMemoryStorage();
   const store = flow.createCaptureQueueStore(storage, settings.allowedPackages);
   await store.hydrate(options.ownerId);

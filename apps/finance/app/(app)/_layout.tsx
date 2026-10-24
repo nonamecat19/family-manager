@@ -1,4 +1,5 @@
-import { createClients, toDisplayError, useFamily, useFamilyGateView, usePendingSuggestionsCount } from "@fm/api";
+import { createClients, toDisplayError, useFamily, useFamilyGateView } from "@fm/api";
+import { usePendingSuggestionsCount } from "@fm/api/capture";
 import { getInstallId, useAuth } from "@fm/auth";
 import { Code } from "@connectrpc/connect";
 import Constants from "expo-constants";

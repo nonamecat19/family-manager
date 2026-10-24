@@ -1,7 +1,7 @@
 import type { StoredNotification } from "@fm/sdk/capture/v1/capture_pb";
 import { Text, View } from "react-native";
 
-import { Direction } from "@fm/api";
+import { Direction } from "@fm/api/capture";
 import { useI18n } from "@/components/i18n";
 import { Card, formatMoney, type Translate } from "@/components/kit";
 import { Badge, IconButton } from "@fm/ui";

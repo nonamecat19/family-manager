@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
-import type { CaptureQueueStore, QueuedNotification } from "@fm/api";
+import type { CaptureQueueStore, QueuedNotification } from "@fm/api/capture";
 import {
   CaptureSettingsSchema,
   CapturedNotificationSchema,

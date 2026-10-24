@@ -1,16 +1,14 @@
+import { useAccounts, useCategoryTree, TransactionKind } from "@fm/api";
 import {
   SuggestionStatus,
   Direction,
-  useAccounts,
-  useCategoryTree,
   useConfirmSuggestion,
   useDismissSuggestion,
   usePendingSuggestionsCount,
   useSuggestions,
-  TransactionKind,
   type Suggestion,
   type CaptureMoney,
-} from "@fm/api";
+} from "@fm/api/capture";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";

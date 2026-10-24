@@ -1,4 +1,4 @@
-import { useCapturedNotifications, useDeleteCapturedNotification } from "@fm/api";
+import { useCapturedNotifications, useDeleteCapturedNotification } from "@fm/api/capture";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Alert, FlatList, RefreshControl, Text, View } from "react-native";

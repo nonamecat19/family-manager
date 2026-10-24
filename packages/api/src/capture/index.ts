@@ -15,6 +15,9 @@ import {
 
 export { Direction } from "../captureConfirmation.ts";
 export type { PendingSuggestionConfirmation, SuggestionConfirmationStore, SuggestionCreateRequest } from "../captureConfirmation.ts";
+export * from "../captureUtils.ts";
+export * from "../captureQueue.ts";
+export * from "../captureBanks.ts";
 
 export function useSuggestions(
   status: SuggestionStatus = SuggestionStatus.PENDING,
