@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./capture": "./src/capture/index.ts",
     "./finance": "./src/financeHooks.ts",
-    "./recipes": "./src/recipes.ts"
+    "./recipes": "./src/recipes.ts",
+    "./tasks": "./src/tasksEntry.ts"
   },
   "scripts": {
     "lint": "eslint src",

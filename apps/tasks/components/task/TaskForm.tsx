@@ -2,7 +2,8 @@ import { useState } from "react";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
-import { Priority, toISODate } from "@fm/api";
+import { toISODate } from "@fm/api";
+import { Priority } from "@fm/api/tasks";
 import { Button, Field, Icon, Kicker, useTheme } from "@fm/ui";
 import { memberColor } from "../kit/tokens.ts";
 import { useI18n } from "../i18n/index.tsx";

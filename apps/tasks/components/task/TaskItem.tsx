@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { Priority, TaskStatus, type Task } from "@fm/api";
+import { Priority, TaskStatus, type Task } from "@fm/api/tasks";
 
 import { useTheme } from "@fm/ui";
 

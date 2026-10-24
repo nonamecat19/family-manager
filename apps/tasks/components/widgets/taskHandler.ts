@@ -1,4 +1,4 @@
-import { widgetCompleteTask } from "@fm/api";
+import { widgetCompleteTask } from "@fm/api/tasks";
 import { registerAndroidWidgets } from "@fm/widgets/android";
 
 import { COMPLETE_TASK_ACTION, renderTasksWidget } from "./render.ts";

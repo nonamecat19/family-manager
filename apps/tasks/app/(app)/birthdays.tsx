@@ -1,4 +1,5 @@
-import { toDisplayError, useBirthdays, useDeleteBirthday, type Birthday } from "@fm/api";
+import { toDisplayError } from "@fm/api";
+import { useBirthdays, useDeleteBirthday, type Birthday } from "@fm/api/tasks";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";

@@ -1,4 +1,5 @@
-import { toDisplayError, toErrorText, useMembers, useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api";
+import { toDisplayError, toErrorText, useMembers } from "@fm/api";
+import { useTask, useUpdateTask, useCompleteTask, useReopenTask, useDeleteTask } from "@fm/api/tasks";
 import { Code } from "@connectrpc/connect";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { KeyboardAvoidingView, Modal as NativeModal, Pressable, ScrollView, Text
 
 import { useI18n } from "../../../components/i18n/index.tsx";
 import { Button, Card, Icon, Screen, ScreenHeader, useTheme } from "@fm/ui";
-import { Priority, TaskStatus } from "@fm/api";
+import { Priority, TaskStatus } from "@fm/api/tasks";
 import { memberColor } from "../../../components/kit/tokens.ts";
 import { priorityLabel, dueLabel } from "../../../components/task/utils.tsx";
 import { TaskForm, type TaskFormData } from "../../../components/task/TaskForm.tsx";
