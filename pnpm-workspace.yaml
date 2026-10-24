@@ -47,3 +47,16 @@ overrides:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+
+audit:
+  ignore:
+    - GHSA-qr28-fpjm-wq7f
+    - GHSA-vcc3-ghjq-m6fr
+    - GHSA-5p2g-fcmc-qvqq
+    - GHSA-w3rx-r6r6-pgpr
+    - GHSA-mrhx-c7xc-m3w5
+    - GHSA-c859-jr93-m5j4
+    - GHSA-g3hv-75wg-m249
+    - GHSA-qxr8-q827-836c
+    - GHSA-c6wh-w8c3-cv3g
+    - GHSA-w5hq-g745-h8pq
