@@ -302,6 +302,32 @@ export function StarPicker({
   );
 }
 
+export interface FabProps {
+  label: string;
+  onPress: () => void;
+  icon?: IconName;
+  disabled?: boolean;
+}
+
+export function Fab({ label, onPress, icon = "plus", disabled = false }: FabProps) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      className={`fixed bottom-6 right-6 items-center gap-2 rounded-full bg-accent px-5 py-3.5 shadow-lg ${disabled ? "opacity-50" : ""}`}
+    >
+      {icon && <Icon name={icon} size={20} color={t.accentFg} />}
+      <Text className="text-15.5 text-white" style={{ fontFamily: t.fonts?.heavy }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export interface IconButtonProps {
   icon: IconName;
   label: string;

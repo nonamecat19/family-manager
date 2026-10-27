@@ -58,6 +58,7 @@ export {
 export {
   Chip,
   DashedButton,
+  Fab,
   IconButton,
   OutlineButton,
   PrimaryButton,
@@ -67,6 +68,7 @@ export {
   StarPicker,
   Stepper,
   Tag,
+  type FabProps,
   type IconButtonProps,
 } from "./controls.tsx";
 
