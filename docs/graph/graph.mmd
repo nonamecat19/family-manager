@@ -17,6 +17,7 @@ graph LR
   end
   subgraph services
     service_auth["service:auth"]
+    service_capture["service:capture"]
     service_family["service:family"]
     service_finance["service:finance"]
     service_notes["service:notes"]
@@ -50,10 +51,13 @@ graph LR
     table_bot_offsets["table:bot_offsets"]
     table_budgets["table:budgets"]
     table_calendar_links["table:calendar_links"]
+    table_capture_settings["table:capture_settings"]
+    table_captured_notifications["table:captured_notifications"]
     table_categories["table:categories"]
     table_category_groups["table:category_groups"]
     table_chains["table:chains"]
     table_chat_states["table:chat_states"]
+    table_deleted_notification_keys["table:deleted_notification_keys"]
     table_digest_sends["table:digest_sends"]
     table_families["table:families"]
     table_family_invitations["table:family_invitations"]
@@ -63,6 +67,7 @@ graph LR
     table_finance_settings["table:finance_settings"]
     table_google_connections["table:google_connections"]
     table_groups["table:groups"]
+    table_idempotency_keys["table:idempotency_keys"]
     table_identities["table:identities"]
     table_installments["table:installments"]
     table_investments["table:investments"]
@@ -74,6 +79,7 @@ graph LR
     table_note_comments["table:note_comments"]
     table_notes["table:notes"]
     table_notification_mutes["table:notification_mutes"]
+    table_prefill_rules["table:prefill_rules"]
     table_processed_events["table:processed_events"]
     table_push_tickets["table:push_tickets"]
     table_push_tokens["table:push_tokens"]
@@ -92,6 +98,7 @@ graph LR
     table_shares["table:shares"]
     table_subscription_occurrences["table:subscription_occurrences"]
     table_subscriptions["table:subscriptions"]
+    table_suggestions["table:suggestions"]
     table_task_assignees["table:task_assignees"]
     table_task_reminders["table:task_reminders"]
     table_tasks["table:tasks"]
@@ -159,6 +166,17 @@ graph LR
   service_auth -->|PERSISTS_TO| table_refresh_tokens
   service_auth -->|PERSISTS_TO| table_users
   service_auth -->|RUNS_ON| infra_postgres
+  service_capture -->|DEPENDS_ON| golib_auth
+  service_capture -->|DEPENDS_ON| golib_database
+  service_capture -->|DEPENDS_ON| golib_go
+  service_capture -->|DEPENDS_ON| golib_logger
+  service_capture -->|DEPENDS_ON| golib_rpc
+  service_capture -->|IMPLEMENTS| proto_libs_proto_capture_v1_capture_proto
+  service_capture -->|PERSISTS_TO| table_capture_settings
+  service_capture -->|PERSISTS_TO| table_captured_notifications
+  service_capture -->|PERSISTS_TO| table_deleted_notification_keys
+  service_capture -->|PERSISTS_TO| table_prefill_rules
+  service_capture -->|PERSISTS_TO| table_suggestions
   service_family -->|DEPENDS_ON| golib_auth
   service_family -->|DEPENDS_ON| golib_database
   service_family -->|DEPENDS_ON| golib_events
@@ -185,6 +203,7 @@ graph LR
   service_finance -->|PERSISTS_TO| table_category_groups
   service_finance -->|PERSISTS_TO| table_finance_members
   service_finance -->|PERSISTS_TO| table_finance_settings
+  service_finance -->|PERSISTS_TO| table_idempotency_keys
   service_finance -->|PERSISTS_TO| table_installments
   service_finance -->|PERSISTS_TO| table_investments
   service_finance -->|PERSISTS_TO| table_quick_templates
@@ -253,7 +272,6 @@ graph LR
   service_tasks -->|PERSISTS_TO| table_task_assignees
   service_tasks -->|PERSISTS_TO| table_task_reminders
   service_tasks -->|PERSISTS_TO| table_tasks
-  service_tasks -->|RUNS_ON| infra_nats
   service_telegram -->|DEPENDS_ON| golib_database
   service_telegram -->|DEPENDS_ON| golib_go
   service_telegram -->|DEPENDS_ON| golib_logger
@@ -267,10 +285,13 @@ graph LR
   table_bot_offsets -->|OWNED_BY| service_telegram
   table_budgets -->|OWNED_BY| service_finance
   table_calendar_links -->|OWNED_BY| service_tasks
+  table_capture_settings -->|OWNED_BY| service_capture
+  table_captured_notifications -->|OWNED_BY| service_capture
   table_categories -->|OWNED_BY| service_finance
   table_category_groups -->|OWNED_BY| service_finance
   table_chains -->|OWNED_BY| service_auth
   table_chat_states -->|OWNED_BY| service_telegram
+  table_deleted_notification_keys -->|OWNED_BY| service_capture
   table_digest_sends -->|OWNED_BY| service_tasks
   table_families -->|OWNED_BY| service_family
   table_family_invitations -->|OWNED_BY| service_family
@@ -280,6 +301,7 @@ graph LR
   table_finance_settings -->|OWNED_BY| service_finance
   table_google_connections -->|OWNED_BY| service_tasks
   table_groups -->|OWNED_BY| service_notes
+  table_idempotency_keys -->|OWNED_BY| service_finance
   table_identities -->|OWNED_BY| service_auth
   table_installments -->|OWNED_BY| service_finance
   table_investments -->|OWNED_BY| service_finance
@@ -291,6 +313,7 @@ graph LR
   table_note_comments -->|OWNED_BY| service_notes
   table_notes -->|OWNED_BY| service_notes
   table_notification_mutes -->|OWNED_BY| service_notifications
+  table_prefill_rules -->|OWNED_BY| service_capture
   table_processed_events -->|OWNED_BY| service_notifications
   table_processed_events -->|OWNED_BY| service_tasks
   table_push_tickets -->|OWNED_BY| service_notifications
@@ -310,6 +333,7 @@ graph LR
   table_shares -->|OWNED_BY| service_notes
   table_subscription_occurrences -->|OWNED_BY| service_finance
   table_subscriptions -->|OWNED_BY| service_finance
+  table_suggestions -->|OWNED_BY| service_capture
   table_task_assignees -->|OWNED_BY| service_tasks
   table_task_reminders -->|OWNED_BY| service_tasks
   table_tasks -->|OWNED_BY| service_tasks
