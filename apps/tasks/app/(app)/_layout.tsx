@@ -1,0 +1,68 @@
+import { toDisplayError, useFamily } from "@fm/api";
+import { Code } from "@connectrpc/connect";
+import { Tabs, useRouter, useSegments } from "expo-router";
+import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
+
+import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
+
+export default function AppLayout() {
+  return (
+    <I18nProvider>
+      <Gate />
+    </I18nProvider>
+  );
+}
+
+function Gate() {
+  const { t } = useI18n();
+  const family = useFamily();
+  const router = useRouter();
+  const segments = useSegments();
+  const isOnboarding = segments[segments.length - 1] === "onboarding";
+
+  if (family.isPending && !isOnboarding) {
+    return (
+      <Screen>
+        <GateMessage title={t("gate.appName")} body={t("gate.preparing")} />
+      </Screen>
+    );
+  }
+
+  if (family.isError && !isOnboarding) {
+    const code = (family.error as { code?: Code }).code;
+    if (code === Code.FailedPrecondition) {
+      return (
+        <Screen>
+          <GateMessage
+            title={t("gate.noHouseholdTitle")}
+            body={t("gate.noHouseholdBody")}
+            actionTitle={t("gate.createHousehold")}
+            onAction={() => router.push("/(app)/onboarding")}
+          />
+        </Screen>
+      );
+    }
+
+    const shown = toDisplayError(family.error, t("common.loadFailed"));
+    return (
+      <Screen>
+        <GateMessage
+          title={t("gate.errorTitle")}
+          body={shown.message}
+          reference={shown.reference ? t("common.errorReference", { ref: shown.reference }) : undefined}
+          actionTitle={t("common.tryAgain")}
+          onAction={() => void family.refetch()}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Tabs screenOptions={useTabScreenOptions()} backBehavior="history">
+      <Tabs.Screen name="index" options={{ title: t("app.tasks"), tabBarIcon: tabIcon("circle") }} />
+      <Tabs.Screen name="birthdays" options={{ title: t("app.birthdays"), tabBarIcon: tabIcon("heart") }} />
+      <Tabs.Screen name="settings" options={{ title: t("app.settings"), tabBarIcon: tabIcon("sliders-horizontal") }} />
+      <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
+    </Tabs>
+  );
+}

@@ -1,0 +1,217 @@
+import {
+  toDisplayError,
+  useBootstrapHousehold,
+  useCreateFamily,
+  useFamily,
+  useInviteMember,
+} from "@fm/api";
+import { useAuth } from "@fm/auth";
+import { useRouter } from "expo-router";
+import { getCalendars } from "expo-localization";
+import { useState } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+
+import { useI18n } from "../../components/i18n/index.tsx";
+import { Badge, Button, Field, Icon, Kicker, Avatar, Screen, Sheet, organic } from "@fm/ui";
+
+const FALLBACK_TIMEZONE = "Europe/Kyiv";
+
+export default function OnboardingScreen() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { refreshNow } = useAuth();
+
+  const family = useFamily();
+  const createFamily = useCreateFamily();
+  const inviteMember = useInviteMember();
+  const bootstrap = useBootstrapHousehold();
+
+  const existing = family.data?.family ?? null;
+  const members = family.data?.members ?? [];
+
+  const [name, setName] = useState(existing?.name ?? "");
+  const [invites, setInvites] = useState<string[]>([]);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  const busy = createFamily.isPending || inviteMember.isPending || bootstrap.isPending;
+  const typedName = name.trim();
+
+  const addInvite = async () => {
+    const email = inviteEmail.trim();
+    if (email === "") return;
+    setInviteError(null);
+    if (existing) {
+      try {
+        await inviteMember.mutateAsync({ familyId: existing.id, email });
+      } catch (e) {
+        setInviteError(toDisplayError(e, t("household.inviteError")).message);
+        return;
+      }
+    }
+    setInvites((current) => (current.includes(email) ? current : [...current, email]));
+    setInviteEmail("");
+    setInviteOpen(false);
+  };
+
+  const submit = async () => {
+    setError(null);
+    setErrorRef(null);
+    setNameError(null);
+
+    if (!existing && typedName === "") {
+      setNameError(t("onboarding.nameRequired"));
+      return;
+    }
+
+    try {
+      let familyId = existing?.id ?? "";
+      if (!existing) {
+        const created = await createFamily.mutateAsync(typedName);
+        familyId = created.family?.id ?? "";
+        await refreshNow();
+        for (const email of invites) {
+          await inviteMember.mutateAsync({ familyId, email });
+        }
+      }
+
+      await bootstrap.mutateAsync({
+        baseCurrencyCode: "UAH",
+        timezone: getCalendars()[0]?.timeZone ?? FALLBACK_TIMEZONE,
+      });
+      await family.refetch();
+      router.replace("/(app)");
+    } catch (e) {
+      const shown = toDisplayError(e, t("onboarding.createError"));
+      setError(shown.message);
+      setErrorRef(shown.reference ?? null);
+    }
+  };
+
+  return (
+    <Screen>
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22.4, paddingTop: 40, paddingBottom: 16.8 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="mb-5.6 h-[44px] w-[44px] items-center justify-center rounded-md border border-accent">
+            <Icon name="users-three" size={22} color={organic.accent[600]} />
+          </View>
+
+          <View className="mb-5.6">
+            <View className="text-27 font-fig-med leading-[31px] text-fg">{t("onboarding.title")}</View>
+            <View className="mt-2.1 text-13.5 leading-[21px] text-neutral-600">{t("onboarding.subtitle")}</View>
+          </View>
+
+          <Field
+            label={t("onboarding.familyName")}
+            placeholder={t("onboarding.familyNamePlaceholder")}
+            value={name}
+            onChangeText={(next) => {
+              setName(next);
+              if (nameError) setNameError(null);
+            }}
+            editable={!existing && !busy}
+            error={nameError ?? undefined}
+          />
+
+          <Kicker className="mb-2.1 mt-5.6">{t("onboarding.members")}</Kicker>
+          <View className="gap-2.1">
+            {members.map((member, index) => (
+              <View key={member.userId} className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
+                <Avatar name={member.displayName} index={index} size={32} />
+                <View className="flex-1">
+                  <View className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
+                    {member.displayName}
+                  </View>
+                  <View className="mt-0.5 text-12 text-neutral-600">{member.email}</View>
+                </View>
+                {existing && member.userId === existing.ownerUserId ? (
+                  <Badge label={t("onboarding.owner")} tone="accent" />
+                ) : undefined}
+              </View>
+            ))}
+
+            {invites.map((email, index) => (
+              <View key={email} className="flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 px-lg py-3.5">
+                <Avatar name={email} index={members.length + index} size={32} />
+                <View className="flex-1">
+                  <View className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
+                    {email}
+                  </View>
+                  <View className="mt-0.5 text-12 text-neutral-600">{t("onboarding.pending")}</View>
+                </View>
+                <Icon name="clock" size={15} color={organic.neutral[600]} />
+              </View>
+            ))}
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("onboarding.inviteByLink")}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={() => setInviteOpen(true)}
+            className="mt-2.8 flex-row items-center justify-center gap-1.4 rounded-md border border-dashed border-neutral-400 px-4.2 py-2.8"
+            style={({ pressed }) => (pressed ? { opacity: 0.75 } : null)}
+          >
+            <Icon name="user-plus" size={17} color={organic.neutral[600]} />
+            <View className="text-13 font-fig-med text-neutral-600">{t("onboarding.inviteByLink")}</View>
+          </Pressable>
+
+          <View className="flex-1" />
+
+          {error ? (
+            <View className="mb-2.1 text-12.5 leading-[19px] text-error">{error}</View>
+          ) : null}
+          {errorRef ? (
+            <View className="mb-2.1 text-12 text-neutral-600">{t("common.errorReference", { ref: errorRef })}</View>
+          ) : null}
+
+          <Button title={busy ? t("common.loadingEllipsis") : t("onboarding.next")} tone="quiet" disabled={busy} onPress={() => void submit()} />
+
+          <View className="mt-2.8 flex-row justify-center gap-1.25" pointerEvents="none">
+            {Array.from({ length: 3 }, (_, index) => (
+              <View
+                key={index}
+                className="h-[3px] rounded-sm"
+                style={{
+                  width: index === 0 ? 18 : 6,
+                  backgroundColor: index === 0 ? organic.accent.DEFAULT : organic.neutral[800],
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <Sheet
+        visible={inviteOpen}
+        onClose={() => {
+          setInviteOpen(false);
+          setInviteError(null);
+        }}
+        title={t("onboarding.inviteByLink")}
+      >
+        <Field
+          label={t("auth.email")}
+          value={inviteEmail}
+          onChangeText={setInviteEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          error={inviteError ?? undefined}
+        />
+        <View className="mt-4.2">
+          <Button title={t("common.add")} disabled={inviteEmail.trim() === "" || inviteMember.isPending} onPress={() => void addInvite()} />
+        </View>
+      </Sheet>
+    </Screen>
+  );
+}
