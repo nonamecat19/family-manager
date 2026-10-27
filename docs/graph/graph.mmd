@@ -254,7 +254,6 @@ graph LR
   service_tasks -->|PERSISTS_TO| table_task_reminders
   service_tasks -->|PERSISTS_TO| table_tasks
   service_tasks -->|RUNS_ON| infra_nats
-  service_tasks -->|RUNS_ON| infra_postgres
   service_telegram -->|DEPENDS_ON| golib_database
   service_telegram -->|DEPENDS_ON| golib_go
   service_telegram -->|DEPENDS_ON| golib_logger
