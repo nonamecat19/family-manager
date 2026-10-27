@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 250000, "currency_code": "EUR" },
+    "direction": "credit",
+    "confidence": 0.8
+  },
+  "merchant": "Employer Inc",
+  "card_hint": "5678",
+  "balance": { "amount_minor": 500000, "currency_code": "EUR" },
+  "occurred_at": "",
+  "parser_id": "amount",
+  "raw_text": "Deposit of 2 500.00 EUR from Employer Inc. Card *5678. Available: 5 000.00 EUR"
+}

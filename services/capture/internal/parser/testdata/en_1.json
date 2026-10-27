@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 12550, "currency_code": "USD" },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "Amazon",
+  "card_hint": "1234",
+  "balance": { "amount_minor": 54321, "currency_code": "USD" },
+  "occurred_at": "",
+  "parser_id": "amount",
+  "raw_text": "Payment of $125.50 at Amazon. Card *1234. Balance: $543.21"
+}
