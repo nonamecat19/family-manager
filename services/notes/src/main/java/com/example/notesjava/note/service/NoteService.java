@@ -11,6 +11,9 @@ import com.example.notesjava.note.api.dto.UpdateNoteRequest;
 import com.example.notesjava.note.domain.Note;
 import com.example.notesjava.note.domain.NoteStatus;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.share.repository.AccessSpecifications;
+import com.example.notesjava.share.service.AccessService;
+import com.example.notesjava.share.service.NoteAccess;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,25 +28,41 @@ public class NoteService {
     private final NoteRepository noteRepository;
     private final GroupRepository groupRepository;
     private final CallerContext callerContext;
+    private final AccessService access;
 
-    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext) {
+    public NoteService(NoteRepository noteRepository, GroupRepository groupRepository, CallerContext callerContext, AccessService access) {
         this.noteRepository = noteRepository;
         this.groupRepository = groupRepository;
         this.callerContext = callerContext;
+        this.access = access;
     }
 
     public Page<NoteResponse> list(Long groupId, NoteStatus status, Pageable pageable) {
-        return noteRepository.search(familyId(), groupId, status, pageable).map(NoteResponse::from);
+        UUID familyId = familyId();
+        UUID userId = userId();
+        return noteRepository.findAll(
+                AccessSpecifications.visibleNotes(familyId, userId)
+                        .and(filter(familyId, groupId, status)),
+                pageable)
+                .map(note -> NoteResponse.from(note, access.note(familyId, userId, note)));
     }
 
     public NoteResponse getById(Long id) {
-        return NoteResponse.from(noteRepository.findWithRelationsByIdAndFamilyId(id, familyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Note", id)));
+        UUID familyId = familyId();
+        UUID userId = userId();
+        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note", id));
+        NoteAccess grant = access.note(familyId, userId, note);
+        if (!grant.visible()) {
+            throw new ResourceNotFoundException("Note", id);
+        }
+        return NoteResponse.from(note, grant);
     }
 
     @Transactional
     public NoteResponse create(CreateNoteRequest request) {
         UUID familyId = familyId();
+        UUID userId = userId();
         Note note = Note.builder()
                 .familyId(familyId)
                 .title(request.title())
@@ -53,31 +72,70 @@ public class NoteService {
                 .parent(resolveParent(familyId, request.parentId(), null))
                 .group(resolveGroup(familyId, request.groupId()))
                 .build();
-        return NoteResponse.from(noteRepository.save(note));
+        note.owner(userId);
+        Note saved = noteRepository.save(note);
+        NoteAccess grant = access.note(familyId, userId, saved);
+        return NoteResponse.from(saved, grant);
     }
 
     @Transactional
     public NoteResponse update(Long id, UpdateNoteRequest request) {
         UUID familyId = familyId();
-        Note note = require(familyId, id);
+        UUID userId = userId();
+        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note", id));
+        NoteAccess grant = access.note(familyId, userId, note);
+        if (!grant.canEdit()) {
+            throw new ResourceNotFoundException("Note", id);
+        }
         note.edit(request.title(), request.content(), request.status(), request.priority());
         note.reparent(resolveParent(familyId, request.parentId(), id));
         note.moveTo(resolveGroup(familyId, request.groupId()));
-        return NoteResponse.from(noteRepository.saveAndFlush(note));
+        Note saved = noteRepository.saveAndFlush(note);
+        NoteAccess updatedGrant = access.note(familyId, userId, saved);
+        return NoteResponse.from(saved, updatedGrant);
     }
 
     @Transactional
     public void delete(Long id) {
-        noteRepository.delete(require(familyId(), id));
+        UUID familyId = familyId();
+        UUID userId = userId();
+        Note note = noteRepository.findWithRelationsByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note", id));
+        NoteAccess grant = access.note(familyId, userId, note);
+        if (!grant.canManage()) {
+            throw new ResourceNotFoundException("Note", id);
+        }
+        noteRepository.delete(note);
     }
 
     private UUID familyId() {
         return callerContext.requireFamilyId();
     }
 
+    private UUID userId() {
+        return UUID.fromString(callerContext.require().userId());
+    }
+
     private Note require(UUID familyId, Long id) {
         return noteRepository.findByIdAndFamilyId(id, familyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note", id));
+    }
+
+    private static org.springframework.data.jpa.domain.Specification<Note> filter(
+            UUID familyId, Long groupId, NoteStatus status) {
+        return (root, query, builder) -> {
+            java.util.List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
+            predicates.add(builder.equal(root.get("familyId"), familyId));
+
+            if (groupId != null) {
+                predicates.add(builder.equal(root.get("group").get("id"), groupId));
+            }
+            if (status != null) {
+                predicates.add(builder.equal(root.get("status"), status));
+            }
+            return builder.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
     }
 
     Note resolveParent(UUID familyId, Long parentId, Long selfId) {
