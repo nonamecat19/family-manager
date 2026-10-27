@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 35000, "currency_code": "EUR" },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "Uber",
+  "card_hint": "9012",
+  "balance": { "amount_minor": 120000, "currency_code": "EUR" },
+  "occurred_at": "",
+  "parser_id": "amount",
+  "raw_text": "Оплата 350,00 EUR в Uber. Карта *9012. Залишок: 1 200,00 EUR"
+}

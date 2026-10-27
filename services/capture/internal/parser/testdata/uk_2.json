@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 1500000, "currency_code": "UAH" },
+    "direction": "credit",
+    "confidence": 0.8
+  },
+  "merchant": "ТОВ \"Фірма\"",
+  "card_hint": "5678",
+  "balance": { "amount_minor": 2500000, "currency_code": "UAH" },
+  "occurred_at": "",
+  "parser_id": "amount",
+  "raw_text": "Зараховано 15 000,00 ₴ від роботодавця TOV \"Фірма\". Карта *5678. Доступно: 25 000,00 ₴"
+}

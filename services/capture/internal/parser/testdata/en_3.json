@@ -1,0 +1,13 @@
+{
+  "amount": {
+    "money": { "amount_minor": 15000, "currency_code": "PLN" },
+    "direction": "debit",
+    "confidence": 0.8
+  },
+  "merchant": "Żabka",
+  "card_hint": "9012",
+  "balance": { "amount_minor": 30000, "currency_code": "PLN" },
+  "occurred_at": "",
+  "parser_id": "amount",
+  "raw_text": "Charge 150,00 PLN at Żabka. Card *9012. Remaining: 300,00 PLN"
+}
