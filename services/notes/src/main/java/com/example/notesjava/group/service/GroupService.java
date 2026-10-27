@@ -8,6 +8,9 @@ import com.example.notesjava.group.api.dto.UpdateGroupRequest;
 import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.group.repository.GroupRepository;
 import com.example.notesjava.note.repository.NoteRepository;
+import com.example.notesjava.share.repository.AccessSpecifications;
+import com.example.notesjava.share.service.AccessService;
+import com.example.notesjava.share.service.NotebookAccess;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,42 +25,77 @@ public class GroupService {
     private final GroupRepository groupRepository;
     private final NoteRepository noteRepository;
     private final CallerContext callerContext;
+    private final AccessService access;
 
-    public GroupService(GroupRepository groupRepository, NoteRepository noteRepository, CallerContext callerContext) {
+    public GroupService(GroupRepository groupRepository, NoteRepository noteRepository, CallerContext callerContext, AccessService access) {
         this.groupRepository = groupRepository;
         this.noteRepository = noteRepository;
         this.callerContext = callerContext;
+        this.access = access;
     }
 
     public Page<GroupResponse> list(Pageable pageable) {
-        return groupRepository.findAllByFamilyId(familyId(), pageable).map(GroupResponse::from);
+        UUID familyId = familyId();
+        UUID userId = userId();
+        return groupRepository.findAll(
+                AccessSpecifications.visibleNotebooks(familyId, userId),
+                pageable)
+                .map(group -> GroupResponse.from(group, access.notebook(familyId, userId, group)));
     }
 
     public GroupResponse getById(Long id) {
-        return GroupResponse.from(require(familyId(), id));
+        UUID familyId = familyId();
+        UUID userId = userId();
+        Group group = groupRepository.findByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group", id));
+        NotebookAccess grant = access.notebook(familyId, userId, group);
+        if (!grant.visible()) {
+            throw new ResourceNotFoundException("Group", id);
+        }
+        return GroupResponse.from(group, grant);
     }
 
     @Transactional
     public GroupResponse create(CreateGroupRequest request) {
+        UUID familyId = familyId();
+        UUID userId = userId();
         Group group = Group.builder()
-                .familyId(familyId())
+                .familyId(familyId)
                 .title(request.title())
                 .color(request.color())
                 .build();
-        return GroupResponse.from(groupRepository.save(group));
+        group.owner(userId);
+        Group saved = groupRepository.save(group);
+        NotebookAccess grant = access.notebook(familyId, userId, saved);
+        return GroupResponse.from(saved, grant);
     }
 
     @Transactional
     public GroupResponse update(Long id, UpdateGroupRequest request) {
-        Group group = require(familyId(), id);
+        UUID familyId = familyId();
+        UUID userId = userId();
+        Group group = groupRepository.findByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group", id));
+        NotebookAccess grant = access.notebook(familyId, userId, group);
+        if (!grant.canManage()) {
+            throw new ResourceNotFoundException("Group", id);
+        }
         group.rename(request.title(), request.color());
-        return GroupResponse.from(groupRepository.saveAndFlush(group));
+        Group saved = groupRepository.saveAndFlush(group);
+        NotebookAccess updatedGrant = access.notebook(familyId, userId, saved);
+        return GroupResponse.from(saved, updatedGrant);
     }
 
     @Transactional
     public void delete(Long id) {
         UUID familyId = familyId();
-        Group group = require(familyId, id);
+        UUID userId = userId();
+        Group group = groupRepository.findByIdAndFamilyId(id, familyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group", id));
+        NotebookAccess grant = access.notebook(familyId, userId, group);
+        if (!grant.canManage()) {
+            throw new ResourceNotFoundException("Group", id);
+        }
         noteRepository.clearGroup(group.getId(), familyId);
         groupRepository.delete(group);
     }
@@ -66,8 +104,7 @@ public class GroupService {
         return callerContext.requireFamilyId();
     }
 
-    private Group require(UUID familyId, Long id) {
-        return groupRepository.findByIdAndFamilyId(id, familyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Group", id));
+    private UUID userId() {
+        return UUID.fromString(callerContext.require().userId());
     }
 }
