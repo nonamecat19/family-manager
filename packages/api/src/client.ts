@@ -4,6 +4,7 @@ import { createConnectTransport } from "@connectrpc/connect-web";
 import { requestIdInterceptor } from "./requestId.ts";
 
 import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
+import { CaptureService } from "@fm/sdk/capture/v1/capture_pb";
 import { FamilyService } from "@fm/sdk/family/v1/family_pb";
 import { FinanceService } from "@fm/sdk/finance/v1/finance_pb";
 import { NotesService } from "@fm/sdk/notes/v1/notes_pb";
@@ -19,7 +20,7 @@ const PUBLIC_PROCEDURES = new Set([
   `${AuthService.typeName}/${AuthService.method.pollDeviceLogin.name}`,
 ]);
 
-export type ServiceName = "auth" | "family" | "finance" | "recipes" | "notes" | "notifications" | "tasks";
+export type ServiceName = "auth" | "capture" | "family" | "finance" | "recipes" | "notes" | "notifications" | "tasks";
 
 export interface ClientsOptions {
   baseUrl: string;
@@ -45,6 +46,7 @@ function createTransport(url: string, getAccessToken: ClientsOptions["getAccessT
 
 export interface Clients {
   auth: Client<typeof AuthService>;
+  capture: Client<typeof CaptureService>;
   family: Client<typeof FamilyService>;
   finance: Client<typeof FinanceService>;
   recipes: Client<typeof RecipesService>;
@@ -59,6 +61,7 @@ export function createClients(opts: ClientsOptions): Clients {
 
   return {
     auth: createClient(AuthService, createTransport(urlFor("auth"), opts.getAccessToken)),
+    capture: createClient(CaptureService, createTransport(urlFor("capture"), opts.getAccessToken)),
     family: createClient(FamilyService, createTransport(urlFor("family"), opts.getAccessToken)),
     finance: createClient(FinanceService, createTransport(urlFor("finance"), opts.getAccessToken)),
     recipes: createClient(RecipesService, createTransport(urlFor("recipes"), opts.getAccessToken)),
