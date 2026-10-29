@@ -635,7 +635,7 @@
       "nodes": [],
       "files": [
         ".maestro/flows/notes/",
-        "services/notes/src/test/"
+        "services/notes/parity/"
       ],
       "depends_on": [
         "n12",
@@ -660,7 +660,7 @@
       "title": "Test two people and offline work end to end",
       "kind": "test",
       "acceptance": "just test-android notes",
-      "notes": "Two accounts: live checklist, same-block edit, unshare while offline, trash, history and photo expiry. Fresh-context security review of access rules. Also use notes daily for a week before release."
+      "notes": "Two accounts: live checklist, same-block edit, unshare while offline, trash, history and photo expiry. Fresh-context security review of access rules. Also use notes daily for a week before release. Server side goes in the black-box parity suite services/notes/parity/ (build tag parity, run with just notes-parity <url>), so it runs against the Java and the Go service alike; device side goes in .maestro/flows/notes/. Nothing goes under services/notes/src/test/, which 0015/g48 deletes."
     },
     {
       "nodes": [],
