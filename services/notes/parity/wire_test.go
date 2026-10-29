@@ -253,7 +253,7 @@ func TestWireMalformedBodies(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		Expect(t, ParseError(status, header.Get("Content-Type"), raw), Want{Code: "invalid_argument"})
+		Expect(t, ParseError(status, header.Get("Content-Type"), raw), Want{Code: "invalid_argument", Message: "the request body does not match this procedure"})
 	}
 }
 

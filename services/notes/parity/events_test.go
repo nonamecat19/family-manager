@@ -219,7 +219,12 @@ func TestEventsCommentAdded(t *testing.T) {
 		{FamilyId: h.ID, NoteId: note.GetId(), CommentId: first.GetId(), AuthorUserId: owner.ID, NoteOwnerUserId: alice.ID},
 		{FamilyId: h.ID, NoteId: note.GetId(), CommentId: second.GetId(), AuthorUserId: alice.ID, NoteOwnerUserId: alice.ID},
 	}
+	seen := map[string]bool{}
 	for i, e := range events {
+		if seen[e.ID] {
+			t.Fatalf("Nats-Msg-Id %s repeats", e.ID)
+		}
+		seen[e.ID] = true
 		if e.Subject != "notes.comment.added" {
 			t.Fatalf("event %d subject %q", i, e.Subject)
 		}

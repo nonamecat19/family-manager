@@ -179,6 +179,13 @@ func TestOpsApply(t *testing.T) {
 				renamedEmpty = c
 			}
 		}
+		fresh := map[string]bool{}
+		for _, id := range []string{blockCopy.GetNewBlockId(), titleCopy.GetNewBlockId(), renamed.GetNewBlockId(), renamedEmpty.GetNewBlockId()} {
+			if !patterns["<sid>"].MatchString(id) || fresh[id] {
+				t.Fatalf("new block id %q is not a fresh s-<uuid>", id)
+			}
+			fresh[id] = true
+		}
 		Shape(t, raw, M{
 			"conflicts": L{
 				JConflict(M{"opId": "o1", "kind": "NOTE_CONFLICT_KIND_BLOCK_COPIED", "blockId": "b", "newBlockId": blockCopy.GetNewBlockId()}),
