@@ -431,6 +431,7 @@ notes-parity-go database_url='' run='.*':
     bare="${NOTES_PARITY_GO_BARE_PORT:-18086}"
     NOTES_DATABASE_URL="$db" \
     NOTES_HTTP_PORT="$bare" \
+    NOTES_MIGRATE_MODE=verify \
     NOTES_GRPC_PORT="${NOTES_PARITY_GO_BARE_INTERNAL_PORT:-19086}" \
     NOTES_JWKS_URL="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}" \
     "$work/notes" >"$work/bare.log" 2>&1 &
@@ -446,4 +447,4 @@ notes-parity-go database_url='' run='.*':
       curl -fsS "http://localhost:$p/healthz" >/dev/null || { cat "$work/$log" >&2; exit 1; }
     done
     cd ../..
-    NOTES_PARITY_NO_STORAGE_URL="http://localhost:$bare" just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
+    NOTES_PARITY_REQUIRE_NO_STORAGE=1 NOTES_PARITY_NO_STORAGE_URL="http://localhost:$bare" just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
