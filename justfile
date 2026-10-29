@@ -428,12 +428,22 @@ notes-parity-go database_url='' run='.*':
     NOTES_STORAGE_PUBLIC_URL="http://localhost:${MINIO_PORT:-9000}" \
     "$work/notes" >"$work/notes.log" 2>&1 &
     server=$!
-    trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
-    for _ in $(seq 1 60); do
-      curl -fsS "http://localhost:$port/healthz" >/dev/null 2>&1 && break
-      kill -0 "$server" 2>/dev/null || { cat "$work/notes.log" >&2; exit 1; }
-      sleep 1
+    bare="${NOTES_PARITY_GO_BARE_PORT:-18086}"
+    NOTES_DATABASE_URL="$db" \
+    NOTES_HTTP_PORT="$bare" \
+    NOTES_GRPC_PORT="${NOTES_PARITY_GO_BARE_INTERNAL_PORT:-19086}" \
+    NOTES_JWKS_URL="${NOTES_PARITY_JWKS_URL:-${NOTES_PARITY_AUTH_URL:-http://localhost:${AUTH_PORT:-8081}}/.well-known/jwks.json}" \
+    "$work/notes" >"$work/bare.log" 2>&1 &
+    bare_server=$!
+    trap 'kill "$server" "$bare_server" 2>/dev/null || true; wait "$server" "$bare_server" 2>/dev/null || true; rm -rf "$work"' EXIT
+    for target in "$port:$server:notes.log" "$bare:$bare_server:bare.log"; do
+      IFS=: read -r p pid log <<<"$target"
+      for _ in $(seq 1 60); do
+        curl -fsS "http://localhost:$p/healthz" >/dev/null 2>&1 && break
+        kill -0 "$pid" 2>/dev/null || { cat "$work/$log" >&2; exit 1; }
+        sleep 1
+      done
+      curl -fsS "http://localhost:$p/healthz" >/dev/null || { cat "$work/$log" >&2; exit 1; }
     done
-    curl -fsS "http://localhost:$port/healthz" >/dev/null || { cat "$work/notes.log" >&2; exit 1; }
     cd ../..
-    just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }
+    NOTES_PARITY_NO_STORAGE_URL="http://localhost:$bare" just notes-parity "http://localhost:$port" '{{run}}' || { tail -50 "$work/notes.log" >&2; exit 1; }

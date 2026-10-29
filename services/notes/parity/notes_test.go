@@ -138,12 +138,9 @@ func TestNotesCreate(t *testing.T) {
 		fromBlocks := createNote(t, owner, &notesv1.CreateNoteRequest{Title: "   ", Blocks: []*notesv1.Block{
 			paragraph("a", "  first line  "), paragraph("b", "second"),
 		}})
-		if fromBlocks.GetTitle() != "first line   second" && fromBlocks.GetTitle() != "first line second" {
-			t.Logf("title from blocks = %q", fromBlocks.GetTitle())
-		}
 		Shape(t, getNoteRaw(t, owner, fromBlocks.GetId()), M{"note": JNote(M{
-			"id": fromBlocks.GetId(), "familyId": h.ID, "ownerUserId": owner.ID, "title": fromBlocks.GetTitle(),
-			"lastEditedByUserId": owner.ID, "canEdit": true, "preview": fromBlocks.GetPreview(),
+			"id": fromBlocks.GetId(), "familyId": h.ID, "ownerUserId": owner.ID, "title": "first line   second",
+			"lastEditedByUserId": owner.ID, "canEdit": true, "preview": "first line   second",
 			"blocks": L{JBlock(M{"id": "a", "text": "  first line  ", "revision": 1}), JBlock(M{"id": "b", "text": "second", "revision": 2})},
 		})})
 		if fromBlocks.GetTitle() != "first line   second" {
