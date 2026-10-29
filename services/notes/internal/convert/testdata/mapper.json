@@ -1,0 +1,476 @@
+{
+  "cases" : [ {
+    "kind" : "share",
+    "name" : "share 3",
+    "input" : {
+      "id" : 3,
+      "noteId" : 7,
+      "notebookId" : null,
+      "subject" : 1,
+      "memberUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "permission" : 2,
+      "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      }
+    },
+    "binary" : "CgEzEAEaJDFkMGIyYzNlLTRmNWEtNGI2Yy05ZDdlLThmOWEwYjFjMmQzZSACKiQwYzlhMWIyZC0zZTRmLTRhNWItOGM2ZC03ZThmOWEwYjFjMmQyCwiCk+DJBhCAlO86",
+    "json" : "{\"id\":\"3\",\"subject\":\"SHARE_SUBJECT_MEMBER\",\"memberUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"permission\":\"SHARE_PERMISSION_EDIT\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "share",
+    "name" : "share 4",
+    "input" : {
+      "id" : 4,
+      "noteId" : null,
+      "notebookId" : 9,
+      "subject" : 2,
+      "memberUserId" : null,
+      "permission" : 1,
+      "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "createdAt" : null
+    },
+    "binary" : "CgE0EAIgASokMGM5YTFiMmQtM2U0Zi00YTViLThjNmQtN2U4ZjlhMGIxYzJk",
+    "json" : "{\"id\":\"4\",\"subject\":\"SHARE_SUBJECT_FAMILY\",\"memberUserId\":\"\",\"permission\":\"SHARE_PERMISSION_VIEW\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\"}"
+  }, {
+    "kind" : "share",
+    "name" : "share 5",
+    "input" : {
+      "id" : 5,
+      "noteId" : 7,
+      "notebookId" : null,
+      "subject" : 7,
+      "memberUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "permission" : 9,
+      "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      }
+    },
+    "binary" : "CgE1GiQxZDBiMmMzZS00ZjVhLTRiNmMtOWQ3ZS04ZjlhMGIxYzJkM2UqJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZDILCIKT4MkGEICU7zo=",
+    "json" : "{\"id\":\"5\",\"subject\":\"SHARE_SUBJECT_UNSPECIFIED\",\"memberUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"permission\":\"SHARE_PERMISSION_UNSPECIFIED\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "notebook",
+    "name" : "notebook 9",
+    "input" : {
+      "id" : 9,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "Inbox",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "noteCount" : 0
+    },
+    "binary" : "CgE5EiQ2ZjFkMGE1Mi02YjhlLTRjNDMtOWEyZS0yZjFjM2Q0ZTVmNjAaJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZCoFSW5ib3hCCwiCk+DJBhCAlO86SgYIkuHgyQY=",
+    "json" : "{\"id\":\"9\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"parentId\":\"\",\"name\":\"Inbox\",\"archived\":false,\"noteCount\":0,\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\"}"
+  }, {
+    "kind" : "notebook",
+    "name" : "notebook 10",
+    "input" : {
+      "id" : 10,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : null,
+      "title" : "Bare <&>",
+      "createdAt" : null,
+      "updatedAt" : null,
+      "noteCount" : 3
+    },
+    "binary" : "CgIxMBIkNmYxZDBhNTItNmI4ZS00YzQzLTlhMmUtMmYxYzNkNGU1ZjYwKghCYXJlIDwmPjgD",
+    "json" : "{\"id\":\"10\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"\",\"parentId\":\"\",\"name\":\"Bare \\u003c\\u0026\\u003e\",\"archived\":false,\"noteCount\":3}"
+  }, {
+    "kind" : "notebook",
+    "name" : "notebook 11",
+    "input" : {
+      "id" : 11,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "Plain",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "noteCount" : 2147483648
+    },
+    "binary" : "CgIxMRIkNmYxZDBhNTItNmI4ZS00YzQzLTlhMmUtMmYxYzNkNGU1ZjYwGiQwYzlhMWIyZC0zZTRmLTRhNWItOGM2ZC03ZThmOWEwYjFjMmQqBVBsYWluOICAgID4/////wFCCwiCk+DJBhCAlO86SgYIkuHgyQY=",
+    "json" : "{\"id\":\"11\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"parentId\":\"\",\"name\":\"Plain\",\"archived\":false,\"noteCount\":-2147483648,\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\"}"
+  }, {
+    "kind" : "note",
+    "name" : "full",
+    "input" : {
+      "id" : 101,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "Plan <b>",
+      "titleRevision" : 3,
+      "lastEditedByUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "blocks" : "[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_HEADING\",\"text\":\"Plan\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"one\",\"checked\":true,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"two\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}]",
+      "content" : "ignored",
+      "archived" : false,
+      "version" : 303,
+      "deletedAt" : null,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "groupId" : 9,
+      "starred" : true,
+      "canEdit" : true,
+      "shared" : true,
+      "shares" : [ {
+        "id" : 3,
+        "noteId" : 7,
+        "notebookId" : null,
+        "subject" : 1,
+        "memberUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+        "permission" : 2,
+        "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+        "createdAt" : {
+          "seconds" : 1765280130,
+          "nanos" : 123456000
+        }
+      }, {
+        "id" : 4,
+        "noteId" : null,
+        "notebookId" : 9,
+        "subject" : 2,
+        "memberUserId" : null,
+        "permission" : 1,
+        "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+        "createdAt" : null
+      } ]
+    },
+    "binary" : "CgMxMDESJDZmMWQwYTUyLTZiOGUtNGM0My05YTJlLTJmMWMzZDRlNWY2MBokMGM5YTFiMmQtM2U0Zi00YTViLThjNmQtN2U4ZjlhMGIxYzJkIgE5KghQbGFuIDxiPjIMCgJiMRACGgRQbGFuMg0KAmIyEAMaA29uZSABMgsKAmwxEAMaA3R3bzKLAQoCbDIQARqCAXh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg4AUivAlIkMWQwYjJjM2UtNGY1YS00YjZjLTlkN2UtOGY5YTBiMWMyZDNlWgsIgpPgyQYQgJTvOmIGCJLh4MkGamAKATMQARokMWQwYjJjM2UtNGY1YS00YjZjLTlkN2UtOGY5YTBiMWMyZDNlIAIqJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZDILCIKT4MkGEICU7zpqLQoBNBACIAEqJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZHABeAKAAQGKAXpQbGFuIG9uZSB0d28geHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eOKAppABAaABAw==",
+    "json" : "{\"id\":\"101\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"notebookId\":\"9\",\"title\":\"Plan \\u003cb\\u003e\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_HEADING\",\"text\":\"Plan\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"one\",\"checked\":true,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"l1\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"two\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"l2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}],\"starred\":true,\"archived\":false,\"version\":\"303\",\"lastEditedByUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\",\"shares\":[{\"id\":\"3\",\"subject\":\"SHARE_SUBJECT_MEMBER\",\"memberUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"permission\":\"SHARE_PERMISSION_EDIT\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"},{\"id\":\"4\",\"subject\":\"SHARE_SUBJECT_FAMILY\",\"memberUserId\":\"\",\"permission\":\"SHARE_PERMISSION_VIEW\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\"}],\"shared\":true,\"taskTotal\":2,\"taskDone\":1,\"preview\":\"Plan one two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\",\"canEdit\":true,\"titleRevision\":3}"
+  }, {
+    "kind" : "note",
+    "name" : "legacy content",
+    "input" : {
+      "id" : 102,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "Legacy",
+      "titleRevision" : 0,
+      "lastEditedByUserId" : null,
+      "blocks" : null,
+      "content" : "first\n\nsecond",
+      "archived" : true,
+      "version" : 306,
+      "deletedAt" : null,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "groupId" : null,
+      "starred" : false,
+      "canEdit" : true,
+      "shared" : false,
+      "shares" : [ ]
+    },
+    "binary" : "CgMxMDISJDZmMWQwYTUyLTZiOGUtNGM0My05YTJlLTJmMWMzZDRlNWY2MBokMGM5YTFiMmQtM2U0Zi00YTViLThjNmQtN2U4ZjlhMGIxYzJkKgZMZWdhY3kyDQoCYjEQARoFZmlyc3QyDgoCYjIQARoGc2Vjb25kQAFIsgJaCwiCk+DJBhCAlO86YgYIkuHgyQaKAQxmaXJzdCBzZWNvbmSQAQE=",
+    "json" : "{\"id\":\"102\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"notebookId\":\"\",\"title\":\"Legacy\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"first\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"second\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}],\"starred\":false,\"archived\":true,\"version\":\"306\",\"lastEditedByUserId\":\"\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\",\"shares\":[],\"shared\":false,\"taskTotal\":0,\"taskDone\":0,\"preview\":\"first second\",\"canEdit\":true,\"titleRevision\":0}"
+  }, {
+    "kind" : "note",
+    "name" : "trashed",
+    "input" : {
+      "id" : 103,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "",
+      "titleRevision" : 0,
+      "lastEditedByUserId" : null,
+      "blocks" : "[]",
+      "content" : "",
+      "archived" : false,
+      "version" : 309,
+      "deletedAt" : {
+        "seconds" : 1765295130,
+        "nanos" : 100000000
+      },
+      "createdAt" : null,
+      "updatedAt" : null,
+      "groupId" : 11,
+      "starred" : false,
+      "canEdit" : true,
+      "shared" : false,
+      "shares" : [ ]
+    },
+    "binary" : "CgMxMDMSJDZmMWQwYTUyLTZiOGUtNGM0My05YTJlLTJmMWMzZDRlNWY2MBokMGM5YTFiMmQtM2U0Zi00YTViLThjNmQtN2U4ZjlhMGIxYzJkIgIxMUi1ApoBCwiaiOHJBhCAwtcv",
+    "json" : "{\"id\":\"103\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"notebookId\":\"11\",\"title\":\"\",\"blocks\":[],\"starred\":false,\"archived\":false,\"version\":\"309\",\"lastEditedByUserId\":\"\",\"shares\":[],\"shared\":false,\"taskTotal\":0,\"taskDone\":0,\"preview\":\"\",\"canEdit\":false,\"deletedAt\":\"2025-12-09T15:45:30.100Z\",\"titleRevision\":0}"
+  }, {
+    "kind" : "note",
+    "name" : "malformed blocks",
+    "input" : {
+      "id" : 104,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "M",
+      "titleRevision" : 1,
+      "lastEditedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "blocks" : "{broken",
+      "content" : "fallback text",
+      "archived" : false,
+      "version" : 312,
+      "deletedAt" : null,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "groupId" : null,
+      "starred" : false,
+      "canEdit" : false,
+      "shared" : true,
+      "shares" : [ {
+        "id" : 5,
+        "noteId" : 7,
+        "notebookId" : null,
+        "subject" : 7,
+        "memberUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+        "permission" : 9,
+        "grantedByUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+        "createdAt" : {
+          "seconds" : 1765280130,
+          "nanos" : 123456000
+        }
+      } ]
+    },
+    "binary" : "CgMxMDQSJDZmMWQwYTUyLTZiOGUtNGM0My05YTJlLTJmMWMzZDRlNWY2MBokMGM5YTFiMmQtM2U0Zi00YTViLThjNmQtN2U4ZjlhMGIxYzJkKgFNMhUKAmIxEAEaDWZhbGxiYWNrIHRleHRIuAJSJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZFoLCIKT4MkGEICU7zpiBgiS4eDJBmpcCgE1GiQxZDBiMmMzZS00ZjVhLTRiNmMtOWQ3ZS04ZjlhMGIxYzJkM2UqJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZDILCIKT4MkGEICU7zpwAYoBDWZhbGxiYWNrIHRleHSgAQE=",
+    "json" : "{\"id\":\"104\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"notebookId\":\"\",\"title\":\"M\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"fallback text\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}],\"starred\":false,\"archived\":false,\"version\":\"312\",\"lastEditedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\",\"shares\":[{\"id\":\"5\",\"subject\":\"SHARE_SUBJECT_UNSPECIFIED\",\"memberUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"permission\":\"SHARE_PERMISSION_UNSPECIFIED\",\"grantedByUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}],\"shared\":true,\"taskTotal\":0,\"taskDone\":0,\"preview\":\"fallback text\",\"canEdit\":false,\"titleRevision\":1}"
+  }, {
+    "kind" : "note",
+    "name" : "empty",
+    "input" : {
+      "id" : 105,
+      "familyId" : "6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60",
+      "ownerUserId" : null,
+      "title" : "",
+      "titleRevision" : 0,
+      "lastEditedByUserId" : null,
+      "blocks" : null,
+      "content" : null,
+      "archived" : false,
+      "version" : 315,
+      "deletedAt" : null,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "updatedAt" : {
+        "seconds" : 1765290130,
+        "nanos" : 0
+      },
+      "groupId" : null,
+      "starred" : false,
+      "canEdit" : false,
+      "shared" : false,
+      "shares" : [ ]
+    },
+    "binary" : "CgMxMDUSJDZmMWQwYTUyLTZiOGUtNGM0My05YTJlLTJmMWMzZDRlNWY2MEi7AloLCIKT4MkGEICU7zpiBgiS4eDJBg==",
+    "json" : "{\"id\":\"105\",\"familyId\":\"6f1d0a52-6b8e-4c43-9a2e-2f1c3d4e5f60\",\"ownerUserId\":\"\",\"notebookId\":\"\",\"title\":\"\",\"blocks\":[],\"starred\":false,\"archived\":false,\"version\":\"315\",\"lastEditedByUserId\":\"\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\",\"updatedAt\":\"2025-12-09T14:22:10Z\",\"shares\":[],\"shared\":false,\"taskTotal\":0,\"taskDone\":0,\"preview\":\"\",\"canEdit\":false,\"titleRevision\":0}"
+  }, {
+    "kind" : "version",
+    "name" : "version 1 false",
+    "input" : {
+      "id" : 1,
+      "noteId" : 101,
+      "authorUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "editorUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "title" : "v1",
+      "blocks" : "[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_HEADING\",\"text\":\"Plan\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"one\",\"checked\":true,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"two\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}]",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "withBlocks" : false
+    },
+    "binary" : "CgExEgMxMDEaJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZCICdjEyelBsYW4gb25lIHR3byB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh44oCmOgsIgpPgyQYQgJTvOg==",
+    "json" : "{\"id\":\"1\",\"noteId\":\"101\",\"authorUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"title\":\"v1\",\"blocks\":[],\"preview\":\"Plan one two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "version",
+    "name" : "version 1 true",
+    "input" : {
+      "id" : 1,
+      "noteId" : 101,
+      "authorUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "editorUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "title" : "v1",
+      "blocks" : "[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_HEADING\",\"text\":\"Plan\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"one\",\"checked\":true,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"two\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}]",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      },
+      "withBlocks" : true
+    },
+    "binary" : "CgExEgMxMDEaJDBjOWExYjJkLTNlNGYtNGE1Yi04YzZkLTdlOGY5YTBiMWMyZCICdjEqDAoCYjEQAhoEUGxhbioNCgJiMhADGgNvbmUgASoLCgJsMRADGgN0d28qiwEKAmwyEAEaggF4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4MnpQbGFuIG9uZSB0d28geHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eOKApjoLCIKT4MkGEICU7zo=",
+    "json" : "{\"id\":\"1\",\"noteId\":\"101\",\"authorUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"title\":\"v1\",\"blocks\":[{\"id\":\"b1\",\"type\":\"BLOCK_TYPE_HEADING\",\"text\":\"Plan\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"b2\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"one\",\"checked\":true,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"l1\",\"type\":\"BLOCK_TYPE_TODO\",\"text\":\"two\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"},{\"id\":\"l2\",\"type\":\"BLOCK_TYPE_PARAGRAPH\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"checked\":false,\"level\":0,\"imageUrl\":\"\",\"language\":\"\",\"revision\":0,\"conflictOfBlockId\":\"\",\"conflictAuthorUserId\":\"\",\"conflictOfTitle\":false,\"taskId\":\"\"}],\"preview\":\"Plan one two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "version",
+    "name" : "version 2 false",
+    "input" : {
+      "id" : 2,
+      "noteId" : 101,
+      "authorUserId" : null,
+      "editorUserId" : null,
+      "title" : "",
+      "blocks" : "",
+      "createdAt" : {
+        "seconds" : 0,
+        "nanos" : 0
+      },
+      "withBlocks" : false
+    },
+    "binary" : "CgEyEgMxMDE6AA==",
+    "json" : "{\"id\":\"2\",\"noteId\":\"101\",\"authorUserId\":\"\",\"title\":\"\",\"blocks\":[],\"preview\":\"\",\"createdAt\":\"1970-01-01T00:00:00Z\"}"
+  }, {
+    "kind" : "version",
+    "name" : "version 2 true",
+    "input" : {
+      "id" : 2,
+      "noteId" : 101,
+      "authorUserId" : null,
+      "editorUserId" : null,
+      "title" : "",
+      "blocks" : "",
+      "createdAt" : {
+        "seconds" : 0,
+        "nanos" : 0
+      },
+      "withBlocks" : true
+    },
+    "binary" : "CgEyEgMxMDE6AA==",
+    "json" : "{\"id\":\"2\",\"noteId\":\"101\",\"authorUserId\":\"\",\"title\":\"\",\"blocks\":[],\"preview\":\"\",\"createdAt\":\"1970-01-01T00:00:00Z\"}"
+  }, {
+    "kind" : "version",
+    "name" : "version 3 false",
+    "input" : {
+      "id" : 3,
+      "noteId" : 101,
+      "authorUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "editorUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "bad",
+      "blocks" : "{nope",
+      "createdAt" : {
+        "seconds" : 1765295130,
+        "nanos" : 100000000
+      },
+      "withBlocks" : false
+    },
+    "binary" : "CgEzEgMxMDEaJDFkMGIyYzNlLTRmNWEtNGI2Yy05ZDdlLThmOWEwYjFjMmQzZSIDYmFkOgsImojhyQYQgMLXLw==",
+    "json" : "{\"id\":\"3\",\"noteId\":\"101\",\"authorUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"title\":\"bad\",\"blocks\":[],\"preview\":\"\",\"createdAt\":\"2025-12-09T15:45:30.100Z\"}"
+  }, {
+    "kind" : "version",
+    "name" : "version 3 true",
+    "input" : {
+      "id" : 3,
+      "noteId" : 101,
+      "authorUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "editorUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "title" : "bad",
+      "blocks" : "{nope",
+      "createdAt" : {
+        "seconds" : 1765295130,
+        "nanos" : 100000000
+      },
+      "withBlocks" : true
+    },
+    "binary" : "CgEzEgMxMDEaJDFkMGIyYzNlLTRmNWEtNGI2Yy05ZDdlLThmOWEwYjFjMmQzZSIDYmFkOgsImojhyQYQgMLXLw==",
+    "json" : "{\"id\":\"3\",\"noteId\":\"101\",\"authorUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"title\":\"bad\",\"blocks\":[],\"preview\":\"\",\"createdAt\":\"2025-12-09T15:45:30.100Z\"}"
+  }, {
+    "kind" : "comment",
+    "name" : "comment 50",
+    "input" : {
+      "id" : 50,
+      "noteId" : 101,
+      "authorUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "body" : "Looks <good> & 'fine'",
+      "resolved" : false,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      }
+    },
+    "binary" : "CgI1MBIDMTAxGiQxZDBiMmMzZS00ZjVhLTRiNmMtOWQ3ZS04ZjlhMGIxYzJkM2UiFUxvb2tzIDxnb29kPiAmICdmaW5lJzILCIKT4MkGEICU7zo=",
+    "json" : "{\"id\":\"50\",\"noteId\":\"101\",\"authorUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"body\":\"Looks \\u003cgood\\u003e \\u0026 \\u0027fine\\u0027\",\"resolved\":false,\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "comment",
+    "name" : "comment 51",
+    "input" : {
+      "id" : 51,
+      "noteId" : 101,
+      "authorUserId" : null,
+      "body" : "",
+      "resolved" : true,
+      "createdAt" : null
+    },
+    "binary" : "CgI1MRIDMTAxKAE=",
+    "json" : "{\"id\":\"51\",\"noteId\":\"101\",\"authorUserId\":\"\",\"body\":\"\",\"resolved\":true}"
+  }, {
+    "kind" : "activity",
+    "name" : "activity 60",
+    "input" : {
+      "id" : 60,
+      "noteId" : 101,
+      "actorUserId" : "0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "kind" : 2,
+      "detail" : "detail  ",
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      }
+    },
+    "binary" : "CgI2MBIDMTAxGiQwYzlhMWIyZC0zZTRmLTRhNWItOGM2ZC03ZThmOWEwYjFjMmQgAioKZGV0YWlsIOKAqDILCIKT4MkGEICU7zo=",
+    "json" : "{\"id\":\"60\",\"noteId\":\"101\",\"actorUserId\":\"0c9a1b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d\",\"kind\":\"ACTIVITY_KIND_EDITED\",\"detail\":\"detail \\u2028\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  }, {
+    "kind" : "activity",
+    "name" : "activity 61",
+    "input" : {
+      "id" : 61,
+      "noteId" : 101,
+      "actorUserId" : null,
+      "kind" : 99,
+      "detail" : "",
+      "createdAt" : null
+    },
+    "binary" : "CgI2MRIDMTAx",
+    "json" : "{\"id\":\"61\",\"noteId\":\"101\",\"actorUserId\":\"\",\"kind\":\"ACTIVITY_KIND_UNSPECIFIED\",\"detail\":\"\"}"
+  }, {
+    "kind" : "attachment",
+    "name" : "attachment 70",
+    "input" : {
+      "id" : 70,
+      "noteId" : 101,
+      "uploadedByUserId" : "1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e",
+      "fileName" : "receipt \"1\".pdf",
+      "contentType" : "application/pdf",
+      "sizeBytes" : 12345,
+      "createdAt" : {
+        "seconds" : 1765280130,
+        "nanos" : 123456000
+      }
+    },
+    "binary" : "CgI3MBIDMTAxGg9yZWNlaXB0ICIxIi5wZGYiD2FwcGxpY2F0aW9uL3BkZii5YDIkMWQwYjJjM2UtNGY1YS00YjZjLTlkN2UtOGY5YTBiMWMyZDNlOgsIgpPgyQYQgJTvOg==",
+    "json" : "{\"id\":\"70\",\"noteId\":\"101\",\"fileName\":\"receipt \\\"1\\\".pdf\",\"contentType\":\"application/pdf\",\"sizeBytes\":12345,\"uploadedByUserId\":\"1d0b2c3e-4f5a-4b6c-9d7e-8f9a0b1c2d3e\",\"createdAt\":\"2025-12-09T11:35:30.123456Z\"}"
+  } ]
+}
