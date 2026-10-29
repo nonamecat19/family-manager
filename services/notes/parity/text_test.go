@@ -15,6 +15,9 @@ import (
 func TestAttachmentsStorageOff(t *testing.T) {
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("NOTES_PARITY_NO_STORAGE_URL")), "/")
 	if base == "" {
+		if os.Getenv("NOTES_PARITY_REQUIRE_NO_STORAGE") != "" {
+			t.Fatal("NOTES_PARITY_REQUIRE_NO_STORAGE is set but NOTES_PARITY_NO_STORAGE_URL is not")
+		}
 		t.Skip("NOTES_PARITY_NO_STORAGE_URL is not set: no instance without file storage to check")
 	}
 	off := Want{Code: "unavailable", Reason: "image_storage_unavailable", Message: "file storage is not configured on this server"}
