@@ -15,6 +15,7 @@ replace (
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/nats-io/nats.go v1.56.0
 	github.com/nnc/family-manager/libs/go/auth v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/libs/go/database v0.0.0-00010101000000-000000000000
 	github.com/nnc/family-manager/libs/go/events v0.0.0-00010101000000-000000000000
@@ -41,7 +42,6 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/klauspost/compress v1.20.1 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/nats-io/nats.go v1.56.0 // indirect
 	github.com/nats-io/nkeys v0.4.16 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
