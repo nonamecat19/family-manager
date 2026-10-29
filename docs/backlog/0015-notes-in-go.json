@@ -64,9 +64,9 @@
         "g02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "957ec0ce",
       "blocked_reason": null,
       "id": "g03",
       "title": "Build the black-box parity harness and run it against Java",
@@ -97,9 +97,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1a2cf0d9",
       "blocked_reason": null,
       "id": "g04",
       "title": "Parity: notebooks and note CRUD against Java",
@@ -122,9 +122,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b6487356",
       "blocked_reason": null,
       "id": "g05",
       "title": "Parity: sharing and access against Java",
@@ -146,9 +146,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c479084b",
       "blocked_reason": null,
       "id": "g06",
       "title": "Parity: comments and activity against Java",
@@ -172,9 +172,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "3aecaa53",
       "blocked_reason": null,
       "id": "g07",
       "title": "Parity: trash and versions against Java",
@@ -195,9 +195,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "85720c5f",
       "blocked_reason": null,
       "id": "g08",
       "title": "Parity: change feed and ApplyNoteOps over the wire against Java",
@@ -220,9 +220,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "df8e6d97",
       "blocked_reason": null,
       "id": "g09",
       "title": "Parity: attachments and images against Java",
@@ -241,9 +241,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e1579e1a",
       "blocked_reason": null,
       "id": "g10",
       "title": "Parity: search against Java",
@@ -264,9 +264,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "539e02bd",
       "blocked_reason": null,
       "id": "g11",
       "title": "Parity: notes events and member revocation against Java",
@@ -993,9 +993,9 @@
         "g03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6cd08b9d",
       "blocked_reason": null,
       "id": "g38",
       "title": "Retarget 0013/n31 off services/notes/src/test",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T18:10:40.582Z"
+  "updated_at": "2026-12-09T18:26:06.813Z"
 }
