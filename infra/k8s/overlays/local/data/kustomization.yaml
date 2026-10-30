@@ -5,4 +5,8 @@ resources:
   - ../../../policies
   - ../../../postgres
   - ../../../nats
+  - ../../../backup
   - s3.yaml
+images:
+  - name: ghcr.io/nonamecat19/family-manager/backup
+    newTag: RELEASE_TAG
