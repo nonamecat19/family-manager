@@ -194,8 +194,14 @@ jobs:
           set -euo pipefail
           go build -o "$RUNNER_TEMP/release-manifest" ./tools/release
           (cd target && "$RUNNER_TEMP/release-manifest" generate "$TARGET" "$RUNNER_TEMP/candidate.json")
-          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=deployed-manifest&per_page=1" \
-            --jq '.artifacts[] | select(.expired | not) | .id')"
+          id=""
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=master&per_page=100" \
+            --jq '.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY) | .id')"
+          for run in $runs; do
+            id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=deployed-manifest" \
+              --jq '[.artifacts[] | select(.expired | not) | .id][0] // empty')"
+            [ -z "$id" ] || break
+          done
           if [ -z "$id" ]; then
             echo "No record of the deployed release; approval is required." >>"$GITHUB_STEP_SUMMARY"
             echo "new=true" >>"$GITHUB_OUTPUT"
