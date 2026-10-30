@@ -5,6 +5,7 @@ resources:
   - ../../../policies
   - ../../../postgres
   - ../../../nats
+  - ../../../backup
 patches:
   - target:
       kind: StatefulSet
@@ -12,3 +13,13 @@ patches:
       - op: add
         path: /spec/volumeClaimTemplates/0/spec/storageClassName
         value: fm-retain
+  - target:
+      kind: PersistentVolumeClaim
+      name: backups
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: fm-retain
+images:
+  - name: ghcr.io/nonamecat19/family-manager/backup
+    newTag: RELEASE_TAG

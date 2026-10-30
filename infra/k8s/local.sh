@@ -46,6 +46,9 @@ build_images() {
 	k8s_log "building tgemu"
 	docker build -q -f "$K8S_ROOT/services/telegram/Dockerfile.tgemu" -t "$REGISTRY/tgemu:$tag" "$K8S_ROOT" >/dev/null
 	images+=("$REGISTRY/tgemu:$tag")
+	k8s_log "building backup"
+	docker build -q -f "$K8S_ROOT/infra/k8s/backup/Dockerfile" -t "$REGISTRY/backup:$tag" "$K8S_ROOT" >/dev/null
+	images+=("$REGISTRY/backup:$tag")
 	k8s_log "importing images"
 	"$k3d" image import -c "$CLUSTER" "${images[@]}"
 }
@@ -97,6 +100,14 @@ create_local_secrets() {
 	secret local-secrets-complete --from-literal=done=yes
 }
 
+backup_key() {
+	local identity="$K8S_ROOT/.k8s-tools/age-$CLUSTER.txt" keygen="$K8S_ROOT/.k8s-tools/bin/age-keygen"
+	[[ -s "$identity" ]] || (umask 077 && "$keygen" -o "$identity" 2>/dev/null)
+	kn create secret generic backup-secret \
+		--from-literal=BACKUP_ENCRYPTION_KEY="$("$keygen" -y "$identity")" \
+		--dry-run=client -o yaml | kn apply -f - >/dev/null
+}
+
 up() {
 	bash "$here/tools.sh" >/dev/null
 	local tag
@@ -105,6 +116,7 @@ up() {
 	build_images "$tag"
 	kc create namespace "$K8S_NAMESPACE" --dry-run=client -o yaml | kc apply -f -
 	create_local_secrets
+	backup_key
 	k8s_apply_data local "$tag"
 	k8s_migrate local "$tag"
 	k8s_apply_apps local "$tag"
@@ -114,14 +126,15 @@ up() {
 
 down() {
 	cluster_exists && "$k3d" cluster delete "$CLUSTER"
-	rm -f -- "$KUBECONFIG"
+	rm -f -- "$KUBECONFIG" "$K8S_ROOT/.k8s-tools/age-$CLUSTER.txt"
 }
 
 case "${1:-}" in
 up) up ;;
 down) down ;;
+backup-key) backup_key ;;
 *)
-	echo "usage: local.sh up|down" >&2
+	echo "usage: local.sh up|down|backup-key" >&2
 	exit 2
 	;;
 esac
