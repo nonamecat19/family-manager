@@ -366,3 +366,6 @@ k8s-up:
 
 k8s-down:
     bash infra/k8s/local.sh down
+
+k8s-smoke:
+    node tools/k8s-smoke/smoke.mjs
