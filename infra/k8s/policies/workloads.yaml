@@ -613,6 +613,7 @@ spec:
               app.kubernetes.io/component: service
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: postgres-init
               app.kubernetes.io/component: db-init
         - podSelector:
             matchLabels:
@@ -695,6 +696,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
+      app.kubernetes.io/name: postgres-init
       app.kubernetes.io/component: db-init
   policyTypes: ["Ingress", "Egress"]
   egress:
