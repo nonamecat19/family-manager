@@ -69,6 +69,7 @@ if [[ -z "$tag" ]]; then
 fi
 
 previous="$(cat "$STATE_FILE" 2>/dev/null || true)"
+[[ "$previous" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || previous=""
 export IMAGE_TAG="$tag"
 
 METRICS_DIR="${METRICS_DIR:-/var/lib/family-manager/metrics}"
