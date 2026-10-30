@@ -18,4 +18,6 @@ for overlay in local prod; do
 		fi
 	done
 done
+printf 'k8s-check: prod/cluster\n'
+"$bin/kubectl" kustomize infra/k8s/overlays/prod/cluster | "$bin/kubeconform" -strict -summary -kubernetes-version "$version"
 printf 'k8s-check: ok\n'

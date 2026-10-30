@@ -5,7 +5,6 @@ resources:
   - ../../../policies
   - ../../../postgres
   - ../../../nats
-  - storageclass.yaml
 patches:
   - target:
       kind: StatefulSet
