@@ -1,0 +1,43 @@
+name: k8s-smoke
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [master]
+    paths:
+      - infra/k8s/**
+      - infra/Caddyfile
+      - infra/nats.conf
+      - infra/postgres/init/**
+      - tools/k8s-smoke/**
+      - .github/workflows/k8s-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k8s-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: just k8s-up
+      - run: just k8s-smoke
+      - name: Describe the cluster
+        if: failure()
+        run: |
+          export KUBECONFIG="$PWD/.k8s-tools/kubeconfig-fm-local"
+          .k8s-tools/bin/kubectl --context k3d-fm-local -n family-manager get pods,jobs -o wide
+          .k8s-tools/bin/kubectl --context k3d-fm-local -n family-manager get events --sort-by=.lastTimestamp | tail -40
+      - run: just k8s-down
+        if: always()

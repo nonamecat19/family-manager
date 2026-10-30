@@ -218,8 +218,19 @@ jobs:
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - run: just infra-check
 
+  k8s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
+      - run: just k8s-check
+
   job-durations:
-    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop, infra]
+    needs: [go, java, lint-go, ts, perf, contracts, proto-clean, integration, graph, desktop, infra, k8s]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
