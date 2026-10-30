@@ -93,11 +93,11 @@ for (const line of patch.split("\n")) {
   }
 }
 
-const revision = RANGE ? RANGE.split("..").pop() || "HEAD" : "";
+const revision = !RANGE ? "" : RANGE.includes("..") ? RANGE.split(/\.{2,3}/).pop() || "HEAD" : null;
 for (const { status, file } of changed) {
   if (status === "D") continue;
   let content;
-  try { content = git("show", `${revision}:${file}`); } catch { stop(`secret:${file}`, "cannot read the changed file"); continue; }
+  try { content = revision === null ? fs.readFileSync(path.join(ROOT, file), "utf8") : git("show", `${revision}:${file}`); } catch { stop(`secret:${file}`, "cannot read the changed file"); continue; }
   for (const problem of secretFindings(file, content)) stop(`secret:${file}`, problem);
 }
 
