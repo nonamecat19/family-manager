@@ -3,7 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 sops="${SOPS:-$root/.k8s-tools/bin/sops}"
-kubectl="${KUBECTL:-kubectl}"
+read -ra kubectl <<<"${KUBECTL:-kubectl}"
 
 file="${1:?usage: apply.sh <file.enc.yaml> <namespace>}"
 namespace="${2:?usage: apply.sh <file.enc.yaml> <namespace>}"
@@ -12,4 +12,4 @@ namespace="${2:?usage: apply.sh <file.enc.yaml> <namespace>}"
 	exit 1
 }
 
-"$sops" --decrypt "$file" | "$kubectl" apply --server-side --force-conflicts -n "$namespace" -f -
+"$sops" --decrypt "$file" | "${kubectl[@]}" apply --server-side --force-conflicts -n "$namespace" -f -
