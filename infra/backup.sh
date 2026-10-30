@@ -45,6 +45,11 @@ pg_connect() {
       [[ -n "${PGHOST:-}" ]] || die "PG_ACCESS=direct needs PGHOST"
       export PGPASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
       PGUSER="${PGUSER:-${POSTGRES_USER:-}}"
+      local attempt
+      for attempt in {1..30}; do
+        ! pg_isready -q || break
+        (( attempt == 30 )) || sleep 2
+      done
       pg_isready -q || die "postgres at $PGHOST does not accept connections"
       ;;
     *) die "PG_ACCESS must be docker or direct, got $PG_ACCESS" ;;
