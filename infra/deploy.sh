@@ -76,9 +76,10 @@ METRICS_DIR="${METRICS_DIR:-/var/lib/family-manager/metrics}"
 mute_alerts_for() {
 	local file="$METRICS_DIR/deploy.prom"
 	if ! { mkdir -p "$METRICS_DIR" &&
-		printf 'family_manager_deploy_mute_until_seconds %s\n' "$(($(date +%s) + $1))" >"$file.tmp" &&
-		chmod 0644 "$file.tmp" &&
-		mv "$file.tmp" "$file"; } 2>/dev/null; then
+		rm -f -- "$file.tmp" &&
+		(umask 022 && set -C &&
+			printf 'family_manager_deploy_mute_until_seconds %s\n' "$(($(date +%s) + $1))" >"$file.tmp") &&
+		mv -T -- "$file.tmp" "$file"; } 2>/dev/null; then
 		log "cannot write $file; deploy alerts are not muted"
 	fi
 }

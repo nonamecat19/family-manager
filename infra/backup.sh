@@ -176,10 +176,11 @@ fi
 write_metrics() {
   local file="$METRICS_DIR/backup.prom"
   ( umask 022 && mkdir -p "$METRICS_DIR" ) &&
-    printf 'family_manager_backup_last_success_timestamp_seconds %s\nfamily_manager_backup_last_size_bytes %s\nfamily_manager_backup_offsite_enabled %s\n' \
-      "$(date +%s)" "$(stat -c %s "$OUT")" "$([[ -n "$BACKUP_OFFSITE" ]] && echo 1 || echo 0)" >"$file.tmp" &&
-    chmod 0644 "$file.tmp" &&
-    mv -- "$file.tmp" "$file"
+    rm -f -- "$file.tmp" &&
+    ( umask 022 && set -C &&
+      printf 'family_manager_backup_last_success_timestamp_seconds %s\nfamily_manager_backup_last_size_bytes %s\nfamily_manager_backup_offsite_enabled %s\n' \
+        "$(date +%s)" "$(stat -c %s "$OUT")" "$([[ -n "$BACKUP_OFFSITE" ]] && echo 1 || echo 0)" >"$file.tmp" ) &&
+    mv -T -- "$file.tmp" "$file"
 }
 write_metrics 2>/dev/null || warn "could not write $METRICS_DIR/backup.prom — the backup is good but monitoring will report it as old"
 
