@@ -39,6 +39,23 @@ test("generators and key material are refused in any file", () => {
   assert.deepEqual(findings("a.sh", '[[ "$KEY" != AGE-SECRET-KEY-* ]]'), []);
 });
 
+test("comments, tags and inline forms do not hide a Secret", () => {
+  assert.equal(findings("a.yaml", "kind: Secret # prod db\nstringData:\n  P: hunter2\n").length, 1);
+  assert.equal(findings("a.yaml", "kind: !!str Secret\nstringData:\n  P: hunter2\n").length, 1);
+  assert.equal(findings("a.json", '{"apiVersion":"v1","kind":"Secret","data":{}}').length, 1);
+  assert.equal(findings("a.yaml", "{apiVersion: v1, kind: Secret, stringData: {P: hunter2}}").length, 1);
+  assert.equal(findings("a.enc.yaml", `kind: Secret # x\nstringData:\n  B: hunter2\n${sops}`).length, 1);
+});
+
+test("other file names are checked too", () => {
+  for (const file of ["a.YAML", "s.tpl", "p.yaml.example", "p.yaml~", "p.yaml.orig", "docs/x.md", "d.sh", "x.env"]) {
+    assert.ok(findings(file, "kind: Secret\nstringData:\n  P: hunter2\n").length >= 1, file);
+  }
+  assert.deepEqual(findings("docs/x.md", "```yaml\nkind: Secret\nstringData:\n  P: CHANGE_ME\n```\nstringData: prose\n"), []);
+  assert.equal(findings("o/Kustomization", "secretGenerator:\n- name: x\n").length, 1);
+  assert.equal(findings("k.asc", `-----BEGIN PGP ${"PRIVATE"} KEY BLOCK-----\n\n${"A".repeat(60)}`).length, 1);
+});
+
 test("ordinary manifests pass", () => {
   assert.deepEqual(findings("d.yaml", "kind: Deployment\nspec:\n  secretName: x\n  secretRef:\n    name: y\n"), []);
 });

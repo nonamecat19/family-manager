@@ -5,9 +5,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const SECRET_KIND = /^\s*(?:-\s+)?["']?kind["']?\s*:\s*["']?Secret["']?\s*,?\s*$/m;
+const SECRET_KIND = /^\s*(?:-\s+)?["']?kind["']?\s*:\s*(?:!\S+\s+|&\S+\s+)?["']?Secret["']?\s*,?\s*(?:#.*)?$/m;
+const INLINE_SECRET_KIND = /[{,][ \t]*["']?kind["']?[ \t]*:[ \t]*["']?Secret["']?[ \t]*(?=[,}#\r]|$)/m;
+const MANIFEST = /\.(?:ya?ml|json|tpl|tmpl)(?![A-Za-z0-9])|(?:^|\/)Kustomization$/i;
 const AGE_IDENTITY = /AGE-SECRET-KEY-1[0-9A-Z]{50,}/;
-const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*(?:\\n)?\s*[A-Za-z0-9+/]{40,}/;
+const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*(?:\\n)?\s*[A-Za-z0-9+/]{40,}/;
 const PLACEHOLDER = /^(?:""|''|["']?CHANGE_ME[A-Za-z0-9_]*["']?)$/;
 const CIPHERTEXT = /^["']?ENC\[AES256_GCM,[^\]]*\]["']?$/;
 
@@ -35,8 +37,16 @@ export function findings(file, content) {
   const problems = [];
   if (AGE_IDENTITY.test(content)) problems.push("holds an age private identity");
   if (!/_test\.go$/.test(file) && PRIVATE_KEY.test(content)) problems.push("holds a private key");
-  if (!/\.(ya?ml|json)$/.test(file)) return problems;
+  if (!MANIFEST.test(file)) {
+    for (const block of content.split(/^(?:---|```.*|~~~.*)\s*$/m)) {
+      if (SECRET_KIND.test(block) && !secretValues(block).every((value) => PLACEHOLDER.test(value))) {
+        problems.push("holds a Secret with a plaintext value");
+      }
+    }
+    return [...new Set(problems)];
+  }
   if (/^\s*secretGenerator\s*:/m.test(content)) problems.push("generates a Secret from values in the repository");
+  if (INLINE_SECRET_KIND.test(content)) problems.push("declares a Secret in a one-line form that cannot be checked");
 
   for (const document of content.split(/^---\s*$/m)) {
     if (!SECRET_KIND.test(document)) continue;
