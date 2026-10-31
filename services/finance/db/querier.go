@@ -90,6 +90,7 @@ type Querier interface {
 	ListWidgetsByIDs(ctx context.Context, arg ListWidgetsByIDsParams) ([]WidgetInstance, error)
 	LockDueInstallment(ctx context.Context, id pgtype.UUID) (Installment, error)
 	LockDueSubscription(ctx context.Context, id pgtype.UUID) (Subscription, error)
+	LockIdempotencyKey(ctx context.Context, hashtextextended string) error
 	MoveCategoriesToGroup(ctx context.Context, arg MoveCategoriesToGroupParams) (int64, error)
 	MoveCategory(ctx context.Context, arg MoveCategoryParams) (Category, error)
 	MoveTransactionsToCategory(ctx context.Context, arg MoveTransactionsToCategoryParams) (int64, error)

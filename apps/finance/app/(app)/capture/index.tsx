@@ -1,10 +1,6 @@
 import {
   SuggestionStatus,
   Direction,
-  type Suggestion,
-  type Money,
-} from "@fm/sdk/capture/v1/capture_pb";
-import {
   useAccounts,
   useCategoryTree,
   useConfirmSuggestion,
@@ -12,6 +8,8 @@ import {
   usePendingSuggestionsCount,
   useSuggestions,
   TransactionKind,
+  type Suggestion,
+  type CaptureMoney,
 } from "@fm/api";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -20,6 +18,7 @@ import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useI18n } from "@/components/i18n";
 import { Card, formatMoney, type Translate } from "@/components/kit";
 import { Badge, Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
+import { suggestionConfirmationStore } from "./confirmationStore.ts";
 
 export default function CaptureInboxScreen() {
   const { t } = useI18n();
@@ -29,14 +28,14 @@ export default function CaptureInboxScreen() {
 
   const suggestions = useSuggestions(SuggestionStatus.PENDING);
   const pendingCount = usePendingSuggestionsCount();
-  const confirmMutation = useConfirmSuggestion();
+  const confirmMutation = useConfirmSuggestion(suggestionConfirmationStore);
   const dismissMutation = useDismissSuggestion();
 
   const accounts = useAccounts();
   const sharedAccounts = accounts.data?.shared ?? [];
   const privateAccounts = accounts.data?.privateOwn ?? [];
 
-  const tree = useCategoryTree({ kind: TransactionKind.EXPENSE });
+  const tree = useCategoryTree();
   const groups = tree.data ?? [];
 
   const onRefresh = async () => {
@@ -49,9 +48,12 @@ export default function CaptureInboxScreen() {
   const handleConfirm = async (suggestion: Suggestion) => {
     if (!suggestion.amount) return;
 
-    const expenseGroups = groups.filter((g) => g.group?.kind === TransactionKind.EXPENSE);
+    const categoryKind = suggestion.direction === Direction.CREDIT
+      ? TransactionKind.INCOME
+      : TransactionKind.EXPENSE;
+    const categoryGroups = groups.filter((g) => g.group?.kind === categoryKind);
     const selectedAccount = sharedAccounts[0] ?? privateAccounts[0];
-    const selectedCategory = expenseGroups[0]?.categories[0];
+    const selectedCategory = categoryGroups[0]?.categories[0];
 
     if (!selectedAccount || !selectedCategory) {
       Alert.alert(t("capture.noAccountOrCategory"));
@@ -60,7 +62,7 @@ export default function CaptureInboxScreen() {
 
     try {
       await confirmMutation.mutateAsync({
-        suggestionId: suggestion.id,
+        suggestion,
         accountId: selectedAccount.id,
         categoryId: selectedCategory.id,
       });
@@ -90,7 +92,7 @@ export default function CaptureInboxScreen() {
     );
   };
 
-  const formatAmount = (money: Money | undefined, currency: string): string => {
+  const formatAmount = (money: CaptureMoney | undefined, currency: string): string => {
     if (!money) return "";
     // Convert capture.v1.Money to finance.v1.Money format
     const financeMoney = { amountMinor: Number(money.amountMinor), currencyCode: money.currencyCode || currency };
@@ -170,7 +172,7 @@ export default function CaptureInboxScreen() {
               getDirectionLabel={getDirectionLabel}
               getStatusBadge={getStatusBadge}
               formatAmount={formatAmount}
-              confirming={confirmMutation.isPending && confirmMutation.variables?.suggestionId === suggestion.id}
+              confirming={confirmMutation.isPending && confirmMutation.variables?.suggestion.id === suggestion.id}
               dismissing={dismissMutation.isPending && dismissMutation.variables === suggestion.id}
             />
           ))}
@@ -188,7 +190,7 @@ interface CaptureSuggestionCardProps {
   t: Translate;
   getDirectionLabel: (direction: Direction, t: Translate) => string;
   getStatusBadge: (status: SuggestionStatus) => { label: string; tone: "neutral" | "accent" | "danger" };
-  formatAmount: (money: Money | undefined, currency: string) => string;
+  formatAmount: (money: CaptureMoney | undefined, currency: string) => string;
   confirming: boolean;
   dismissing: boolean;
 }

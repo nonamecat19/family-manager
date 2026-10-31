@@ -105,37 +105,79 @@ func (h *Handler) CreateTransaction(
 		return nil, err
 	}
 
-	row, err := h.q.CreateTransaction(ctx, db.CreateTransactionParams{
-		FamilyID: c.familyID, Type: txType, AccountID: accountID, CategoryID: categoryID,
-		AmountMinor: amount, CurrencyCode: account.CurrencyCode,
-		Note: trimmed(msg.GetNote()), Merchant: trimmed(msg.GetMerchant()),
-		OccurredOn: pgDate(occurred), MemberID: memberID, CreatedByUserID: c.userID,
-		TemplateID: templateID,
+	var row db.Transaction
+	var view transactionView
+	var after budgetImpact
+	var out *financev1.CreateTransactionResponse
+	replayed := false
+	err = h.tx.InTx(ctx, func(q db.Querier) error {
+		if idemKey != "" {
+			lockKey := pgconv.UUIDString(c.familyID) + ":" + idemKey
+			if err := q.LockIdempotencyKey(ctx, lockKey); err != nil {
+				return err
+			}
+			cached, found, err := h.checkIdempotencyWithQuerier(ctx, q, c, idemKey, "CreateTransaction", requestHash)
+			if err != nil {
+				return err
+			}
+			if found {
+				out = &financev1.CreateTransactionResponse{}
+				if err := protojson.Unmarshal(cached, out); err != nil {
+					return err
+				}
+				replayed = true
+				return nil
+			}
+		}
+
+		row, err = q.CreateTransaction(ctx, db.CreateTransactionParams{
+			FamilyID: c.familyID, Type: txType, AccountID: accountID, CategoryID: categoryID,
+			AmountMinor: amount, CurrencyCode: account.CurrencyCode,
+			Note: trimmed(msg.GetNote()), Merchant: trimmed(msg.GetMerchant()),
+			OccurredOn: pgDate(occurred), MemberID: memberID, CreatedByUserID: c.userID,
+			TemplateID: templateID,
+		})
+		if err != nil {
+			return err
+		}
+		view, err = h.attachGroupWithQuerier(ctx, q, c, row)
+		if err != nil {
+			return err
+		}
+		after, err = h.affectedBudgetsWithQuerier(ctx, q, c, hh, categoryID, occurred)
+		if err != nil {
+			return err
+		}
+		out = &financev1.CreateTransactionResponse{
+			Transaction:     toProtoTransaction(view),
+			AffectedBudgets: after.visible,
+		}
+		if idemKey == "" {
+			return nil
+		}
+		body, err := protojson.Marshal(out)
+		if err != nil {
+			return err
+		}
+		return q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
+			FamilyID: c.familyID, Key: idemKey, Operation: "CreateTransaction",
+			RequestHash: requestHash, ResponseBody: body,
+		})
 	})
 	if err != nil {
+		var connectErr *connect.Error
+		if errors.As(err, &connectErr) {
+			return nil, err
+		}
 		return nil, h.internal(ctx, err, "create transaction")
 	}
+	if replayed {
+		return connect.NewResponse(out), nil
+	}
 
-	view, err := h.attachGroup(ctx, c, row)
-	if err != nil {
-		return nil, err
-	}
-	after, err := h.affectedBudgets(ctx, c, hh, categoryID, occurred)
-	if err != nil {
-		return nil, err
-	}
 	h.announceTransactionCreated(ctx, c, view)
 	h.announceBudgetChanges(ctx, c, before, after, pgconv.UUIDString(row.ID),
 		account.Visibility != visibilityShared)
-
-	out := &financev1.CreateTransactionResponse{
-		Transaction:     toProtoTransaction(view),
-		AffectedBudgets: after.visible,
-	}
-
-	if err := h.storeIdempotency(ctx, c, idemKey, "CreateTransaction", requestHash, out); err != nil {
-		return nil, h.internal(ctx, err, "store idempotency key")
-	}
 
 	return connect.NewResponse(out), nil
 }
@@ -158,11 +200,17 @@ func (h *Handler) announceTransactionCreated(ctx context.Context, c caller, v tr
 }
 
 func (h *Handler) attachGroup(ctx context.Context, c caller, row db.Transaction) (transactionView, error) {
+	return h.attachGroupWithQuerier(ctx, h.q, c, row)
+}
+
+func (h *Handler) attachGroupWithQuerier(
+	ctx context.Context, q db.Querier, c caller, row db.Transaction,
+) (transactionView, error) {
 	v := transactionView{row: row}
 	if !row.CategoryID.Valid {
 		return v, nil
 	}
-	cat, err := h.q.GetCategory(ctx, db.GetCategoryParams{ID: row.CategoryID, FamilyID: c.familyID})
+	cat, err := q.GetCategory(ctx, db.GetCategoryParams{ID: row.CategoryID, FamilyID: c.familyID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return v, nil
 	}
