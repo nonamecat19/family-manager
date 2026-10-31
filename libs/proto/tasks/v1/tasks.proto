@@ -81,10 +81,13 @@ message AssigneeList {
 
 message ListTasksRequest {
   TaskFilter filter = 1;
+  uint32 page_size = 2;
+  string page_token = 3;
 }
 
 message ListTasksResponse {
   repeated Task tasks = 1;
+  string next_page_token = 2;
 }
 
 message GetTaskRequest {

@@ -346,11 +346,16 @@ export interface TaskSettingsFilters {
   includeGoogle?: boolean;
 }
 
+export function normalizeTaskPageSize(pageSize?: number): number {
+  if (pageSize === undefined || !Number.isFinite(pageSize) || pageSize <= 0) return 30;
+  return Math.min(100, Math.max(1, Math.floor(pageSize)));
+}
+
 function normalizeTaskFilters(filters: TaskListFilters = {}) {
   return {
     scope: scopeKey(filters.scope),
     filter: filters.filter ?? "mine",
-    pageSize: filters.pageSize ?? 0,
+    pageSize: normalizeTaskPageSize(filters.pageSize),
   } as const;
 }
 

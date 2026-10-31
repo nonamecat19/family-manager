@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/jackc/pgx/v5"
@@ -15,13 +16,15 @@ import (
 )
 
 type fakeStore struct {
-	settings    map[string]db.FamilySetting
-	members     map[string]db.KnownMember
-	tasks       map[string]db.Task
-	assignees   map[string]db.TaskAssignee
-	reminders   map[string]db.TaskReminder
-	deliveries  map[string]db.ReminderDelivery
-	digestSends map[string]db.DigestSend
+	settings        map[string]db.FamilySetting
+	members         map[string]db.KnownMember
+	tasks           map[string]db.Task
+	assignees       map[string]db.TaskAssignee
+	reminders       map[string]db.TaskReminder
+	deliveries      map[string]db.ReminderDelivery
+	digestSends     map[string]db.DigestSend
+	pageQueries     int
+	assigneeQueries int
 
 	failOn map[string]error
 	seq    int
@@ -301,6 +304,80 @@ func (s *fakeStore) ListTasks(_ context.Context, arg db.ListTasksParams) ([]db.T
 	return out, nil
 }
 
+func (s *fakeStore) ListOpenTasksPage(ctx context.Context, arg db.ListOpenTasksPageParams) ([]db.Task, error) {
+	s.pageQueries++
+	rows, err := s.ListTasks(ctx, db.ListTasksParams{FamilyID: arg.FamilyID, Status: arg.Status, Assignee: arg.Assignee})
+	if err != nil {
+		return nil, err
+	}
+	if arg.HasCursor {
+		rows = slices.DeleteFunc(rows, func(task db.Task) bool {
+			return compareOpenTaskCursor(task, arg) <= 0
+		})
+	}
+	if int32(len(rows)) > arg.PageSize {
+		rows = rows[:arg.PageSize]
+	}
+	return rows, nil
+}
+
+func (s *fakeStore) ListDoneTasksPage(ctx context.Context, arg db.ListDoneTasksPageParams) ([]db.Task, error) {
+	s.pageQueries++
+	rows, err := s.ListTasks(ctx, db.ListTasksParams{FamilyID: arg.FamilyID, Status: "done"})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if !rows[i].CompletedAt.Time.Equal(rows[j].CompletedAt.Time) {
+			return rows[i].CompletedAt.Time.After(rows[j].CompletedAt.Time)
+		}
+		return id(rows[i].ID) < id(rows[j].ID)
+	})
+	if arg.HasCursor {
+		rows = slices.DeleteFunc(rows, func(task db.Task) bool {
+			return task.CompletedAt.Time.After(arg.CursorCompletedAt.Time) ||
+				(task.CompletedAt.Time.Equal(arg.CursorCompletedAt.Time) && id(task.ID) <= id(arg.CursorID))
+		})
+	}
+	if int32(len(rows)) > arg.PageSize {
+		rows = rows[:arg.PageSize]
+	}
+	return rows, nil
+}
+
+func compareOpenTaskCursor(task db.Task, arg db.ListOpenTasksPageParams) int {
+	taskDueIsNull := !task.DueAt.Valid
+	if taskDueIsNull != arg.CursorDueIsNull {
+		if taskDueIsNull {
+			return 1
+		}
+		return -1
+	}
+	if task.DueAt.Valid && !task.DueAt.Time.Equal(arg.CursorDueAt.Time) {
+		if task.DueAt.Time.After(arg.CursorDueAt.Time) {
+			return 1
+		}
+		return -1
+	}
+	priority := int32(priorityOrder(task.Priority))
+	if priority != arg.CursorPriority {
+		if priority > arg.CursorPriority {
+			return 1
+		}
+		return -1
+	}
+	if !task.CreatedAt.Time.Equal(arg.CursorCreatedAt.Time) {
+		if task.CreatedAt.Time.After(arg.CursorCreatedAt.Time) {
+			return 1
+		}
+		return -1
+	}
+	if id(task.ID) > id(arg.CursorID) {
+		return 1
+	}
+	return -1
+}
+
 func priorityOrder(p string) int {
 	switch p {
 	case "urgent":
@@ -338,6 +415,7 @@ func (s *fakeStore) DeleteAssignees(_ context.Context, arg db.DeleteAssigneesPar
 }
 
 func (s *fakeStore) ListAssignees(_ context.Context, arg db.ListAssigneesParams) ([]db.ListAssigneesRow, error) {
+	s.assigneeQueries++
 	var out []db.ListAssigneesRow
 	taskSet := make(map[string]bool)
 	for _, tid := range arg.TaskIds {
