@@ -251,6 +251,151 @@ func (q *Queries) ListAssignees(ctx context.Context, arg ListAssigneesParams) ([
 	return items, nil
 }
 
+const listDoneTasksPage = `-- name: ListDoneTasksPage :many
+SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at FROM tasks t
+WHERE t.family_id = $1
+  AND t.status = 'done'
+  AND (
+    NOT $2::boolean
+    OR t.completed_at < $3::timestamptz
+    OR (t.completed_at = $3::timestamptz AND t.id > $4::uuid))
+ORDER BY t.completed_at DESC, t.id
+LIMIT $5
+`
+
+type ListDoneTasksPageParams struct {
+	FamilyID          pgtype.UUID
+	HasCursor         bool
+	CursorCompletedAt pgtype.Timestamptz
+	CursorID          pgtype.UUID
+	PageSize          int32
+}
+
+func (q *Queries) ListDoneTasksPage(ctx context.Context, arg ListDoneTasksPageParams) ([]Task, error) {
+	rows, err := q.db.Query(ctx, listDoneTasksPage,
+		arg.FamilyID,
+		arg.HasCursor,
+		arg.CursorCompletedAt,
+		arg.CursorID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.FamilyID,
+			&i.Title,
+			&i.Notes,
+			&i.Priority,
+			&i.Status,
+			&i.DueOn,
+			&i.DueTime,
+			&i.DueAt,
+			&i.CreatedByUserID,
+			&i.CompletedByUserID,
+			&i.CompletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenTasksPage = `-- name: ListOpenTasksPage :many
+SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at FROM tasks t
+WHERE t.family_id = $1
+  AND ($2::text = '' OR t.status = $2::text)
+  AND ($3::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM task_assignees a
+        WHERE a.task_id = t.id AND a.family_id = t.family_id AND a.user_id = $3::uuid))
+  AND (
+    NOT $4::boolean
+    OR (t.due_at IS NULL,
+        COALESCE(t.due_at, 'infinity'::timestamptz),
+        CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+        t.created_at,
+        t.id) >
+       ($5::boolean,
+        COALESCE($6::timestamptz, 'infinity'::timestamptz),
+        $7::integer,
+        $8::timestamptz,
+        $9::uuid))
+ORDER BY t.due_at NULLS LAST,
+         CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+         t.created_at, t.id
+LIMIT $10
+`
+
+type ListOpenTasksPageParams struct {
+	FamilyID        pgtype.UUID
+	Status          string
+	Assignee        pgtype.UUID
+	HasCursor       bool
+	CursorDueIsNull bool
+	CursorDueAt     pgtype.Timestamptz
+	CursorPriority  int32
+	CursorCreatedAt pgtype.Timestamptz
+	CursorID        pgtype.UUID
+	PageSize        int32
+}
+
+func (q *Queries) ListOpenTasksPage(ctx context.Context, arg ListOpenTasksPageParams) ([]Task, error) {
+	rows, err := q.db.Query(ctx, listOpenTasksPage,
+		arg.FamilyID,
+		arg.Status,
+		arg.Assignee,
+		arg.HasCursor,
+		arg.CursorDueIsNull,
+		arg.CursorDueAt,
+		arg.CursorPriority,
+		arg.CursorCreatedAt,
+		arg.CursorID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.FamilyID,
+			&i.Title,
+			&i.Notes,
+			&i.Priority,
+			&i.Status,
+			&i.DueOn,
+			&i.DueTime,
+			&i.DueAt,
+			&i.CreatedByUserID,
+			&i.CompletedByUserID,
+			&i.CompletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTasks = `-- name: ListTasks :many
 SELECT t.id, t.family_id, t.title, t.notes, t.priority, t.status, t.due_on, t.due_time, t.due_at, t.created_by_user_id, t.completed_by_user_id, t.completed_at, t.created_at, t.updated_at FROM tasks t
 WHERE t.family_id = $1

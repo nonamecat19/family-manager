@@ -1,9 +1,9 @@
 import { create } from "@bufbuild/protobuf";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
   Priority,
-  TaskFilter,
+  TaskFilter as TaskFilterEnum,
   ListTasksRequestSchema,
   GetTaskRequestSchema,
   CreateTaskRequestSchema,
@@ -36,13 +36,15 @@ import type {
 
 import { useClients } from "./hooks.ts";
 import { queryKeys } from "./queryKeys.ts";
+import { normalizeTaskPageSize } from "./queryKeys.ts";
 import type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
 
-export type { Task, TaskStatus, Priority, TaskFilter, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
+export type { Task, TaskStatus, Priority, AssigneeList, Birthday, FamilySettings, GoogleConnection, GoogleCalendar, SnoozeOption };
 export type { TaskListFilters, BirthdayListFilters } from "./queryKeys.ts";
+export type TaskFilter = NonNullable<TaskListFilters["filter"]>;
 
-export function taskFilterValue(filter: TaskListFilters["filter"] = "mine"): TaskFilter {
-  return filter === "all" ? TaskFilter.ALL : filter === "done" ? TaskFilter.DONE : TaskFilter.MINE;
+export function taskFilterValue(filter: TaskListFilters["filter"] = "mine"): TaskFilterEnum {
+  return filter === "all" ? TaskFilterEnum.ALL : filter === "done" ? TaskFilterEnum.DONE : TaskFilterEnum.MINE;
 }
 
 export function sortTasksByDeadlineThenPriority(tasks: readonly Task[]): Task[] {
@@ -86,16 +88,21 @@ export function makeUpdateTaskRequest(input: UpdateTaskInput) {
 
 export function useTasks(filters: TaskListFilters = {}) {
   const { tasks } = useClients();
-  const key = queryKeys.tasksList(filters);
+  const normalizedFilters = { ...filters, pageSize: normalizeTaskPageSize(filters.pageSize) };
+  const key = queryKeys.tasksList(normalizedFilters);
 
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: key,
-    queryFn: async () => {
+    initialPageParam: "",
+    queryFn: async ({ pageParam }) => {
       const res = await tasks.listTasks(create(ListTasksRequestSchema, {
-        filter: taskFilterValue(filters.filter),
+        filter: taskFilterValue(normalizedFilters.filter),
+        pageSize: normalizedFilters.pageSize,
+        pageToken: pageParam,
       }));
-      return sortTasksByDeadlineThenPriority(res.tasks);
+      return res;
     },
+    getNextPageParam: (page) => page.nextPageToken || undefined,
   });
 }
 

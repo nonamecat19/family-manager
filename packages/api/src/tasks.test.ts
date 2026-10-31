@@ -42,7 +42,7 @@ test("tasks sort by due timestamp, then descending priority, with undated tasks 
 
 test("task list filters map mine, all, and done to their RPC enum values", () => {
   const { taskFilterValue } = loadFunctions(["taskFilterValue"], {
-    TaskFilter: { MINE: 2, DONE: 3, ALL: 4 },
+    TaskFilterEnum: { MINE: 2, DONE: 3, ALL: 4 },
   });
 
   assert.ok(taskFilterValue);

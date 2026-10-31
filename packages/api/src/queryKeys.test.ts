@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { normalizeTransactionFilters, queryKeys, sessionScopedKey } from "./queryKeys.ts";
+import { normalizeTaskPageSize, normalizeTransactionFilters, queryKeys, sessionScopedKey } from "./queryKeys.ts";
 import { accountScope, familyScope, memberScope } from "./scope.ts";
 
 const august = { granularity: "month", anchor: "2026-08-30" } as const;
@@ -128,6 +128,9 @@ test("every tasks key starts with the tasks domain segment", () => {
 
 test("task query keys distinguish filters and normalize defaults", () => {
   assert.deepEqual(queryKeys.tasksList(), queryKeys.tasksList({ filter: "mine", pageSize: 0 }));
+  assert.deepEqual(queryKeys.tasksList({ pageSize: -4 }), queryKeys.tasksList({ pageSize: 30 }));
+  assert.deepEqual(queryKeys.tasksList({ pageSize: 101 }), queryKeys.tasksList({ pageSize: 100 }));
+  assert.equal(normalizeTaskPageSize(Number.NaN), 30);
   assert.notDeepEqual(queryKeys.tasksList({ filter: "mine" }), queryKeys.tasksList({ filter: "all" }));
   assert.notDeepEqual(queryKeys.task("t1"), queryKeys.task("t2"));
   assert.deepEqual(queryKeys.birthdaysList(), queryKeys.birthdaysList({ pageSize: 0 }));

@@ -2,10 +2,11 @@ package handler
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"sort"
 	"time"
 
 	"connectrpc.com/connect"
@@ -22,6 +23,18 @@ import (
 )
 
 const kindTaskDue = "task_due"
+
+const defaultTaskPageSize = 30
+const maxTaskPageSize = 100
+
+type taskListCursor struct {
+	Filter      int32     `json:"f"`
+	DueAt       string    `json:"u"`
+	Priority    int32     `json:"p"`
+	CreatedAt   time.Time `json:"c"`
+	CompletedAt time.Time `json:"x"`
+	ID          string    `json:"i"`
+}
 
 func (h *Handler) ListTasks(
 	ctx context.Context, req *connect.Request[tasksv1.ListTasksRequest],
@@ -49,18 +62,40 @@ func (h *Handler) ListTasks(
 		return nil, invalid("unknown task filter: %v", filter)
 	}
 
-	rows, err := h.q.ListTasks(ctx, db.ListTasksParams{
-		FamilyID: c.familyID,
-		Status:   status,
-		Assignee: assignee,
-	})
+	pageSize := int(req.Msg.GetPageSize())
+	if pageSize == 0 {
+		pageSize = defaultTaskPageSize
+	}
+	if pageSize > maxTaskPageSize {
+		pageSize = maxTaskPageSize
+	}
+	cursor, hasCursor, err := decodeTaskListCursor(req.Msg.GetPageToken(), filter)
+	if err != nil {
+		return nil, invalid("invalid task page token")
+	}
+	var rows []db.Task
+	doneFilter := filter == tasksv1.TaskFilter_TASK_FILTER_DONE
+	if doneFilter {
+		rows, err = h.q.ListDoneTasksPage(ctx, db.ListDoneTasksPageParams{
+			FamilyID: c.familyID, HasCursor: hasCursor,
+			CursorCompletedAt: pgtype.Timestamptz{Time: cursor.CompletedAt, Valid: hasCursor},
+			CursorID:          cursorUUID(cursor.ID, hasCursor), PageSize: int32(pageSize + 1),
+		})
+	} else {
+		rows, err = h.q.ListOpenTasksPage(ctx, db.ListOpenTasksPageParams{
+			FamilyID: c.familyID, Status: status, Assignee: assignee, HasCursor: hasCursor,
+			CursorDueIsNull: hasCursor && cursor.DueAt == "",
+			CursorDueAt:     cursorTimestamp(cursor.DueAt), CursorPriority: cursor.Priority,
+			CursorCreatedAt: pgtype.Timestamptz{Time: cursor.CreatedAt, Valid: hasCursor},
+			CursorID:        cursorUUID(cursor.ID, hasCursor), PageSize: int32(pageSize + 1),
+		})
+	}
 	if err != nil {
 		return nil, h.internal(ctx, err, "list tasks")
 	}
-	if filter == tasksv1.TaskFilter_TASK_FILTER_DONE {
-		sort.SliceStable(rows, func(i, j int) bool {
-			return rows[i].CompletedAt.Time.After(rows[j].CompletedAt.Time)
-		})
+	hasMore := len(rows) > pageSize
+	if hasMore {
+		rows = rows[:pageSize]
 	}
 
 	assignees, err := assigneesOf(ctx, h.q, c, taskIDs(rows))
@@ -73,7 +108,107 @@ func (h *Handler) ListTasks(
 	for _, t := range rows {
 		tasks = append(tasks, toProtoTask(t, assignees[id(t.ID)], now, loc))
 	}
-	return connect.NewResponse(&tasksv1.ListTasksResponse{Tasks: tasks}), nil
+	response := &tasksv1.ListTasksResponse{Tasks: tasks}
+	if hasMore && len(rows) > 0 {
+		response.NextPageToken, err = encodeTaskListCursor(rows[len(rows)-1], filter)
+		if err != nil {
+			return nil, h.internal(ctx, err, "encode task page token")
+		}
+	}
+	return connect.NewResponse(response), nil
+}
+
+func decodeTaskListCursor(token string, filter tasksv1.TaskFilter) (taskListCursor, bool, error) {
+	if token == "" {
+		return taskListCursor{}, false, nil
+	}
+	if len(token) > 2048 {
+		return taskListCursor{}, false, errors.New("page token is too long")
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return taskListCursor{}, false, err
+	}
+	var cursor taskListCursor
+	if err := json.Unmarshal(raw, &cursor); err != nil {
+		return taskListCursor{}, false, err
+	}
+	if cursor.Filter != int32(filter) || cursor.ID == "" {
+		return taskListCursor{}, false, errors.New("page token does not match task filter")
+	}
+	doneFilter := filter == tasksv1.TaskFilter_TASK_FILTER_DONE
+	if doneFilter && !cursor.CreatedAt.IsZero() || !doneFilter && cursor.CreatedAt.IsZero() {
+		return taskListCursor{}, false, errors.New("invalid task cursor timestamp")
+	}
+	if _, err := requireUUID("page_token", cursor.ID); err != nil {
+		return taskListCursor{}, false, err
+	}
+	if doneFilter {
+		if cursor.CompletedAt.IsZero() || cursor.DueAt != "" {
+			return taskListCursor{}, false, errors.New("invalid completed task cursor")
+		}
+	} else if cursor.CreatedAt.IsZero() || cursor.CompletedAt.IsZero() == false {
+		return taskListCursor{}, false, errors.New("invalid open task cursor")
+	} else if cursor.DueAt != "" {
+		if _, err := time.Parse(time.RFC3339Nano, cursor.DueAt); err != nil {
+			return taskListCursor{}, false, err
+		}
+	}
+	return cursor, true, nil
+}
+
+func encodeTaskListCursor(task db.Task, filter tasksv1.TaskFilter) (string, error) {
+	doneFilter := filter == tasksv1.TaskFilter_TASK_FILTER_DONE
+	cursor := taskListCursor{Filter: int32(filter), ID: id(task.ID)}
+	if doneFilter {
+		cursor.CompletedAt = task.CompletedAt.Time
+	} else {
+		cursor.CreatedAt = task.CreatedAt.Time
+		cursor.Priority = taskPriorityOrder(task.Priority)
+		if task.DueAt.Valid {
+			cursor.DueAt = task.DueAt.Time.UTC().Format(time.RFC3339Nano)
+		}
+	}
+	raw, err := json.Marshal(cursor)
+	if err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
+func taskPriorityOrder(priority string) int32 {
+	switch priority {
+	case "urgent":
+		return 0
+	case "high":
+		return 1
+	case "medium":
+		return 2
+	default:
+		return 3
+	}
+}
+
+func cursorTimestamp(value string) pgtype.Timestamptz {
+	if value == "" {
+		return pgtype.Timestamptz{}
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: parsed, Valid: true}
+}
+
+func cursorUUID(value string, valid bool) pgtype.UUID {
+	if !valid {
+		return pgtype.UUID{}
+	}
+	parsed, err := requireUUID("page_token", value)
+	if err != nil {
+		return pgtype.UUID{}
+	}
+	return parsed
 }
 
 func (h *Handler) GetTask(

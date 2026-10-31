@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -175,6 +177,101 @@ func TestListTasksFilters(t *testing.T) {
 	}
 	if len(resp.Msg.Tasks) != 3 {
 		t.Errorf("ALL filter: want 3 tasks, got %d", len(resp.Msg.Tasks))
+	}
+}
+
+func TestListTasksOpenPagesUseStableCursors(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	for index := 0; index < 5; index++ {
+		task := seedTask(store, "Task "+strconv.Itoa(index), sergiy)
+		task.CreatedAt = pgtype.Timestamptz{Time: testNow.Add(time.Duration(index) * time.Second), Valid: true}
+		store.tasks[id(task.ID)] = task
+	}
+	var got []string
+	pageToken := ""
+	for {
+		resp, err := h.ListTasks(ctxOf(sergiy), connect.NewRequest(&tasksv1.ListTasksRequest{
+			Filter: tasksv1.TaskFilter_TASK_FILTER_OPEN, PageSize: 2, PageToken: pageToken,
+		}))
+		if err != nil {
+			t.Fatalf("ListTasks: %v", err)
+		}
+		for _, task := range resp.Msg.Tasks {
+			got = append(got, task.Id)
+		}
+		pageToken = resp.Msg.NextPageToken
+		if pageToken == "" {
+			break
+		}
+	}
+	if len(got) != 5 {
+		t.Fatalf("got %d tasks across pages, want 5", len(got))
+	}
+	if store.pageQueries != 3 || store.assigneeQueries != 3 {
+		t.Fatalf("list queries per three pages = %d task, %d assignee; want 3 each", store.pageQueries, store.assigneeQueries)
+	}
+	seen := map[string]bool{}
+	for _, taskID := range got {
+		if seen[taskID] {
+			t.Fatalf("task %s appeared on multiple pages", taskID)
+		}
+		seen[taskID] = true
+	}
+}
+
+func TestListTasksDonePagesUseCompletionOrderAndStableTies(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	var expected []string
+	for index, completionHour := range []int{4, 3, 3, 1} {
+		task := seedTask(store, "Task "+strconv.Itoa(index), sergiy)
+		task.Status = "done"
+		task.CompletedAt = pgtype.Timestamptz{Time: testNow.Add(time.Duration(completionHour) * time.Hour), Valid: true}
+		store.tasks[id(task.ID)] = task
+		expected = append(expected, id(task.ID))
+	}
+	var got []string
+	pageToken := ""
+	for {
+		resp, err := h.ListTasks(ctxOf(sergiy), connect.NewRequest(&tasksv1.ListTasksRequest{
+			Filter: tasksv1.TaskFilter_TASK_FILTER_DONE, PageSize: 2, PageToken: pageToken,
+		}))
+		if err != nil {
+			t.Fatalf("ListTasks: %v", err)
+		}
+		for _, task := range resp.Msg.Tasks {
+			got = append(got, task.Id)
+		}
+		pageToken = resp.Msg.NextPageToken
+		if pageToken == "" {
+			break
+		}
+	}
+	if !slices.Equal(got, expected) {
+		t.Fatalf("done task order = %v, want %v", got, expected)
+	}
+	if store.pageQueries != 2 || store.assigneeQueries != 2 {
+		t.Fatalf("list queries per two pages = %d task, %d assignee; want 2 each", store.pageQueries, store.assigneeQueries)
+	}
+}
+
+func TestListTasksPageTokenMustMatchFilter(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	for index := 0; index < 2; index++ {
+		task := seedTask(store, "Task "+strconv.Itoa(index), sergiy)
+		task.CreatedAt = pgtype.Timestamptz{Time: testNow.Add(time.Duration(index) * time.Second), Valid: true}
+		store.tasks[id(task.ID)] = task
+	}
+	first, err := h.ListTasks(ctxOf(sergiy), connect.NewRequest(&tasksv1.ListTasksRequest{
+		Filter: tasksv1.TaskFilter_TASK_FILTER_OPEN, PageSize: 1,
+	}))
+	if err != nil {
+		t.Fatalf("ListTasks: %v", err)
+	}
+	_, err = h.ListTasks(ctxOf(sergiy), connect.NewRequest(&tasksv1.ListTasksRequest{
+		Filter: tasksv1.TaskFilter_TASK_FILTER_ALL, PageSize: 1, PageToken: first.Msg.NextPageToken,
+	}))
+	if code := codeOf(t, err); code != connect.CodeInvalidArgument {
+		t.Fatalf("code = %v, want InvalidArgument", code)
 	}
 }
 
