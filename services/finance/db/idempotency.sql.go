@@ -63,6 +63,15 @@ func (q *Queries) GetIdempotencyKeyWithHash(ctx context.Context, arg GetIdempote
 	return i, err
 }
 
+const lockIdempotencyKey = `-- name: LockIdempotencyKey :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1, 0))
+`
+
+func (q *Queries) LockIdempotencyKey(ctx context.Context, hashtextextended string) error {
+	_, err := q.db.Exec(ctx, lockIdempotencyKey, hashtextextended)
+	return err
+}
+
 const setIdempotencyKey = `-- name: SetIdempotencyKey :exec
 INSERT INTO idempotency_keys (family_id, key, operation, request_hash, response_body)
 VALUES ($1, $2, $3, $4, $5)

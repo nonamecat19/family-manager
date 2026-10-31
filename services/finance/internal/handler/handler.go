@@ -363,10 +363,14 @@ func (h *Handler) requestHash(msg proto.Message) (string, error) {
 }
 
 func (h *Handler) checkIdempotency(ctx context.Context, c caller, key string, operation string, requestHash string) ([]byte, bool, error) {
+	return h.checkIdempotencyWithQuerier(ctx, h.q, c, key, operation, requestHash)
+}
+
+func (h *Handler) checkIdempotencyWithQuerier(ctx context.Context, q db.Querier, c caller, key string, operation string, requestHash string) ([]byte, bool, error) {
 	if key == "" {
 		return nil, false, nil
 	}
-	row, err := h.q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
+	row, err := q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
 		FamilyID: c.familyID,
 		Key:      key,
 	})

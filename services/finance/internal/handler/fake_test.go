@@ -1665,6 +1665,10 @@ func (s *fakeStore) GetIdempotencyKeyWithHash(_ context.Context, _ db.GetIdempot
 	return db.GetIdempotencyKeyWithHashRow{}, pgx.ErrNoRows
 }
 
+func (s *fakeStore) LockIdempotencyKey(_ context.Context, _ string) error {
+	return nil
+}
+
 func (s *fakeStore) SetIdempotencyKey(_ context.Context, _ db.SetIdempotencyKeyParams) error {
 	return nil
 }

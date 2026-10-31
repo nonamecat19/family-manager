@@ -17,9 +17,15 @@ import (
 func (h *Handler) budgetStatus(
 	ctx context.Context, c caller, hh household, b db.Budget, asOf time.Time,
 ) (*financev1.BudgetStatus, error) {
+	return h.budgetStatusWithQuerier(ctx, h.q, c, hh, b, asOf)
+}
+
+func (h *Handler) budgetStatusWithQuerier(
+	ctx context.Context, q db.Querier, c caller, hh household, b db.Budget, asOf time.Time,
+) (*financev1.BudgetStatus, error) {
 	window := budgetWindow(b.Period, b.StartOn.Time, asOf)
 
-	spent, err := h.q.SumBudgetSpend(ctx, db.SumBudgetSpendParams{
+	spent, err := q.SumBudgetSpend(ctx, db.SumBudgetSpendParams{
 		FamilyID: c.familyID, ViewerMemberID: c.memberID(),
 		FromDate: pgDate(window.from), ToDate: pgDate(window.to),
 		CurrencyCode: b.CurrencyCode,
@@ -34,9 +40,15 @@ func (h *Handler) budgetStatus(
 func (h *Handler) sharedBudgetStatus(
 	ctx context.Context, c caller, hh household, b db.Budget, asOf time.Time,
 ) (*financev1.BudgetStatus, error) {
+	return h.sharedBudgetStatusWithQuerier(ctx, h.q, c, hh, b, asOf)
+}
+
+func (h *Handler) sharedBudgetStatusWithQuerier(
+	ctx context.Context, q db.Querier, c caller, hh household, b db.Budget, asOf time.Time,
+) (*financev1.BudgetStatus, error) {
 	window := budgetWindow(b.Period, b.StartOn.Time, asOf)
 
-	spent, err := h.q.SumSharedBudgetSpend(ctx, db.SumSharedBudgetSpendParams{
+	spent, err := q.SumSharedBudgetSpend(ctx, db.SumSharedBudgetSpendParams{
 		FamilyID: c.familyID,
 		FromDate: pgDate(window.from), ToDate: pgDate(window.to),
 		CurrencyCode: b.CurrencyCode,
@@ -326,10 +338,16 @@ type budgetImpact struct {
 func (h *Handler) affectedBudgets(
 	ctx context.Context, c caller, hh household, categoryID pgtype.UUID, occurredOn time.Time,
 ) (budgetImpact, error) {
+	return h.affectedBudgetsWithQuerier(ctx, h.q, c, hh, categoryID, occurredOn)
+}
+
+func (h *Handler) affectedBudgetsWithQuerier(
+	ctx context.Context, q db.Querier, c caller, hh household, categoryID pgtype.UUID, occurredOn time.Time,
+) (budgetImpact, error) {
 	if !categoryID.Valid {
 		return budgetImpact{}, nil
 	}
-	rows, err := h.q.ListBudgetsForCategory(ctx, db.ListBudgetsForCategoryParams{
+	rows, err := q.ListBudgetsForCategory(ctx, db.ListBudgetsForCategoryParams{
 		FamilyID: c.familyID, CategoryID: categoryID,
 	})
 	if err != nil {
@@ -340,11 +358,11 @@ func (h *Handler) affectedBudgets(
 		shared:  make([]*financev1.BudgetStatus, 0, len(rows)),
 	}
 	for _, b := range rows {
-		status, err := h.budgetStatus(ctx, c, hh, b, occurredOn)
+		status, err := h.budgetStatusWithQuerier(ctx, q, c, hh, b, occurredOn)
 		if err != nil {
 			return budgetImpact{}, err
 		}
-		shared, err := h.sharedBudgetStatus(ctx, c, hh, b, occurredOn)
+		shared, err := h.sharedBudgetStatusWithQuerier(ctx, q, c, hh, b, occurredOn)
 		if err != nil {
 			return budgetImpact{}, err
 		}

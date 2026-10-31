@@ -2,10 +2,12 @@ package handler
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
@@ -37,6 +39,110 @@ func newTestHandler(t *testing.T) (*Handler, *fakeStore, *recorder) {
 	})
 	seedHousehold(store)
 	return h, store, rec
+}
+
+type concurrentCreateStore struct {
+	*fakeStore
+	transactionMu sync.Mutex
+	responseMu    sync.Mutex
+	responses     map[string]db.GetIdempotencyKeyWithHashRow
+	entered       sync.WaitGroup
+}
+
+func (s *concurrentCreateStore) InTx(_ context.Context, fn func(db.Querier) error) error {
+	s.entered.Done()
+	s.entered.Wait()
+	s.transactionMu.Lock()
+	defer s.transactionMu.Unlock()
+	return fn(s)
+}
+
+func (s *concurrentCreateStore) LockIdempotencyKey(_ context.Context, _ string) error {
+	return nil
+}
+
+func (s *concurrentCreateStore) GetIdempotencyKeyWithHash(
+	_ context.Context, arg db.GetIdempotencyKeyWithHashParams,
+) (db.GetIdempotencyKeyWithHashRow, error) {
+	s.responseMu.Lock()
+	defer s.responseMu.Unlock()
+	row, ok := s.responses[id(arg.FamilyID)+":"+arg.Key]
+	if !ok {
+		return db.GetIdempotencyKeyWithHashRow{}, pgx.ErrNoRows
+	}
+	return row, nil
+}
+
+func (s *concurrentCreateStore) SetIdempotencyKey(_ context.Context, arg db.SetIdempotencyKeyParams) error {
+	s.responseMu.Lock()
+	defer s.responseMu.Unlock()
+	s.responses[id(arg.FamilyID)+":"+arg.Key] = db.GetIdempotencyKeyWithHashRow{
+		RequestHash:  arg.RequestHash,
+		Operation:    arg.Operation,
+		ResponseBody: arg.ResponseBody,
+	}
+	return nil
+}
+
+func TestCreateTransactionConcurrentIdempotencyCreatesOneTransaction(t *testing.T) {
+	base := newFakeStore()
+	account := seedAccount(base, "Shared", "cash", visibilityShared, "", 0)
+	store := &concurrentCreateStore{
+		fakeStore: base,
+		responses: map[string]db.GetIdempotencyKeyWithHashRow{},
+	}
+	store.entered.Add(2)
+	rec := &recorder{}
+	h := New(Options{
+		Queries: store,
+		Tx:      store,
+		Bus:     rec,
+		Now:     func() time.Time { return testNow },
+	})
+	seedHousehold(base)
+	request := &financev1.CreateTransactionRequest{
+		Type:           financev1.TransactionType_TRANSACTION_TYPE_EXPENSE,
+		AccountId:      id(account.ID),
+		Amount:         &financev1.Money{AmountMinor: 100, CurrencyCode: "UAH"},
+		OccurredOn:     "2026-08-30",
+		IdempotencyKey: "capture-suggestion-1",
+	}
+	start := make(chan struct{})
+	type result struct {
+		id  string
+		err error
+	}
+	results := make(chan result, 2)
+	var calls sync.WaitGroup
+	calls.Add(2)
+	for range 2 {
+		go func() {
+			defer calls.Done()
+			<-start
+			response, err := h.CreateTransaction(ctxOf(sergiy), connect.NewRequest(request))
+			if err != nil {
+				results <- result{err: err}
+				return
+			}
+			results <- result{id: response.Msg.Transaction.Id}
+		}()
+	}
+	close(start)
+	calls.Wait()
+	close(results)
+	ids := make([]string, 0, 2)
+	for result := range results {
+		if result.err != nil {
+			t.Fatalf("CreateTransaction: %v", result.err)
+		}
+		ids = append(ids, result.id)
+	}
+	if len(store.transactions) != 1 {
+		t.Fatalf("created transactions = %d, want 1", len(store.transactions))
+	}
+	if ids[0] != ids[1] {
+		t.Errorf("transaction ids = %v, want identical replayed ids", ids)
+	}
 }
 
 func seedHousehold(s *fakeStore) {

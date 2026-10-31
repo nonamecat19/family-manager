@@ -1,15 +1,20 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  Direction,
   SuggestionStatus,
   type Suggestion,
-  type Money,
-  SubmitRejectReason,
-  SubmitResult,
+  type Money as CaptureMoneyType,
 } from "@fm/sdk/capture/v1/capture_pb";
+import type { Clients } from "../client.ts";
 import { useClients } from "../provider.tsx";
 import { queryKeys } from "../queryKeys.ts";
+import {
+  confirmSuggestionWithFinance,
+  type SuggestionConfirmationStore,
+} from "../captureConfirmation.ts";
+
+export { Direction } from "../captureConfirmation.ts";
+export type { PendingSuggestionConfirmation, SuggestionConfirmationStore, SuggestionCreateRequest } from "../captureConfirmation.ts";
 
 export function useSuggestions(
   status: SuggestionStatus = SuggestionStatus.PENDING,
@@ -42,30 +47,27 @@ export function usePendingSuggestionsCount() {
   });
 }
 
-export function useConfirmSuggestion() {
-  const { capture } = useClients();
+export function useConfirmSuggestion(store: SuggestionConfirmationStore) {
+  const clients = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      suggestionId: string;
-      accountId: string;
-      categoryId: string;
-      financeTransactionId?: string;
-    }) => {
-      const response = await capture.confirmSuggestion({
-        suggestionId: input.suggestionId,
-        accountId: input.accountId,
-        categoryId: input.categoryId,
-        financeTransactionId: input.financeTransactionId ?? "",
-      });
-      return response.suggestion;
-    },
+    mutationFn: (input: { suggestion: Suggestion; accountId: string; categoryId: string }) =>
+      confirmSuggestionWithFinance(clients, store, input),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.captureSuggestions(SuggestionStatus.PENDING) });
-      qc.invalidateQueries({ queryKey: queryKeys.capturePendingCount() });
-      qc.invalidateQueries({ queryKey: queryKeys.finance });
+      invalidateCapture(qc);
+      invalidateFinanceReadModels(qc);
     },
   });
+}
+
+function invalidateCapture(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: queryKeys.capture });
+}
+
+function invalidateFinanceReadModels(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: queryKeys.financeTransactions });
+  void qc.invalidateQueries({ queryKey: queryKeys.financeAnalytics });
+  void qc.invalidateQueries({ queryKey: queryKeys.financeOverviewRoot });
 }
 
 export function useDismissSuggestion() {
@@ -76,10 +78,7 @@ export function useDismissSuggestion() {
       const response = await capture.dismissSuggestion({ suggestionId });
       return response.suggestion;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.captureSuggestions(SuggestionStatus.PENDING) });
-      qc.invalidateQueries({ queryKey: queryKeys.capturePendingCount() });
-    },
+    onSuccess: () => invalidateCapture(qc),
   });
 }
 
@@ -98,7 +97,7 @@ export function useUpdateCaptureSettings() {
     mutationFn: async (input: { enabled: boolean; allowedPackages: string[] }) =>
       (await capture.setCaptureSettings(input)).settings ?? null,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.captureSettings() });
+      void qc.invalidateQueries({ queryKey: queryKeys.captureSettings() });
     },
   });
 }
@@ -110,9 +109,7 @@ export function useDeleteCapturedNotification() {
     mutationFn: async (notificationId: string) => {
       await capture.deleteCapturedNotification({ notificationId });
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.captureNotifications() });
-    },
+    onSuccess: () => invalidateCapture(qc),
   });
 }
 
@@ -132,5 +129,33 @@ export function useCapturedNotifications(options: { enabled?: boolean; pageSize?
   });
 }
 
-export { Direction, SubmitRejectReason, SubmitResult };
-export type { Suggestion, SuggestionStatus, Money };
+export function usePrefillRules(options: { enabled?: boolean } = {}) {
+  const { capture } = useClients();
+  return useQuery({
+    queryKey: [...queryKeys.capture, "prefill", "rules"],
+    queryFn: async () => (await capture.listPrefillRules({})).rules,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function useDeletePrefillRule() {
+  const { capture } = useClients();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<Clients["capture"]["deletePrefillRule"]>[0]) =>
+      capture.deletePrefillRule(input),
+    onSuccess: () => invalidateCapture(qc),
+  });
+}
+
+export function useClearPrefillRules() {
+  const { capture } = useClients();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => capture.clearPrefillRules({}),
+    onSuccess: () => invalidateCapture(qc),
+  });
+}
+
+export { SuggestionStatus };
+export type { Suggestion, CaptureMoneyType as CaptureMoney };
