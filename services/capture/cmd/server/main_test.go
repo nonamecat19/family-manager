@@ -9,10 +9,12 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/capture/v1/capturev1connect"
+	"github.com/nnc/family-manager/services/capture/internal/handler"
 )
 
 const testKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
@@ -22,6 +24,59 @@ type pinger struct{ err error }
 func (p pinger) Ping(context.Context) error { return p.err }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+
+func testHandler() *handler.Handler { return handler.New(handler.Options{Log: quiet()}) }
+
+type failedRetentionWorker struct{ err error }
+
+func (w failedRetentionWorker) Run(context.Context) error { return w.err }
+
+type cancelableRetentionWorker struct {
+	started chan struct{}
+	stopped chan struct{}
+}
+
+func (w cancelableRetentionWorker) Run(ctx context.Context) error {
+	close(w.started)
+	<-ctx.Done()
+	close(w.stopped)
+	return nil
+}
+
+func TestRetentionWorkerFailureReachesServerErrorChannel(t *testing.T) {
+	want := errors.New("purge database unavailable")
+	errC := make(chan error, 1)
+	startRetentionWorker(context.Background(), failedRetentionWorker{err: want}, errC)
+
+	select {
+	case err := <-errC:
+		if !errors.Is(err, want) || !strings.Contains(err.Error(), "capture retention worker") {
+			t.Fatalf("error = %v, want wrapped purge failure", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("retention worker failure was not reported")
+	}
+}
+
+func TestRetentionWorkerCancelWaitsForWorkerExit(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	worker := cancelableRetentionWorker{started: make(chan struct{}), stopped: make(chan struct{})}
+	done := startRetentionWorker(ctx, worker, make(chan error, 1))
+	<-worker.started
+	cancel()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("retention worker did not exit after cancellation")
+	}
+	select {
+	case <-worker.stopped:
+	default:
+		t.Fatal("retention worker completion was signaled before it stopped")
+	}
+}
 
 func TestRunMissingConfig(t *testing.T) {
 	t.Setenv("CAPTURE_DATABASE_URL", "")
@@ -74,10 +129,10 @@ func TestHealthzOnBothListeners(t *testing.T) {
 		mux  http.Handler
 		want int
 	}{
-		{"public up", publicMux(unimplemented{}, verifier(t), ok, quiet()), http.StatusOK},
-		{"public down", publicMux(unimplemented{}, verifier(t), down, quiet()), http.StatusServiceUnavailable},
-		{"internal up", internalMux(unimplemented{}, ok, quiet()), http.StatusOK},
-		{"internal down", internalMux(unimplemented{}, down, quiet()), http.StatusServiceUnavailable},
+		{"public up", publicMux(testHandler(), verifier(t), ok, quiet()), http.StatusOK},
+		{"public down", publicMux(testHandler(), verifier(t), down, quiet()), http.StatusServiceUnavailable},
+		{"internal up", internalMux(ok, quiet()), http.StatusOK},
+		{"internal down", internalMux(down, quiet()), http.StatusServiceUnavailable},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -89,10 +144,10 @@ func TestHealthzOnBothListeners(t *testing.T) {
 }
 
 func TestMetricsOnlyOnInternal(t *testing.T) {
-	if got := get(t, internalMux(unimplemented{}, pinger{}, quiet()), rpc.MetricsPath); got != http.StatusOK {
+	if got := get(t, internalMux(pinger{}, quiet()), rpc.MetricsPath); got != http.StatusOK {
 		t.Fatalf("internal metrics status = %d, want 200", got)
 	}
-	if got := get(t, publicMux(unimplemented{}, verifier(t), pinger{}, quiet()), rpc.MetricsPath); got != http.StatusNotFound {
+	if got := get(t, publicMux(testHandler(), verifier(t), pinger{}, quiet()), rpc.MetricsPath); got != http.StatusNotFound {
 		t.Fatalf("public metrics status = %d, want 404", got)
 	}
 }
@@ -106,16 +161,47 @@ func post(t *testing.T, mux http.Handler, procedure string) int {
 	return rec.Code
 }
 
-func TestPublicRequiresAuth(t *testing.T) {
-	mux := publicMux(unimplemented{}, verifier(t), pinger{}, quiet())
-	if got := post(t, mux, capturev1connect.CaptureServiceListSuggestionsProcedure); got != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", got)
+func TestEveryPublicProcedureRequiresAuth(t *testing.T) {
+	mux := publicMux(testHandler(), verifier(t), pinger{}, quiet())
+	procedures := []string{
+		capturev1connect.CaptureServiceSubmitNotificationsProcedure,
+		capturev1connect.CaptureServiceListSuggestionsProcedure,
+		capturev1connect.CaptureServiceConfirmSuggestionProcedure,
+		capturev1connect.CaptureServiceDismissSuggestionProcedure,
+		capturev1connect.CaptureServiceListCapturedNotificationsProcedure,
+		capturev1connect.CaptureServiceDeleteCapturedNotificationProcedure,
+		capturev1connect.CaptureServiceGetCaptureSettingsProcedure,
+		capturev1connect.CaptureServiceSetCaptureSettingsProcedure,
+		capturev1connect.CaptureServiceListPrefillRulesProcedure,
+		capturev1connect.CaptureServiceDeletePrefillRuleProcedure,
+		capturev1connect.CaptureServiceClearPrefillRulesProcedure,
+	}
+	for _, procedure := range procedures {
+		t.Run(procedure, func(t *testing.T) {
+			if got := post(t, mux, procedure); got != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want 401", got)
+			}
+		})
 	}
 }
 
-func TestInternalServesUnimplemented(t *testing.T) {
-	mux := internalMux(unimplemented{}, pinger{}, quiet())
-	if got := post(t, mux, capturev1connect.CaptureServiceListSuggestionsProcedure); got != http.StatusNotImplemented {
-		t.Fatalf("status = %d, want 501", got)
+func TestInternalDoesNotMountCaptureService(t *testing.T) {
+	mux := internalMux(pinger{}, quiet())
+	for _, procedure := range []string{
+		capturev1connect.CaptureServiceSubmitNotificationsProcedure,
+		capturev1connect.CaptureServiceListSuggestionsProcedure,
+		capturev1connect.CaptureServiceConfirmSuggestionProcedure,
+		capturev1connect.CaptureServiceDismissSuggestionProcedure,
+		capturev1connect.CaptureServiceListCapturedNotificationsProcedure,
+		capturev1connect.CaptureServiceDeleteCapturedNotificationProcedure,
+		capturev1connect.CaptureServiceGetCaptureSettingsProcedure,
+		capturev1connect.CaptureServiceSetCaptureSettingsProcedure,
+		capturev1connect.CaptureServiceListPrefillRulesProcedure,
+		capturev1connect.CaptureServiceDeletePrefillRuleProcedure,
+		capturev1connect.CaptureServiceClearPrefillRulesProcedure,
+	} {
+		if got := post(t, mux, procedure); got != http.StatusNotFound {
+			t.Errorf("%s status = %d, want 404", procedure, got)
+		}
 	}
 }

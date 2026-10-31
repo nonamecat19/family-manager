@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,10 +17,18 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/sdk/go/capture/v1/capturev1connect"
+	dbcapture "github.com/nnc/family-manager/services/capture/db"
 	"github.com/nnc/family-manager/services/capture/internal/config"
+	"github.com/nnc/family-manager/services/capture/internal/crypto"
+	dbfs "github.com/nnc/family-manager/services/capture/internal/db"
+	"github.com/nnc/family-manager/services/capture/internal/handler"
+	"github.com/nnc/family-manager/services/capture/internal/members"
+	"github.com/nnc/family-manager/services/capture/internal/retention"
+	"github.com/nnc/family-manager/services/capture/internal/store"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
@@ -50,10 +59,6 @@ func probe() error {
 	return rpc.Probe(cfg.HTTPPort, 0)
 }
 
-type unimplemented struct {
-	capturev1connect.UnimplementedCaptureServiceHandler
-}
-
 func run() error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -62,16 +67,45 @@ func run() error {
 
 	log := logger.New(logger.Options{Service: "capture", Level: cfg.LogLevel, JSON: cfg.LogJSON})
 	logger.SetDefault(log)
-	log.Info("config loaded", slog.Any("config", cfg))
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	pool, err := database.Connect(ctx, database.Config{URL: cfg.DatabaseURL})
 	if err != nil {
-		return err
+		return fmt.Errorf("capture: connect database: %w", err)
 	}
 	defer pool.Close()
+
+	applied, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir)
+	if err != nil {
+		return fmt.Errorf("capture: apply database migrations: %w", err)
+	}
+	if len(applied) > 0 {
+		log.Info("migrations applied", slog.Any("versions", applied))
+	}
+
+	box, err := crypto.NewBox(base64.StdEncoding.EncodeToString(cfg.SealKey))
+	if err != nil {
+		return fmt.Errorf("capture: create seal box: %w", err)
+	}
+
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "capture"})
+	if err != nil {
+		return fmt.Errorf("capture: connect event bus: %w", err)
+	}
+	defer bus.Close()
+	if err := bus.EnsureStream(ctx, "family"); err != nil {
+		return fmt.Errorf("capture: ensure family event stream: %w", err)
+	}
+
+	st := store.New(pool)
+	memberRemoved := members.NewMemberRemoved(st, log)
+	stopMembers, err := bus.Subscribe(ctx, events.SubjectFamilyMemberRemoved, "capture-member-removed", memberRemoved.Handle)
+	if err != nil {
+		return fmt.Errorf("capture: subscribe to member removal: %w", err)
+	}
+	defer stopMembers()
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
 		JWKSURL:  cfg.JWKSURL,
@@ -82,22 +116,39 @@ func run() error {
 		return err
 	}
 
-	h := unimplemented{}
-	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
-	internalSrv := newServer(cfg.GRPCPort, internalMux(h, pool, log))
+	h := handler.New(handler.Options{
+		Queries: st.Queries(),
+		Tx:      st,
+		Box:     box,
+		Log:     log,
+	})
+	purger := retention.New(retention.Options{
+		Queries:  st.Queries(),
+		Members:  retention.NewMemberLister(dbcapture.New(pool)),
+		Interval: cfg.PurgeInterval,
+	})
+	errC := make(chan error, 3)
+	retentionCtx, cancelRetention := context.WithCancel(ctx)
+	retentionDone := startRetentionWorker(retentionCtx, purger, errC)
+	defer func() {
+		cancelRetention()
+		<-retentionDone
+	}()
 
-	errc := make(chan error, 2)
+	publicSrv := newServer(cfg.HTTPPort, publicMux(h, verifier, pool, log))
+	internalSrv := newServer(cfg.GRPCPort, internalMux(pool, log))
+
 	serve := func(srv *http.Server, name string) {
 		log.Info("listening", slog.String("listener", name), slog.String("addr", srv.Addr))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("%s listener: %w", name, err)
+			errC <- fmt.Errorf("%s listener: %w", name, err)
 		}
 	}
 	go serve(publicSrv, "public")
 	go serve(internalSrv, "internal")
 
 	select {
-	case err := <-errc:
+	case err := <-errC:
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
@@ -108,6 +159,25 @@ func run() error {
 		}
 		return internalSrv.Shutdown(shutdownCtx)
 	}
+}
+
+type retentionRunner interface {
+	Run(context.Context) error
+}
+
+func startRetentionWorker(ctx context.Context, worker retentionRunner, errC chan<- error) <-chan struct{} {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if err := worker.Run(ctx); err != nil && ctx.Err() == nil {
+			wrapped := fmt.Errorf("capture retention worker: %w", err)
+			select {
+			case errC <- wrapped:
+			case <-ctx.Done():
+			}
+		}
+	}()
+	return done
 }
 
 func publicMux(h capturev1connect.CaptureServiceHandler, verifier *fmauth.Verifier, pool database.Pinger, log *slog.Logger) *http.ServeMux {
@@ -122,14 +192,8 @@ func publicMux(h capturev1connect.CaptureServiceHandler, verifier *fmauth.Verifi
 	return mux
 }
 
-func internalMux(h capturev1connect.CaptureServiceHandler, pool database.Pinger, log *slog.Logger) *http.ServeMux {
+func internalMux(pool database.Pinger, log *slog.Logger) *http.ServeMux {
 	mux := http.NewServeMux()
-	path, svc := capturev1connect.NewCaptureServiceHandler(
-		h,
-		connect.WithReadMaxBytes(maxRequestBytes),
-		connect.WithInterceptors(rpc.Recover(log), rpc.Observe(log)),
-	)
-	mux.Handle(path, svc)
 	mux.Handle("GET "+rpc.MetricsPath, rpc.MetricsHandler())
 	mux.HandleFunc("GET /healthz", database.HealthHandler(pool, 0))
 	return mux
