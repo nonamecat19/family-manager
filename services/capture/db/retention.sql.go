@@ -84,3 +84,35 @@ func (q *Queries) DeleteOldDeletedNotificationKeys(ctx context.Context, arg Dele
 	}
 	return result.RowsAffected(), nil
 }
+
+const listRetentionMembers = `-- name: ListRetentionMembers :many
+SELECT family_id, user_id FROM captured_notifications
+UNION
+SELECT family_id, user_id FROM deleted_notification_keys
+ORDER BY family_id, user_id
+`
+
+type ListRetentionMembersRow struct {
+	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+func (q *Queries) ListRetentionMembers(ctx context.Context) ([]ListRetentionMembersRow, error) {
+	rows, err := q.db.Query(ctx, listRetentionMembers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRetentionMembersRow
+	for rows.Next() {
+		var i ListRetentionMembersRow
+		if err := rows.Scan(&i.FamilyID, &i.UserID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
