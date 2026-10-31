@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": []
+    "modules": ["dev.familymanager.capture.NotificationListenerModule"]
   }
 }
