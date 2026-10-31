@@ -1,4 +1,4 @@
-import { toDisplayError, useFamily } from "@fm/api";
+import { toDisplayError, useFamily, usePendingSuggestionsCount } from "@fm/api";
 import { Code } from "@connectrpc/connect";
 import { Tabs, useRouter, useSegments } from "expo-router";
 import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
@@ -16,6 +16,7 @@ export default function AppLayout() {
 function Gate() {
   const { t } = useI18n();
   const family = useFamily();
+  const pendingSuggestions = usePendingSuggestionsCount();
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
@@ -71,9 +72,14 @@ function Gate() {
         listeners={freshOnTabPress("add")}
       />
       <Tabs.Screen
-        name="capture"
-        options={{ title: t("capture.title"), tabBarIcon: tabIcon("tray") }}
-        listeners={freshOnTabPress("capture")}
+        name="inbox"
+        options={{
+          title: pendingSuggestions.data
+            ? `${t("capture.title")} (${pendingSuggestions.data})`
+            : t("capture.title"),
+          tabBarIcon: tabIcon("tray"),
+        }}
+        listeners={freshOnTabPress("inbox")}
       />
       <Tabs.Screen
         name="accounts"
@@ -93,6 +99,7 @@ function Gate() {
       <Tabs.Screen name="connected-accounts" options={{ href: null }} />
       <Tabs.Screen name="approve-device" options={{ href: null }} />
       <Tabs.Screen name="members/spending" options={{ href: null }} />
+      <Tabs.Screen name="capture" options={{ href: null }} />
       <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
