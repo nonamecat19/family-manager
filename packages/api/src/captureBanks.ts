@@ -21,22 +21,27 @@ export type BankParser = (notification: CapturedNotification) => ParsedNotificat
 
 const BANK_PARSERS: Array<{ packageName: string; parser: BankParser; verified: boolean }> = [
   {
-    packageName: "com.monobank",
+    packageName: "com.ftband.mono",
     verified: true,
     parser: parseMonobank,
   },
   {
-    packageName: "com.privatbank.privat24",
+    packageName: "ua.privatbank.ap24",
     verified: true,
     parser: parsePrivat24,
   },
   {
-    packageName: "com.pumb.mobile",
+    packageName: "ua.com.pumb.mobile",
     verified: false,
     parser: parsePUMB,
   },
   {
-    packageName: "com.sensebank.app",
+    packageName: "ua.alfabank.mobile.android",
+    verified: false,
+    parser: parseSense,
+  },
+  {
+    packageName: "ru.alfabank.mobile.ua.android",
     verified: false,
     parser: parseSense,
   },
