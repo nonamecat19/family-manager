@@ -330,6 +330,7 @@ export const queryKeys = {
   tasks: ["tasks"] as const,
   tasksList: (filters: TaskListFilters = {}) => ["tasks", "list", normalizeTaskFilters(filters)] as const,
   task: (id: string) => ["tasks", "detail", id] as const,
+  tasksById: (ids: readonly string[]) => ["tasks", "byId", ...ids] as const,
   birthdaysList: (filters: BirthdayListFilters = {}) => ["tasks", "birthdays", "list", normalizeBirthdayFilters(filters)] as const,
   birthday: (id: string) => ["tasks", "birthdays", "detail", id] as const,
   taskSettings: (filters: TaskSettingsFilters = {}) => ["tasks", "settings", normalizeTaskSettingsFilters(filters)] as const,
