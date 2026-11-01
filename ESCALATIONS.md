@@ -751,3 +751,35 @@ choosing production origins is the owner's. No browser or Tauri sign-in has been
 Also decided under the same delegation, owner may reverse: web sessions stay in memory only (a reload
 signs out); unsent notes stay on the device after a forced session end (E36); d42 light theme values
 as proposed in E33.
+
+## E40 — 0009/o22 Compose drill and restore wait: delegated gate decision (landed, o22 still blocked, owner)
+
+AGENT DECISION, 2026-12-08. Made by a delegated decision agent, not by the owner. Local `master`
+only: no push, deploy, non-local database, credential creation or change to a gate-check rule.
+
+Landed as `383e5349^..ffb9e5c4`. Authorizes only the STOPs on `infra/README.md`, `infra/restore.sh`
+and `infra/test-backup-encryption.sh`. Before a restore or drill on Docker, `restore.sh` now waits
+for Postgres to accept TCP inside the container it already selected: 90 attempts, then it fails
+without touching a database. Drill and live handling, `--allow-drift`, the typed confirmation and
+ownership are unchanged. `test-backup-encryption.sh` passes on `c6f86576`.
+
+o22 stays blocked. The Compose drill E37 found missing is recorded in
+`docs/runbooks/failure-drill.md`, and both cluster Postgres alerts fired in a local k3d cluster. The
+off-site restore used a local S3 server and throwaway data. No alert has reached Telegram.
+
+Owner to do:
+- Run one `restore.sh --drill --offsite <database>` from the real bucket, or write here that the
+  local S3 restore is enough. Either closes o22.
+- Decide when to fix the Postgres healthcheck in `infra/docker-compose.prod.yml`, which reports
+  healthy during first init of an empty volume. Fix: `pg_isready -h 127.0.0.1 -U ${POSTGRES_USER}`.
+  It recreates the Postgres container and briefly interrupts every service.
+
+## E41 — 0012 l09 and l25: delegated gate decisions (landed)
+
+AGENT DECISIONS, 2026-12-08, relayed by the implementing lane from its decision agents; not the
+owner's. Local `master` only.
+- l09: `pnpm-lock.yaml`, six added lines (`@fm/i18n` and `expo-localization` in `apps/home`).
+- l25: `.github/workflows/verify.yml`, one added step that runs `i18n-check`.
+
+Open: an in-app language choice overrides the Android per-app language setting; the Ukrainian app
+names changed to "Родинні ..." and need the l24 review; home web JS is at +4.63% of a 5% budget.
