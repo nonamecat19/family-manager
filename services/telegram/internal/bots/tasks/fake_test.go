@@ -62,6 +62,10 @@ func (f *fakeTasks) ListTasks(ctx context.Context, req *connect.Request[tasksv1.
 	return connect.NewResponse(&tasksv1.ListTasksResponse{Tasks: tasks}), nil
 }
 
+func (f *fakeTasks) GetTasks(context.Context, *connect.Request[tasksv1.GetTasksRequest]) (*connect.Response[tasksv1.GetTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+}
+
 func (f *fakeTasks) GetTask(ctx context.Context, req *connect.Request[tasksv1.GetTaskRequest]) (*connect.Response[tasksv1.GetTaskResponse], error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
