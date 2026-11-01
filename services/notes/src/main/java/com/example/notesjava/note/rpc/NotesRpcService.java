@@ -52,6 +52,7 @@ import com.nnc.familymanager.notes.v1.ListAttachmentsRequest;
 import com.nnc.familymanager.notes.v1.ListAttachmentsResponse;
 import com.nnc.familymanager.notes.v1.ArchiveNoteResponse;
 import com.nnc.familymanager.notes.v1.Block;
+import com.nnc.familymanager.notes.v1.BlockType;
 import com.nnc.familymanager.notes.v1.CreateNoteRequest;
 import com.nnc.familymanager.notes.v1.CreateNoteResponse;
 import com.nnc.familymanager.notes.v1.CreateNotebookRequest;
@@ -62,6 +63,8 @@ import com.nnc.familymanager.notes.v1.DeleteNotebookRequest;
 import com.nnc.familymanager.notes.v1.DeleteNotebookResponse;
 import com.nnc.familymanager.notes.v1.GetNoteRequest;
 import com.nnc.familymanager.notes.v1.GetNoteResponse;
+import com.nnc.familymanager.notes.v1.LinkBlockTaskRequest;
+import com.nnc.familymanager.notes.v1.LinkBlockTaskResponse;
 import com.nnc.familymanager.notes.v1.ListActivityRequest;
 import com.nnc.familymanager.notes.v1.ListActivityResponse;
 import com.nnc.familymanager.notes.v1.ListCommentsRequest;
@@ -211,6 +214,7 @@ public class NotesRpcService extends ConnectService {
         register("UpdateNote", UpdateNoteRequest.getDefaultInstance(), inTransaction(write, this::updateNote));
         register("ApplyNoteOps", ApplyNoteOpsRequest.getDefaultInstance(),
                 inTransaction(write, this::applyNoteOps));
+        register("LinkBlockTask", LinkBlockTaskRequest.getDefaultInstance(), inTransaction(write, this::linkBlockTask));
         register("MoveNote", MoveNoteRequest.getDefaultInstance(), inTransaction(write, this::moveNote));
         register("ToggleStar", ToggleStarRequest.getDefaultInstance(), inTransaction(write, this::toggleStar));
         register("ArchiveNote", ArchiveNoteRequest.getDefaultInstance(), inTransaction(write, this::archiveNote));
@@ -559,6 +563,43 @@ public class NotesRpcService extends ConnectService {
         notes.flush();
 
         return response.setNote(present(viewer, note, seen.access())).build();
+    }
+
+    LinkBlockTaskResponse linkBlockTask(LinkBlockTaskRequest request) {
+        Viewer viewer = viewer();
+        String taskId = taskId(request.getTaskId());
+        lock(request.getNoteId(), viewer);
+        Seen seen = editableNote(request.getNoteId(), viewer);
+        Note note = seen.note();
+
+        NoteDocument document = documents.load(note);
+        Block block = document.blocks().stream()
+                .filter(candidate -> candidate.getId().equals(request.getBlockId()))
+                .findFirst()
+                .orElseThrow(() -> ConnectException.notFound("that block does not exist"));
+        if (block.getType() != BlockType.BLOCK_TYPE_TODO) {
+            throw ConnectException.invalidArgument("only a checklist item can become a task");
+        }
+
+        String current = block.getTaskId();
+        if (current.isEmpty() || current.equals(request.getReplacesTaskId())) {
+            NoteMerge.link(document, block.getId(), taskId);
+            documents.save(note, document);
+            notes.flush();
+            current = taskId;
+        }
+        return LinkBlockTaskResponse.newBuilder()
+                .setNote(present(viewer, note, seen.access()))
+                .setTaskId(current)
+                .build();
+    }
+
+    private static String taskId(String value) {
+        try {
+            return UUID.fromString(value).toString();
+        } catch (IllegalArgumentException ex) {
+            throw ConnectException.invalidArgument("task_id is not a uuid");
+        }
     }
 
     private static List<NoteOp> validated(List<NoteOp> ops) {

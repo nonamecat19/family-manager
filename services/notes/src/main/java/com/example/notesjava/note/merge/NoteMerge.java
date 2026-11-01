@@ -311,12 +311,21 @@ public final class NoteMerge {
                         .setConflictAuthorUserId(marks.getConflictAuthorUserId())
                         .setConflictOfTitle(marks.getConflictOfTitle());
             }
+            Block linked = old != null ? old : keepIncomingMarks ? sent : null;
+            if (linked != null) {
+                merged.setTaskId(linked.getTaskId());
+            }
             next.add(merged.build());
         }
         document.replaceAll(next);
         if (!document.title().equals(title)) {
             document.retitle(title);
         }
+    }
+
+    public static void link(NoteDocument document, String blockId, String taskId) {
+        int index = document.indexOf(blockId);
+        document.set(index, document.block(index).toBuilder().setTaskId(taskId).build());
     }
 
     public static List<Block> identified(List<Block> blocks, Supplier<String> ids) {
