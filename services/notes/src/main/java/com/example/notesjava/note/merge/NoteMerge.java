@@ -221,6 +221,7 @@ public final class NoteMerge {
                 document.set(index, incoming.toBuilder()
                         .setId(id)
                         .setChecked(copy.getChecked())
+                        .setTaskId(copy.getTaskId())
                         .setRevision(revision)
                         .build());
             }
