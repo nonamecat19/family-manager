@@ -96,6 +96,7 @@ export {
   type SyncedNote,
 } from "./noteSync.ts";
 export { TITLE_FIELD, TITLE_LIMIT } from "./noteOps.ts";
+export * from "./noteTasks.ts";
 export * from "./identities.ts";
 export * from "./login.ts";
 export * from "./telegram.ts";
