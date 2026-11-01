@@ -20,6 +20,7 @@ type Querier interface {
 	CompleteTask(ctx context.Context, arg CompleteTaskParams) (Task, error)
 	CreateBirthday(ctx context.Context, arg CreateBirthdayParams) (Birthday, error)
 	CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error)
+	CreateTaskFromNote(ctx context.Context, arg CreateTaskFromNoteParams) (Task, error)
 	DeleteAssignees(ctx context.Context, arg DeleteAssigneesParams) error
 	DeleteBirthday(ctx context.Context, arg DeleteBirthdayParams) (int64, error)
 	DeleteCalendarLink(ctx context.Context, arg DeleteCalendarLinkParams) error
@@ -50,7 +51,9 @@ type Querier interface {
 	GetMembershipStateForUpdate(ctx context.Context, arg GetMembershipStateForUpdateParams) (MembershipState, error)
 	GetReminder(ctx context.Context, arg GetReminderParams) (TaskReminder, error)
 	GetTask(ctx context.Context, arg GetTaskParams) (Task, error)
+	GetTaskBySource(ctx context.Context, arg GetTaskBySourceParams) (Task, error)
 	GetTaskForUpdate(ctx context.Context, arg GetTaskForUpdateParams) (Task, error)
+	GetTasksByIDs(ctx context.Context, arg GetTasksByIDsParams) ([]Task, error)
 	InitFamilySettings(ctx context.Context, arg InitFamilySettingsParams) error
 	ListAllBirthdays(ctx context.Context) ([]Birthday, error)
 	ListAllFamilySettings(ctx context.Context) ([]FamilySetting, error)

@@ -3,6 +3,23 @@ INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, 
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
+-- name: CreateTaskFromNote :one
+INSERT INTO tasks (family_id, title, notes, priority, due_on, due_time, due_at, created_by_user_id, source_note_id, source_block_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (family_id, created_by_user_id, source_note_id, source_block_id)
+    WHERE source_note_id IS NOT NULL AND source_block_id IS NOT NULL
+    DO NOTHING
+RETURNING *;
+
+-- name: GetTaskBySource :one
+SELECT * FROM tasks
+WHERE family_id = $1 AND created_by_user_id = $2 AND source_note_id = $3 AND source_block_id = $4;
+
+-- name: GetTasksByIDs :many
+SELECT * FROM tasks
+WHERE family_id = sqlc.arg(family_id) AND id = ANY(sqlc.arg(ids)::uuid[])
+ORDER BY id;
+
 -- name: GetTask :one
 SELECT * FROM tasks
 WHERE id = $1 AND family_id = $2;

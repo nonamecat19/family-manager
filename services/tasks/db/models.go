@@ -112,6 +112,8 @@ type Task struct {
 	CompletedAt       pgtype.Timestamptz
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
+	SourceNoteID      *string
+	SourceBlockID     *string
 }
 
 type TaskAssignee struct {
