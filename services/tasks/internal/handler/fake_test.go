@@ -253,6 +253,46 @@ func (s *fakeStore) CreateTask(_ context.Context, arg db.CreateTaskParams) (db.T
 	return t, nil
 }
 
+func (s *fakeStore) CreateTaskFromNote(ctx context.Context, arg db.CreateTaskFromNoteParams) (db.Task, error) {
+	if _, err := s.GetTaskBySource(ctx, db.GetTaskBySourceParams{
+		FamilyID: arg.FamilyID, CreatedByUserID: arg.CreatedByUserID,
+		SourceNoteID: arg.SourceNoteID, SourceBlockID: arg.SourceBlockID,
+	}); err == nil {
+		return db.Task{}, pgx.ErrNoRows
+	}
+	t, err := s.CreateTask(ctx, db.CreateTaskParams{
+		FamilyID: arg.FamilyID, Title: arg.Title, Notes: arg.Notes, Priority: arg.Priority,
+		DueOn: arg.DueOn, DueTime: arg.DueTime, DueAt: arg.DueAt, CreatedByUserID: arg.CreatedByUserID,
+	})
+	if err != nil {
+		return db.Task{}, err
+	}
+	t.SourceNoteID, t.SourceBlockID = arg.SourceNoteID, arg.SourceBlockID
+	s.tasks[id(t.ID)] = t
+	return t, nil
+}
+
+func (s *fakeStore) GetTaskBySource(_ context.Context, arg db.GetTaskBySourceParams) (db.Task, error) {
+	for _, t := range s.tasks {
+		if same(t.FamilyID, arg.FamilyID) && same(t.CreatedByUserID, arg.CreatedByUserID) &&
+			t.SourceNoteID != nil && *t.SourceNoteID == *arg.SourceNoteID &&
+			t.SourceBlockID != nil && *t.SourceBlockID == *arg.SourceBlockID {
+			return t, nil
+		}
+	}
+	return db.Task{}, pgx.ErrNoRows
+}
+
+func (s *fakeStore) GetTasksByIDs(ctx context.Context, arg db.GetTasksByIDsParams) ([]db.Task, error) {
+	var out []db.Task
+	for _, taskID := range arg.Ids {
+		if t, err := s.GetTask(ctx, db.GetTaskParams{ID: taskID, FamilyID: arg.FamilyID}); err == nil {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
 func (s *fakeStore) GetTask(_ context.Context, arg db.GetTaskParams) (db.Task, error) {
 	t, ok := s.tasks[id(arg.ID)]
 	if !ok || !same(t.FamilyID, arg.FamilyID) {
