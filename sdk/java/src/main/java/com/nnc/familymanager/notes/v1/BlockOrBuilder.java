@@ -131,4 +131,16 @@ public interface BlockOrBuilder extends
    * <code>.notes.v1.Formatting formatting = 12 [json_name = "formatting"];</code>
    */
   com.nnc.familymanager.notes.v1.FormattingOrBuilder getFormattingOrBuilder();
+
+  /**
+   * <code>string task_id = 13 [json_name = "taskId"];</code>
+   * @return The taskId.
+   */
+  java.lang.String getTaskId();
+  /**
+   * <code>string task_id = 13 [json_name = "taskId"];</code>
+   * @return The bytes for taskId.
+   */
+  com.google.protobuf.ByteString
+      getTaskIdBytes();
 }

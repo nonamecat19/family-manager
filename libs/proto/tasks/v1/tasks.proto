@@ -7,6 +7,7 @@ import "google/protobuf/timestamp.proto";
 service TasksService {
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  rpc GetTasks(GetTasksRequest) returns (GetTasksResponse);
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
   rpc CompleteTask(CompleteTaskRequest) returns (CompleteTaskResponse);
@@ -73,6 +74,8 @@ message Task {
   google.protobuf.Timestamp created_at = 14;
   google.protobuf.Timestamp updated_at = 15;
   bool overdue = 16;
+  string source_note_id = 17;
+  string source_block_id = 18;
 }
 
 message AssigneeList {
@@ -98,6 +101,14 @@ message GetTaskResponse {
   Task task = 1;
 }
 
+message GetTasksRequest {
+  repeated string task_ids = 1;
+}
+
+message GetTasksResponse {
+  repeated Task tasks = 1;
+}
+
 message CreateTaskRequest {
   string title = 1;
   string notes = 2;
@@ -105,10 +116,13 @@ message CreateTaskRequest {
   string due_on = 4;
   string due_time = 5;
   repeated string assignee_user_ids = 6;
+  string source_note_id = 7;
+  string source_block_id = 8;
 }
 
 message CreateTaskResponse {
   Task task = 1;
+  bool already_existed = 2;
 }
 
 message UpdateTaskRequest {

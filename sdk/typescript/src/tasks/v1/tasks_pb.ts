@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/v1/tasks.proto.
  */
 export const file_tasks_v1_tasks: GenFile = /*@__PURE__*/
-  fileDesc("ChR0YXNrcy92MS90YXNrcy5wcm90bxIIdGFza3MudjEi1QMKBFRhc2sSCgoCaWQYASABKAkSEQoJZmFtaWx5X2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEg0KBW5vdGVzGAQgASgJEiQKCHByaW9yaXR5GAUgASgOMhIudGFza3MudjEuUHJpb3JpdHkSJAoGc3RhdHVzGAYgASgOMhQudGFza3MudjEuVGFza1N0YXR1cxIOCgZkdWVfb24YByABKAkSEAoIZHVlX3RpbWUYCCABKAkSGQoRYXNzaWduZWVfdXNlcl9pZHMYCSADKAkSGgoSY3JlYXRlZF9ieV91c2VyX2lkGAogASgJEhwKFGNvbXBsZXRlZF9ieV91c2VyX2lkGAsgASgJEioKBmR1ZV9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMY29tcGxldGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpjcmVhdGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdvdmVyZHVlGBAgASgIIiAKDEFzc2lnbmVlTGlzdBIQCgh1c2VyX2lkcxgBIAMoCSJfChBMaXN0VGFza3NSZXF1ZXN0EiQKBmZpbHRlchgBIAEoDjIULnRhc2tzLnYxLlRhc2tGaWx0ZXISEQoJcGFnZV9zaXplGAIgASgNEhIKCnBhZ2VfdG9rZW4YAyABKAkiSwoRTGlzdFRhc2tzUmVzcG9uc2USHQoFdGFza3MYASADKAsyDi50YXNrcy52MS5UYXNrEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIhCg5HZXRUYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJIi8KD0dldFRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udGFza3MudjEuVGFzayKUAQoRQ3JlYXRlVGFza1JlcXVlc3QSDQoFdGl0bGUYASABKAkSDQoFbm90ZXMYAiABKAkSJAoIcHJpb3JpdHkYAyABKA4yEi50YXNrcy52MS5Qcmlvcml0eRIOCgZkdWVfb24YBCABKAkSEAoIZHVlX3RpbWUYBSABKAkSGQoRYXNzaWduZWVfdXNlcl9pZHMYBiADKAkiMgoSQ3JlYXRlVGFza1Jlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50YXNrcy52MS5UYXNrIocCChFVcGRhdGVUYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJEhIKBXRpdGxlGAIgASgJSACIAQESEgoFbm90ZXMYAyABKAlIAYgBARIpCghwcmlvcml0eRgEIAEoDjISLnRhc2tzLnYxLlByaW9yaXR5SAKIAQESEwoGZHVlX29uGAUgASgJSAOIAQESFQoIZHVlX3RpbWUYBiABKAlIBIgBARIpCglhc3NpZ25lZXMYByABKAsyFi50YXNrcy52MS5Bc3NpZ25lZUxpc3RCCAoGX3RpdGxlQggKBl9ub3Rlc0ILCglfcHJpb3JpdHlCCQoHX2R1ZV9vbkILCglfZHVlX3RpbWUiMgoSVXBkYXRlVGFza1Jlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50YXNrcy52MS5UYXNrIiYKE0NvbXBsZXRlVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCSI0ChRDb21wbGV0ZVRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udGFza3MudjEuVGFzayIkChFSZW9wZW5UYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJIjIKElJlb3BlblRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udGFza3MudjEuVGFzayIkChFEZWxldGVUYXNrUmVxdWVzdBIPCgd0YXNrX2lkGAEgASgJIhQKEkRlbGV0ZVRhc2tSZXNwb25zZSKXAgoIQmlydGhkYXkSCgoCaWQYASABKAkSEQoJZmFtaWx5X2lkGAIgASgJEgwKBG5hbWUYAyABKAkSCwoDZGF5GAQgASgFEg0KBW1vbnRoGAUgASgFEgwKBHllYXIYBiABKAUSGgoScmVtaW5kX2RheXNfYmVmb3JlGAcgASgFEg8KB25leHRfb24YCCABKAkSEgoKZGF5c191bnRpbBgJIAEoBRITCgt0dXJuaW5nX2FnZRgKIAEoBRIuCgpjcmVhdGVkX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIWChRMaXN0QmlydGhkYXlzUmVxdWVzdCI+ChVMaXN0QmlydGhkYXlzUmVzcG9uc2USJQoJYmlydGhkYXlzGAEgAygLMhIudGFza3MudjEuQmlydGhkYXkiawoVQ3JlYXRlQmlydGhkYXlSZXF1ZXN0EgwKBG5hbWUYASABKAkSCwoDZGF5GAIgASgFEg0KBW1vbnRoGAMgASgFEgwKBHllYXIYBCABKAUSGgoScmVtaW5kX2RheXNfYmVmb3JlGAUgASgFIj4KFkNyZWF0ZUJpcnRoZGF5UmVzcG9uc2USJAoIYmlydGhkYXkYASABKAsyEi50YXNrcy52MS5CaXJ0aGRheSLUAQoVVXBkYXRlQmlydGhkYXlSZXF1ZXN0EhMKC2JpcnRoZGF5X2lkGAEgASgJEhEKBG5hbWUYAiABKAlIAIgBARIQCgNkYXkYAyABKAVIAYgBARISCgVtb250aBgEIAEoBUgCiAEBEhEKBHllYXIYBSABKAVIA4gBARIfChJyZW1pbmRfZGF5c19iZWZvcmUYBiABKAVIBIgBAUIHCgVfbmFtZUIGCgRfZGF5QggKBl9tb250aEIHCgVfeWVhckIVChNfcmVtaW5kX2RheXNfYmVmb3JlIj4KFlVwZGF0ZUJpcnRoZGF5UmVzcG9uc2USJAoIYmlydGhkYXkYASABKAsyEi50YXNrcy52MS5CaXJ0aGRheSIsChVEZWxldGVCaXJ0aGRheVJlcXVlc3QSEwoLYmlydGhkYXlfaWQYASABKAkiGAoWRGVsZXRlQmlydGhkYXlSZXNwb25zZSI3Cg5GYW1pbHlTZXR0aW5ncxIQCgh0aW1lem9uZRgBIAEoCRITCgtkaWdlc3RfdGltZRgCIAEoCSIzChhHZXRGYW1pbHlTZXR0aW5nc1JlcXVlc3QSFwoPZGV2aWNlX3RpbWV6b25lGAEgASgJIkcKGUdldEZhbWlseVNldHRpbmdzUmVzcG9uc2USKgoIc2V0dGluZ3MYASABKAsyGC50YXNrcy52MS5GYW1pbHlTZXR0aW5ncyI+ChhTZXRGYW1pbHlTZXR0aW5nc1JlcXVlc3QSFQoIdGltZXpvbmUYASABKAlIAIgBAUILCglfdGltZXpvbmUiRwoZU2V0RmFtaWx5U2V0dGluZ3NSZXNwb25zZRIqCghzZXR0aW5ncxgBIAEoCzIYLnRhc2tzLnYxLkZhbWlseVNldHRpbmdzIs8BChBHb29nbGVDb25uZWN0aW9uEhIKCmNvbmZpZ3VyZWQYASABKAgSEQoJY29ubmVjdGVkGAIgASgIEhEKCWNsaWVudF9pZBgDIAEoCRINCgVlbWFpbBgEIAEoCRITCgtjYWxlbmRhcl9pZBgFIAEoCRIVCg1jYWxlbmRhcl9uYW1lGAYgASgJEjIKDmxhc3Rfc3luY2VkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpsYXN0X2Vycm9yGAggASgJIhwKGkdldEdvb2dsZUNvbm5lY3Rpb25SZXF1ZXN0Ik0KG0dldEdvb2dsZUNvbm5lY3Rpb25SZXNwb25zZRIuCgpjb25uZWN0aW9uGAEgASgLMhoudGFza3MudjEuR29vZ2xlQ29ubmVjdGlvbiJRChRDb25uZWN0R29vZ2xlUmVxdWVzdBIMCgRjb2RlGAEgASgJEhUKDWNvZGVfdmVyaWZpZXIYAiABKAkSFAoMcmVkaXJlY3RfdXJpGAMgASgJIkcKFUNvbm5lY3RHb29nbGVSZXNwb25zZRIuCgpjb25uZWN0aW9uGAEgASgLMhoudGFza3MudjEuR29vZ2xlQ29ubmVjdGlvbiIZChdEaXNjb25uZWN0R29vZ2xlUmVxdWVzdCIaChhEaXNjb25uZWN0R29vZ2xlUmVzcG9uc2UiOwoOR29vZ2xlQ2FsZW5kYXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdwcmltYXJ5GAMgASgIIhwKGkxpc3RHb29nbGVDYWxlbmRhcnNSZXF1ZXN0IkoKG0xpc3RHb29nbGVDYWxlbmRhcnNSZXNwb25zZRIrCgljYWxlbmRhcnMYASADKAsyGC50YXNrcy52MS5Hb29nbGVDYWxlbmRhciIvChhTZXRHb29nbGVDYWxlbmRhclJlcXVlc3QSEwoLY2FsZW5kYXJfaWQYASABKAkiSwoZU2V0R29vZ2xlQ2FsZW5kYXJSZXNwb25zZRIuCgpjb25uZWN0aW9uGAEgASgLMhoudGFza3MudjEuR29vZ2xlQ29ubmVjdGlvbiKvAQoIUmVtaW5kZXISCgoCaWQYASABKAkSJAoEa2luZBgCIAEoDjIWLnRhc2tzLnYxLlJlbWluZGVyS2luZBIcCgR0YXNrGAMgASgLMg4udGFza3MudjEuVGFzaxIkCghiaXJ0aGRheRgEIAEoCzISLnRhc2tzLnYxLkJpcnRoZGF5Ei0KCXJlbWluZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGwoZTGlzdE15RHVlUmVtaW5kZXJzUmVxdWVzdCJDChpMaXN0TXlEdWVSZW1pbmRlcnNSZXNwb25zZRIlCglyZW1pbmRlcnMYASADKAsyEi50YXNrcy52MS5SZW1pbmRlciIpChJBY2tSZW1pbmRlclJlcXVlc3QSEwoLcmVtaW5kZXJfaWQYASABKAkiFQoTQWNrUmVtaW5kZXJSZXNwb25zZSJUChVTbm9vemVSZW1pbmRlclJlcXVlc3QSEwoLcmVtaW5kZXJfaWQYASABKAkSJgoGb3B0aW9uGAIgASgOMhYudGFza3MudjEuU25vb3plT3B0aW9uIkcKFlNub296ZVJlbWluZGVyUmVzcG9uc2USLQoJcmVtaW5kX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCISChBHZXREaWdlc3RSZXF1ZXN0Ip4BChFHZXREaWdlc3RSZXNwb25zZRIMCgRkYXRlGAEgASgJEgsKA2R1ZRgCIAEoCBIdCgV0b2RheRgDIAMoCzIOLnRhc2tzLnYxLlRhc2sSHwoHb3ZlcmR1ZRgEIAMoCzIOLnRhc2tzLnYxLlRhc2sSLgoSdXBjb21pbmdfYmlydGhkYXlzGAUgAygLMhIudGFza3MudjEuQmlydGhkYXkiJQoVTWFya0RpZ2VzdFNlbnRSZXF1ZXN0EgwKBGRhdGUYASABKAkiGAoWTWFya0RpZ2VzdFNlbnRSZXNwb25zZSKvAQoRVGFza0Fzc2lnbmVkRXZlbnQSEQoJZmFtaWx5X2lkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSGQoRYXNzaWduZWVfdXNlcl9pZHMYBCADKAkSGwoTYXNzaWduZWRfYnlfdXNlcl9pZBgFIAEoCRIvCgtvY2N1cnJlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiuQEKDFRhc2tEdWVFdmVudBIRCglmYW1pbHlfaWQYASABKAkSDwoHdGFza19pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRIZChFhc3NpZ25lZV91c2VyX2lkcxgEIAMoCRIqCgZkdWVfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC29jY3VycmVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCK4AQoVQmlydGhkYXlVcGNvbWluZ0V2ZW50EhEKCWZhbWlseV9pZBgBIAEoCRITCgtiaXJ0aGRheV9pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB25leHRfb24YBCABKAkSEgoKZGF5c191bnRpbBgFIAEoBRITCgt0dXJuaW5nX2FnZRgGIAEoBRIvCgtvY2N1cnJlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAqcwoIUHJpb3JpdHkSGAoUUFJJT1JJVFlfVU5TUEVDSUZJRUQQABIQCgxQUklPUklUWV9MT1cQARITCg9QUklPUklUWV9NRURJVU0QAhIRCg1QUklPUklUWV9ISUdIEAMSEwoPUFJJT1JJVFlfVVJHRU5UEAQqVQoKVGFza1N0YXR1cxIbChdUQVNLX1NUQVRVU19VTlNQRUNJRklFRBAAEhQKEFRBU0tfU1RBVFVTX09QRU4QARIUChBUQVNLX1NUQVRVU19ET05FEAIqgAEKClRhc2tGaWx0ZXISGwoXVEFTS19GSUxURVJfVU5TUEVDSUZJRUQQABIUChBUQVNLX0ZJTFRFUl9PUEVOEAESFAoQVEFTS19GSUxURVJfTUlORRACEhQKEFRBU0tfRklMVEVSX0RPTkUQAxITCg9UQVNLX0ZJTFRFUl9BTEwQBCplCgxSZW1pbmRlcktpbmQSHQoZUkVNSU5ERVJfS0lORF9VTlNQRUNJRklFRBAAEhoKFlJFTUlOREVSX0tJTkRfVEFTS19EVUUQARIaChZSRU1JTkRFUl9LSU5EX0JJUlRIREFZEAIqbQoMU25vb3plT3B0aW9uEh0KGVNOT09aRV9PUFRJT05fVU5TUEVDSUZJRUQQABIaChZTTk9PWkVfT1BUSU9OX09ORV9IT1VSEAESIgoeU05PT1pFX09QVElPTl9UT01PUlJPV19NT1JOSU5HEAIyhA8KDFRhc2tzU2VydmljZRJECglMaXN0VGFza3MSGi50YXNrcy52MS5MaXN0VGFza3NSZXF1ZXN0GhsudGFza3MudjEuTGlzdFRhc2tzUmVzcG9uc2USPgoHR2V0VGFzaxIYLnRhc2tzLnYxLkdldFRhc2tSZXF1ZXN0GhkudGFza3MudjEuR2V0VGFza1Jlc3BvbnNlEkcKCkNyZWF0ZVRhc2sSGy50YXNrcy52MS5DcmVhdGVUYXNrUmVxdWVzdBocLnRhc2tzLnYxLkNyZWF0ZVRhc2tSZXNwb25zZRJHCgpVcGRhdGVUYXNrEhsudGFza3MudjEuVXBkYXRlVGFza1JlcXVlc3QaHC50YXNrcy52MS5VcGRhdGVUYXNrUmVzcG9uc2USTQoMQ29tcGxldGVUYXNrEh0udGFza3MudjEuQ29tcGxldGVUYXNrUmVxdWVzdBoeLnRhc2tzLnYxLkNvbXBsZXRlVGFza1Jlc3BvbnNlEkcKClJlb3BlblRhc2sSGy50YXNrcy52MS5SZW9wZW5UYXNrUmVxdWVzdBocLnRhc2tzLnYxLlJlb3BlblRhc2tSZXNwb25zZRJHCgpEZWxldGVUYXNrEhsudGFza3MudjEuRGVsZXRlVGFza1JlcXVlc3QaHC50YXNrcy52MS5EZWxldGVUYXNrUmVzcG9uc2USUAoNTGlzdEJpcnRoZGF5cxIeLnRhc2tzLnYxLkxpc3RCaXJ0aGRheXNSZXF1ZXN0Gh8udGFza3MudjEuTGlzdEJpcnRoZGF5c1Jlc3BvbnNlElMKDkNyZWF0ZUJpcnRoZGF5Eh8udGFza3MudjEuQ3JlYXRlQmlydGhkYXlSZXF1ZXN0GiAudGFza3MudjEuQ3JlYXRlQmlydGhkYXlSZXNwb25zZRJTCg5VcGRhdGVCaXJ0aGRheRIfLnRhc2tzLnYxLlVwZGF0ZUJpcnRoZGF5UmVxdWVzdBogLnRhc2tzLnYxLlVwZGF0ZUJpcnRoZGF5UmVzcG9uc2USUwoORGVsZXRlQmlydGhkYXkSHy50YXNrcy52MS5EZWxldGVCaXJ0aGRheVJlcXVlc3QaIC50YXNrcy52MS5EZWxldGVCaXJ0aGRheVJlc3BvbnNlElwKEUdldEZhbWlseVNldHRpbmdzEiIudGFza3MudjEuR2V0RmFtaWx5U2V0dGluZ3NSZXF1ZXN0GiMudGFza3MudjEuR2V0RmFtaWx5U2V0dGluZ3NSZXNwb25zZRJcChFTZXRGYW1pbHlTZXR0aW5ncxIiLnRhc2tzLnYxLlNldEZhbWlseVNldHRpbmdzUmVxdWVzdBojLnRhc2tzLnYxLlNldEZhbWlseVNldHRpbmdzUmVzcG9uc2USYgoTR2V0R29vZ2xlQ29ubmVjdGlvbhIkLnRhc2tzLnYxLkdldEdvb2dsZUNvbm5lY3Rpb25SZXF1ZXN0GiUudGFza3MudjEuR2V0R29vZ2xlQ29ubmVjdGlvblJlc3BvbnNlElAKDUNvbm5lY3RHb29nbGUSHi50YXNrcy52MS5Db25uZWN0R29vZ2xlUmVxdWVzdBofLnRhc2tzLnYxLkNvbm5lY3RHb29nbGVSZXNwb25zZRJZChBEaXNjb25uZWN0R29vZ2xlEiEudGFza3MudjEuRGlzY29ubmVjdEdvb2dsZVJlcXVlc3QaIi50YXNrcy52MS5EaXNjb25uZWN0R29vZ2xlUmVzcG9uc2USYgoTTGlzdEdvb2dsZUNhbGVuZGFycxIkLnRhc2tzLnYxLkxpc3RHb29nbGVDYWxlbmRhcnNSZXF1ZXN0GiUudGFza3MudjEuTGlzdEdvb2dsZUNhbGVuZGFyc1Jlc3BvbnNlElwKEVNldEdvb2dsZUNhbGVuZGFyEiIudGFza3MudjEuU2V0R29vZ2xlQ2FsZW5kYXJSZXF1ZXN0GiMudGFza3MudjEuU2V0R29vZ2xlQ2FsZW5kYXJSZXNwb25zZRJfChJMaXN0TXlEdWVSZW1pbmRlcnMSIy50YXNrcy52MS5MaXN0TXlEdWVSZW1pbmRlcnNSZXF1ZXN0GiQudGFza3MudjEuTGlzdE15RHVlUmVtaW5kZXJzUmVzcG9uc2USSgoLQWNrUmVtaW5kZXISHC50YXNrcy52MS5BY2tSZW1pbmRlclJlcXVlc3QaHS50YXNrcy52MS5BY2tSZW1pbmRlclJlc3BvbnNlElMKDlNub296ZVJlbWluZGVyEh8udGFza3MudjEuU25vb3plUmVtaW5kZXJSZXF1ZXN0GiAudGFza3MudjEuU25vb3plUmVtaW5kZXJSZXNwb25zZRJECglHZXREaWdlc3QSGi50YXNrcy52MS5HZXREaWdlc3RSZXF1ZXN0GhsudGFza3MudjEuR2V0RGlnZXN0UmVzcG9uc2USUwoOTWFya0RpZ2VzdFNlbnQSHy50YXNrcy52MS5NYXJrRGlnZXN0U2VudFJlcXVlc3QaIC50YXNrcy52MS5NYXJrRGlnZXN0U2VudFJlc3BvbnNlQpIBCgxjb20udGFza3MudjFCClRhc2tzUHJvdG9QAVo1Z2l0aHViLmNvbS9ubmMvZmFtaWx5LW1hbmFnZXIvc2RrL2dvL3Rhc2tzL3YxO3Rhc2tzdjGiAgNUWFiqAghUYXNrcy5WMcoCCFRhc2tzXFYx4gIUVGFza3NcVjFcR1BCTWV0YWRhdGHqAglUYXNrczo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChR0YXNrcy92MS90YXNrcy5wcm90bxIIdGFza3MudjEihgQKBFRhc2sSCgoCaWQYASABKAkSEQoJZmFtaWx5X2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEg0KBW5vdGVzGAQgASgJEiQKCHByaW9yaXR5GAUgASgOMhIudGFza3MudjEuUHJpb3JpdHkSJAoGc3RhdHVzGAYgASgOMhQudGFza3MudjEuVGFza1N0YXR1cxIOCgZkdWVfb24YByABKAkSEAoIZHVlX3RpbWUYCCABKAkSGQoRYXNzaWduZWVfdXNlcl9pZHMYCSADKAkSGgoSY3JlYXRlZF9ieV91c2VyX2lkGAogASgJEhwKFGNvbXBsZXRlZF9ieV91c2VyX2lkGAsgASgJEioKBmR1ZV9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMY29tcGxldGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpjcmVhdGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdvdmVyZHVlGBAgASgIEhYKDnNvdXJjZV9ub3RlX2lkGBEgASgJEhcKD3NvdXJjZV9ibG9ja19pZBgSIAEoCSIgCgxBc3NpZ25lZUxpc3QSEAoIdXNlcl9pZHMYASADKAkiXwoQTGlzdFRhc2tzUmVxdWVzdBIkCgZmaWx0ZXIYASABKA4yFC50YXNrcy52MS5UYXNrRmlsdGVyEhEKCXBhZ2Vfc2l6ZRgCIAEoDRISCgpwYWdlX3Rva2VuGAMgASgJIksKEUxpc3RUYXNrc1Jlc3BvbnNlEh0KBXRhc2tzGAEgAygLMg4udGFza3MudjEuVGFzaxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiIQoOR2V0VGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCSIvCg9HZXRUYXNrUmVzcG9uc2USHAoEdGFzaxgBIAEoCzIOLnRhc2tzLnYxLlRhc2siIwoPR2V0VGFza3NSZXF1ZXN0EhAKCHRhc2tfaWRzGAEgAygJIjEKEEdldFRhc2tzUmVzcG9uc2USHQoFdGFza3MYASADKAsyDi50YXNrcy52MS5UYXNrIsUBChFDcmVhdGVUYXNrUmVxdWVzdBINCgV0aXRsZRgBIAEoCRINCgVub3RlcxgCIAEoCRIkCghwcmlvcml0eRgDIAEoDjISLnRhc2tzLnYxLlByaW9yaXR5Eg4KBmR1ZV9vbhgEIAEoCRIQCghkdWVfdGltZRgFIAEoCRIZChFhc3NpZ25lZV91c2VyX2lkcxgGIAMoCRIWCg5zb3VyY2Vfbm90ZV9pZBgHIAEoCRIXCg9zb3VyY2VfYmxvY2tfaWQYCCABKAkiSwoSQ3JlYXRlVGFza1Jlc3BvbnNlEhwKBHRhc2sYASABKAsyDi50YXNrcy52MS5UYXNrEhcKD2FscmVhZHlfZXhpc3RlZBgCIAEoCCKHAgoRVXBkYXRlVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCRISCgV0aXRsZRgCIAEoCUgAiAEBEhIKBW5vdGVzGAMgASgJSAGIAQESKQoIcHJpb3JpdHkYBCABKA4yEi50YXNrcy52MS5Qcmlvcml0eUgCiAEBEhMKBmR1ZV9vbhgFIAEoCUgDiAEBEhUKCGR1ZV90aW1lGAYgASgJSASIAQESKQoJYXNzaWduZWVzGAcgASgLMhYudGFza3MudjEuQXNzaWduZWVMaXN0QggKBl90aXRsZUIICgZfbm90ZXNCCwoJX3ByaW9yaXR5QgkKB19kdWVfb25CCwoJX2R1ZV90aW1lIjIKElVwZGF0ZVRhc2tSZXNwb25zZRIcCgR0YXNrGAEgASgLMg4udGFza3MudjEuVGFzayImChNDb21wbGV0ZVRhc2tSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAkiNAoUQ29tcGxldGVUYXNrUmVzcG9uc2USHAoEdGFzaxgBIAEoCzIOLnRhc2tzLnYxLlRhc2siJAoRUmVvcGVuVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCSIyChJSZW9wZW5UYXNrUmVzcG9uc2USHAoEdGFzaxgBIAEoCzIOLnRhc2tzLnYxLlRhc2siJAoRRGVsZXRlVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoCSIUChJEZWxldGVUYXNrUmVzcG9uc2UilwIKCEJpcnRoZGF5EgoKAmlkGAEgASgJEhEKCWZhbWlseV9pZBgCIAEoCRIMCgRuYW1lGAMgASgJEgsKA2RheRgEIAEoBRINCgVtb250aBgFIAEoBRIMCgR5ZWFyGAYgASgFEhoKEnJlbWluZF9kYXlzX2JlZm9yZRgHIAEoBRIPCgduZXh0X29uGAggASgJEhIKCmRheXNfdW50aWwYCSABKAUSEwoLdHVybmluZ19hZ2UYCiABKAUSLgoKY3JlYXRlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiFgoUTGlzdEJpcnRoZGF5c1JlcXVlc3QiPgoVTGlzdEJpcnRoZGF5c1Jlc3BvbnNlEiUKCWJpcnRoZGF5cxgBIAMoCzISLnRhc2tzLnYxLkJpcnRoZGF5ImsKFUNyZWF0ZUJpcnRoZGF5UmVxdWVzdBIMCgRuYW1lGAEgASgJEgsKA2RheRgCIAEoBRINCgVtb250aBgDIAEoBRIMCgR5ZWFyGAQgASgFEhoKEnJlbWluZF9kYXlzX2JlZm9yZRgFIAEoBSI+ChZDcmVhdGVCaXJ0aGRheVJlc3BvbnNlEiQKCGJpcnRoZGF5GAEgASgLMhIudGFza3MudjEuQmlydGhkYXki1AEKFVVwZGF0ZUJpcnRoZGF5UmVxdWVzdBITCgtiaXJ0aGRheV9pZBgBIAEoCRIRCgRuYW1lGAIgASgJSACIAQESEAoDZGF5GAMgASgFSAGIAQESEgoFbW9udGgYBCABKAVIAogBARIRCgR5ZWFyGAUgASgFSAOIAQESHwoScmVtaW5kX2RheXNfYmVmb3JlGAYgASgFSASIAQFCBwoFX25hbWVCBgoEX2RheUIICgZfbW9udGhCBwoFX3llYXJCFQoTX3JlbWluZF9kYXlzX2JlZm9yZSI+ChZVcGRhdGVCaXJ0aGRheVJlc3BvbnNlEiQKCGJpcnRoZGF5GAEgASgLMhIudGFza3MudjEuQmlydGhkYXkiLAoVRGVsZXRlQmlydGhkYXlSZXF1ZXN0EhMKC2JpcnRoZGF5X2lkGAEgASgJIhgKFkRlbGV0ZUJpcnRoZGF5UmVzcG9uc2UiNwoORmFtaWx5U2V0dGluZ3MSEAoIdGltZXpvbmUYASABKAkSEwoLZGlnZXN0X3RpbWUYAiABKAkiMwoYR2V0RmFtaWx5U2V0dGluZ3NSZXF1ZXN0EhcKD2RldmljZV90aW1lem9uZRgBIAEoCSJHChlHZXRGYW1pbHlTZXR0aW5nc1Jlc3BvbnNlEioKCHNldHRpbmdzGAEgASgLMhgudGFza3MudjEuRmFtaWx5U2V0dGluZ3MiPgoYU2V0RmFtaWx5U2V0dGluZ3NSZXF1ZXN0EhUKCHRpbWV6b25lGAEgASgJSACIAQFCCwoJX3RpbWV6b25lIkcKGVNldEZhbWlseVNldHRpbmdzUmVzcG9uc2USKgoIc2V0dGluZ3MYASABKAsyGC50YXNrcy52MS5GYW1pbHlTZXR0aW5ncyLPAQoQR29vZ2xlQ29ubmVjdGlvbhISCgpjb25maWd1cmVkGAEgASgIEhEKCWNvbm5lY3RlZBgCIAEoCBIRCgljbGllbnRfaWQYAyABKAkSDQoFZW1haWwYBCABKAkSEwoLY2FsZW5kYXJfaWQYBSABKAkSFQoNY2FsZW5kYXJfbmFtZRgGIAEoCRIyCg5sYXN0X3N5bmNlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbGFzdF9lcnJvchgIIAEoCSIcChpHZXRHb29nbGVDb25uZWN0aW9uUmVxdWVzdCJNChtHZXRHb29nbGVDb25uZWN0aW9uUmVzcG9uc2USLgoKY29ubmVjdGlvbhgBIAEoCzIaLnRhc2tzLnYxLkdvb2dsZUNvbm5lY3Rpb24iUQoUQ29ubmVjdEdvb2dsZVJlcXVlc3QSDAoEY29kZRgBIAEoCRIVCg1jb2RlX3ZlcmlmaWVyGAIgASgJEhQKDHJlZGlyZWN0X3VyaRgDIAEoCSJHChVDb25uZWN0R29vZ2xlUmVzcG9uc2USLgoKY29ubmVjdGlvbhgBIAEoCzIaLnRhc2tzLnYxLkdvb2dsZUNvbm5lY3Rpb24iGQoXRGlzY29ubmVjdEdvb2dsZVJlcXVlc3QiGgoYRGlzY29ubmVjdEdvb2dsZVJlc3BvbnNlIjsKDkdvb2dsZUNhbGVuZGFyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHcHJpbWFyeRgDIAEoCCIcChpMaXN0R29vZ2xlQ2FsZW5kYXJzUmVxdWVzdCJKChtMaXN0R29vZ2xlQ2FsZW5kYXJzUmVzcG9uc2USKwoJY2FsZW5kYXJzGAEgAygLMhgudGFza3MudjEuR29vZ2xlQ2FsZW5kYXIiLwoYU2V0R29vZ2xlQ2FsZW5kYXJSZXF1ZXN0EhMKC2NhbGVuZGFyX2lkGAEgASgJIksKGVNldEdvb2dsZUNhbGVuZGFyUmVzcG9uc2USLgoKY29ubmVjdGlvbhgBIAEoCzIaLnRhc2tzLnYxLkdvb2dsZUNvbm5lY3Rpb24irwEKCFJlbWluZGVyEgoKAmlkGAEgASgJEiQKBGtpbmQYAiABKA4yFi50YXNrcy52MS5SZW1pbmRlcktpbmQSHAoEdGFzaxgDIAEoCzIOLnRhc2tzLnYxLlRhc2sSJAoIYmlydGhkYXkYBCABKAsyEi50YXNrcy52MS5CaXJ0aGRheRItCglyZW1pbmRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhsKGUxpc3RNeUR1ZVJlbWluZGVyc1JlcXVlc3QiQwoaTGlzdE15RHVlUmVtaW5kZXJzUmVzcG9uc2USJQoJcmVtaW5kZXJzGAEgAygLMhIudGFza3MudjEuUmVtaW5kZXIiKQoSQWNrUmVtaW5kZXJSZXF1ZXN0EhMKC3JlbWluZGVyX2lkGAEgASgJIhUKE0Fja1JlbWluZGVyUmVzcG9uc2UiVAoVU25vb3plUmVtaW5kZXJSZXF1ZXN0EhMKC3JlbWluZGVyX2lkGAEgASgJEiYKBm9wdGlvbhgCIAEoDjIWLnRhc2tzLnYxLlNub296ZU9wdGlvbiJHChZTbm9vemVSZW1pbmRlclJlc3BvbnNlEi0KCXJlbWluZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiEgoQR2V0RGlnZXN0UmVxdWVzdCKeAQoRR2V0RGlnZXN0UmVzcG9uc2USDAoEZGF0ZRgBIAEoCRILCgNkdWUYAiABKAgSHQoFdG9kYXkYAyADKAsyDi50YXNrcy52MS5UYXNrEh8KB292ZXJkdWUYBCADKAsyDi50YXNrcy52MS5UYXNrEi4KEnVwY29taW5nX2JpcnRoZGF5cxgFIAMoCzISLnRhc2tzLnYxLkJpcnRoZGF5IiUKFU1hcmtEaWdlc3RTZW50UmVxdWVzdBIMCgRkYXRlGAEgASgJIhgKFk1hcmtEaWdlc3RTZW50UmVzcG9uc2UirwEKEVRhc2tBc3NpZ25lZEV2ZW50EhEKCWZhbWlseV9pZBgBIAEoCRIPCgd0YXNrX2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEhkKEWFzc2lnbmVlX3VzZXJfaWRzGAQgAygJEhsKE2Fzc2lnbmVkX2J5X3VzZXJfaWQYBSABKAkSLwoLb2NjdXJyZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIrkBCgxUYXNrRHVlRXZlbnQSEQoJZmFtaWx5X2lkGAEgASgJEg8KB3Rhc2tfaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSGQoRYXNzaWduZWVfdXNlcl9pZHMYBCADKAkSKgoGZHVlX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtvY2N1cnJlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiuAEKFUJpcnRoZGF5VXBjb21pbmdFdmVudBIRCglmYW1pbHlfaWQYASABKAkSEwoLYmlydGhkYXlfaWQYAiABKAkSDAoEbmFtZRgDIAEoCRIPCgduZXh0X29uGAQgASgJEhIKCmRheXNfdW50aWwYBSABKAUSEwoLdHVybmluZ19hZ2UYBiABKAUSLwoLb2NjdXJyZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKnMKCFByaW9yaXR5EhgKFFBSSU9SSVRZX1VOU1BFQ0lGSUVEEAASEAoMUFJJT1JJVFlfTE9XEAESEwoPUFJJT1JJVFlfTUVESVVNEAISEQoNUFJJT1JJVFlfSElHSBADEhMKD1BSSU9SSVRZX1VSR0VOVBAEKlUKClRhc2tTdGF0dXMSGwoXVEFTS19TVEFUVVNfVU5TUEVDSUZJRUQQABIUChBUQVNLX1NUQVRVU19PUEVOEAESFAoQVEFTS19TVEFUVVNfRE9ORRACKoABCgpUYXNrRmlsdGVyEhsKF1RBU0tfRklMVEVSX1VOU1BFQ0lGSUVEEAASFAoQVEFTS19GSUxURVJfT1BFThABEhQKEFRBU0tfRklMVEVSX01JTkUQAhIUChBUQVNLX0ZJTFRFUl9ET05FEAMSEwoPVEFTS19GSUxURVJfQUxMEAQqZQoMUmVtaW5kZXJLaW5kEh0KGVJFTUlOREVSX0tJTkRfVU5TUEVDSUZJRUQQABIaChZSRU1JTkRFUl9LSU5EX1RBU0tfRFVFEAESGgoWUkVNSU5ERVJfS0lORF9CSVJUSERBWRACKm0KDFNub296ZU9wdGlvbhIdChlTTk9PWkVfT1BUSU9OX1VOU1BFQ0lGSUVEEAASGgoWU05PT1pFX09QVElPTl9PTkVfSE9VUhABEiIKHlNOT09aRV9PUFRJT05fVE9NT1JST1dfTU9STklORxACMscPCgxUYXNrc1NlcnZpY2USRAoJTGlzdFRhc2tzEhoudGFza3MudjEuTGlzdFRhc2tzUmVxdWVzdBobLnRhc2tzLnYxLkxpc3RUYXNrc1Jlc3BvbnNlEj4KB0dldFRhc2sSGC50YXNrcy52MS5HZXRUYXNrUmVxdWVzdBoZLnRhc2tzLnYxLkdldFRhc2tSZXNwb25zZRJBCghHZXRUYXNrcxIZLnRhc2tzLnYxLkdldFRhc2tzUmVxdWVzdBoaLnRhc2tzLnYxLkdldFRhc2tzUmVzcG9uc2USRwoKQ3JlYXRlVGFzaxIbLnRhc2tzLnYxLkNyZWF0ZVRhc2tSZXF1ZXN0GhwudGFza3MudjEuQ3JlYXRlVGFza1Jlc3BvbnNlEkcKClVwZGF0ZVRhc2sSGy50YXNrcy52MS5VcGRhdGVUYXNrUmVxdWVzdBocLnRhc2tzLnYxLlVwZGF0ZVRhc2tSZXNwb25zZRJNCgxDb21wbGV0ZVRhc2sSHS50YXNrcy52MS5Db21wbGV0ZVRhc2tSZXF1ZXN0Gh4udGFza3MudjEuQ29tcGxldGVUYXNrUmVzcG9uc2USRwoKUmVvcGVuVGFzaxIbLnRhc2tzLnYxLlJlb3BlblRhc2tSZXF1ZXN0GhwudGFza3MudjEuUmVvcGVuVGFza1Jlc3BvbnNlEkcKCkRlbGV0ZVRhc2sSGy50YXNrcy52MS5EZWxldGVUYXNrUmVxdWVzdBocLnRhc2tzLnYxLkRlbGV0ZVRhc2tSZXNwb25zZRJQCg1MaXN0QmlydGhkYXlzEh4udGFza3MudjEuTGlzdEJpcnRoZGF5c1JlcXVlc3QaHy50YXNrcy52MS5MaXN0QmlydGhkYXlzUmVzcG9uc2USUwoOQ3JlYXRlQmlydGhkYXkSHy50YXNrcy52MS5DcmVhdGVCaXJ0aGRheVJlcXVlc3QaIC50YXNrcy52MS5DcmVhdGVCaXJ0aGRheVJlc3BvbnNlElMKDlVwZGF0ZUJpcnRoZGF5Eh8udGFza3MudjEuVXBkYXRlQmlydGhkYXlSZXF1ZXN0GiAudGFza3MudjEuVXBkYXRlQmlydGhkYXlSZXNwb25zZRJTCg5EZWxldGVCaXJ0aGRheRIfLnRhc2tzLnYxLkRlbGV0ZUJpcnRoZGF5UmVxdWVzdBogLnRhc2tzLnYxLkRlbGV0ZUJpcnRoZGF5UmVzcG9uc2USXAoRR2V0RmFtaWx5U2V0dGluZ3MSIi50YXNrcy52MS5HZXRGYW1pbHlTZXR0aW5nc1JlcXVlc3QaIy50YXNrcy52MS5HZXRGYW1pbHlTZXR0aW5nc1Jlc3BvbnNlElwKEVNldEZhbWlseVNldHRpbmdzEiIudGFza3MudjEuU2V0RmFtaWx5U2V0dGluZ3NSZXF1ZXN0GiMudGFza3MudjEuU2V0RmFtaWx5U2V0dGluZ3NSZXNwb25zZRJiChNHZXRHb29nbGVDb25uZWN0aW9uEiQudGFza3MudjEuR2V0R29vZ2xlQ29ubmVjdGlvblJlcXVlc3QaJS50YXNrcy52MS5HZXRHb29nbGVDb25uZWN0aW9uUmVzcG9uc2USUAoNQ29ubmVjdEdvb2dsZRIeLnRhc2tzLnYxLkNvbm5lY3RHb29nbGVSZXF1ZXN0Gh8udGFza3MudjEuQ29ubmVjdEdvb2dsZVJlc3BvbnNlElkKEERpc2Nvbm5lY3RHb29nbGUSIS50YXNrcy52MS5EaXNjb25uZWN0R29vZ2xlUmVxdWVzdBoiLnRhc2tzLnYxLkRpc2Nvbm5lY3RHb29nbGVSZXNwb25zZRJiChNMaXN0R29vZ2xlQ2FsZW5kYXJzEiQudGFza3MudjEuTGlzdEdvb2dsZUNhbGVuZGFyc1JlcXVlc3QaJS50YXNrcy52MS5MaXN0R29vZ2xlQ2FsZW5kYXJzUmVzcG9uc2USXAoRU2V0R29vZ2xlQ2FsZW5kYXISIi50YXNrcy52MS5TZXRHb29nbGVDYWxlbmRhclJlcXVlc3QaIy50YXNrcy52MS5TZXRHb29nbGVDYWxlbmRhclJlc3BvbnNlEl8KEkxpc3RNeUR1ZVJlbWluZGVycxIjLnRhc2tzLnYxLkxpc3RNeUR1ZVJlbWluZGVyc1JlcXVlc3QaJC50YXNrcy52MS5MaXN0TXlEdWVSZW1pbmRlcnNSZXNwb25zZRJKCgtBY2tSZW1pbmRlchIcLnRhc2tzLnYxLkFja1JlbWluZGVyUmVxdWVzdBodLnRhc2tzLnYxLkFja1JlbWluZGVyUmVzcG9uc2USUwoOU25vb3plUmVtaW5kZXISHy50YXNrcy52MS5Tbm9vemVSZW1pbmRlclJlcXVlc3QaIC50YXNrcy52MS5Tbm9vemVSZW1pbmRlclJlc3BvbnNlEkQKCUdldERpZ2VzdBIaLnRhc2tzLnYxLkdldERpZ2VzdFJlcXVlc3QaGy50YXNrcy52MS5HZXREaWdlc3RSZXNwb25zZRJTCg5NYXJrRGlnZXN0U2VudBIfLnRhc2tzLnYxLk1hcmtEaWdlc3RTZW50UmVxdWVzdBogLnRhc2tzLnYxLk1hcmtEaWdlc3RTZW50UmVzcG9uc2VCkgEKDGNvbS50YXNrcy52MUIKVGFza3NQcm90b1ABWjVnaXRodWIuY29tL25uYy9mYW1pbHktbWFuYWdlci9zZGsvZ28vdGFza3MvdjE7dGFza3N2MaICA1RYWKoCCFRhc2tzLlYxygIIVGFza3NcVjHiAhRUYXNrc1xWMVxHUEJNZXRhZGF0YeoCCVRhc2tzOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message tasks.v1.Task
@@ -97,6 +97,16 @@ export type Task = Message<"tasks.v1.Task"> & {
    * @generated from field: bool overdue = 16;
    */
   overdue: boolean;
+
+  /**
+   * @generated from field: string source_note_id = 17;
+   */
+  sourceNoteId: string;
+
+  /**
+   * @generated from field: string source_block_id = 18;
+   */
+  sourceBlockId: string;
 };
 
 /**
@@ -207,6 +217,40 @@ export const GetTaskResponseSchema: GenMessage<GetTaskResponse> = /*@__PURE__*/
   messageDesc(file_tasks_v1_tasks, 5);
 
 /**
+ * @generated from message tasks.v1.GetTasksRequest
+ */
+export type GetTasksRequest = Message<"tasks.v1.GetTasksRequest"> & {
+  /**
+   * @generated from field: repeated string task_ids = 1;
+   */
+  taskIds: string[];
+};
+
+/**
+ * Describes the message tasks.v1.GetTasksRequest.
+ * Use `create(GetTasksRequestSchema)` to create a new message.
+ */
+export const GetTasksRequestSchema: GenMessage<GetTasksRequest> = /*@__PURE__*/
+  messageDesc(file_tasks_v1_tasks, 6);
+
+/**
+ * @generated from message tasks.v1.GetTasksResponse
+ */
+export type GetTasksResponse = Message<"tasks.v1.GetTasksResponse"> & {
+  /**
+   * @generated from field: repeated tasks.v1.Task tasks = 1;
+   */
+  tasks: Task[];
+};
+
+/**
+ * Describes the message tasks.v1.GetTasksResponse.
+ * Use `create(GetTasksResponseSchema)` to create a new message.
+ */
+export const GetTasksResponseSchema: GenMessage<GetTasksResponse> = /*@__PURE__*/
+  messageDesc(file_tasks_v1_tasks, 7);
+
+/**
  * @generated from message tasks.v1.CreateTaskRequest
  */
 export type CreateTaskRequest = Message<"tasks.v1.CreateTaskRequest"> & {
@@ -239,6 +283,16 @@ export type CreateTaskRequest = Message<"tasks.v1.CreateTaskRequest"> & {
    * @generated from field: repeated string assignee_user_ids = 6;
    */
   assigneeUserIds: string[];
+
+  /**
+   * @generated from field: string source_note_id = 7;
+   */
+  sourceNoteId: string;
+
+  /**
+   * @generated from field: string source_block_id = 8;
+   */
+  sourceBlockId: string;
 };
 
 /**
@@ -246,7 +300,7 @@ export type CreateTaskRequest = Message<"tasks.v1.CreateTaskRequest"> & {
  * Use `create(CreateTaskRequestSchema)` to create a new message.
  */
 export const CreateTaskRequestSchema: GenMessage<CreateTaskRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 6);
+  messageDesc(file_tasks_v1_tasks, 8);
 
 /**
  * @generated from message tasks.v1.CreateTaskResponse
@@ -256,6 +310,11 @@ export type CreateTaskResponse = Message<"tasks.v1.CreateTaskResponse"> & {
    * @generated from field: tasks.v1.Task task = 1;
    */
   task?: Task | undefined;
+
+  /**
+   * @generated from field: bool already_existed = 2;
+   */
+  alreadyExisted: boolean;
 };
 
 /**
@@ -263,7 +322,7 @@ export type CreateTaskResponse = Message<"tasks.v1.CreateTaskResponse"> & {
  * Use `create(CreateTaskResponseSchema)` to create a new message.
  */
 export const CreateTaskResponseSchema: GenMessage<CreateTaskResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 7);
+  messageDesc(file_tasks_v1_tasks, 9);
 
 /**
  * @generated from message tasks.v1.UpdateTaskRequest
@@ -310,7 +369,7 @@ export type UpdateTaskRequest = Message<"tasks.v1.UpdateTaskRequest"> & {
  * Use `create(UpdateTaskRequestSchema)` to create a new message.
  */
 export const UpdateTaskRequestSchema: GenMessage<UpdateTaskRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 8);
+  messageDesc(file_tasks_v1_tasks, 10);
 
 /**
  * @generated from message tasks.v1.UpdateTaskResponse
@@ -327,7 +386,7 @@ export type UpdateTaskResponse = Message<"tasks.v1.UpdateTaskResponse"> & {
  * Use `create(UpdateTaskResponseSchema)` to create a new message.
  */
 export const UpdateTaskResponseSchema: GenMessage<UpdateTaskResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 9);
+  messageDesc(file_tasks_v1_tasks, 11);
 
 /**
  * @generated from message tasks.v1.CompleteTaskRequest
@@ -344,7 +403,7 @@ export type CompleteTaskRequest = Message<"tasks.v1.CompleteTaskRequest"> & {
  * Use `create(CompleteTaskRequestSchema)` to create a new message.
  */
 export const CompleteTaskRequestSchema: GenMessage<CompleteTaskRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 10);
+  messageDesc(file_tasks_v1_tasks, 12);
 
 /**
  * @generated from message tasks.v1.CompleteTaskResponse
@@ -361,7 +420,7 @@ export type CompleteTaskResponse = Message<"tasks.v1.CompleteTaskResponse"> & {
  * Use `create(CompleteTaskResponseSchema)` to create a new message.
  */
 export const CompleteTaskResponseSchema: GenMessage<CompleteTaskResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 11);
+  messageDesc(file_tasks_v1_tasks, 13);
 
 /**
  * @generated from message tasks.v1.ReopenTaskRequest
@@ -378,7 +437,7 @@ export type ReopenTaskRequest = Message<"tasks.v1.ReopenTaskRequest"> & {
  * Use `create(ReopenTaskRequestSchema)` to create a new message.
  */
 export const ReopenTaskRequestSchema: GenMessage<ReopenTaskRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 12);
+  messageDesc(file_tasks_v1_tasks, 14);
 
 /**
  * @generated from message tasks.v1.ReopenTaskResponse
@@ -395,7 +454,7 @@ export type ReopenTaskResponse = Message<"tasks.v1.ReopenTaskResponse"> & {
  * Use `create(ReopenTaskResponseSchema)` to create a new message.
  */
 export const ReopenTaskResponseSchema: GenMessage<ReopenTaskResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 13);
+  messageDesc(file_tasks_v1_tasks, 15);
 
 /**
  * @generated from message tasks.v1.DeleteTaskRequest
@@ -412,7 +471,7 @@ export type DeleteTaskRequest = Message<"tasks.v1.DeleteTaskRequest"> & {
  * Use `create(DeleteTaskRequestSchema)` to create a new message.
  */
 export const DeleteTaskRequestSchema: GenMessage<DeleteTaskRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 14);
+  messageDesc(file_tasks_v1_tasks, 16);
 
 /**
  * @generated from message tasks.v1.DeleteTaskResponse
@@ -425,7 +484,7 @@ export type DeleteTaskResponse = Message<"tasks.v1.DeleteTaskResponse"> & {
  * Use `create(DeleteTaskResponseSchema)` to create a new message.
  */
 export const DeleteTaskResponseSchema: GenMessage<DeleteTaskResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 15);
+  messageDesc(file_tasks_v1_tasks, 17);
 
 /**
  * @generated from message tasks.v1.Birthday
@@ -497,7 +556,7 @@ export type Birthday = Message<"tasks.v1.Birthday"> & {
  * Use `create(BirthdaySchema)` to create a new message.
  */
 export const BirthdaySchema: GenMessage<Birthday> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 16);
+  messageDesc(file_tasks_v1_tasks, 18);
 
 /**
  * @generated from message tasks.v1.ListBirthdaysRequest
@@ -510,7 +569,7 @@ export type ListBirthdaysRequest = Message<"tasks.v1.ListBirthdaysRequest"> & {
  * Use `create(ListBirthdaysRequestSchema)` to create a new message.
  */
 export const ListBirthdaysRequestSchema: GenMessage<ListBirthdaysRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 17);
+  messageDesc(file_tasks_v1_tasks, 19);
 
 /**
  * @generated from message tasks.v1.ListBirthdaysResponse
@@ -527,7 +586,7 @@ export type ListBirthdaysResponse = Message<"tasks.v1.ListBirthdaysResponse"> & 
  * Use `create(ListBirthdaysResponseSchema)` to create a new message.
  */
 export const ListBirthdaysResponseSchema: GenMessage<ListBirthdaysResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 18);
+  messageDesc(file_tasks_v1_tasks, 20);
 
 /**
  * @generated from message tasks.v1.CreateBirthdayRequest
@@ -564,7 +623,7 @@ export type CreateBirthdayRequest = Message<"tasks.v1.CreateBirthdayRequest"> & 
  * Use `create(CreateBirthdayRequestSchema)` to create a new message.
  */
 export const CreateBirthdayRequestSchema: GenMessage<CreateBirthdayRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 19);
+  messageDesc(file_tasks_v1_tasks, 21);
 
 /**
  * @generated from message tasks.v1.CreateBirthdayResponse
@@ -581,7 +640,7 @@ export type CreateBirthdayResponse = Message<"tasks.v1.CreateBirthdayResponse"> 
  * Use `create(CreateBirthdayResponseSchema)` to create a new message.
  */
 export const CreateBirthdayResponseSchema: GenMessage<CreateBirthdayResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 20);
+  messageDesc(file_tasks_v1_tasks, 22);
 
 /**
  * @generated from message tasks.v1.UpdateBirthdayRequest
@@ -623,7 +682,7 @@ export type UpdateBirthdayRequest = Message<"tasks.v1.UpdateBirthdayRequest"> & 
  * Use `create(UpdateBirthdayRequestSchema)` to create a new message.
  */
 export const UpdateBirthdayRequestSchema: GenMessage<UpdateBirthdayRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 21);
+  messageDesc(file_tasks_v1_tasks, 23);
 
 /**
  * @generated from message tasks.v1.UpdateBirthdayResponse
@@ -640,7 +699,7 @@ export type UpdateBirthdayResponse = Message<"tasks.v1.UpdateBirthdayResponse"> 
  * Use `create(UpdateBirthdayResponseSchema)` to create a new message.
  */
 export const UpdateBirthdayResponseSchema: GenMessage<UpdateBirthdayResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 22);
+  messageDesc(file_tasks_v1_tasks, 24);
 
 /**
  * @generated from message tasks.v1.DeleteBirthdayRequest
@@ -657,7 +716,7 @@ export type DeleteBirthdayRequest = Message<"tasks.v1.DeleteBirthdayRequest"> & 
  * Use `create(DeleteBirthdayRequestSchema)` to create a new message.
  */
 export const DeleteBirthdayRequestSchema: GenMessage<DeleteBirthdayRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 23);
+  messageDesc(file_tasks_v1_tasks, 25);
 
 /**
  * @generated from message tasks.v1.DeleteBirthdayResponse
@@ -670,7 +729,7 @@ export type DeleteBirthdayResponse = Message<"tasks.v1.DeleteBirthdayResponse"> 
  * Use `create(DeleteBirthdayResponseSchema)` to create a new message.
  */
 export const DeleteBirthdayResponseSchema: GenMessage<DeleteBirthdayResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 24);
+  messageDesc(file_tasks_v1_tasks, 26);
 
 /**
  * @generated from message tasks.v1.FamilySettings
@@ -692,7 +751,7 @@ export type FamilySettings = Message<"tasks.v1.FamilySettings"> & {
  * Use `create(FamilySettingsSchema)` to create a new message.
  */
 export const FamilySettingsSchema: GenMessage<FamilySettings> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 25);
+  messageDesc(file_tasks_v1_tasks, 27);
 
 /**
  * @generated from message tasks.v1.GetFamilySettingsRequest
@@ -709,7 +768,7 @@ export type GetFamilySettingsRequest = Message<"tasks.v1.GetFamilySettingsReques
  * Use `create(GetFamilySettingsRequestSchema)` to create a new message.
  */
 export const GetFamilySettingsRequestSchema: GenMessage<GetFamilySettingsRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 26);
+  messageDesc(file_tasks_v1_tasks, 28);
 
 /**
  * @generated from message tasks.v1.GetFamilySettingsResponse
@@ -726,7 +785,7 @@ export type GetFamilySettingsResponse = Message<"tasks.v1.GetFamilySettingsRespo
  * Use `create(GetFamilySettingsResponseSchema)` to create a new message.
  */
 export const GetFamilySettingsResponseSchema: GenMessage<GetFamilySettingsResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 27);
+  messageDesc(file_tasks_v1_tasks, 29);
 
 /**
  * @generated from message tasks.v1.SetFamilySettingsRequest
@@ -743,7 +802,7 @@ export type SetFamilySettingsRequest = Message<"tasks.v1.SetFamilySettingsReques
  * Use `create(SetFamilySettingsRequestSchema)` to create a new message.
  */
 export const SetFamilySettingsRequestSchema: GenMessage<SetFamilySettingsRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 28);
+  messageDesc(file_tasks_v1_tasks, 30);
 
 /**
  * @generated from message tasks.v1.SetFamilySettingsResponse
@@ -760,7 +819,7 @@ export type SetFamilySettingsResponse = Message<"tasks.v1.SetFamilySettingsRespo
  * Use `create(SetFamilySettingsResponseSchema)` to create a new message.
  */
 export const SetFamilySettingsResponseSchema: GenMessage<SetFamilySettingsResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 29);
+  messageDesc(file_tasks_v1_tasks, 31);
 
 /**
  * @generated from message tasks.v1.GoogleConnection
@@ -812,7 +871,7 @@ export type GoogleConnection = Message<"tasks.v1.GoogleConnection"> & {
  * Use `create(GoogleConnectionSchema)` to create a new message.
  */
 export const GoogleConnectionSchema: GenMessage<GoogleConnection> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 30);
+  messageDesc(file_tasks_v1_tasks, 32);
 
 /**
  * @generated from message tasks.v1.GetGoogleConnectionRequest
@@ -825,7 +884,7 @@ export type GetGoogleConnectionRequest = Message<"tasks.v1.GetGoogleConnectionRe
  * Use `create(GetGoogleConnectionRequestSchema)` to create a new message.
  */
 export const GetGoogleConnectionRequestSchema: GenMessage<GetGoogleConnectionRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 31);
+  messageDesc(file_tasks_v1_tasks, 33);
 
 /**
  * @generated from message tasks.v1.GetGoogleConnectionResponse
@@ -842,7 +901,7 @@ export type GetGoogleConnectionResponse = Message<"tasks.v1.GetGoogleConnectionR
  * Use `create(GetGoogleConnectionResponseSchema)` to create a new message.
  */
 export const GetGoogleConnectionResponseSchema: GenMessage<GetGoogleConnectionResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 32);
+  messageDesc(file_tasks_v1_tasks, 34);
 
 /**
  * @generated from message tasks.v1.ConnectGoogleRequest
@@ -869,7 +928,7 @@ export type ConnectGoogleRequest = Message<"tasks.v1.ConnectGoogleRequest"> & {
  * Use `create(ConnectGoogleRequestSchema)` to create a new message.
  */
 export const ConnectGoogleRequestSchema: GenMessage<ConnectGoogleRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 33);
+  messageDesc(file_tasks_v1_tasks, 35);
 
 /**
  * @generated from message tasks.v1.ConnectGoogleResponse
@@ -886,7 +945,7 @@ export type ConnectGoogleResponse = Message<"tasks.v1.ConnectGoogleResponse"> & 
  * Use `create(ConnectGoogleResponseSchema)` to create a new message.
  */
 export const ConnectGoogleResponseSchema: GenMessage<ConnectGoogleResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 34);
+  messageDesc(file_tasks_v1_tasks, 36);
 
 /**
  * @generated from message tasks.v1.DisconnectGoogleRequest
@@ -899,7 +958,7 @@ export type DisconnectGoogleRequest = Message<"tasks.v1.DisconnectGoogleRequest"
  * Use `create(DisconnectGoogleRequestSchema)` to create a new message.
  */
 export const DisconnectGoogleRequestSchema: GenMessage<DisconnectGoogleRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 35);
+  messageDesc(file_tasks_v1_tasks, 37);
 
 /**
  * @generated from message tasks.v1.DisconnectGoogleResponse
@@ -912,7 +971,7 @@ export type DisconnectGoogleResponse = Message<"tasks.v1.DisconnectGoogleRespons
  * Use `create(DisconnectGoogleResponseSchema)` to create a new message.
  */
 export const DisconnectGoogleResponseSchema: GenMessage<DisconnectGoogleResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 36);
+  messageDesc(file_tasks_v1_tasks, 38);
 
 /**
  * @generated from message tasks.v1.GoogleCalendar
@@ -939,7 +998,7 @@ export type GoogleCalendar = Message<"tasks.v1.GoogleCalendar"> & {
  * Use `create(GoogleCalendarSchema)` to create a new message.
  */
 export const GoogleCalendarSchema: GenMessage<GoogleCalendar> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 37);
+  messageDesc(file_tasks_v1_tasks, 39);
 
 /**
  * @generated from message tasks.v1.ListGoogleCalendarsRequest
@@ -952,7 +1011,7 @@ export type ListGoogleCalendarsRequest = Message<"tasks.v1.ListGoogleCalendarsRe
  * Use `create(ListGoogleCalendarsRequestSchema)` to create a new message.
  */
 export const ListGoogleCalendarsRequestSchema: GenMessage<ListGoogleCalendarsRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 38);
+  messageDesc(file_tasks_v1_tasks, 40);
 
 /**
  * @generated from message tasks.v1.ListGoogleCalendarsResponse
@@ -969,7 +1028,7 @@ export type ListGoogleCalendarsResponse = Message<"tasks.v1.ListGoogleCalendarsR
  * Use `create(ListGoogleCalendarsResponseSchema)` to create a new message.
  */
 export const ListGoogleCalendarsResponseSchema: GenMessage<ListGoogleCalendarsResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 39);
+  messageDesc(file_tasks_v1_tasks, 41);
 
 /**
  * @generated from message tasks.v1.SetGoogleCalendarRequest
@@ -986,7 +1045,7 @@ export type SetGoogleCalendarRequest = Message<"tasks.v1.SetGoogleCalendarReques
  * Use `create(SetGoogleCalendarRequestSchema)` to create a new message.
  */
 export const SetGoogleCalendarRequestSchema: GenMessage<SetGoogleCalendarRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 40);
+  messageDesc(file_tasks_v1_tasks, 42);
 
 /**
  * @generated from message tasks.v1.SetGoogleCalendarResponse
@@ -1003,7 +1062,7 @@ export type SetGoogleCalendarResponse = Message<"tasks.v1.SetGoogleCalendarRespo
  * Use `create(SetGoogleCalendarResponseSchema)` to create a new message.
  */
 export const SetGoogleCalendarResponseSchema: GenMessage<SetGoogleCalendarResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 41);
+  messageDesc(file_tasks_v1_tasks, 43);
 
 /**
  * @generated from message tasks.v1.Reminder
@@ -1040,7 +1099,7 @@ export type Reminder = Message<"tasks.v1.Reminder"> & {
  * Use `create(ReminderSchema)` to create a new message.
  */
 export const ReminderSchema: GenMessage<Reminder> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 42);
+  messageDesc(file_tasks_v1_tasks, 44);
 
 /**
  * @generated from message tasks.v1.ListMyDueRemindersRequest
@@ -1053,7 +1112,7 @@ export type ListMyDueRemindersRequest = Message<"tasks.v1.ListMyDueRemindersRequ
  * Use `create(ListMyDueRemindersRequestSchema)` to create a new message.
  */
 export const ListMyDueRemindersRequestSchema: GenMessage<ListMyDueRemindersRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 43);
+  messageDesc(file_tasks_v1_tasks, 45);
 
 /**
  * @generated from message tasks.v1.ListMyDueRemindersResponse
@@ -1070,7 +1129,7 @@ export type ListMyDueRemindersResponse = Message<"tasks.v1.ListMyDueRemindersRes
  * Use `create(ListMyDueRemindersResponseSchema)` to create a new message.
  */
 export const ListMyDueRemindersResponseSchema: GenMessage<ListMyDueRemindersResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 44);
+  messageDesc(file_tasks_v1_tasks, 46);
 
 /**
  * @generated from message tasks.v1.AckReminderRequest
@@ -1087,7 +1146,7 @@ export type AckReminderRequest = Message<"tasks.v1.AckReminderRequest"> & {
  * Use `create(AckReminderRequestSchema)` to create a new message.
  */
 export const AckReminderRequestSchema: GenMessage<AckReminderRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 45);
+  messageDesc(file_tasks_v1_tasks, 47);
 
 /**
  * @generated from message tasks.v1.AckReminderResponse
@@ -1100,7 +1159,7 @@ export type AckReminderResponse = Message<"tasks.v1.AckReminderResponse"> & {
  * Use `create(AckReminderResponseSchema)` to create a new message.
  */
 export const AckReminderResponseSchema: GenMessage<AckReminderResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 46);
+  messageDesc(file_tasks_v1_tasks, 48);
 
 /**
  * @generated from message tasks.v1.SnoozeReminderRequest
@@ -1122,7 +1181,7 @@ export type SnoozeReminderRequest = Message<"tasks.v1.SnoozeReminderRequest"> & 
  * Use `create(SnoozeReminderRequestSchema)` to create a new message.
  */
 export const SnoozeReminderRequestSchema: GenMessage<SnoozeReminderRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 47);
+  messageDesc(file_tasks_v1_tasks, 49);
 
 /**
  * @generated from message tasks.v1.SnoozeReminderResponse
@@ -1139,7 +1198,7 @@ export type SnoozeReminderResponse = Message<"tasks.v1.SnoozeReminderResponse"> 
  * Use `create(SnoozeReminderResponseSchema)` to create a new message.
  */
 export const SnoozeReminderResponseSchema: GenMessage<SnoozeReminderResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 48);
+  messageDesc(file_tasks_v1_tasks, 50);
 
 /**
  * @generated from message tasks.v1.GetDigestRequest
@@ -1152,7 +1211,7 @@ export type GetDigestRequest = Message<"tasks.v1.GetDigestRequest"> & {
  * Use `create(GetDigestRequestSchema)` to create a new message.
  */
 export const GetDigestRequestSchema: GenMessage<GetDigestRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 49);
+  messageDesc(file_tasks_v1_tasks, 51);
 
 /**
  * @generated from message tasks.v1.GetDigestResponse
@@ -1189,7 +1248,7 @@ export type GetDigestResponse = Message<"tasks.v1.GetDigestResponse"> & {
  * Use `create(GetDigestResponseSchema)` to create a new message.
  */
 export const GetDigestResponseSchema: GenMessage<GetDigestResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 50);
+  messageDesc(file_tasks_v1_tasks, 52);
 
 /**
  * @generated from message tasks.v1.MarkDigestSentRequest
@@ -1206,7 +1265,7 @@ export type MarkDigestSentRequest = Message<"tasks.v1.MarkDigestSentRequest"> & 
  * Use `create(MarkDigestSentRequestSchema)` to create a new message.
  */
 export const MarkDigestSentRequestSchema: GenMessage<MarkDigestSentRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 51);
+  messageDesc(file_tasks_v1_tasks, 53);
 
 /**
  * @generated from message tasks.v1.MarkDigestSentResponse
@@ -1219,7 +1278,7 @@ export type MarkDigestSentResponse = Message<"tasks.v1.MarkDigestSentResponse"> 
  * Use `create(MarkDigestSentResponseSchema)` to create a new message.
  */
 export const MarkDigestSentResponseSchema: GenMessage<MarkDigestSentResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 52);
+  messageDesc(file_tasks_v1_tasks, 54);
 
 /**
  * @generated from message tasks.v1.TaskAssignedEvent
@@ -1261,7 +1320,7 @@ export type TaskAssignedEvent = Message<"tasks.v1.TaskAssignedEvent"> & {
  * Use `create(TaskAssignedEventSchema)` to create a new message.
  */
 export const TaskAssignedEventSchema: GenMessage<TaskAssignedEvent> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 53);
+  messageDesc(file_tasks_v1_tasks, 55);
 
 /**
  * @generated from message tasks.v1.TaskDueEvent
@@ -1303,7 +1362,7 @@ export type TaskDueEvent = Message<"tasks.v1.TaskDueEvent"> & {
  * Use `create(TaskDueEventSchema)` to create a new message.
  */
 export const TaskDueEventSchema: GenMessage<TaskDueEvent> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 54);
+  messageDesc(file_tasks_v1_tasks, 56);
 
 /**
  * @generated from message tasks.v1.BirthdayUpcomingEvent
@@ -1350,7 +1409,7 @@ export type BirthdayUpcomingEvent = Message<"tasks.v1.BirthdayUpcomingEvent"> & 
  * Use `create(BirthdayUpcomingEventSchema)` to create a new message.
  */
 export const BirthdayUpcomingEventSchema: GenMessage<BirthdayUpcomingEvent> = /*@__PURE__*/
-  messageDesc(file_tasks_v1_tasks, 55);
+  messageDesc(file_tasks_v1_tasks, 57);
 
 /**
  * @generated from enum tasks.v1.Priority
@@ -1521,6 +1580,14 @@ export const TasksService: GenService<{
     methodKind: "unary";
     input: typeof GetTaskRequestSchema;
     output: typeof GetTaskResponseSchema;
+  },
+  /**
+   * @generated from rpc tasks.v1.TasksService.GetTasks
+   */
+  getTasks: {
+    methodKind: "unary";
+    input: typeof GetTasksRequestSchema;
+    output: typeof GetTasksResponseSchema;
   },
   /**
    * @generated from rpc tasks.v1.TasksService.CreateTask

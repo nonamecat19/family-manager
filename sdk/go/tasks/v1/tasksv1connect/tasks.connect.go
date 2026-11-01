@@ -37,6 +37,8 @@ const (
 	TasksServiceListTasksProcedure = "/tasks.v1.TasksService/ListTasks"
 	// TasksServiceGetTaskProcedure is the fully-qualified name of the TasksService's GetTask RPC.
 	TasksServiceGetTaskProcedure = "/tasks.v1.TasksService/GetTask"
+	// TasksServiceGetTasksProcedure is the fully-qualified name of the TasksService's GetTasks RPC.
+	TasksServiceGetTasksProcedure = "/tasks.v1.TasksService/GetTasks"
 	// TasksServiceCreateTaskProcedure is the fully-qualified name of the TasksService's CreateTask RPC.
 	TasksServiceCreateTaskProcedure = "/tasks.v1.TasksService/CreateTask"
 	// TasksServiceUpdateTaskProcedure is the fully-qualified name of the TasksService's UpdateTask RPC.
@@ -101,6 +103,7 @@ const (
 type TasksServiceClient interface {
 	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
+	GetTasks(context.Context, *connect.Request[v1.GetTasksRequest]) (*connect.Response[v1.GetTasksResponse], error)
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.UpdateTaskResponse], error)
 	CompleteTask(context.Context, *connect.Request[v1.CompleteTaskRequest]) (*connect.Response[v1.CompleteTaskResponse], error)
@@ -145,6 +148,12 @@ func NewTasksServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+TasksServiceGetTaskProcedure,
 			connect.WithSchema(tasksServiceMethods.ByName("GetTask")),
+			connect.WithClientOptions(opts...),
+		),
+		getTasks: connect.NewClient[v1.GetTasksRequest, v1.GetTasksResponse](
+			httpClient,
+			baseURL+TasksServiceGetTasksProcedure,
+			connect.WithSchema(tasksServiceMethods.ByName("GetTasks")),
 			connect.WithClientOptions(opts...),
 		),
 		createTask: connect.NewClient[v1.CreateTaskRequest, v1.CreateTaskResponse](
@@ -280,6 +289,7 @@ func NewTasksServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type tasksServiceClient struct {
 	listTasks           *connect.Client[v1.ListTasksRequest, v1.ListTasksResponse]
 	getTask             *connect.Client[v1.GetTaskRequest, v1.GetTaskResponse]
+	getTasks            *connect.Client[v1.GetTasksRequest, v1.GetTasksResponse]
 	createTask          *connect.Client[v1.CreateTaskRequest, v1.CreateTaskResponse]
 	updateTask          *connect.Client[v1.UpdateTaskRequest, v1.UpdateTaskResponse]
 	completeTask        *connect.Client[v1.CompleteTaskRequest, v1.CompleteTaskResponse]
@@ -311,6 +321,11 @@ func (c *tasksServiceClient) ListTasks(ctx context.Context, req *connect.Request
 // GetTask calls tasks.v1.TasksService.GetTask.
 func (c *tasksServiceClient) GetTask(ctx context.Context, req *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error) {
 	return c.getTask.CallUnary(ctx, req)
+}
+
+// GetTasks calls tasks.v1.TasksService.GetTasks.
+func (c *tasksServiceClient) GetTasks(ctx context.Context, req *connect.Request[v1.GetTasksRequest]) (*connect.Response[v1.GetTasksResponse], error) {
+	return c.getTasks.CallUnary(ctx, req)
 }
 
 // CreateTask calls tasks.v1.TasksService.CreateTask.
@@ -422,6 +437,7 @@ func (c *tasksServiceClient) MarkDigestSent(ctx context.Context, req *connect.Re
 type TasksServiceHandler interface {
 	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
+	GetTasks(context.Context, *connect.Request[v1.GetTasksRequest]) (*connect.Response[v1.GetTasksResponse], error)
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.UpdateTaskResponse], error)
 	CompleteTask(context.Context, *connect.Request[v1.CompleteTaskRequest]) (*connect.Response[v1.CompleteTaskResponse], error)
@@ -462,6 +478,12 @@ func NewTasksServiceHandler(svc TasksServiceHandler, opts ...connect.HandlerOpti
 		TasksServiceGetTaskProcedure,
 		svc.GetTask,
 		connect.WithSchema(tasksServiceMethods.ByName("GetTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	tasksServiceGetTasksHandler := connect.NewUnaryHandler(
+		TasksServiceGetTasksProcedure,
+		svc.GetTasks,
+		connect.WithSchema(tasksServiceMethods.ByName("GetTasks")),
 		connect.WithHandlerOptions(opts...),
 	)
 	tasksServiceCreateTaskHandler := connect.NewUnaryHandler(
@@ -596,6 +618,8 @@ func NewTasksServiceHandler(svc TasksServiceHandler, opts ...connect.HandlerOpti
 			tasksServiceListTasksHandler.ServeHTTP(w, r)
 		case TasksServiceGetTaskProcedure:
 			tasksServiceGetTaskHandler.ServeHTTP(w, r)
+		case TasksServiceGetTasksProcedure:
+			tasksServiceGetTasksHandler.ServeHTTP(w, r)
 		case TasksServiceCreateTaskProcedure:
 			tasksServiceCreateTaskHandler.ServeHTTP(w, r)
 		case TasksServiceUpdateTaskProcedure:
@@ -653,6 +677,10 @@ func (UnimplementedTasksServiceHandler) ListTasks(context.Context, *connect.Requ
 
 func (UnimplementedTasksServiceHandler) GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.v1.TasksService.GetTask is not implemented"))
+}
+
+func (UnimplementedTasksServiceHandler) GetTasks(context.Context, *connect.Request[v1.GetTasksRequest]) (*connect.Response[v1.GetTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.v1.TasksService.GetTasks is not implemented"))
 }
 
 func (UnimplementedTasksServiceHandler) CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error) {

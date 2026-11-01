@@ -59,6 +59,9 @@ const (
 	// NotesServiceApplyNoteOpsProcedure is the fully-qualified name of the NotesService's ApplyNoteOps
 	// RPC.
 	NotesServiceApplyNoteOpsProcedure = "/notes.v1.NotesService/ApplyNoteOps"
+	// NotesServiceLinkBlockTaskProcedure is the fully-qualified name of the NotesService's
+	// LinkBlockTask RPC.
+	NotesServiceLinkBlockTaskProcedure = "/notes.v1.NotesService/LinkBlockTask"
 	// NotesServiceMoveNoteProcedure is the fully-qualified name of the NotesService's MoveNote RPC.
 	NotesServiceMoveNoteProcedure = "/notes.v1.NotesService/MoveNote"
 	// NotesServiceToggleStarProcedure is the fully-qualified name of the NotesService's ToggleStar RPC.
@@ -136,6 +139,7 @@ type NotesServiceClient interface {
 	ListNoteChanges(context.Context, *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
 	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
+	LinkBlockTask(context.Context, *connect.Request[v1.LinkBlockTaskRequest]) (*connect.Response[v1.LinkBlockTaskResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
@@ -231,6 +235,12 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NotesServiceApplyNoteOpsProcedure,
 			connect.WithSchema(notesServiceMethods.ByName("ApplyNoteOps")),
+			connect.WithClientOptions(opts...),
+		),
+		linkBlockTask: connect.NewClient[v1.LinkBlockTaskRequest, v1.LinkBlockTaskResponse](
+			httpClient,
+			baseURL+NotesServiceLinkBlockTaskProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("LinkBlockTask")),
 			connect.WithClientOptions(opts...),
 		),
 		moveNote: connect.NewClient[v1.MoveNoteRequest, v1.MoveNoteResponse](
@@ -392,6 +402,7 @@ type notesServiceClient struct {
 	listNoteChanges         *connect.Client[v1.ListNoteChangesRequest, v1.ListNoteChangesResponse]
 	updateNote              *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
 	applyNoteOps            *connect.Client[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse]
+	linkBlockTask           *connect.Client[v1.LinkBlockTaskRequest, v1.LinkBlockTaskResponse]
 	moveNote                *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
 	toggleStar              *connect.Client[v1.ToggleStarRequest, v1.ToggleStarResponse]
 	archiveNote             *connect.Client[v1.ArchiveNoteRequest, v1.ArchiveNoteResponse]
@@ -466,6 +477,11 @@ func (c *notesServiceClient) UpdateNote(ctx context.Context, req *connect.Reques
 // ApplyNoteOps calls notes.v1.NotesService.ApplyNoteOps.
 func (c *notesServiceClient) ApplyNoteOps(ctx context.Context, req *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error) {
 	return c.applyNoteOps.CallUnary(ctx, req)
+}
+
+// LinkBlockTask calls notes.v1.NotesService.LinkBlockTask.
+func (c *notesServiceClient) LinkBlockTask(ctx context.Context, req *connect.Request[v1.LinkBlockTaskRequest]) (*connect.Response[v1.LinkBlockTaskResponse], error) {
+	return c.linkBlockTask.CallUnary(ctx, req)
 }
 
 // MoveNote calls notes.v1.NotesService.MoveNote.
@@ -600,6 +616,7 @@ type NotesServiceHandler interface {
 	ListNoteChanges(context.Context, *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
 	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
+	LinkBlockTask(context.Context, *connect.Request[v1.LinkBlockTaskRequest]) (*connect.Response[v1.LinkBlockTaskResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
 	ToggleStar(context.Context, *connect.Request[v1.ToggleStarRequest]) (*connect.Response[v1.ToggleStarResponse], error)
 	ArchiveNote(context.Context, *connect.Request[v1.ArchiveNoteRequest]) (*connect.Response[v1.ArchiveNoteResponse], error)
@@ -691,6 +708,12 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 		NotesServiceApplyNoteOpsProcedure,
 		svc.ApplyNoteOps,
 		connect.WithSchema(notesServiceMethods.ByName("ApplyNoteOps")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceLinkBlockTaskHandler := connect.NewUnaryHandler(
+		NotesServiceLinkBlockTaskProcedure,
+		svc.LinkBlockTask,
+		connect.WithSchema(notesServiceMethods.ByName("LinkBlockTask")),
 		connect.WithHandlerOptions(opts...),
 	)
 	notesServiceMoveNoteHandler := connect.NewUnaryHandler(
@@ -859,6 +882,8 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 			notesServiceUpdateNoteHandler.ServeHTTP(w, r)
 		case NotesServiceApplyNoteOpsProcedure:
 			notesServiceApplyNoteOpsHandler.ServeHTTP(w, r)
+		case NotesServiceLinkBlockTaskProcedure:
+			notesServiceLinkBlockTaskHandler.ServeHTTP(w, r)
 		case NotesServiceMoveNoteProcedure:
 			notesServiceMoveNoteHandler.ServeHTTP(w, r)
 		case NotesServiceToggleStarProcedure:
@@ -954,6 +979,10 @@ func (UnimplementedNotesServiceHandler) UpdateNote(context.Context, *connect.Req
 
 func (UnimplementedNotesServiceHandler) ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ApplyNoteOps is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) LinkBlockTask(context.Context, *connect.Request[v1.LinkBlockTaskRequest]) (*connect.Response[v1.LinkBlockTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.LinkBlockTask is not implemented"))
 }
 
 func (UnimplementedNotesServiceHandler) MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error) {
