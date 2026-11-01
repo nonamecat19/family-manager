@@ -36,6 +36,14 @@ export interface BlockEditorProps {
   authorName: (userId: string) => string;
   size?: "compact" | "roomy";
   jump?: { key: string; nonce: number } | null;
+  itemOf?: (block: Block, focused: boolean) => ChecklistItem;
+}
+
+export interface ChecklistItem {
+  checked: boolean;
+  locked?: boolean;
+  onToggle?: () => void;
+  footer?: ReactNode;
 }
 
 interface PendingFocus {
@@ -56,6 +64,7 @@ export function BlockEditor({
   authorName,
   size = "roomy",
   jump = null,
+  itemOf = plainItem,
 }: BlockEditorProps) {
   const { t } = useI18n();
   const [pending, setPending] = useState<PendingFocus | null>(null);
@@ -156,41 +165,50 @@ export function BlockEditor({
 
       <View className="h-[10px]" />
 
-      {ensureBlocks(blocks).map((block, index, rows) => (
-        <BlockRow
-          key={blockKey(block)}
-          conflict={
-            editable && isConflictCopy(block) ? (
-              <ConflictChoice
-                message={variantMessage(block)}
-                keepLabel={t("note.keepThis")}
-                discardLabel={t("note.keepOther")}
-                bothLabel={t("note.keepBoth")}
-                onKeep={() => handleResolve(index, "this")}
-                onDiscard={() => handleResolve(index, "other")}
-                onKeepBoth={() => handleResolve(index, "both")}
-              />
-            ) : null
-          }
-          block={block}
-          index={index}
-          editable={editable}
-          isFocused={focused === index}
-          pending={pending && pending.key === blockKey(block) ? pending : null}
-          onPlaced={() => setPending(null)}
-          onFocus={() => onFocusedChange(index)}
-          onChangeText={(next) => handleText(index, next)}
-          onBackspaceAtStart={() => handleBackspaceAtStart(index)}
-          onToggle={() => onChangeBlocks(toggleChecked(blocks, index))}
-          ordinal={ordinalOf(blocks, index)}
-          gutter={lane}
-          onInsert={() => handleInsert(index)}
-          onMoveUp={index > 0 ? () => handleMove(index, -1) : undefined}
-          onMoveDown={index < rows.length - 1 ? () => handleMove(index, 1) : undefined}
-        />
-      ))}
+      {ensureBlocks(blocks).map((block, index, rows) => {
+        const item = block.type === BlockType.TODO ? itemOf(block, focused === index) : plainItem(block);
+        return (
+          <BlockRow
+            key={blockKey(block)}
+            footer={item.footer}
+            locked={item.locked ?? false}
+            conflict={
+              editable && isConflictCopy(block) ? (
+                <ConflictChoice
+                  message={variantMessage(block)}
+                  keepLabel={t("note.keepThis")}
+                  discardLabel={t("note.keepOther")}
+                  bothLabel={t("note.keepBoth")}
+                  onKeep={() => handleResolve(index, "this")}
+                  onDiscard={() => handleResolve(index, "other")}
+                  onKeepBoth={() => handleResolve(index, "both")}
+                />
+              ) : null
+            }
+            block={item.checked === block.checked ? block : { ...block, checked: item.checked }}
+            index={index}
+            editable={editable}
+            isFocused={focused === index}
+            pending={pending && pending.key === blockKey(block) ? pending : null}
+            onPlaced={() => setPending(null)}
+            onFocus={() => onFocusedChange(index)}
+            onChangeText={(next) => handleText(index, next)}
+            onBackspaceAtStart={() => handleBackspaceAtStart(index)}
+            onToggle={item.onToggle ?? (() => onChangeBlocks(toggleChecked(blocks, index)))}
+            ordinal={ordinalOf(blocks, index)}
+            gutter={lane}
+            onInsert={() => handleInsert(index)}
+            onMoveUp={index > 0 ? () => handleMove(index, -1) : undefined}
+            onMoveDown={index < rows.length - 1 ? () => handleMove(index, 1) : undefined}
+          />
+        );
+      })}
     </View>
   );
+}
+
+function plainItem(block: Block): ChecklistItem {
+  return { checked: block.checked };
 }
 
 function ordinalOf(blocks: readonly Block[], index: number): number {
@@ -212,6 +230,8 @@ interface BlockRowProps {
   ordinal: number;
   gutter: boolean;
   conflict: ReactNode;
+  footer: ReactNode;
+  locked: boolean;
   onFocus: () => void;
   onChangeText: (next: string) => void;
   onBackspaceAtStart: () => void;
@@ -229,6 +249,8 @@ function BlockRow({
   ordinal,
   gutter,
   conflict,
+  footer,
+  locked,
   onFocus,
   onChangeText,
   onBackspaceAtStart,
@@ -262,6 +284,7 @@ function BlockRow({
         <BlockGutter onInsert={onInsert} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
       ) : null}
       {body}
+      {footer}
       {conflict}
     </View>
   );
@@ -321,9 +344,9 @@ function BlockRow({
       <View className="flex-row items-start gap-2.5 py-0.75">
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: block.checked }}
+          accessibilityState={{ checked: block.checked, disabled: !editable || locked }}
           accessibilityLabel={block.text || t("blockBar.todo")}
-          disabled={!editable}
+          disabled={!editable || locked}
           onPress={onToggle}
           hitSlop={8}
           className="mt-1.5 h-[17px] w-[17px] flex-none items-center justify-center rounded-md border"
