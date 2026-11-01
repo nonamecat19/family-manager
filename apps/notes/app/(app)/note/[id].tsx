@@ -1,18 +1,24 @@
 import { Code } from "@connectrpc/connect";
 import {
   TITLE_LIMIT,
+  linkedTaskState,
+  taskTitleOf,
   useActivity,
   useAddNoteComment,
   useArchiveNote,
   useCreateNote,
+  useCreateNoteTask,
   useDeleteNote,
   useMoveNote,
   useNote,
   useNoteComments,
+  useNoteTasks,
   useNotebookShareCheck,
   useResolveComment,
   useRestoreNote,
+  useTickNoteTask,
   useToggleStar,
+  type NoteTaskDraft,
 } from "@fm/api";
 import {
   ActivityKind,
@@ -48,11 +54,12 @@ import {
   setType,
   useNoteDraft,
   usePollWhileVisible,
+  type ChecklistItem,
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
-import { SyncState, UndoBar } from "@fm/ui/notes";
+import { ItemTask, SyncState, UndoBar } from "@fm/ui/notes";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
@@ -70,7 +77,8 @@ export default function NoteScreen() {
   const router = useRouter();
   const shell = useShell();
 
-  const query = useNote(noteId, { pollMs: usePollWhileVisible() });
+  const pollMs = usePollWhileVisible();
+  const query = useNote(noteId, { pollMs });
   const note = query.data ?? null;
   const canEdit = note?.canEdit ?? false;
   const draft = useNoteDraft(note, canEdit);
@@ -92,6 +100,10 @@ export default function NoteScreen() {
   const deleteNote = useDeleteNote();
   const restoreNote = useRestoreNote();
   const createNote = useCreateNote();
+  const noteTasks = useNoteTasks(note?.blocks ?? [], { pollMs });
+  const createTask = useCreateNoteTask();
+  const tickTask = useTickNoteTask();
+  const [newTask, setNewTask] = useState<NoteTaskDraft | null>(null);
   const { nameOf } = useMemberDirectory();
 
   const focused = draft.focused;
@@ -168,6 +180,32 @@ export default function NoteScreen() {
   const shareNames = shareNamesOf(note, nameOf);
   const editorName = nameOf(note.lastEditedByUserId);
 
+  const itemOf = (block: Block, isFocused: boolean): ChecklistItem => {
+    const taskId = note.blocks.find((stored) => stored.id === block.id)?.taskId ?? "";
+    const state = linkedTaskState(taskId, noteTasks.data);
+    if (state === "none" || state === "gone") {
+      const title = taskTitleOf(block.text);
+      const offered = canEdit && isFocused && title !== "";
+      return {
+        checked: block.checked,
+        footer: offered ? (
+          <ItemTask
+            label={t("note.task.make")}
+            disabled={createTask.isPending}
+            onPress={() => setNewTask({ noteId: note.id, blockId: block.id, title, replacesTaskId: taskId })}
+          />
+        ) : null,
+      };
+    }
+    const done = state === "unknown" ? block.checked : state === "done";
+    return {
+      checked: done,
+      locked: state === "unknown" || tickTask.isPending,
+      onToggle: () => tickTask.mutate({ noteId: note.id, blockId: block.id, taskId, done: !done }),
+      footer: <ItemTask label={t("note.task.linked")} />,
+    };
+  };
+
   const editor = (
     <BlockEditor
       title={draft.title}
@@ -179,6 +217,7 @@ export default function NoteScreen() {
       onFocusedChange={setFocused}
       blockKey={draft.blockKey}
       jump={draft.jump}
+      itemOf={itemOf}
       authorName={(userId) => firstName(nameOf(userId))}
       size={desktop ? "roomy" : "compact"}
     />
@@ -241,9 +280,9 @@ export default function NoteScreen() {
   ];
 
   const notice =
-    deleteNote.isError || unsaved ? (
+    deleteNote.isError || unsaved || createTask.isError || tickTask.isError ? (
       <Text className="px-5.5 py-sm font-fig text-12 text-neutral-700">
-        {t(unsaved ? "note.keptUnsaved" : "note.deleteFailed")}
+        {t(unsaved ? "note.keptUnsaved" : deleteNote.isError ? "note.deleteFailed" : "note.task.failed")}
       </Text>
     ) : null;
 
@@ -269,6 +308,22 @@ export default function NoteScreen() {
             onPress: () => {
               if (sharedTarget) moveNote.mutate({ noteId: note.id, notebookId: sharedTarget.id });
               setSharedTarget(null);
+            },
+          },
+        ]}
+      />
+
+      <ActionSheet
+        visible={newTask !== null}
+        title={t("note.task.warning", { text: newTask?.title ?? "" })}
+        onClose={() => setNewTask(null)}
+        actions={[
+          {
+            key: "task",
+            label: t("note.task.confirm"),
+            icon: "check-square",
+            onPress: () => {
+              if (newTask) leaveSaved(() => createTask.mutate(newTask));
             },
           },
         ]}

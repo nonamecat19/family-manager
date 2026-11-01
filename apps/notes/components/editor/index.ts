@@ -22,6 +22,7 @@ export {
   BLOCK_COLUMN_WIDTH,
   GUTTER_LANE,
   type BlockEditorProps,
+  type ChecklistItem,
 } from "./BlockEditor.tsx";
 export { BlockBar, type BlockBarProps } from "./BlockBar.tsx";
 export { useNoteDraft, type NoteDraft, type SaveState } from "./useNoteDraft.ts";
