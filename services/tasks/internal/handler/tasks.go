@@ -242,7 +242,7 @@ func (h *Handler) GetTask(
 
 	now, loc := h.now(), h.familyLoc(ctx, c)
 	return connect.NewResponse(&tasksv1.GetTaskResponse{
-		Task: toProtoTask(task, assignees[id(taskID)], now, loc),
+		Task: withSource(toProtoTask(task, assignees[id(taskID)], now, loc), task, c),
 	}), nil
 }
 
@@ -279,6 +279,10 @@ func (h *Handler) CreateTask(
 	if len(assignees) == 0 {
 		assignees = []pgtype.UUID{c.userID}
 	}
+	source, err := sourceOf(msg)
+	if err != nil {
+		return nil, err
+	}
 
 	hh, err := h.household(ctx, c)
 	if err != nil {
@@ -289,6 +293,7 @@ func (h *Handler) CreateTask(
 	members := h.fetchMembers(ctx, c, req.Header())
 
 	var task db.Task
+	var existed bool
 	err = h.membershipTx(ctx, c, func(q db.Querier) error {
 		if innerErr := refreshKnownMembers(ctx, q, c, members); innerErr != nil {
 			return h.internal(ctx, innerErr, "refresh known members")
@@ -297,7 +302,7 @@ func (h *Handler) CreateTask(
 			return innerErr
 		}
 		var innerErr error
-		task, innerErr = q.CreateTask(ctx, db.CreateTaskParams{
+		task, existed, innerErr = insertTask(ctx, q, db.CreateTaskParams{
 			FamilyID:        c.familyID,
 			Title:           msg.GetTitle(),
 			Notes:           msg.GetNotes(),
@@ -306,9 +311,19 @@ func (h *Handler) CreateTask(
 			DueTime:         dueTime,
 			DueAt:           dueAt,
 			CreatedByUserID: c.userID,
-		})
+		}, source)
 		if innerErr != nil {
 			return h.internal(ctx, innerErr, "create task")
+		}
+		if existed {
+			current, listErr := assigneesOf(ctx, q, c, []pgtype.UUID{task.ID})
+			if listErr != nil {
+				return h.internal(ctx, listErr, "list assignees")
+			}
+			if assignees, innerErr = uuidList("assignee_user_ids", current[id(task.ID)]); innerErr != nil {
+				return h.internal(ctx, innerErr, "parse assignees")
+			}
+			return nil
 		}
 		for _, a := range assignees {
 			memberGeneration, membershipErr := membershipGeneration(ctx, q, c.familyID, a)
@@ -329,11 +344,14 @@ func (h *Handler) CreateTask(
 	if err != nil {
 		return nil, err
 	}
-	h.pushTask(ctx, c.familyID, task.ID)
-	h.publishAssigned(ctx, task, uuidStrings(assignees), c.user)
+	if !existed {
+		h.pushTask(ctx, c.familyID, task.ID)
+		h.publishAssigned(ctx, task, uuidStrings(assignees), c.user)
+	}
 
 	return connect.NewResponse(&tasksv1.CreateTaskResponse{
-		Task: toProtoTask(task, uuidStrings(assignees), now, loc),
+		Task:           withSource(toProtoTask(task, uuidStrings(assignees), now, loc), task, c),
+		AlreadyExisted: existed,
 	}), nil
 }
 
