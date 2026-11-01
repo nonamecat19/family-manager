@@ -17,6 +17,7 @@ service NotesService {
   rpc ListNoteChanges(ListNoteChangesRequest) returns (ListNoteChangesResponse);
   rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
   rpc ApplyNoteOps(ApplyNoteOpsRequest) returns (ApplyNoteOpsResponse);
+  rpc LinkBlockTask(LinkBlockTaskRequest) returns (LinkBlockTaskResponse);
   rpc MoveNote(MoveNoteRequest) returns (MoveNoteResponse);
   rpc ToggleStar(ToggleStarRequest) returns (ToggleStarResponse);
   rpc ArchiveNote(ArchiveNoteRequest) returns (ArchiveNoteResponse);
@@ -130,6 +131,7 @@ message Block {
   string conflict_author_user_id = 10;
   bool conflict_of_title = 11;
   Formatting formatting = 12;
+  string task_id = 13;
 }
 
 message Notebook {
@@ -358,6 +360,17 @@ message ApplyNoteOpsRequest {
 message ApplyNoteOpsResponse {
   Note note = 1;
   repeated NoteConflict conflicts = 2;
+}
+
+message LinkBlockTaskRequest {
+  string note_id = 1;
+  string block_id = 2;
+  string task_id = 3;
+  string replaces_task_id = 4;
+}
+message LinkBlockTaskResponse {
+  Note note = 1;
+  string task_id = 2;
 }
 
 message MoveNoteRequest {

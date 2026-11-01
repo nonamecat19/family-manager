@@ -297,6 +297,8 @@ type Task struct {
 	CreatedAt         *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt         *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Overdue           bool                   `protobuf:"varint,16,opt,name=overdue,proto3" json:"overdue,omitempty"`
+	SourceNoteId      string                 `protobuf:"bytes,17,opt,name=source_note_id,json=sourceNoteId,proto3" json:"source_note_id,omitempty"`
+	SourceBlockId     string                 `protobuf:"bytes,18,opt,name=source_block_id,json=sourceBlockId,proto3" json:"source_block_id,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -441,6 +443,20 @@ func (x *Task) GetOverdue() bool {
 		return x.Overdue
 	}
 	return false
+}
+
+func (x *Task) GetSourceNoteId() string {
+	if x != nil {
+		return x.SourceNoteId
+	}
+	return ""
+}
+
+func (x *Task) GetSourceBlockId() string {
+	if x != nil {
+		return x.SourceBlockId
+	}
+	return ""
 }
 
 type AssigneeList struct {
@@ -687,6 +703,94 @@ func (x *GetTaskResponse) GetTask() *Task {
 	return nil
 }
 
+type GetTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskIds       []string               `protobuf:"bytes,1,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTasksRequest) Reset() {
+	*x = GetTasksRequest{}
+	mi := &file_tasks_v1_tasks_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTasksRequest) ProtoMessage() {}
+
+func (x *GetTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_v1_tasks_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTasksRequest.ProtoReflect.Descriptor instead.
+func (*GetTasksRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetTasksRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+type GetTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*Task                `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTasksResponse) Reset() {
+	*x = GetTasksResponse{}
+	mi := &file_tasks_v1_tasks_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTasksResponse) ProtoMessage() {}
+
+func (x *GetTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_v1_tasks_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTasksResponse.ProtoReflect.Descriptor instead.
+func (*GetTasksResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetTasksResponse) GetTasks() []*Task {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
 type CreateTaskRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Title           string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
@@ -695,13 +799,15 @@ type CreateTaskRequest struct {
 	DueOn           string                 `protobuf:"bytes,4,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
 	DueTime         string                 `protobuf:"bytes,5,opt,name=due_time,json=dueTime,proto3" json:"due_time,omitempty"`
 	AssigneeUserIds []string               `protobuf:"bytes,6,rep,name=assignee_user_ids,json=assigneeUserIds,proto3" json:"assignee_user_ids,omitempty"`
+	SourceNoteId    string                 `protobuf:"bytes,7,opt,name=source_note_id,json=sourceNoteId,proto3" json:"source_note_id,omitempty"`
+	SourceBlockId   string                 `protobuf:"bytes,8,opt,name=source_block_id,json=sourceBlockId,proto3" json:"source_block_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CreateTaskRequest) Reset() {
 	*x = CreateTaskRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[6]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -713,7 +819,7 @@ func (x *CreateTaskRequest) String() string {
 func (*CreateTaskRequest) ProtoMessage() {}
 
 func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[6]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -726,7 +832,7 @@ func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{6}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateTaskRequest) GetTitle() string {
@@ -771,16 +877,31 @@ func (x *CreateTaskRequest) GetAssigneeUserIds() []string {
 	return nil
 }
 
+func (x *CreateTaskRequest) GetSourceNoteId() string {
+	if x != nil {
+		return x.SourceNoteId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetSourceBlockId() string {
+	if x != nil {
+		return x.SourceBlockId
+	}
+	return ""
+}
+
 type CreateTaskResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Task           *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	AlreadyExisted bool                   `protobuf:"varint,2,opt,name=already_existed,json=alreadyExisted,proto3" json:"already_existed,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateTaskResponse) Reset() {
 	*x = CreateTaskResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[7]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -792,7 +913,7 @@ func (x *CreateTaskResponse) String() string {
 func (*CreateTaskResponse) ProtoMessage() {}
 
 func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[7]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -805,7 +926,7 @@ func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{7}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateTaskResponse) GetTask() *Task {
@@ -813,6 +934,13 @@ func (x *CreateTaskResponse) GetTask() *Task {
 		return x.Task
 	}
 	return nil
+}
+
+func (x *CreateTaskResponse) GetAlreadyExisted() bool {
+	if x != nil {
+		return x.AlreadyExisted
+	}
+	return false
 }
 
 type UpdateTaskRequest struct {
@@ -830,7 +958,7 @@ type UpdateTaskRequest struct {
 
 func (x *UpdateTaskRequest) Reset() {
 	*x = UpdateTaskRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[8]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +970,7 @@ func (x *UpdateTaskRequest) String() string {
 func (*UpdateTaskRequest) ProtoMessage() {}
 
 func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[8]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +983,7 @@ func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{8}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateTaskRequest) GetTaskId() string {
@@ -916,7 +1044,7 @@ type UpdateTaskResponse struct {
 
 func (x *UpdateTaskResponse) Reset() {
 	*x = UpdateTaskResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[9]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -928,7 +1056,7 @@ func (x *UpdateTaskResponse) String() string {
 func (*UpdateTaskResponse) ProtoMessage() {}
 
 func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[9]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -941,7 +1069,7 @@ func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{9}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateTaskResponse) GetTask() *Task {
@@ -960,7 +1088,7 @@ type CompleteTaskRequest struct {
 
 func (x *CompleteTaskRequest) Reset() {
 	*x = CompleteTaskRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[10]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -972,7 +1100,7 @@ func (x *CompleteTaskRequest) String() string {
 func (*CompleteTaskRequest) ProtoMessage() {}
 
 func (x *CompleteTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[10]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -985,7 +1113,7 @@ func (x *CompleteTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteTaskRequest.ProtoReflect.Descriptor instead.
 func (*CompleteTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{10}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CompleteTaskRequest) GetTaskId() string {
@@ -1004,7 +1132,7 @@ type CompleteTaskResponse struct {
 
 func (x *CompleteTaskResponse) Reset() {
 	*x = CompleteTaskResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[11]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1016,7 +1144,7 @@ func (x *CompleteTaskResponse) String() string {
 func (*CompleteTaskResponse) ProtoMessage() {}
 
 func (x *CompleteTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[11]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1029,7 +1157,7 @@ func (x *CompleteTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteTaskResponse.ProtoReflect.Descriptor instead.
 func (*CompleteTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{11}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CompleteTaskResponse) GetTask() *Task {
@@ -1048,7 +1176,7 @@ type ReopenTaskRequest struct {
 
 func (x *ReopenTaskRequest) Reset() {
 	*x = ReopenTaskRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[12]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1188,7 @@ func (x *ReopenTaskRequest) String() string {
 func (*ReopenTaskRequest) ProtoMessage() {}
 
 func (x *ReopenTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[12]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1201,7 @@ func (x *ReopenTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenTaskRequest.ProtoReflect.Descriptor instead.
 func (*ReopenTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{12}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ReopenTaskRequest) GetTaskId() string {
@@ -1092,7 +1220,7 @@ type ReopenTaskResponse struct {
 
 func (x *ReopenTaskResponse) Reset() {
 	*x = ReopenTaskResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[13]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1104,7 +1232,7 @@ func (x *ReopenTaskResponse) String() string {
 func (*ReopenTaskResponse) ProtoMessage() {}
 
 func (x *ReopenTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[13]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1117,7 +1245,7 @@ func (x *ReopenTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenTaskResponse.ProtoReflect.Descriptor instead.
 func (*ReopenTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{13}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ReopenTaskResponse) GetTask() *Task {
@@ -1136,7 +1264,7 @@ type DeleteTaskRequest struct {
 
 func (x *DeleteTaskRequest) Reset() {
 	*x = DeleteTaskRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[14]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1148,7 +1276,7 @@ func (x *DeleteTaskRequest) String() string {
 func (*DeleteTaskRequest) ProtoMessage() {}
 
 func (x *DeleteTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[14]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1161,7 +1289,7 @@ func (x *DeleteTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTaskRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{14}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteTaskRequest) GetTaskId() string {
@@ -1179,7 +1307,7 @@ type DeleteTaskResponse struct {
 
 func (x *DeleteTaskResponse) Reset() {
 	*x = DeleteTaskResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[15]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1191,7 +1319,7 @@ func (x *DeleteTaskResponse) String() string {
 func (*DeleteTaskResponse) ProtoMessage() {}
 
 func (x *DeleteTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[15]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1204,7 +1332,7 @@ func (x *DeleteTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTaskResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{15}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{17}
 }
 
 type Birthday struct {
@@ -1227,7 +1355,7 @@ type Birthday struct {
 
 func (x *Birthday) Reset() {
 	*x = Birthday{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[16]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1239,7 +1367,7 @@ func (x *Birthday) String() string {
 func (*Birthday) ProtoMessage() {}
 
 func (x *Birthday) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[16]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1252,7 +1380,7 @@ func (x *Birthday) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Birthday.ProtoReflect.Descriptor instead.
 func (*Birthday) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{16}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Birthday) GetId() string {
@@ -1347,7 +1475,7 @@ type ListBirthdaysRequest struct {
 
 func (x *ListBirthdaysRequest) Reset() {
 	*x = ListBirthdaysRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[17]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1359,7 +1487,7 @@ func (x *ListBirthdaysRequest) String() string {
 func (*ListBirthdaysRequest) ProtoMessage() {}
 
 func (x *ListBirthdaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[17]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1372,7 +1500,7 @@ func (x *ListBirthdaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBirthdaysRequest.ProtoReflect.Descriptor instead.
 func (*ListBirthdaysRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{17}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{19}
 }
 
 type ListBirthdaysResponse struct {
@@ -1384,7 +1512,7 @@ type ListBirthdaysResponse struct {
 
 func (x *ListBirthdaysResponse) Reset() {
 	*x = ListBirthdaysResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[18]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1396,7 +1524,7 @@ func (x *ListBirthdaysResponse) String() string {
 func (*ListBirthdaysResponse) ProtoMessage() {}
 
 func (x *ListBirthdaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[18]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1409,7 +1537,7 @@ func (x *ListBirthdaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBirthdaysResponse.ProtoReflect.Descriptor instead.
 func (*ListBirthdaysResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{18}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListBirthdaysResponse) GetBirthdays() []*Birthday {
@@ -1432,7 +1560,7 @@ type CreateBirthdayRequest struct {
 
 func (x *CreateBirthdayRequest) Reset() {
 	*x = CreateBirthdayRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[19]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1444,7 +1572,7 @@ func (x *CreateBirthdayRequest) String() string {
 func (*CreateBirthdayRequest) ProtoMessage() {}
 
 func (x *CreateBirthdayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[19]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1457,7 +1585,7 @@ func (x *CreateBirthdayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBirthdayRequest.ProtoReflect.Descriptor instead.
 func (*CreateBirthdayRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{19}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateBirthdayRequest) GetName() string {
@@ -1504,7 +1632,7 @@ type CreateBirthdayResponse struct {
 
 func (x *CreateBirthdayResponse) Reset() {
 	*x = CreateBirthdayResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[20]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1516,7 +1644,7 @@ func (x *CreateBirthdayResponse) String() string {
 func (*CreateBirthdayResponse) ProtoMessage() {}
 
 func (x *CreateBirthdayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[20]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1529,7 +1657,7 @@ func (x *CreateBirthdayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBirthdayResponse.ProtoReflect.Descriptor instead.
 func (*CreateBirthdayResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{20}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateBirthdayResponse) GetBirthday() *Birthday {
@@ -1553,7 +1681,7 @@ type UpdateBirthdayRequest struct {
 
 func (x *UpdateBirthdayRequest) Reset() {
 	*x = UpdateBirthdayRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[21]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1565,7 +1693,7 @@ func (x *UpdateBirthdayRequest) String() string {
 func (*UpdateBirthdayRequest) ProtoMessage() {}
 
 func (x *UpdateBirthdayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[21]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1578,7 +1706,7 @@ func (x *UpdateBirthdayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBirthdayRequest.ProtoReflect.Descriptor instead.
 func (*UpdateBirthdayRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{21}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UpdateBirthdayRequest) GetBirthdayId() string {
@@ -1632,7 +1760,7 @@ type UpdateBirthdayResponse struct {
 
 func (x *UpdateBirthdayResponse) Reset() {
 	*x = UpdateBirthdayResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[22]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1644,7 +1772,7 @@ func (x *UpdateBirthdayResponse) String() string {
 func (*UpdateBirthdayResponse) ProtoMessage() {}
 
 func (x *UpdateBirthdayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[22]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1657,7 +1785,7 @@ func (x *UpdateBirthdayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBirthdayResponse.ProtoReflect.Descriptor instead.
 func (*UpdateBirthdayResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{22}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateBirthdayResponse) GetBirthday() *Birthday {
@@ -1676,7 +1804,7 @@ type DeleteBirthdayRequest struct {
 
 func (x *DeleteBirthdayRequest) Reset() {
 	*x = DeleteBirthdayRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[23]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +1816,7 @@ func (x *DeleteBirthdayRequest) String() string {
 func (*DeleteBirthdayRequest) ProtoMessage() {}
 
 func (x *DeleteBirthdayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[23]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +1829,7 @@ func (x *DeleteBirthdayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBirthdayRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBirthdayRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{23}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteBirthdayRequest) GetBirthdayId() string {
@@ -1719,7 +1847,7 @@ type DeleteBirthdayResponse struct {
 
 func (x *DeleteBirthdayResponse) Reset() {
 	*x = DeleteBirthdayResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[24]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1731,7 +1859,7 @@ func (x *DeleteBirthdayResponse) String() string {
 func (*DeleteBirthdayResponse) ProtoMessage() {}
 
 func (x *DeleteBirthdayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[24]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1744,7 +1872,7 @@ func (x *DeleteBirthdayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBirthdayResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBirthdayResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{24}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{26}
 }
 
 type FamilySettings struct {
@@ -1757,7 +1885,7 @@ type FamilySettings struct {
 
 func (x *FamilySettings) Reset() {
 	*x = FamilySettings{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[25]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1769,7 +1897,7 @@ func (x *FamilySettings) String() string {
 func (*FamilySettings) ProtoMessage() {}
 
 func (x *FamilySettings) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[25]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1782,7 +1910,7 @@ func (x *FamilySettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FamilySettings.ProtoReflect.Descriptor instead.
 func (*FamilySettings) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{25}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FamilySettings) GetTimezone() string {
@@ -1808,7 +1936,7 @@ type GetFamilySettingsRequest struct {
 
 func (x *GetFamilySettingsRequest) Reset() {
 	*x = GetFamilySettingsRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[26]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1820,7 +1948,7 @@ func (x *GetFamilySettingsRequest) String() string {
 func (*GetFamilySettingsRequest) ProtoMessage() {}
 
 func (x *GetFamilySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[26]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1833,7 +1961,7 @@ func (x *GetFamilySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFamilySettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetFamilySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{26}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetFamilySettingsRequest) GetDeviceTimezone() string {
@@ -1852,7 +1980,7 @@ type GetFamilySettingsResponse struct {
 
 func (x *GetFamilySettingsResponse) Reset() {
 	*x = GetFamilySettingsResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[27]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1864,7 +1992,7 @@ func (x *GetFamilySettingsResponse) String() string {
 func (*GetFamilySettingsResponse) ProtoMessage() {}
 
 func (x *GetFamilySettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[27]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1877,7 +2005,7 @@ func (x *GetFamilySettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFamilySettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetFamilySettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{27}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetFamilySettingsResponse) GetSettings() *FamilySettings {
@@ -1896,7 +2024,7 @@ type SetFamilySettingsRequest struct {
 
 func (x *SetFamilySettingsRequest) Reset() {
 	*x = SetFamilySettingsRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[28]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +2036,7 @@ func (x *SetFamilySettingsRequest) String() string {
 func (*SetFamilySettingsRequest) ProtoMessage() {}
 
 func (x *SetFamilySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[28]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2049,7 @@ func (x *SetFamilySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFamilySettingsRequest.ProtoReflect.Descriptor instead.
 func (*SetFamilySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{28}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SetFamilySettingsRequest) GetTimezone() string {
@@ -1940,7 +2068,7 @@ type SetFamilySettingsResponse struct {
 
 func (x *SetFamilySettingsResponse) Reset() {
 	*x = SetFamilySettingsResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[29]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1952,7 +2080,7 @@ func (x *SetFamilySettingsResponse) String() string {
 func (*SetFamilySettingsResponse) ProtoMessage() {}
 
 func (x *SetFamilySettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[29]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1965,7 +2093,7 @@ func (x *SetFamilySettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFamilySettingsResponse.ProtoReflect.Descriptor instead.
 func (*SetFamilySettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{29}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SetFamilySettingsResponse) GetSettings() *FamilySettings {
@@ -1991,7 +2119,7 @@ type GoogleConnection struct {
 
 func (x *GoogleConnection) Reset() {
 	*x = GoogleConnection{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[30]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2003,7 +2131,7 @@ func (x *GoogleConnection) String() string {
 func (*GoogleConnection) ProtoMessage() {}
 
 func (x *GoogleConnection) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[30]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2016,7 +2144,7 @@ func (x *GoogleConnection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GoogleConnection.ProtoReflect.Descriptor instead.
 func (*GoogleConnection) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{30}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GoogleConnection) GetConfigured() bool {
@@ -2083,7 +2211,7 @@ type GetGoogleConnectionRequest struct {
 
 func (x *GetGoogleConnectionRequest) Reset() {
 	*x = GetGoogleConnectionRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[31]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2095,7 +2223,7 @@ func (x *GetGoogleConnectionRequest) String() string {
 func (*GetGoogleConnectionRequest) ProtoMessage() {}
 
 func (x *GetGoogleConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[31]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2108,7 +2236,7 @@ func (x *GetGoogleConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGoogleConnectionRequest.ProtoReflect.Descriptor instead.
 func (*GetGoogleConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{31}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{33}
 }
 
 type GetGoogleConnectionResponse struct {
@@ -2120,7 +2248,7 @@ type GetGoogleConnectionResponse struct {
 
 func (x *GetGoogleConnectionResponse) Reset() {
 	*x = GetGoogleConnectionResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[32]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +2260,7 @@ func (x *GetGoogleConnectionResponse) String() string {
 func (*GetGoogleConnectionResponse) ProtoMessage() {}
 
 func (x *GetGoogleConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[32]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +2273,7 @@ func (x *GetGoogleConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGoogleConnectionResponse.ProtoReflect.Descriptor instead.
 func (*GetGoogleConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{32}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetGoogleConnectionResponse) GetConnection() *GoogleConnection {
@@ -2166,7 +2294,7 @@ type ConnectGoogleRequest struct {
 
 func (x *ConnectGoogleRequest) Reset() {
 	*x = ConnectGoogleRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[33]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2178,7 +2306,7 @@ func (x *ConnectGoogleRequest) String() string {
 func (*ConnectGoogleRequest) ProtoMessage() {}
 
 func (x *ConnectGoogleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[33]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2191,7 +2319,7 @@ func (x *ConnectGoogleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectGoogleRequest.ProtoReflect.Descriptor instead.
 func (*ConnectGoogleRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{33}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ConnectGoogleRequest) GetCode() string {
@@ -2224,7 +2352,7 @@ type ConnectGoogleResponse struct {
 
 func (x *ConnectGoogleResponse) Reset() {
 	*x = ConnectGoogleResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[34]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2236,7 +2364,7 @@ func (x *ConnectGoogleResponse) String() string {
 func (*ConnectGoogleResponse) ProtoMessage() {}
 
 func (x *ConnectGoogleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[34]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2249,7 +2377,7 @@ func (x *ConnectGoogleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectGoogleResponse.ProtoReflect.Descriptor instead.
 func (*ConnectGoogleResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{34}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ConnectGoogleResponse) GetConnection() *GoogleConnection {
@@ -2267,7 +2395,7 @@ type DisconnectGoogleRequest struct {
 
 func (x *DisconnectGoogleRequest) Reset() {
 	*x = DisconnectGoogleRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[35]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2279,7 +2407,7 @@ func (x *DisconnectGoogleRequest) String() string {
 func (*DisconnectGoogleRequest) ProtoMessage() {}
 
 func (x *DisconnectGoogleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[35]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2292,7 +2420,7 @@ func (x *DisconnectGoogleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisconnectGoogleRequest.ProtoReflect.Descriptor instead.
 func (*DisconnectGoogleRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{35}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{37}
 }
 
 type DisconnectGoogleResponse struct {
@@ -2303,7 +2431,7 @@ type DisconnectGoogleResponse struct {
 
 func (x *DisconnectGoogleResponse) Reset() {
 	*x = DisconnectGoogleResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[36]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2315,7 +2443,7 @@ func (x *DisconnectGoogleResponse) String() string {
 func (*DisconnectGoogleResponse) ProtoMessage() {}
 
 func (x *DisconnectGoogleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[36]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2328,7 +2456,7 @@ func (x *DisconnectGoogleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisconnectGoogleResponse.ProtoReflect.Descriptor instead.
 func (*DisconnectGoogleResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{36}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{38}
 }
 
 type GoogleCalendar struct {
@@ -2342,7 +2470,7 @@ type GoogleCalendar struct {
 
 func (x *GoogleCalendar) Reset() {
 	*x = GoogleCalendar{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[37]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2354,7 +2482,7 @@ func (x *GoogleCalendar) String() string {
 func (*GoogleCalendar) ProtoMessage() {}
 
 func (x *GoogleCalendar) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[37]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2367,7 +2495,7 @@ func (x *GoogleCalendar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GoogleCalendar.ProtoReflect.Descriptor instead.
 func (*GoogleCalendar) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{37}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GoogleCalendar) GetId() string {
@@ -2399,7 +2527,7 @@ type ListGoogleCalendarsRequest struct {
 
 func (x *ListGoogleCalendarsRequest) Reset() {
 	*x = ListGoogleCalendarsRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[38]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2411,7 +2539,7 @@ func (x *ListGoogleCalendarsRequest) String() string {
 func (*ListGoogleCalendarsRequest) ProtoMessage() {}
 
 func (x *ListGoogleCalendarsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[38]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2424,7 +2552,7 @@ func (x *ListGoogleCalendarsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGoogleCalendarsRequest.ProtoReflect.Descriptor instead.
 func (*ListGoogleCalendarsRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{38}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{40}
 }
 
 type ListGoogleCalendarsResponse struct {
@@ -2436,7 +2564,7 @@ type ListGoogleCalendarsResponse struct {
 
 func (x *ListGoogleCalendarsResponse) Reset() {
 	*x = ListGoogleCalendarsResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[39]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2448,7 +2576,7 @@ func (x *ListGoogleCalendarsResponse) String() string {
 func (*ListGoogleCalendarsResponse) ProtoMessage() {}
 
 func (x *ListGoogleCalendarsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[39]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2461,7 +2589,7 @@ func (x *ListGoogleCalendarsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGoogleCalendarsResponse.ProtoReflect.Descriptor instead.
 func (*ListGoogleCalendarsResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{39}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListGoogleCalendarsResponse) GetCalendars() []*GoogleCalendar {
@@ -2480,7 +2608,7 @@ type SetGoogleCalendarRequest struct {
 
 func (x *SetGoogleCalendarRequest) Reset() {
 	*x = SetGoogleCalendarRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[40]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2492,7 +2620,7 @@ func (x *SetGoogleCalendarRequest) String() string {
 func (*SetGoogleCalendarRequest) ProtoMessage() {}
 
 func (x *SetGoogleCalendarRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[40]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2505,7 +2633,7 @@ func (x *SetGoogleCalendarRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGoogleCalendarRequest.ProtoReflect.Descriptor instead.
 func (*SetGoogleCalendarRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{40}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SetGoogleCalendarRequest) GetCalendarId() string {
@@ -2524,7 +2652,7 @@ type SetGoogleCalendarResponse struct {
 
 func (x *SetGoogleCalendarResponse) Reset() {
 	*x = SetGoogleCalendarResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[41]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2536,7 +2664,7 @@ func (x *SetGoogleCalendarResponse) String() string {
 func (*SetGoogleCalendarResponse) ProtoMessage() {}
 
 func (x *SetGoogleCalendarResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[41]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2549,7 +2677,7 @@ func (x *SetGoogleCalendarResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGoogleCalendarResponse.ProtoReflect.Descriptor instead.
 func (*SetGoogleCalendarResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{41}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SetGoogleCalendarResponse) GetConnection() *GoogleConnection {
@@ -2572,7 +2700,7 @@ type Reminder struct {
 
 func (x *Reminder) Reset() {
 	*x = Reminder{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[42]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2584,7 +2712,7 @@ func (x *Reminder) String() string {
 func (*Reminder) ProtoMessage() {}
 
 func (x *Reminder) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[42]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2597,7 +2725,7 @@ func (x *Reminder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Reminder.ProtoReflect.Descriptor instead.
 func (*Reminder) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{42}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Reminder) GetId() string {
@@ -2643,7 +2771,7 @@ type ListMyDueRemindersRequest struct {
 
 func (x *ListMyDueRemindersRequest) Reset() {
 	*x = ListMyDueRemindersRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[43]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2655,7 +2783,7 @@ func (x *ListMyDueRemindersRequest) String() string {
 func (*ListMyDueRemindersRequest) ProtoMessage() {}
 
 func (x *ListMyDueRemindersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[43]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2668,7 +2796,7 @@ func (x *ListMyDueRemindersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyDueRemindersRequest.ProtoReflect.Descriptor instead.
 func (*ListMyDueRemindersRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{43}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{45}
 }
 
 type ListMyDueRemindersResponse struct {
@@ -2680,7 +2808,7 @@ type ListMyDueRemindersResponse struct {
 
 func (x *ListMyDueRemindersResponse) Reset() {
 	*x = ListMyDueRemindersResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[44]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2692,7 +2820,7 @@ func (x *ListMyDueRemindersResponse) String() string {
 func (*ListMyDueRemindersResponse) ProtoMessage() {}
 
 func (x *ListMyDueRemindersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[44]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2705,7 +2833,7 @@ func (x *ListMyDueRemindersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyDueRemindersResponse.ProtoReflect.Descriptor instead.
 func (*ListMyDueRemindersResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{44}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListMyDueRemindersResponse) GetReminders() []*Reminder {
@@ -2724,7 +2852,7 @@ type AckReminderRequest struct {
 
 func (x *AckReminderRequest) Reset() {
 	*x = AckReminderRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[45]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2736,7 +2864,7 @@ func (x *AckReminderRequest) String() string {
 func (*AckReminderRequest) ProtoMessage() {}
 
 func (x *AckReminderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[45]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2749,7 +2877,7 @@ func (x *AckReminderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckReminderRequest.ProtoReflect.Descriptor instead.
 func (*AckReminderRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{45}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AckReminderRequest) GetReminderId() string {
@@ -2767,7 +2895,7 @@ type AckReminderResponse struct {
 
 func (x *AckReminderResponse) Reset() {
 	*x = AckReminderResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[46]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2779,7 +2907,7 @@ func (x *AckReminderResponse) String() string {
 func (*AckReminderResponse) ProtoMessage() {}
 
 func (x *AckReminderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[46]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2792,7 +2920,7 @@ func (x *AckReminderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckReminderResponse.ProtoReflect.Descriptor instead.
 func (*AckReminderResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{46}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{48}
 }
 
 type SnoozeReminderRequest struct {
@@ -2805,7 +2933,7 @@ type SnoozeReminderRequest struct {
 
 func (x *SnoozeReminderRequest) Reset() {
 	*x = SnoozeReminderRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[47]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2817,7 +2945,7 @@ func (x *SnoozeReminderRequest) String() string {
 func (*SnoozeReminderRequest) ProtoMessage() {}
 
 func (x *SnoozeReminderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[47]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2830,7 +2958,7 @@ func (x *SnoozeReminderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnoozeReminderRequest.ProtoReflect.Descriptor instead.
 func (*SnoozeReminderRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{47}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SnoozeReminderRequest) GetReminderId() string {
@@ -2856,7 +2984,7 @@ type SnoozeReminderResponse struct {
 
 func (x *SnoozeReminderResponse) Reset() {
 	*x = SnoozeReminderResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[48]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2868,7 +2996,7 @@ func (x *SnoozeReminderResponse) String() string {
 func (*SnoozeReminderResponse) ProtoMessage() {}
 
 func (x *SnoozeReminderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[48]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2881,7 +3009,7 @@ func (x *SnoozeReminderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnoozeReminderResponse.ProtoReflect.Descriptor instead.
 func (*SnoozeReminderResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{48}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SnoozeReminderResponse) GetRemindAt() *timestamppb.Timestamp {
@@ -2899,7 +3027,7 @@ type GetDigestRequest struct {
 
 func (x *GetDigestRequest) Reset() {
 	*x = GetDigestRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[49]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2911,7 +3039,7 @@ func (x *GetDigestRequest) String() string {
 func (*GetDigestRequest) ProtoMessage() {}
 
 func (x *GetDigestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[49]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2924,7 +3052,7 @@ func (x *GetDigestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDigestRequest.ProtoReflect.Descriptor instead.
 func (*GetDigestRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{49}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{51}
 }
 
 type GetDigestResponse struct {
@@ -2940,7 +3068,7 @@ type GetDigestResponse struct {
 
 func (x *GetDigestResponse) Reset() {
 	*x = GetDigestResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[50]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2952,7 +3080,7 @@ func (x *GetDigestResponse) String() string {
 func (*GetDigestResponse) ProtoMessage() {}
 
 func (x *GetDigestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[50]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2965,7 +3093,7 @@ func (x *GetDigestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDigestResponse.ProtoReflect.Descriptor instead.
 func (*GetDigestResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{50}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetDigestResponse) GetDate() string {
@@ -3012,7 +3140,7 @@ type MarkDigestSentRequest struct {
 
 func (x *MarkDigestSentRequest) Reset() {
 	*x = MarkDigestSentRequest{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[51]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3024,7 +3152,7 @@ func (x *MarkDigestSentRequest) String() string {
 func (*MarkDigestSentRequest) ProtoMessage() {}
 
 func (x *MarkDigestSentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[51]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3037,7 +3165,7 @@ func (x *MarkDigestSentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkDigestSentRequest.ProtoReflect.Descriptor instead.
 func (*MarkDigestSentRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{51}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *MarkDigestSentRequest) GetDate() string {
@@ -3055,7 +3183,7 @@ type MarkDigestSentResponse struct {
 
 func (x *MarkDigestSentResponse) Reset() {
 	*x = MarkDigestSentResponse{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[52]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3067,7 +3195,7 @@ func (x *MarkDigestSentResponse) String() string {
 func (*MarkDigestSentResponse) ProtoMessage() {}
 
 func (x *MarkDigestSentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[52]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3080,7 +3208,7 @@ func (x *MarkDigestSentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkDigestSentResponse.ProtoReflect.Descriptor instead.
 func (*MarkDigestSentResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{52}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{54}
 }
 
 type TaskAssignedEvent struct {
@@ -3097,7 +3225,7 @@ type TaskAssignedEvent struct {
 
 func (x *TaskAssignedEvent) Reset() {
 	*x = TaskAssignedEvent{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[53]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3109,7 +3237,7 @@ func (x *TaskAssignedEvent) String() string {
 func (*TaskAssignedEvent) ProtoMessage() {}
 
 func (x *TaskAssignedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[53]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3122,7 +3250,7 @@ func (x *TaskAssignedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskAssignedEvent.ProtoReflect.Descriptor instead.
 func (*TaskAssignedEvent) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{53}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *TaskAssignedEvent) GetFamilyId() string {
@@ -3181,7 +3309,7 @@ type TaskDueEvent struct {
 
 func (x *TaskDueEvent) Reset() {
 	*x = TaskDueEvent{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[54]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3193,7 +3321,7 @@ func (x *TaskDueEvent) String() string {
 func (*TaskDueEvent) ProtoMessage() {}
 
 func (x *TaskDueEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[54]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3206,7 +3334,7 @@ func (x *TaskDueEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskDueEvent.ProtoReflect.Descriptor instead.
 func (*TaskDueEvent) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{54}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *TaskDueEvent) GetFamilyId() string {
@@ -3266,7 +3394,7 @@ type BirthdayUpcomingEvent struct {
 
 func (x *BirthdayUpcomingEvent) Reset() {
 	*x = BirthdayUpcomingEvent{}
-	mi := &file_tasks_v1_tasks_proto_msgTypes[55]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3278,7 +3406,7 @@ func (x *BirthdayUpcomingEvent) String() string {
 func (*BirthdayUpcomingEvent) ProtoMessage() {}
 
 func (x *BirthdayUpcomingEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_v1_tasks_proto_msgTypes[55]
+	mi := &file_tasks_v1_tasks_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3291,7 +3419,7 @@ func (x *BirthdayUpcomingEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BirthdayUpcomingEvent.ProtoReflect.Descriptor instead.
 func (*BirthdayUpcomingEvent) Descriptor() ([]byte, []int) {
-	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{55}
+	return file_tasks_v1_tasks_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *BirthdayUpcomingEvent) GetFamilyId() string {
@@ -3347,7 +3475,7 @@ var File_tasks_v1_tasks_proto protoreflect.FileDescriptor
 
 const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\n" +
-	"\x14tasks/v1/tasks.proto\x12\btasks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfb\x04\n" +
+	"\x14tasks/v1/tasks.proto\x12\btasks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\x05\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tfamily_id\x18\x02 \x01(\tR\bfamilyId\x12\x14\n" +
@@ -3367,7 +3495,9 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"created_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x18\n" +
-	"\aoverdue\x18\x10 \x01(\bR\aoverdue\")\n" +
+	"\aoverdue\x18\x10 \x01(\bR\aoverdue\x12$\n" +
+	"\x0esource_note_id\x18\x11 \x01(\tR\fsourceNoteId\x12&\n" +
+	"\x0fsource_block_id\x18\x12 \x01(\tR\rsourceBlockId\")\n" +
 	"\fAssigneeList\x12\x19\n" +
 	"\buser_ids\x18\x01 \x03(\tR\auserIds\"|\n" +
 	"\x10ListTasksRequest\x12,\n" +
@@ -3381,16 +3511,23 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\x0eGetTaskRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\"5\n" +
 	"\x0fGetTaskResponse\x12\"\n" +
-	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\"\xcd\x01\n" +
+	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\",\n" +
+	"\x0fGetTasksRequest\x12\x19\n" +
+	"\btask_ids\x18\x01 \x03(\tR\ataskIds\"8\n" +
+	"\x10GetTasksResponse\x12$\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x0e.tasks.v1.TaskR\x05tasks\"\x9b\x02\n" +
 	"\x11CreateTaskRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x14\n" +
 	"\x05notes\x18\x02 \x01(\tR\x05notes\x12.\n" +
 	"\bpriority\x18\x03 \x01(\x0e2\x12.tasks.v1.PriorityR\bpriority\x12\x15\n" +
 	"\x06due_on\x18\x04 \x01(\tR\x05dueOn\x12\x19\n" +
 	"\bdue_time\x18\x05 \x01(\tR\adueTime\x12*\n" +
-	"\x11assignee_user_ids\x18\x06 \x03(\tR\x0fassigneeUserIds\"8\n" +
+	"\x11assignee_user_ids\x18\x06 \x03(\tR\x0fassigneeUserIds\x12$\n" +
+	"\x0esource_note_id\x18\a \x01(\tR\fsourceNoteId\x12&\n" +
+	"\x0fsource_block_id\x18\b \x01(\tR\rsourceBlockId\"a\n" +
 	"\x12CreateTaskResponse\x12\"\n" +
-	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\"\xc2\x02\n" +
+	"\x04task\x18\x01 \x01(\v2\x0e.tasks.v1.TaskR\x04task\x12'\n" +
+	"\x0falready_existed\x18\x02 \x01(\bR\x0ealreadyExisted\"\xc2\x02\n" +
 	"\x11UpdateTaskRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x19\n" +
 	"\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x19\n" +
@@ -3602,10 +3739,11 @@ const file_tasks_v1_tasks_proto_rawDesc = "" +
 	"\fSnoozeOption\x12\x1d\n" +
 	"\x19SNOOZE_OPTION_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SNOOZE_OPTION_ONE_HOUR\x10\x01\x12\"\n" +
-	"\x1eSNOOZE_OPTION_TOMORROW_MORNING\x10\x022\x84\x0f\n" +
+	"\x1eSNOOZE_OPTION_TOMORROW_MORNING\x10\x022\xc7\x0f\n" +
 	"\fTasksService\x12D\n" +
 	"\tListTasks\x12\x1a.tasks.v1.ListTasksRequest\x1a\x1b.tasks.v1.ListTasksResponse\x12>\n" +
-	"\aGetTask\x12\x18.tasks.v1.GetTaskRequest\x1a\x19.tasks.v1.GetTaskResponse\x12G\n" +
+	"\aGetTask\x12\x18.tasks.v1.GetTaskRequest\x1a\x19.tasks.v1.GetTaskResponse\x12A\n" +
+	"\bGetTasks\x12\x19.tasks.v1.GetTasksRequest\x1a\x1a.tasks.v1.GetTasksResponse\x12G\n" +
 	"\n" +
 	"CreateTask\x12\x1b.tasks.v1.CreateTaskRequest\x1a\x1c.tasks.v1.CreateTaskResponse\x12G\n" +
 	"\n" +
@@ -3647,7 +3785,7 @@ func file_tasks_v1_tasks_proto_rawDescGZIP() []byte {
 }
 
 var file_tasks_v1_tasks_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_tasks_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_tasks_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_tasks_v1_tasks_proto_goTypes = []any{
 	(Priority)(0),                       // 0: tasks.v1.Priority
 	(TaskStatus)(0),                     // 1: tasks.v1.TaskStatus
@@ -3660,152 +3798,157 @@ var file_tasks_v1_tasks_proto_goTypes = []any{
 	(*ListTasksResponse)(nil),           // 8: tasks.v1.ListTasksResponse
 	(*GetTaskRequest)(nil),              // 9: tasks.v1.GetTaskRequest
 	(*GetTaskResponse)(nil),             // 10: tasks.v1.GetTaskResponse
-	(*CreateTaskRequest)(nil),           // 11: tasks.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),          // 12: tasks.v1.CreateTaskResponse
-	(*UpdateTaskRequest)(nil),           // 13: tasks.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),          // 14: tasks.v1.UpdateTaskResponse
-	(*CompleteTaskRequest)(nil),         // 15: tasks.v1.CompleteTaskRequest
-	(*CompleteTaskResponse)(nil),        // 16: tasks.v1.CompleteTaskResponse
-	(*ReopenTaskRequest)(nil),           // 17: tasks.v1.ReopenTaskRequest
-	(*ReopenTaskResponse)(nil),          // 18: tasks.v1.ReopenTaskResponse
-	(*DeleteTaskRequest)(nil),           // 19: tasks.v1.DeleteTaskRequest
-	(*DeleteTaskResponse)(nil),          // 20: tasks.v1.DeleteTaskResponse
-	(*Birthday)(nil),                    // 21: tasks.v1.Birthday
-	(*ListBirthdaysRequest)(nil),        // 22: tasks.v1.ListBirthdaysRequest
-	(*ListBirthdaysResponse)(nil),       // 23: tasks.v1.ListBirthdaysResponse
-	(*CreateBirthdayRequest)(nil),       // 24: tasks.v1.CreateBirthdayRequest
-	(*CreateBirthdayResponse)(nil),      // 25: tasks.v1.CreateBirthdayResponse
-	(*UpdateBirthdayRequest)(nil),       // 26: tasks.v1.UpdateBirthdayRequest
-	(*UpdateBirthdayResponse)(nil),      // 27: tasks.v1.UpdateBirthdayResponse
-	(*DeleteBirthdayRequest)(nil),       // 28: tasks.v1.DeleteBirthdayRequest
-	(*DeleteBirthdayResponse)(nil),      // 29: tasks.v1.DeleteBirthdayResponse
-	(*FamilySettings)(nil),              // 30: tasks.v1.FamilySettings
-	(*GetFamilySettingsRequest)(nil),    // 31: tasks.v1.GetFamilySettingsRequest
-	(*GetFamilySettingsResponse)(nil),   // 32: tasks.v1.GetFamilySettingsResponse
-	(*SetFamilySettingsRequest)(nil),    // 33: tasks.v1.SetFamilySettingsRequest
-	(*SetFamilySettingsResponse)(nil),   // 34: tasks.v1.SetFamilySettingsResponse
-	(*GoogleConnection)(nil),            // 35: tasks.v1.GoogleConnection
-	(*GetGoogleConnectionRequest)(nil),  // 36: tasks.v1.GetGoogleConnectionRequest
-	(*GetGoogleConnectionResponse)(nil), // 37: tasks.v1.GetGoogleConnectionResponse
-	(*ConnectGoogleRequest)(nil),        // 38: tasks.v1.ConnectGoogleRequest
-	(*ConnectGoogleResponse)(nil),       // 39: tasks.v1.ConnectGoogleResponse
-	(*DisconnectGoogleRequest)(nil),     // 40: tasks.v1.DisconnectGoogleRequest
-	(*DisconnectGoogleResponse)(nil),    // 41: tasks.v1.DisconnectGoogleResponse
-	(*GoogleCalendar)(nil),              // 42: tasks.v1.GoogleCalendar
-	(*ListGoogleCalendarsRequest)(nil),  // 43: tasks.v1.ListGoogleCalendarsRequest
-	(*ListGoogleCalendarsResponse)(nil), // 44: tasks.v1.ListGoogleCalendarsResponse
-	(*SetGoogleCalendarRequest)(nil),    // 45: tasks.v1.SetGoogleCalendarRequest
-	(*SetGoogleCalendarResponse)(nil),   // 46: tasks.v1.SetGoogleCalendarResponse
-	(*Reminder)(nil),                    // 47: tasks.v1.Reminder
-	(*ListMyDueRemindersRequest)(nil),   // 48: tasks.v1.ListMyDueRemindersRequest
-	(*ListMyDueRemindersResponse)(nil),  // 49: tasks.v1.ListMyDueRemindersResponse
-	(*AckReminderRequest)(nil),          // 50: tasks.v1.AckReminderRequest
-	(*AckReminderResponse)(nil),         // 51: tasks.v1.AckReminderResponse
-	(*SnoozeReminderRequest)(nil),       // 52: tasks.v1.SnoozeReminderRequest
-	(*SnoozeReminderResponse)(nil),      // 53: tasks.v1.SnoozeReminderResponse
-	(*GetDigestRequest)(nil),            // 54: tasks.v1.GetDigestRequest
-	(*GetDigestResponse)(nil),           // 55: tasks.v1.GetDigestResponse
-	(*MarkDigestSentRequest)(nil),       // 56: tasks.v1.MarkDigestSentRequest
-	(*MarkDigestSentResponse)(nil),      // 57: tasks.v1.MarkDigestSentResponse
-	(*TaskAssignedEvent)(nil),           // 58: tasks.v1.TaskAssignedEvent
-	(*TaskDueEvent)(nil),                // 59: tasks.v1.TaskDueEvent
-	(*BirthdayUpcomingEvent)(nil),       // 60: tasks.v1.BirthdayUpcomingEvent
-	(*timestamppb.Timestamp)(nil),       // 61: google.protobuf.Timestamp
+	(*GetTasksRequest)(nil),             // 11: tasks.v1.GetTasksRequest
+	(*GetTasksResponse)(nil),            // 12: tasks.v1.GetTasksResponse
+	(*CreateTaskRequest)(nil),           // 13: tasks.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),          // 14: tasks.v1.CreateTaskResponse
+	(*UpdateTaskRequest)(nil),           // 15: tasks.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),          // 16: tasks.v1.UpdateTaskResponse
+	(*CompleteTaskRequest)(nil),         // 17: tasks.v1.CompleteTaskRequest
+	(*CompleteTaskResponse)(nil),        // 18: tasks.v1.CompleteTaskResponse
+	(*ReopenTaskRequest)(nil),           // 19: tasks.v1.ReopenTaskRequest
+	(*ReopenTaskResponse)(nil),          // 20: tasks.v1.ReopenTaskResponse
+	(*DeleteTaskRequest)(nil),           // 21: tasks.v1.DeleteTaskRequest
+	(*DeleteTaskResponse)(nil),          // 22: tasks.v1.DeleteTaskResponse
+	(*Birthday)(nil),                    // 23: tasks.v1.Birthday
+	(*ListBirthdaysRequest)(nil),        // 24: tasks.v1.ListBirthdaysRequest
+	(*ListBirthdaysResponse)(nil),       // 25: tasks.v1.ListBirthdaysResponse
+	(*CreateBirthdayRequest)(nil),       // 26: tasks.v1.CreateBirthdayRequest
+	(*CreateBirthdayResponse)(nil),      // 27: tasks.v1.CreateBirthdayResponse
+	(*UpdateBirthdayRequest)(nil),       // 28: tasks.v1.UpdateBirthdayRequest
+	(*UpdateBirthdayResponse)(nil),      // 29: tasks.v1.UpdateBirthdayResponse
+	(*DeleteBirthdayRequest)(nil),       // 30: tasks.v1.DeleteBirthdayRequest
+	(*DeleteBirthdayResponse)(nil),      // 31: tasks.v1.DeleteBirthdayResponse
+	(*FamilySettings)(nil),              // 32: tasks.v1.FamilySettings
+	(*GetFamilySettingsRequest)(nil),    // 33: tasks.v1.GetFamilySettingsRequest
+	(*GetFamilySettingsResponse)(nil),   // 34: tasks.v1.GetFamilySettingsResponse
+	(*SetFamilySettingsRequest)(nil),    // 35: tasks.v1.SetFamilySettingsRequest
+	(*SetFamilySettingsResponse)(nil),   // 36: tasks.v1.SetFamilySettingsResponse
+	(*GoogleConnection)(nil),            // 37: tasks.v1.GoogleConnection
+	(*GetGoogleConnectionRequest)(nil),  // 38: tasks.v1.GetGoogleConnectionRequest
+	(*GetGoogleConnectionResponse)(nil), // 39: tasks.v1.GetGoogleConnectionResponse
+	(*ConnectGoogleRequest)(nil),        // 40: tasks.v1.ConnectGoogleRequest
+	(*ConnectGoogleResponse)(nil),       // 41: tasks.v1.ConnectGoogleResponse
+	(*DisconnectGoogleRequest)(nil),     // 42: tasks.v1.DisconnectGoogleRequest
+	(*DisconnectGoogleResponse)(nil),    // 43: tasks.v1.DisconnectGoogleResponse
+	(*GoogleCalendar)(nil),              // 44: tasks.v1.GoogleCalendar
+	(*ListGoogleCalendarsRequest)(nil),  // 45: tasks.v1.ListGoogleCalendarsRequest
+	(*ListGoogleCalendarsResponse)(nil), // 46: tasks.v1.ListGoogleCalendarsResponse
+	(*SetGoogleCalendarRequest)(nil),    // 47: tasks.v1.SetGoogleCalendarRequest
+	(*SetGoogleCalendarResponse)(nil),   // 48: tasks.v1.SetGoogleCalendarResponse
+	(*Reminder)(nil),                    // 49: tasks.v1.Reminder
+	(*ListMyDueRemindersRequest)(nil),   // 50: tasks.v1.ListMyDueRemindersRequest
+	(*ListMyDueRemindersResponse)(nil),  // 51: tasks.v1.ListMyDueRemindersResponse
+	(*AckReminderRequest)(nil),          // 52: tasks.v1.AckReminderRequest
+	(*AckReminderResponse)(nil),         // 53: tasks.v1.AckReminderResponse
+	(*SnoozeReminderRequest)(nil),       // 54: tasks.v1.SnoozeReminderRequest
+	(*SnoozeReminderResponse)(nil),      // 55: tasks.v1.SnoozeReminderResponse
+	(*GetDigestRequest)(nil),            // 56: tasks.v1.GetDigestRequest
+	(*GetDigestResponse)(nil),           // 57: tasks.v1.GetDigestResponse
+	(*MarkDigestSentRequest)(nil),       // 58: tasks.v1.MarkDigestSentRequest
+	(*MarkDigestSentResponse)(nil),      // 59: tasks.v1.MarkDigestSentResponse
+	(*TaskAssignedEvent)(nil),           // 60: tasks.v1.TaskAssignedEvent
+	(*TaskDueEvent)(nil),                // 61: tasks.v1.TaskDueEvent
+	(*BirthdayUpcomingEvent)(nil),       // 62: tasks.v1.BirthdayUpcomingEvent
+	(*timestamppb.Timestamp)(nil),       // 63: google.protobuf.Timestamp
 }
 var file_tasks_v1_tasks_proto_depIdxs = []int32{
 	0,  // 0: tasks.v1.Task.priority:type_name -> tasks.v1.Priority
 	1,  // 1: tasks.v1.Task.status:type_name -> tasks.v1.TaskStatus
-	61, // 2: tasks.v1.Task.due_at:type_name -> google.protobuf.Timestamp
-	61, // 3: tasks.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
-	61, // 4: tasks.v1.Task.created_at:type_name -> google.protobuf.Timestamp
-	61, // 5: tasks.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
+	63, // 2: tasks.v1.Task.due_at:type_name -> google.protobuf.Timestamp
+	63, // 3: tasks.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
+	63, // 4: tasks.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	63, // 5: tasks.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
 	2,  // 6: tasks.v1.ListTasksRequest.filter:type_name -> tasks.v1.TaskFilter
 	5,  // 7: tasks.v1.ListTasksResponse.tasks:type_name -> tasks.v1.Task
 	5,  // 8: tasks.v1.GetTaskResponse.task:type_name -> tasks.v1.Task
-	0,  // 9: tasks.v1.CreateTaskRequest.priority:type_name -> tasks.v1.Priority
-	5,  // 10: tasks.v1.CreateTaskResponse.task:type_name -> tasks.v1.Task
-	0,  // 11: tasks.v1.UpdateTaskRequest.priority:type_name -> tasks.v1.Priority
-	6,  // 12: tasks.v1.UpdateTaskRequest.assignees:type_name -> tasks.v1.AssigneeList
-	5,  // 13: tasks.v1.UpdateTaskResponse.task:type_name -> tasks.v1.Task
-	5,  // 14: tasks.v1.CompleteTaskResponse.task:type_name -> tasks.v1.Task
-	5,  // 15: tasks.v1.ReopenTaskResponse.task:type_name -> tasks.v1.Task
-	61, // 16: tasks.v1.Birthday.created_at:type_name -> google.protobuf.Timestamp
-	61, // 17: tasks.v1.Birthday.updated_at:type_name -> google.protobuf.Timestamp
-	21, // 18: tasks.v1.ListBirthdaysResponse.birthdays:type_name -> tasks.v1.Birthday
-	21, // 19: tasks.v1.CreateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
-	21, // 20: tasks.v1.UpdateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
-	30, // 21: tasks.v1.GetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
-	30, // 22: tasks.v1.SetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
-	61, // 23: tasks.v1.GoogleConnection.last_synced_at:type_name -> google.protobuf.Timestamp
-	35, // 24: tasks.v1.GetGoogleConnectionResponse.connection:type_name -> tasks.v1.GoogleConnection
-	35, // 25: tasks.v1.ConnectGoogleResponse.connection:type_name -> tasks.v1.GoogleConnection
-	42, // 26: tasks.v1.ListGoogleCalendarsResponse.calendars:type_name -> tasks.v1.GoogleCalendar
-	35, // 27: tasks.v1.SetGoogleCalendarResponse.connection:type_name -> tasks.v1.GoogleConnection
-	3,  // 28: tasks.v1.Reminder.kind:type_name -> tasks.v1.ReminderKind
-	5,  // 29: tasks.v1.Reminder.task:type_name -> tasks.v1.Task
-	21, // 30: tasks.v1.Reminder.birthday:type_name -> tasks.v1.Birthday
-	61, // 31: tasks.v1.Reminder.remind_at:type_name -> google.protobuf.Timestamp
-	47, // 32: tasks.v1.ListMyDueRemindersResponse.reminders:type_name -> tasks.v1.Reminder
-	4,  // 33: tasks.v1.SnoozeReminderRequest.option:type_name -> tasks.v1.SnoozeOption
-	61, // 34: tasks.v1.SnoozeReminderResponse.remind_at:type_name -> google.protobuf.Timestamp
-	5,  // 35: tasks.v1.GetDigestResponse.today:type_name -> tasks.v1.Task
-	5,  // 36: tasks.v1.GetDigestResponse.overdue:type_name -> tasks.v1.Task
-	21, // 37: tasks.v1.GetDigestResponse.upcoming_birthdays:type_name -> tasks.v1.Birthday
-	61, // 38: tasks.v1.TaskAssignedEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	61, // 39: tasks.v1.TaskDueEvent.due_at:type_name -> google.protobuf.Timestamp
-	61, // 40: tasks.v1.TaskDueEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	61, // 41: tasks.v1.BirthdayUpcomingEvent.occurred_at:type_name -> google.protobuf.Timestamp
-	7,  // 42: tasks.v1.TasksService.ListTasks:input_type -> tasks.v1.ListTasksRequest
-	9,  // 43: tasks.v1.TasksService.GetTask:input_type -> tasks.v1.GetTaskRequest
-	11, // 44: tasks.v1.TasksService.CreateTask:input_type -> tasks.v1.CreateTaskRequest
-	13, // 45: tasks.v1.TasksService.UpdateTask:input_type -> tasks.v1.UpdateTaskRequest
-	15, // 46: tasks.v1.TasksService.CompleteTask:input_type -> tasks.v1.CompleteTaskRequest
-	17, // 47: tasks.v1.TasksService.ReopenTask:input_type -> tasks.v1.ReopenTaskRequest
-	19, // 48: tasks.v1.TasksService.DeleteTask:input_type -> tasks.v1.DeleteTaskRequest
-	22, // 49: tasks.v1.TasksService.ListBirthdays:input_type -> tasks.v1.ListBirthdaysRequest
-	24, // 50: tasks.v1.TasksService.CreateBirthday:input_type -> tasks.v1.CreateBirthdayRequest
-	26, // 51: tasks.v1.TasksService.UpdateBirthday:input_type -> tasks.v1.UpdateBirthdayRequest
-	28, // 52: tasks.v1.TasksService.DeleteBirthday:input_type -> tasks.v1.DeleteBirthdayRequest
-	31, // 53: tasks.v1.TasksService.GetFamilySettings:input_type -> tasks.v1.GetFamilySettingsRequest
-	33, // 54: tasks.v1.TasksService.SetFamilySettings:input_type -> tasks.v1.SetFamilySettingsRequest
-	36, // 55: tasks.v1.TasksService.GetGoogleConnection:input_type -> tasks.v1.GetGoogleConnectionRequest
-	38, // 56: tasks.v1.TasksService.ConnectGoogle:input_type -> tasks.v1.ConnectGoogleRequest
-	40, // 57: tasks.v1.TasksService.DisconnectGoogle:input_type -> tasks.v1.DisconnectGoogleRequest
-	43, // 58: tasks.v1.TasksService.ListGoogleCalendars:input_type -> tasks.v1.ListGoogleCalendarsRequest
-	45, // 59: tasks.v1.TasksService.SetGoogleCalendar:input_type -> tasks.v1.SetGoogleCalendarRequest
-	48, // 60: tasks.v1.TasksService.ListMyDueReminders:input_type -> tasks.v1.ListMyDueRemindersRequest
-	50, // 61: tasks.v1.TasksService.AckReminder:input_type -> tasks.v1.AckReminderRequest
-	52, // 62: tasks.v1.TasksService.SnoozeReminder:input_type -> tasks.v1.SnoozeReminderRequest
-	54, // 63: tasks.v1.TasksService.GetDigest:input_type -> tasks.v1.GetDigestRequest
-	56, // 64: tasks.v1.TasksService.MarkDigestSent:input_type -> tasks.v1.MarkDigestSentRequest
-	8,  // 65: tasks.v1.TasksService.ListTasks:output_type -> tasks.v1.ListTasksResponse
-	10, // 66: tasks.v1.TasksService.GetTask:output_type -> tasks.v1.GetTaskResponse
-	12, // 67: tasks.v1.TasksService.CreateTask:output_type -> tasks.v1.CreateTaskResponse
-	14, // 68: tasks.v1.TasksService.UpdateTask:output_type -> tasks.v1.UpdateTaskResponse
-	16, // 69: tasks.v1.TasksService.CompleteTask:output_type -> tasks.v1.CompleteTaskResponse
-	18, // 70: tasks.v1.TasksService.ReopenTask:output_type -> tasks.v1.ReopenTaskResponse
-	20, // 71: tasks.v1.TasksService.DeleteTask:output_type -> tasks.v1.DeleteTaskResponse
-	23, // 72: tasks.v1.TasksService.ListBirthdays:output_type -> tasks.v1.ListBirthdaysResponse
-	25, // 73: tasks.v1.TasksService.CreateBirthday:output_type -> tasks.v1.CreateBirthdayResponse
-	27, // 74: tasks.v1.TasksService.UpdateBirthday:output_type -> tasks.v1.UpdateBirthdayResponse
-	29, // 75: tasks.v1.TasksService.DeleteBirthday:output_type -> tasks.v1.DeleteBirthdayResponse
-	32, // 76: tasks.v1.TasksService.GetFamilySettings:output_type -> tasks.v1.GetFamilySettingsResponse
-	34, // 77: tasks.v1.TasksService.SetFamilySettings:output_type -> tasks.v1.SetFamilySettingsResponse
-	37, // 78: tasks.v1.TasksService.GetGoogleConnection:output_type -> tasks.v1.GetGoogleConnectionResponse
-	39, // 79: tasks.v1.TasksService.ConnectGoogle:output_type -> tasks.v1.ConnectGoogleResponse
-	41, // 80: tasks.v1.TasksService.DisconnectGoogle:output_type -> tasks.v1.DisconnectGoogleResponse
-	44, // 81: tasks.v1.TasksService.ListGoogleCalendars:output_type -> tasks.v1.ListGoogleCalendarsResponse
-	46, // 82: tasks.v1.TasksService.SetGoogleCalendar:output_type -> tasks.v1.SetGoogleCalendarResponse
-	49, // 83: tasks.v1.TasksService.ListMyDueReminders:output_type -> tasks.v1.ListMyDueRemindersResponse
-	51, // 84: tasks.v1.TasksService.AckReminder:output_type -> tasks.v1.AckReminderResponse
-	53, // 85: tasks.v1.TasksService.SnoozeReminder:output_type -> tasks.v1.SnoozeReminderResponse
-	55, // 86: tasks.v1.TasksService.GetDigest:output_type -> tasks.v1.GetDigestResponse
-	57, // 87: tasks.v1.TasksService.MarkDigestSent:output_type -> tasks.v1.MarkDigestSentResponse
-	65, // [65:88] is the sub-list for method output_type
-	42, // [42:65] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	5,  // 9: tasks.v1.GetTasksResponse.tasks:type_name -> tasks.v1.Task
+	0,  // 10: tasks.v1.CreateTaskRequest.priority:type_name -> tasks.v1.Priority
+	5,  // 11: tasks.v1.CreateTaskResponse.task:type_name -> tasks.v1.Task
+	0,  // 12: tasks.v1.UpdateTaskRequest.priority:type_name -> tasks.v1.Priority
+	6,  // 13: tasks.v1.UpdateTaskRequest.assignees:type_name -> tasks.v1.AssigneeList
+	5,  // 14: tasks.v1.UpdateTaskResponse.task:type_name -> tasks.v1.Task
+	5,  // 15: tasks.v1.CompleteTaskResponse.task:type_name -> tasks.v1.Task
+	5,  // 16: tasks.v1.ReopenTaskResponse.task:type_name -> tasks.v1.Task
+	63, // 17: tasks.v1.Birthday.created_at:type_name -> google.protobuf.Timestamp
+	63, // 18: tasks.v1.Birthday.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 19: tasks.v1.ListBirthdaysResponse.birthdays:type_name -> tasks.v1.Birthday
+	23, // 20: tasks.v1.CreateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
+	23, // 21: tasks.v1.UpdateBirthdayResponse.birthday:type_name -> tasks.v1.Birthday
+	32, // 22: tasks.v1.GetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
+	32, // 23: tasks.v1.SetFamilySettingsResponse.settings:type_name -> tasks.v1.FamilySettings
+	63, // 24: tasks.v1.GoogleConnection.last_synced_at:type_name -> google.protobuf.Timestamp
+	37, // 25: tasks.v1.GetGoogleConnectionResponse.connection:type_name -> tasks.v1.GoogleConnection
+	37, // 26: tasks.v1.ConnectGoogleResponse.connection:type_name -> tasks.v1.GoogleConnection
+	44, // 27: tasks.v1.ListGoogleCalendarsResponse.calendars:type_name -> tasks.v1.GoogleCalendar
+	37, // 28: tasks.v1.SetGoogleCalendarResponse.connection:type_name -> tasks.v1.GoogleConnection
+	3,  // 29: tasks.v1.Reminder.kind:type_name -> tasks.v1.ReminderKind
+	5,  // 30: tasks.v1.Reminder.task:type_name -> tasks.v1.Task
+	23, // 31: tasks.v1.Reminder.birthday:type_name -> tasks.v1.Birthday
+	63, // 32: tasks.v1.Reminder.remind_at:type_name -> google.protobuf.Timestamp
+	49, // 33: tasks.v1.ListMyDueRemindersResponse.reminders:type_name -> tasks.v1.Reminder
+	4,  // 34: tasks.v1.SnoozeReminderRequest.option:type_name -> tasks.v1.SnoozeOption
+	63, // 35: tasks.v1.SnoozeReminderResponse.remind_at:type_name -> google.protobuf.Timestamp
+	5,  // 36: tasks.v1.GetDigestResponse.today:type_name -> tasks.v1.Task
+	5,  // 37: tasks.v1.GetDigestResponse.overdue:type_name -> tasks.v1.Task
+	23, // 38: tasks.v1.GetDigestResponse.upcoming_birthdays:type_name -> tasks.v1.Birthday
+	63, // 39: tasks.v1.TaskAssignedEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	63, // 40: tasks.v1.TaskDueEvent.due_at:type_name -> google.protobuf.Timestamp
+	63, // 41: tasks.v1.TaskDueEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	63, // 42: tasks.v1.BirthdayUpcomingEvent.occurred_at:type_name -> google.protobuf.Timestamp
+	7,  // 43: tasks.v1.TasksService.ListTasks:input_type -> tasks.v1.ListTasksRequest
+	9,  // 44: tasks.v1.TasksService.GetTask:input_type -> tasks.v1.GetTaskRequest
+	11, // 45: tasks.v1.TasksService.GetTasks:input_type -> tasks.v1.GetTasksRequest
+	13, // 46: tasks.v1.TasksService.CreateTask:input_type -> tasks.v1.CreateTaskRequest
+	15, // 47: tasks.v1.TasksService.UpdateTask:input_type -> tasks.v1.UpdateTaskRequest
+	17, // 48: tasks.v1.TasksService.CompleteTask:input_type -> tasks.v1.CompleteTaskRequest
+	19, // 49: tasks.v1.TasksService.ReopenTask:input_type -> tasks.v1.ReopenTaskRequest
+	21, // 50: tasks.v1.TasksService.DeleteTask:input_type -> tasks.v1.DeleteTaskRequest
+	24, // 51: tasks.v1.TasksService.ListBirthdays:input_type -> tasks.v1.ListBirthdaysRequest
+	26, // 52: tasks.v1.TasksService.CreateBirthday:input_type -> tasks.v1.CreateBirthdayRequest
+	28, // 53: tasks.v1.TasksService.UpdateBirthday:input_type -> tasks.v1.UpdateBirthdayRequest
+	30, // 54: tasks.v1.TasksService.DeleteBirthday:input_type -> tasks.v1.DeleteBirthdayRequest
+	33, // 55: tasks.v1.TasksService.GetFamilySettings:input_type -> tasks.v1.GetFamilySettingsRequest
+	35, // 56: tasks.v1.TasksService.SetFamilySettings:input_type -> tasks.v1.SetFamilySettingsRequest
+	38, // 57: tasks.v1.TasksService.GetGoogleConnection:input_type -> tasks.v1.GetGoogleConnectionRequest
+	40, // 58: tasks.v1.TasksService.ConnectGoogle:input_type -> tasks.v1.ConnectGoogleRequest
+	42, // 59: tasks.v1.TasksService.DisconnectGoogle:input_type -> tasks.v1.DisconnectGoogleRequest
+	45, // 60: tasks.v1.TasksService.ListGoogleCalendars:input_type -> tasks.v1.ListGoogleCalendarsRequest
+	47, // 61: tasks.v1.TasksService.SetGoogleCalendar:input_type -> tasks.v1.SetGoogleCalendarRequest
+	50, // 62: tasks.v1.TasksService.ListMyDueReminders:input_type -> tasks.v1.ListMyDueRemindersRequest
+	52, // 63: tasks.v1.TasksService.AckReminder:input_type -> tasks.v1.AckReminderRequest
+	54, // 64: tasks.v1.TasksService.SnoozeReminder:input_type -> tasks.v1.SnoozeReminderRequest
+	56, // 65: tasks.v1.TasksService.GetDigest:input_type -> tasks.v1.GetDigestRequest
+	58, // 66: tasks.v1.TasksService.MarkDigestSent:input_type -> tasks.v1.MarkDigestSentRequest
+	8,  // 67: tasks.v1.TasksService.ListTasks:output_type -> tasks.v1.ListTasksResponse
+	10, // 68: tasks.v1.TasksService.GetTask:output_type -> tasks.v1.GetTaskResponse
+	12, // 69: tasks.v1.TasksService.GetTasks:output_type -> tasks.v1.GetTasksResponse
+	14, // 70: tasks.v1.TasksService.CreateTask:output_type -> tasks.v1.CreateTaskResponse
+	16, // 71: tasks.v1.TasksService.UpdateTask:output_type -> tasks.v1.UpdateTaskResponse
+	18, // 72: tasks.v1.TasksService.CompleteTask:output_type -> tasks.v1.CompleteTaskResponse
+	20, // 73: tasks.v1.TasksService.ReopenTask:output_type -> tasks.v1.ReopenTaskResponse
+	22, // 74: tasks.v1.TasksService.DeleteTask:output_type -> tasks.v1.DeleteTaskResponse
+	25, // 75: tasks.v1.TasksService.ListBirthdays:output_type -> tasks.v1.ListBirthdaysResponse
+	27, // 76: tasks.v1.TasksService.CreateBirthday:output_type -> tasks.v1.CreateBirthdayResponse
+	29, // 77: tasks.v1.TasksService.UpdateBirthday:output_type -> tasks.v1.UpdateBirthdayResponse
+	31, // 78: tasks.v1.TasksService.DeleteBirthday:output_type -> tasks.v1.DeleteBirthdayResponse
+	34, // 79: tasks.v1.TasksService.GetFamilySettings:output_type -> tasks.v1.GetFamilySettingsResponse
+	36, // 80: tasks.v1.TasksService.SetFamilySettings:output_type -> tasks.v1.SetFamilySettingsResponse
+	39, // 81: tasks.v1.TasksService.GetGoogleConnection:output_type -> tasks.v1.GetGoogleConnectionResponse
+	41, // 82: tasks.v1.TasksService.ConnectGoogle:output_type -> tasks.v1.ConnectGoogleResponse
+	43, // 83: tasks.v1.TasksService.DisconnectGoogle:output_type -> tasks.v1.DisconnectGoogleResponse
+	46, // 84: tasks.v1.TasksService.ListGoogleCalendars:output_type -> tasks.v1.ListGoogleCalendarsResponse
+	48, // 85: tasks.v1.TasksService.SetGoogleCalendar:output_type -> tasks.v1.SetGoogleCalendarResponse
+	51, // 86: tasks.v1.TasksService.ListMyDueReminders:output_type -> tasks.v1.ListMyDueRemindersResponse
+	53, // 87: tasks.v1.TasksService.AckReminder:output_type -> tasks.v1.AckReminderResponse
+	55, // 88: tasks.v1.TasksService.SnoozeReminder:output_type -> tasks.v1.SnoozeReminderResponse
+	57, // 89: tasks.v1.TasksService.GetDigest:output_type -> tasks.v1.GetDigestResponse
+	59, // 90: tasks.v1.TasksService.MarkDigestSent:output_type -> tasks.v1.MarkDigestSentResponse
+	67, // [67:91] is the sub-list for method output_type
+	43, // [43:67] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_tasks_v1_tasks_proto_init() }
@@ -3813,16 +3956,16 @@ func file_tasks_v1_tasks_proto_init() {
 	if File_tasks_v1_tasks_proto != nil {
 		return
 	}
-	file_tasks_v1_tasks_proto_msgTypes[8].OneofWrappers = []any{}
-	file_tasks_v1_tasks_proto_msgTypes[21].OneofWrappers = []any{}
-	file_tasks_v1_tasks_proto_msgTypes[28].OneofWrappers = []any{}
+	file_tasks_v1_tasks_proto_msgTypes[10].OneofWrappers = []any{}
+	file_tasks_v1_tasks_proto_msgTypes[23].OneofWrappers = []any{}
+	file_tasks_v1_tasks_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_v1_tasks_proto_rawDesc), len(file_tasks_v1_tasks_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   56,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
