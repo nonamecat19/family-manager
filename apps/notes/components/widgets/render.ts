@@ -1,5 +1,5 @@
 import { buildTile, readSnapshot, type SnapshotJson, type TileButton, type TileContent } from "@fm/widgets";
-import { Tile } from "@fm/widgets/android";
+import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { strings } from "../i18n/strings.ts";
@@ -48,5 +48,5 @@ export async function renderNotesWidget(widgetId: string, info: WidgetInfo) {
     buttons,
     content: (data: SnapshotJson) => content(widgetId, data as unknown as NotesTileData),
   });
-  return <Tile model={model} height={info.height} />;
+  return renderTile(model, info);
 }
