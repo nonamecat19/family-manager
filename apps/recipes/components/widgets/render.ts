@@ -1,5 +1,5 @@
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileContent } from "@fm/widgets";
-import { Tile } from "@fm/widgets/android";
+import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { loadBasket } from "../basketState.ts";
@@ -57,5 +57,5 @@ export async function renderRecipesWidget(widgetId: string, info: WidgetInfo) {
         ? basketContent(data as unknown as BasketTileData, t)
         : mealPlanContent(data as unknown as MealPlanTileData),
   });
-  return <Tile model={model} height={info.height} />;
+  return renderTile(model, info);
 }
