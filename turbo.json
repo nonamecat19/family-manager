@@ -26,7 +26,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/*/tailwind.config.js",
         "$TURBO_ROOT$/apps/*/app/_layout.tsx",
-        "$TURBO_ROOT$/packages/config/*.cjs"
+        "$TURBO_ROOT$/packages/config/*.cjs",
+        "$TURBO_ROOT$/packages/widgets/src/palette.json"
       ],
       "outputs": ["coverage/**"]
     },

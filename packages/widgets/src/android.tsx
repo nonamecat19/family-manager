@@ -1,4 +1,3 @@
-import preset from "@fm/config/organic.preset.cjs";
 import {
   FlexWidget,
   registerWidgetTaskHandler,
@@ -9,6 +8,7 @@ import {
 } from "react-native-android-widget";
 
 import type { WidgetController } from "./controller.ts";
+import palettes from "./palette.json";
 import { setAndroidRefresh } from "./store.ts";
 import {
   REFRESH_CLICK_ACTION,
@@ -29,17 +29,7 @@ export interface TilePalette {
   buttonText: ColorProp;
 }
 
-const colors = preset.theme.extend.colors;
-
-export const organicPalette: TilePalette = {
-  background: colors.bg as ColorProp,
-  surface: colors.surface as ColorProp,
-  title: colors.accent[700] as ColorProp,
-  text: colors.fg as ColorProp,
-  muted: colors.muted as ColorProp,
-  buttonBackground: colors.primary.DEFAULT as ColorProp,
-  buttonText: colors.primary.fg as ColorProp,
-};
+export const organicPalette = palettes.light as TilePalette;
 
 function clickProps(button: { uri?: string; action?: string; data?: Record<string, string> }) {
   if (button.action) {
