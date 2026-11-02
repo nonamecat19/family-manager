@@ -748,9 +748,9 @@
         "d04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "da87e61",
       "blocked_reason": null,
       "id": "d37",
       "title": "Move home-screen widget renderers into @fm/widgets",
@@ -833,5 +833,5 @@
       "notes": "Drop packages/ui from each app's Tailwind content if apps no longer need Tailwind themselves; NativeWind still has to compile library classes. Fresh-context review of the final rule set. Unblocks 0008/v19."
     }
   ],
-  "updated_at": "2026-12-08T08:58:13.247Z"
+  "updated_at": "2026-12-08T08:58:13.398Z"
 }
