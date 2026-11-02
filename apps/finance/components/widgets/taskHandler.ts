@@ -1,7 +1,7 @@
 import { toISODate, widgetLogTemplate } from "@fm/api";
 import { registerAndroidWidgets } from "@fm/widgets/android";
 
-import { LOG_TEMPLATE_ACTION, renderFinanceWidget } from "./android.tsx";
+import { LOG_TEMPLATE_ACTION, renderFinanceWidget } from "./render.ts";
 import { financeWidgetController } from "./runtime.ts";
 
 export function registerFinanceWidgets(): void {

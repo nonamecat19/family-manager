@@ -277,9 +277,6 @@
     "style": 3,
     "visual-import": 2
   },
-  "components/widgets/android.tsx": {
-    "component": 1
-  },
   "index.js": {
     "visual-import": 1
   }
