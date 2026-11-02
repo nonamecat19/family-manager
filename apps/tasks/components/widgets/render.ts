@@ -1,6 +1,6 @@
 import type { BirthdaysWidgetSnapshot, TasksWidgetSnapshot } from "@fm/api";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileContent } from "@fm/widgets";
-import { Tile } from "@fm/widgets/android";
+import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { taskLink, tasksWidgets } from "./declarations.ts";
@@ -61,5 +61,5 @@ export async function renderTasksWidget(widgetId: string, info: WidgetInfo) {
         ? birthdaysContent(data as unknown as BirthdaysWidgetSnapshot, t)
         : todayContent(data as unknown as TasksWidgetSnapshot, t),
   });
-  return <Tile model={model} height={info.height} />;
+  return renderTile(model, info);
 }
