@@ -3,7 +3,7 @@ import { registerAndroidWidgets } from "@fm/widgets/android";
 import { Linking } from "react-native";
 
 import { strings } from "../i18n/strings.ts";
-import { NEW_NOTE_ACTION, renderNotesWidget } from "./android.tsx";
+import { NEW_NOTE_ACTION, renderNotesWidget } from "./render.ts";
 import { noteLink } from "./declarations.ts";
 import { notesWidgetController } from "./runtime.ts";
 

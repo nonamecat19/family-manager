@@ -90,8 +90,5 @@
     "component": 3,
     "style": 2,
     "visual-import": 5
-  },
-  "components/widgets/android.tsx": {
-    "component": 1
   }
 }
