@@ -1,0 +1,20 @@
+{
+  "light": {
+    "background": "#f5ead8",
+    "surface": "#f9f4ed",
+    "title": "#8c491a",
+    "text": "#201e1d",
+    "muted": "#82796a",
+    "buttonBackground": "#c67139",
+    "buttonText": "#ffffff"
+  },
+  "dark": {
+    "background": "#402310",
+    "surface": "#2e2b25",
+    "title": "#ffc6a5",
+    "text": "#fff2eb",
+    "muted": "#c0b6a5",
+    "buttonBackground": "#f6a06b",
+    "buttonText": "#201e1d"
+  }
+}
