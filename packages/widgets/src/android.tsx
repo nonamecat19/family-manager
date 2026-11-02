@@ -168,9 +168,21 @@ export function Tile({
   );
 }
 
+export interface ThemedTile {
+  light: React.JSX.Element;
+  dark: React.JSX.Element;
+}
+
+export function renderTile(model: TileModel, info: WidgetInfo): ThemedTile {
+  return {
+    light: <Tile model={model} height={info.height} />,
+    dark: <Tile model={model} height={info.height} palette={palettes.dark as TilePalette} />,
+  };
+}
+
 export interface AndroidWidgetsOptions {
   controller: WidgetController;
-  render: (widgetId: string, info: WidgetInfo) => Promise<React.JSX.Element>;
+  render: (widgetId: string, info: WidgetInfo) => Promise<React.JSX.Element | ThemedTile>;
   actions?: Record<string, (data: Record<string, string>, widgetId: string) => Promise<void>>;
 }
 
