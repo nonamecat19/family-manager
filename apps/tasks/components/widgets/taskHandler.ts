@@ -1,7 +1,7 @@
 import { widgetCompleteTask } from "@fm/api";
 import { registerAndroidWidgets } from "@fm/widgets/android";
 
-import { COMPLETE_TASK_ACTION, renderTasksWidget } from "./android.tsx";
+import { COMPLETE_TASK_ACTION, renderTasksWidget } from "./render.ts";
 import { tasksWidgetController } from "./runtime.ts";
 
 export function registerTasksWidgets(): void {
