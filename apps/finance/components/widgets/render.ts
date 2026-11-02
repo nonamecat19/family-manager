@@ -1,6 +1,6 @@
 import { minorUnits, type Money } from "@fm/api";
 import { buildTile, readSnapshot, widgetRoute, type SnapshotJson, type TileButton, type TileContent } from "@fm/widgets";
-import { Tile } from "@fm/widgets/android";
+import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { formatMoney } from "../kit/money.ts";
@@ -114,5 +114,5 @@ export async function renderFinanceWidget(widgetId: string, info: WidgetInfo) {
     buttons,
     content: (data: SnapshotJson) => content(data as unknown as FinanceTileData, t),
   });
-  return <Tile model={model} height={info.height} />;
+  return renderTile(model, info);
 }
