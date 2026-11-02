@@ -80,8 +80,5 @@
   },
   "components/basket.tsx": {
     "component": 1
-  },
-  "components/widgets/android.tsx": {
-    "component": 1
   }
 }

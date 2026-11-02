@@ -3,7 +3,7 @@ import { registerAndroidWidgets } from "@fm/widgets/android";
 
 import { EMPTY_BASKET, toggleIngredient, updateBasket } from "../basketState.ts";
 import { nativeBasketStore } from "../basketStorage.ts";
-import { renderRecipesWidget, TICK_ACTION } from "./android.tsx";
+import { renderRecipesWidget, TICK_ACTION } from "./render.ts";
 import { recipesWidgetController } from "./runtime.ts";
 import type { BasketTileData } from "./snapshot.ts";
 
