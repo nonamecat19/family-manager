@@ -155,7 +155,7 @@ func (h *Handler) createInvestment(
 
 	var created db.Investment
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
-		category, err := createOwnedCategory(ctx, q, c.familyID, roleInvestments, name, investmentIcons[kind])
+		category, err := createOwnedCategory(ctx, q, c.familyID, c.locale, roleInvestments, name, investmentIcons[kind])
 		if err != nil {
 			return err
 		}

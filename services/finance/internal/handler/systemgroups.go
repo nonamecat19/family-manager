@@ -22,31 +22,35 @@ const (
 )
 
 type systemGroup struct {
-	name      string
+	name      localized
 	icon      string
 	colorStep int32
 }
 
 var systemGroups = map[string]systemGroup{
-	roleInvestments:   {name: "Інвестиції", icon: "trend-up", colorStep: 6},
-	roleInstallments:  {name: "Розстрочки", icon: "credit-card", colorStep: 7},
-	roleSubscriptions: {name: "Підписки", icon: "credit-card", colorStep: 8},
+	roleInvestments:   {name: localized{"Інвестиції", "Investments"}, icon: "trend-up", colorStep: 6},
+	roleInstallments:  {name: localized{"Розстрочки", "Installments"}, icon: "credit-card", colorStep: 7},
+	roleSubscriptions: {name: localized{"Підписки", "Subscriptions"}, icon: "credit-card", colorStep: 8},
 }
 
-func ensureSystemGroup(ctx context.Context, q db.Querier, familyID pgtype.UUID, role string) (db.CategoryGroup, error) {
+func ensureSystemGroup(
+	ctx context.Context, q db.Querier, familyID pgtype.UUID, role, locale string,
+) (db.CategoryGroup, error) {
 	spec := systemGroups[role]
 	group, err := q.GetCategoryGroupByRole(ctx, db.GetCategoryGroupByRoleParams{FamilyID: familyID, Role: role})
 	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
 		return group, err
 	}
-	group, err = q.AdoptCategoryGroupRole(ctx, db.AdoptCategoryGroupRoleParams{
-		FamilyID: familyID, Role: role, Name: spec.name,
-	})
-	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
-		return group, err
+	for _, name := range spec.name.preferring(locale) {
+		group, err = q.AdoptCategoryGroupRole(ctx, db.AdoptCategoryGroupRoleParams{
+			FamilyID: familyID, Role: role, Name: name,
+		})
+		if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+			return group, err
+		}
 	}
 	group, err = q.CreateRoleCategoryGroup(ctx, db.CreateRoleCategoryGroupParams{
-		FamilyID: familyID, Name: spec.name, Icon: spec.icon, ColorStep: spec.colorStep, Role: role,
+		FamilyID: familyID, Name: spec.name.in(locale), Icon: spec.icon, ColorStep: spec.colorStep, Role: role,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return q.GetCategoryGroupByRole(ctx, db.GetCategoryGroupByRoleParams{FamilyID: familyID, Role: role})
@@ -55,9 +59,9 @@ func ensureSystemGroup(ctx context.Context, q db.Querier, familyID pgtype.UUID, 
 }
 
 func createOwnedCategory(
-	ctx context.Context, q db.Querier, familyID pgtype.UUID, role, name, icon string,
+	ctx context.Context, q db.Querier, familyID pgtype.UUID, locale, role, name, icon string,
 ) (db.Category, error) {
-	group, err := ensureSystemGroup(ctx, q, familyID, role)
+	group, err := ensureSystemGroup(ctx, q, familyID, role, locale)
 	if err != nil {
 		return db.Category{}, err
 	}
@@ -98,7 +102,7 @@ func categoryInUse() error {
 		errors.New("this category belongs to an investment or an installment; archive or delete that first"), nil)
 }
 
-const privateInstallmentCategory = "Особиста розстрочка"
+var privateInstallmentCategory = localized{"Особиста розстрочка", "Private installment"}
 
 func (h *Handler) rejectOwnedCategory(ctx context.Context, id pgtype.UUID) error {
 	owned, err := h.q.IsCategoryOwned(ctx, id)

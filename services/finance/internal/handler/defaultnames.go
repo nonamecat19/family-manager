@@ -24,6 +24,13 @@ func (n localized) in(locale string) string {
 	return n.uk
 }
 
+func (n localized) preferring(locale string) []string {
+	if locale == localeEN {
+		return []string{n.en, n.uk}
+	}
+	return []string{n.uk, n.en}
+}
+
 type defaultCategory struct {
 	name localized
 	icon string

@@ -48,6 +48,29 @@ func TestDefaultCategoriesFollowTheCreatorsLanguage(t *testing.T) {
 	}
 }
 
+func TestSystemGroupsAreNamedInTheCallersLanguageAndAdoptedInEither(t *testing.T) {
+	h, store, _ := newTestHandler(t)
+	resp, err := h.CreateInvestment(ctxIn(sergiy, "en"),
+		connect.NewRequest(&financev1.CreateInvestmentRequest{Name: "ETF"}))
+	if err != nil {
+		t.Fatalf("CreateInvestment: %v", err)
+	}
+	if got := store.groups[resp.Msg.Investment.GroupId].Name; got != "Investments" {
+		t.Errorf("group = %q, want Investments", got)
+	}
+
+	h, store, _ = newTestHandler(t)
+	existing, _ := seedGroupAndCategory(store, "Інвестиції", "Старе")
+	resp, err = h.CreateInvestment(ctxIn(sergiy, "en"),
+		connect.NewRequest(&financev1.CreateInvestmentRequest{Name: "ETF"}))
+	if err != nil {
+		t.Fatalf("CreateInvestment: %v", err)
+	}
+	if resp.Msg.Investment.GroupId != id(existing.ID) {
+		t.Errorf("the existing Ukrainian group was not adopted")
+	}
+}
+
 func TestEveryDefaultNameHasBothLanguages(t *testing.T) {
 	for _, g := range append(append([]defaultGroup{}, defaultTaxonomy...), defaultIncomeTaxonomy...) {
 		names := []localized{g.name}
