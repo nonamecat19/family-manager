@@ -32,6 +32,8 @@ import (
 
 const maxRequestBytes = 64 << 10
 
+const settingsTTL = time.Minute
+
 var healthcheck = flag.Bool("healthcheck", false,
 	"probe this container's own /healthz over loopback and exit")
 
@@ -105,10 +107,12 @@ func run() error {
 	}
 
 	st := store.New(pool)
+	families := family.New(cfg.FamilyAddr, 0)
 	notifier := notify.New(notify.Options{
 		Queries:      st.Queries(),
 		Sender:       expo.New(cfg.ExpoURL, cfg.ExpoAccessToken, 0),
-		Families:     family.New(cfg.FamilyAddr, 0),
+		Families:     families,
+		Settings:     family.NewSettingsCache(families, settingsTTL),
 		Log:          log,
 		ReceiptDelay: cfg.ReceiptDelay,
 	})

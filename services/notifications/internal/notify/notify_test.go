@@ -140,7 +140,7 @@ func TestBudgetExceededReachesTheFinanceAppOfEveryMember(t *testing.T) {
 	}
 
 	msg := f.sender.sent()[0]
-	if msg.Title != "Budget exceeded" || msg.Body != "Spent 1234.50 UAH of 1000.00 UAH (123%)." {
+	if msg.Title != "Бюджет перевищено" || msg.Body != "Витрачено 1\u00a0234,50\u00a0₴ із 1\u00a0000,00\u00a0₴ (123%)." {
 		t.Errorf("message = %q / %q", msg.Title, msg.Body)
 	}
 	if msg.Data["topic"] != topics.FinanceBudgetExceeded || msg.Data["budget_id"] != "budget-1" {
