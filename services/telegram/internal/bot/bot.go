@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/telegram/internal/i18n"
 	"github.com/nnc/family-manager/services/telegram/internal/session"
 	"github.com/nnc/family-manager/services/telegram/internal/telegram"
@@ -372,14 +374,24 @@ func (b *Bot) renewSession(ctx context.Context, log *slog.Logger, c *Context) bo
 }
 
 func isNoFamily(err error) bool {
-	return connect.CodeOf(err) == connect.CodeFailedPrecondition && strings.Contains(err.Error(), "belongs to no family")
+	return failedPrecondition(err, "belongs to no family", rpc.ReasonNoFamily)
+}
+
+func failedPrecondition(err error, message string, reasons ...string) bool {
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		return false
+	}
+	if reason, _, ok := rpc.ReasonOf(err); ok {
+		return slices.Contains(reasons, reason)
+	}
+	return strings.Contains(err.Error(), message)
 }
 
 func precondition(err error) (i18n.Key, bool) {
 	switch {
 	case isNoFamily(err):
 		return i18n.NoFamily, true
-	case connect.CodeOf(err) == connect.CodeFailedPrecondition && strings.Contains(err.Error(), "not set up yet"):
+	case failedPrecondition(err, "not set up yet", rpc.ReasonFinanceNotSetUp, rpc.ReasonTasksNotSetUp):
 		return i18n.NotSetUp, true
 	}
 	return "", false

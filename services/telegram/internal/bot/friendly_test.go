@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/telegram/internal/i18n"
 	"github.com/nnc/family-manager/services/telegram/internal/session"
 )
@@ -99,5 +100,19 @@ func TestFriendlyExplainsUnfinishedSetup(t *testing.T) {
 	err := connect.NewError(connect.CodeFailedPrecondition, errors.New("household finance is not set up yet"))
 	if got, want := friendly(i18n.EN, err), i18n.T(i18n.EN, i18n.NotSetUp); got != want {
 		t.Fatalf("friendly = %q, want %q", got, want)
+	}
+}
+
+func TestFriendlyReadsTheReasonRatherThanTheMessage(t *testing.T) {
+	for reason, key := range map[string]i18n.Key{
+		rpc.ReasonNoFamily:        i18n.NoFamily,
+		rpc.ReasonFinanceNotSetUp: i18n.NotSetUp,
+		rpc.ReasonTasksNotSetUp:   i18n.NotSetUp,
+		rpc.ReasonSystemCategory:  i18n.Failed,
+	} {
+		err := rpc.NewError(connect.CodeFailedPrecondition, reason, errors.New("any wording"), nil)
+		if got, want := friendly(i18n.EN, err), i18n.T(i18n.EN, key); got != want {
+			t.Errorf("%s: friendly = %q, want %q", reason, got, want)
+		}
 	}
 }
