@@ -81,6 +81,7 @@ type caller struct {
 	family   string
 	user     string
 	email    string
+	locale   string
 	familyID pgtype.UUID
 	userID   pgtype.UUID
 }
@@ -112,6 +113,7 @@ func (h *Handler) caller(ctx context.Context) (caller, error) {
 	}
 	return caller{
 		family: claims.FamilyID, user: claims.UserID, email: claims.Email,
+		locale:   matchLocale(claims.Locale),
 		familyID: familyID, userID: userID,
 	}, nil
 }
@@ -349,40 +351,6 @@ func checkBatch(field string, ids []string) error {
 	return nil
 }
 
-var defaultTaxonomy = []struct {
-	name       string
-	icon       string
-	colorStep  int32
-	categories []struct{ name, icon string }
-}{
-	{"Дім", "house", 0, []struct{ name, icon string }{
-		{"Оренда", "key"}, {"Комунальні", "lightning"}, {"Ремонт", "hammer"},
-	}},
-	{"Їжа", "fork-knife", 1, []struct{ name, icon string }{
-		{"Продукти", "basket"}, {"Кафе", "coffee"}, {"Доставка", "moped"},
-	}},
-	{"Транспорт", "car", 2, []struct{ name, icon string }{
-		{"Пальне", "gas-pump"}, {"Таксі", "taxi"}, {"Проїзд", "bus"},
-	}},
-	{"Здоров'я", "heartbeat", 3, []struct{ name, icon string }{
-		{"Ліки", "pill"}, {"Лікар", "stethoscope"},
-	}},
-	{"Розваги", "confetti", 4, []struct{ name, icon string }{
-		{"Підписки", "television"}, {"Кіно", "film-reel"}, {"Подорожі", "airplane"},
-	}},
-}
-
-var defaultIncomeTaxonomy = []struct {
-	name       string
-	icon       string
-	colorStep  int32
-	categories []struct{ name, icon string }
-}{
-	{"Дохід", "wallet", 5, []struct{ name, icon string }{
-		{"Зарплата", "briefcase"}, {"Підробіток", "laptop"}, {"Інше", "gift"},
-	}},
-}
-
 func (h *Handler) bootstrapHousehold(
 	ctx context.Context, req *connect.Request[financev1.BootstrapHouseholdRequest],
 ) (*connect.Response[financev1.BootstrapHouseholdResponse], error) {
@@ -454,15 +422,10 @@ func (h *Handler) bootstrapHousehold(
 			return nil
 		}
 
-		seed := func(kind string, groups []struct {
-			name       string
-			icon       string
-			colorStep  int32
-			categories []struct{ name, icon string }
-		}) error {
+		seed := func(kind string, groups []defaultGroup) error {
 			for _, g := range groups {
 				group, err := q.CreateCategoryGroup(ctx, db.CreateCategoryGroupParams{
-					FamilyID: c.familyID, Name: g.name, Kind: kind,
+					FamilyID: c.familyID, Name: g.name.in(c.locale), Kind: kind,
 					Icon: g.icon, ColorStep: g.colorStep,
 				})
 				if err != nil {
@@ -472,7 +435,7 @@ func (h *Handler) bootstrapHousehold(
 				for _, cat := range g.categories {
 					created, err := q.CreateCategory(ctx, db.CreateCategoryParams{
 						FamilyID: c.familyID, GroupID: group.ID,
-						Name: cat.name, Kind: kind, Icon: cat.icon,
+						Name: cat.name.in(c.locale), Kind: kind, Icon: cat.icon,
 					})
 					if err != nil {
 						return err
