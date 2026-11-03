@@ -79,7 +79,8 @@ type BotCommand struct {
 }
 
 type setMyCommandsParams struct {
-	Commands []BotCommand `json:"commands"`
+	Commands     []BotCommand `json:"commands"`
+	LanguageCode string       `json:"language_code,omitempty"`
 }
 
 type getUpdatesParams struct {

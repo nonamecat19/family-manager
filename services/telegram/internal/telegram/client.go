@@ -168,8 +168,8 @@ func (c *Client) EditMessageText(ctx context.Context, p EditMessageTextParams) e
 	return err
 }
 
-func (c *Client) SetMyCommands(ctx context.Context, commands []BotCommand) error {
-	return c.call(ctx, "setMyCommands", setMyCommandsParams{Commands: commands}, nil)
+func (c *Client) SetMyCommands(ctx context.Context, commands []BotCommand, languageCode string) error {
+	return c.call(ctx, "setMyCommands", setMyCommandsParams{Commands: commands, LanguageCode: languageCode}, nil)
 }
 
 func IsNotModified(err error) bool {
