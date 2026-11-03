@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,6 +145,40 @@ func TestTasksSchedulerDeliversRemindersAndDueDigestForLinkedUser(t *testing.T) 
 	}
 	if sender.messages[0].Text == "" || sender.messages[1].Text == "" {
 		t.Fatal("scheduler sent an empty message")
+	}
+}
+
+type fakeZones string
+
+func (z fakeZones) Timezone(context.Context, string) (string, error) { return string(z), nil }
+
+func TestTasksSchedulerWritesTimesInTheUsersZone(t *testing.T) {
+	tasks := &fakeTasks{
+		reminders: []*tasksv1.Reminder{{
+			Id: "reminder-1", Kind: tasksv1.ReminderKind_REMINDER_KIND_TASK_DUE,
+			Task: &tasksv1.Task{Title: "Rent"}, RemindAt: timestamppb.New(time.Date(2026, 10, 10, 9, 15, 0, 0, time.UTC)),
+		}},
+		digest: &tasksv1.GetDigestResponse{Due: true, Date: "2026-10-10"},
+	}
+	sender := &fakeSender{}
+	scheduler := NewTasks(TaskOptions{
+		Links:    fakeLinks{links: []db.TelegramLink{{TelegramUserID: 42, ChatID: 99}}},
+		Sessions: &fakeSessions{sessions: map[int64]*session.Session{42: {AccessToken: "token", Locale: "en"}}},
+		Tasks:    tasks, Sender: sender, Zones: fakeZones("Europe/Kyiv"),
+		Now: func() time.Time { return time.Date(2026, 10, 10, 8, 1, 0, 0, time.UTC) },
+	})
+
+	if err := scheduler.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+	if len(sender.messages) != 2 {
+		t.Fatalf("messages = %+v", sender.messages)
+	}
+	if got := sender.messages[0].Text; !strings.Contains(got, "Rent is due 10 October at 12:15.") {
+		t.Errorf("reminder = %q", got)
+	}
+	if got := sender.messages[1].Text; !strings.Contains(got, "10 October") || strings.Contains(got, "2026-10-10") {
+		t.Errorf("digest = %q", got)
 	}
 }
 

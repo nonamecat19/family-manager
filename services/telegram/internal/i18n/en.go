@@ -1,6 +1,10 @@
 package i18n
 
 var en = map[Key]string{
+	DateDay:     "%d %s",
+	DateDayYear: "%d %s %d",
+	DateAndTime: "%s at %s",
+
 	LinkTitle:      "Not connected yet",
 	LinkBody:       "This chat is not linked to your family-manager account.\nOpen the app, go to Settings and tap “Connect Telegram” — it hands you a one-time link that brings you back here already signed in.",
 	LinkSpent:      "That link is spent",

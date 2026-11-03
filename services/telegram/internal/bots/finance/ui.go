@@ -178,7 +178,7 @@ func (c *client) logSpend(
 			AmountMinor:  minor,
 			CurrencyCode: account.GetCurrencyCode(),
 		},
-		OccurredOn: time.Now().Format(time.DateOnly),
+		OccurredOn: cc.Now(ctx).Format(time.DateOnly),
 		Note:       note,
 	})
 	cc.Authorize(req)

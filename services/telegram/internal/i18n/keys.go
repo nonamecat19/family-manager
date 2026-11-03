@@ -193,4 +193,8 @@ const (
 	TasksDigestEmpty       Key = "tasks.digest.empty"
 	TasksBirthdaysThisWeek Key = "tasks.birthdays.week"
 	TasksMore              Key = "tasks.more"
+
+	DateDay     Key = "date.day"
+	DateDayYear Key = "date.day_year"
+	DateAndTime Key = "date.and_time"
 )

@@ -132,6 +132,7 @@ func run() error {
 			Sessions: sessions,
 			Tasks:    tasksv1connect.NewTasksServiceClient(calls, cfg.TasksAddr, connect.WithInterceptors(rpc.ObserveClient())),
 			Sender:   tasksBot.API(),
+			Zones:    prefs,
 			Tick:     cfg.TasksTick,
 			Log:      log,
 		})

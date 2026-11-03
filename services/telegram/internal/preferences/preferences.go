@@ -30,6 +30,17 @@ func (c *Client) Locale(ctx context.Context, accessToken string) (string, error)
 	return res.Msg.GetSettings().GetLocale(), nil
 }
 
+func (c *Client) Timezone(ctx context.Context, accessToken string) (string, error) {
+	req := connect.NewRequest(&familyv1.GetMySettingsRequest{})
+	req.Header().Set("Authorization", "Bearer "+accessToken)
+
+	res, err := c.rpc.GetMySettings(ctx, req)
+	if err != nil {
+		return "", err
+	}
+	return res.Msg.GetSettings().GetTimezone(), nil
+}
+
 func (c *Client) SetLocale(ctx context.Context, accessToken, locale string) (string, error) {
 	req := connect.NewRequest(&familyv1.UpdateMySettingsRequest{Locale: locale})
 	req.Header().Set("Authorization", "Bearer "+accessToken)

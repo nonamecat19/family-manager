@@ -10,6 +10,7 @@ import (
 type Preferences interface {
 	Locale(ctx context.Context, accessToken string) (string, error)
 	SetLocale(ctx context.Context, accessToken, locale string) (string, error)
+	Timezone(ctx context.Context, accessToken string) (string, error)
 }
 
 func settingsCommand() Command {

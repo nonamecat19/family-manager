@@ -27,6 +27,10 @@ type sessions interface {
 	Session(context.Context, int64) (*session.Session, error)
 }
 
+type zones interface {
+	Timezone(context.Context, string) (string, error)
+}
+
 type tasksClient interface {
 	ListMyDueReminders(context.Context, *connect.Request[tasksv1.ListMyDueRemindersRequest]) (*connect.Response[tasksv1.ListMyDueRemindersResponse], error)
 	AckReminder(context.Context, *connect.Request[tasksv1.AckReminderRequest]) (*connect.Response[tasksv1.AckReminderResponse], error)
@@ -43,6 +47,7 @@ type TaskOptions struct {
 	Sessions sessions
 	Tasks    tasksClient
 	Sender   messageSender
+	Zones    zones
 	Tick     time.Duration
 	Now      func() time.Time
 	Log      *slog.Logger
@@ -53,6 +58,7 @@ type TaskScheduler struct {
 	sessions sessions
 	tasks    tasksClient
 	sender   messageSender
+	zones    zones
 	tick     time.Duration
 	now      func() time.Time
 	log      *slog.Logger
@@ -69,7 +75,7 @@ func NewTasks(opts TaskOptions) *TaskScheduler {
 	}
 	return &TaskScheduler{
 		links: opts.Links, sessions: opts.Sessions, tasks: opts.Tasks,
-		sender: opts.Sender, tick: opts.Tick, now: now, log: log,
+		sender: opts.Sender, zones: opts.Zones, tick: opts.Tick, now: now, log: log,
 	}
 }
 
@@ -134,6 +140,7 @@ func (s *TaskScheduler) deliverForLink(ctx context.Context, link db.TelegramLink
 		return fmt.Errorf("tasks scheduler: session for telegram user %d: %w", link.TelegramUserID, err)
 	}
 	locale := i18n.Match(userSession.Locale)
+	now := s.nowFor(ctx, link, userSession)
 	remindersReq := connect.NewRequest(&tasksv1.ListMyDueRemindersRequest{})
 	authorize(remindersReq, userSession)
 	reminders, err := s.tasks.ListMyDueReminders(ctx, remindersReq)
@@ -145,7 +152,7 @@ func (s *TaskScheduler) deliverForLink(ctx context.Context, link db.TelegramLink
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		text, keyboard, ok := formatReminder(locale, reminder)
+		text, keyboard, ok := formatReminder(locale, now, reminder)
 		if !ok {
 			continue
 		}
@@ -167,13 +174,29 @@ func (s *TaskScheduler) deliverForLink(ctx context.Context, link db.TelegramLink
 			firstErr = fmt.Errorf("tasks scheduler: acknowledge reminder %s for telegram user %d: %w", reminder.GetId(), link.TelegramUserID, err)
 		}
 	}
-	if err := s.deliverDigest(ctx, link, userSession, locale); err != nil && firstErr == nil {
+	if err := s.deliverDigest(ctx, link, userSession, locale, now); err != nil && firstErr == nil {
 		firstErr = err
 	}
 	return firstErr
 }
 
-func (s *TaskScheduler) deliverDigest(ctx context.Context, link db.TelegramLink, userSession *session.Session, locale i18n.Locale) error {
+func (s *TaskScheduler) nowFor(ctx context.Context, link db.TelegramLink, userSession *session.Session) time.Time {
+	var name string
+	if s.zones != nil {
+		stored, err := s.zones.Timezone(ctx, userSession.AccessToken)
+		if err != nil {
+			s.log.WarnContext(ctx, "tasks scheduler time zone",
+				slog.Int64("telegram_user_id", link.TelegramUserID),
+				slog.String("error", err.Error()))
+		}
+		name = stored
+	}
+	return s.now().In(i18n.Zone(name))
+}
+
+func (s *TaskScheduler) deliverDigest(
+	ctx context.Context, link db.TelegramLink, userSession *session.Session, locale i18n.Locale, now time.Time,
+) error {
 	request := connect.NewRequest(&tasksv1.GetDigestRequest{})
 	authorize(request, userSession)
 	response, err := s.tasks.GetDigest(ctx, request)
@@ -183,7 +206,7 @@ func (s *TaskScheduler) deliverDigest(ctx context.Context, link db.TelegramLink,
 	if !response.Msg.GetDue() {
 		return nil
 	}
-	text := formatDigest(locale, response.Msg)
+	text := formatDigest(locale, now, response.Msg)
 	if _, err := s.sender.SendMessage(ctx, telegram.SendMessageParams{
 		ChatID: link.ChatID, Text: text, ParseMode: "HTML", DisableLinkPreview: true,
 	}); err != nil {
@@ -203,7 +226,7 @@ func authorize(request connect.AnyRequest, userSession *session.Session) {
 	request.Header().Set("Authorization", "Bearer "+userSession.AccessToken)
 }
 
-func formatReminder(locale i18n.Locale, reminder *tasksv1.Reminder) (string, *telegram.InlineKeyboardMarkup, bool) {
+func formatReminder(locale i18n.Locale, now time.Time, reminder *tasksv1.Reminder) (string, *telegram.InlineKeyboardMarkup, bool) {
 	var line string
 	switch reminder.GetKind() {
 	case tasksv1.ReminderKind_REMINDER_KIND_TASK_DUE:
@@ -213,7 +236,7 @@ func formatReminder(locale i18n.Locale, reminder *tasksv1.Reminder) (string, *te
 		}
 		when := ""
 		if reminder.GetRemindAt() != nil {
-			when = reminder.GetRemindAt().AsTime().Format("15:04")
+			when = locale.DateTime(reminder.GetRemindAt().AsTime(), now)
 		}
 		line = i18n.T(locale, i18n.TasksReminderDue, bot.Esc(task.GetTitle()), bot.Esc(when))
 	case tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY:
@@ -221,7 +244,7 @@ func formatReminder(locale i18n.Locale, reminder *tasksv1.Reminder) (string, *te
 		if birthday == nil {
 			return "", nil, false
 		}
-		line = i18n.T(locale, i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(birthday.GetNextOn()), birthday.GetDaysUntil())
+		line = i18n.T(locale, i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(locale.ISODate(birthday.GetNextOn(), now)), birthday.GetDaysUntil())
 	default:
 		return "", nil, false
 	}
@@ -234,8 +257,8 @@ func formatReminder(locale i18n.Locale, reminder *tasksv1.Reminder) (string, *te
 		&telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{row}}, true
 }
 
-func formatDigest(locale i18n.Locale, digest *tasksv1.GetDigestResponse) string {
-	lines := []string{bot.Bold(i18n.T(locale, i18n.TasksDigestTitle, digest.GetDate())), ""}
+func formatDigest(locale i18n.Locale, now time.Time, digest *tasksv1.GetDigestResponse) string {
+	lines := []string{bot.Bold(i18n.T(locale, i18n.TasksDigestTitle, bot.Esc(locale.ISODate(digest.GetDate(), now)))), ""}
 	appendTasks := func(title i18n.Key, tasks []*tasksv1.Task) {
 		if len(tasks) == 0 {
 			return
@@ -257,7 +280,7 @@ func formatDigest(locale i18n.Locale, digest *tasksv1.GetDigestResponse) string 
 	if birthdays := digest.GetUpcomingBirthdays(); len(birthdays) > 0 {
 		lines = append(lines, bot.Bold(i18n.T(locale, i18n.TasksBirthdaysThisWeek)))
 		for _, birthday := range birthdays[:min(len(birthdays), 5)] {
-			lines = append(lines, fmt.Sprintf("🎂 %s — %s", bot.Esc(birthday.GetName()), bot.Esc(birthday.GetNextOn())))
+			lines = append(lines, fmt.Sprintf("🎂 %s — %s", bot.Esc(birthday.GetName()), bot.Esc(locale.ISODate(birthday.GetNextOn(), now))))
 		}
 		if len(birthdays) > 5 {
 			lines = append(lines, i18n.T(locale, i18n.TasksMore, len(birthdays)-5))
