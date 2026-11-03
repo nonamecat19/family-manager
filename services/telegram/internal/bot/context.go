@@ -33,7 +33,7 @@ func (c *Context) Session() *session.Session { return c.session }
 
 func (c *Context) Locale() i18n.Locale {
 	if c.locale == "" {
-		return i18n.Default
+		return i18n.Match(c.From.LanguageCode)
 	}
 	return c.locale
 }
