@@ -24,6 +24,7 @@ import (
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/notifications/db"
 	"github.com/nnc/family-manager/services/notifications/internal/expo"
+	"github.com/nnc/family-manager/services/notifications/internal/i18n"
 	"github.com/nnc/family-manager/services/notifications/internal/topics"
 )
 
@@ -68,6 +69,7 @@ type Options struct {
 	Queries      db.Querier
 	Sender       Sender
 	Families     Families
+	Settings     Settings
 	Log          *slog.Logger
 	Now          func() time.Time
 	ReceiptDelay time.Duration
@@ -77,6 +79,7 @@ type Notifier struct {
 	q            db.Querier
 	sender       Sender
 	families     Families
+	settings     Settings
 	log          *slog.Logger
 	now          func() time.Time
 	receiptDelay time.Duration
@@ -87,6 +90,7 @@ func New(opts Options) *Notifier {
 		q:            opts.Queries,
 		sender:       opts.Sender,
 		families:     opts.Families,
+		settings:     opts.Settings,
 		log:          opts.Log,
 		now:          opts.Now,
 		receiptDelay: opts.ReceiptDelay,
@@ -135,8 +139,7 @@ func EventID(subject events.Subject, payload []byte) string {
 
 type notice struct {
 	topic    string
-	title    string
-	body     string
+	text     text
 	data     map[string]string
 	familyID string
 	userID   string
@@ -314,8 +317,7 @@ func (n *Notifier) memberJoined(ctx context.Context, ev *familyv1.MemberJoinedEv
 	}
 	return &notice{
 		topic:    topics.FamilyMemberJoined,
-		title:    "New family member",
-		body:     "Someone new joined your family.",
+		text:     plain(i18n.MemberJoinedTitle, i18n.MemberJoinedBody),
 		data:     map[string]string{"family_id": ev.GetFamilyId(), "user_id": ev.GetUserId()},
 		familyID: ev.GetFamilyId(),
 		except:   ev.GetUserId(),
@@ -347,23 +349,23 @@ func (n *Notifier) memberRemoved(ctx context.Context, ev *familyv1.MemberRemoved
 	}
 	return &notice{
 		topic:  topics.FamilyMemberRemoved,
-		title:  "Removed from family",
-		body:   "A family admin removed you from the family.",
+		text:   plain(i18n.MemberRemovedTitle, i18n.MemberRemovedBody),
 		data:   map[string]string{"family_id": ev.GetFamilyId()},
 		userID: ev.GetUserId(),
 	}, nil
 }
 
 func budgetExceeded(ev *financev1.BudgetExceededEvent) *notice {
-	body := fmt.Sprintf("Spent %s of %s.", formatMoney(ev.GetSpent()), formatMoney(ev.GetLimit()))
-	if share := ev.GetShare(); share > 0 {
-		body = fmt.Sprintf("Spent %s of %s (%.0f%%).",
-			formatMoney(ev.GetSpent()), formatMoney(ev.GetLimit()), share*100)
-	}
 	return &notice{
-		topic:    topics.FinanceBudgetExceeded,
-		title:    "Budget exceeded",
-		body:     body,
+		topic: topics.FinanceBudgetExceeded,
+		text: func(r reader) (string, string) {
+			title := r.locale.T(i18n.BudgetExceededTitle)
+			spent, limit := r.money(ev.GetSpent()), r.money(ev.GetLimit())
+			if share := ev.GetShare(); share > 0 {
+				return title, r.locale.T(i18n.BudgetExceededShare, spent, limit, r.locale.Percent(share))
+			}
+			return title, r.locale.T(i18n.BudgetExceededBody, spent, limit)
+		},
 		data:     map[string]string{"family_id": ev.GetFamilyId(), "budget_id": ev.GetBudgetId()},
 		familyID: ev.GetFamilyId(),
 	}
@@ -372,8 +374,7 @@ func budgetExceeded(ev *financev1.BudgetExceededEvent) *notice {
 func recipeCreated(ev *recipesv1.RecipeCreatedEvent) *notice {
 	return &notice{
 		topic:    topics.RecipesRecipeCreated,
-		title:    "New recipe",
-		body:     "A new recipe was added to your family cookbook.",
+		text:     plain(i18n.RecipeCreatedTitle, i18n.RecipeCreatedBody),
 		data:     map[string]string{"family_id": ev.GetFamilyId(), "recipe_id": ev.GetRecipeId()},
 		familyID: ev.GetFamilyId(),
 		except:   ev.GetAuthorUserId(),
@@ -388,8 +389,7 @@ func (n *Notifier) taskAssigned(ctx context.Context, ev *tasksv1.TaskAssignedEve
 	}
 	return &notice{
 		topic:    topics.TasksTaskAssigned,
-		title:    "New task assigned",
-		body:     fmt.Sprintf("You were assigned: %s", ev.GetTitle()),
+		text:     plain(i18n.TaskAssignedTitle, i18n.TaskAssignedBody, ev.GetTitle()),
 		data:     map[string]string{"family_id": familyID, "task_id": ev.GetTaskId()},
 		familyID: familyID,
 		userIDs:  assignees,
@@ -403,9 +403,11 @@ func (n *Notifier) taskDue(ctx context.Context, ev *tasksv1.TaskDueEvent) (*noti
 		return nil, nil
 	}
 	return &notice{
-		topic:    topics.TasksTaskDue,
-		title:    "Task due",
-		body:     fmt.Sprintf("%s is due %s.", ev.GetTitle(), ev.GetDueAt().AsTime().Format("2006-01-02 15:04")),
+		topic: topics.TasksTaskDue,
+		text: func(r reader) (string, string) {
+			due := r.locale.DateTime(ev.GetDueAt().AsTime(), r.zone)
+			return r.locale.T(i18n.TaskDueTitle), r.locale.T(i18n.TaskDueBody, ev.GetTitle(), due)
+		},
 		data:     map[string]string{"family_id": familyID, "task_id": ev.GetTaskId()},
 		familyID: familyID,
 		userIDs:  assignees,
@@ -416,21 +418,10 @@ func (n *Notifier) birthdayUpcoming(ctx context.Context, ev *tasksv1.BirthdayUpc
 	familyID := ev.GetFamilyId()
 	return &notice{
 		topic:    topics.TasksBirthdayUpcoming,
-		title:    "Birthday upcoming",
-		body:     fmt.Sprintf("%s's birthday is coming up.", ev.GetName()),
+		text:     plain(i18n.BirthdayTitle, i18n.BirthdayBody, ev.GetName()),
 		data:     map[string]string{"family_id": familyID, "birthday_id": ev.GetBirthdayId()},
 		familyID: familyID,
 	}, nil
-}
-
-func formatMoney(m *financev1.Money) string {
-	minor := m.GetAmountMinor()
-	sign := ""
-	if minor < 0 {
-		sign = "-"
-		minor = -minor
-	}
-	return strings.TrimSpace(fmt.Sprintf("%s%d.%02d %s", sign, minor/100, minor%100, m.GetCurrencyCode()))
 }
 
 func (n *Notifier) deliver(ctx context.Context, nt *notice, c *claim) error {
@@ -453,11 +444,19 @@ func (n *Notifier) deliver(ctx context.Context, nt *notice, c *claim) error {
 	}
 
 	var dead deadTokens
+	readers := map[string]reader{}
 	for start := 0; start < len(tokens); start += expo.MaxBatch {
 		chunk := tokens[start:min(start+expo.MaxBatch, len(tokens))]
 		msgs := make([]expo.Message, len(chunk))
 		for i, t := range chunk {
-			msgs[i] = expo.Message{To: t.Token, Title: nt.title, Body: nt.body, Data: data, Sound: "default"}
+			user := pgconv.UUIDString(t.UserID)
+			r, ok := readers[user]
+			if !ok {
+				r = n.readerOf(ctx, user)
+				readers[user] = r
+			}
+			title, body := nt.text(r)
+			msgs[i] = expo.Message{To: t.Token, Title: title, Body: body, Data: data, Sound: "default"}
 		}
 		sentAt, err := n.q.CurrentTime(ctx)
 		if err != nil {
