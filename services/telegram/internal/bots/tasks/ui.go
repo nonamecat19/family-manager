@@ -44,8 +44,7 @@ func (c *client) todayTasks(ctx context.Context, cc *bot.Context) ([]*tasksv1.Ta
 		return nil, err
 	}
 
-	now := time.Now()
-	todayStr := now.Format(time.DateOnly)
+	todayStr := cc.Now(ctx).Format(time.DateOnly)
 	var filtered []*tasksv1.Task
 	for _, t := range res.Msg.GetTasks() {
 		if t.GetDueOn() == todayStr {

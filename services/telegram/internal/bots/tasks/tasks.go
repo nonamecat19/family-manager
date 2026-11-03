@@ -75,7 +75,8 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 		return cc.Reply(ctx, cc.T(i18n.TasksAddUsage))
 	}
 
-	title, dueOn, dueTime, badTime := parseAddArgs(cc, cc.Args)
+	now := cc.Now(ctx)
+	title, dueOn, dueTime, badTime := parseAddArgs(now, cc.Args)
 	if badTime {
 		return bot.Invalid("%s", cc.T(i18n.TasksBadDate))
 	}
@@ -84,7 +85,7 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 	}
 
 	if dueOn != "" {
-		parsed := parseDate(cc, dueOn)
+		parsed := parseDate(now, dueOn)
 		if parsed == "" {
 			return bot.Invalid("%s", cc.T(i18n.TasksBadDate))
 		}
@@ -106,13 +107,12 @@ func (c *client) add(ctx context.Context, cc *bot.Context) error {
 	return cc.Reply(ctx, cc.T(i18n.TasksAdded, bot.Esc(res.Msg.GetTask().GetTitle())))
 }
 
-func parseAddArgs(cc *bot.Context, args string) (title, dueOn, dueTime string, badTime bool) {
+func parseAddArgs(now time.Time, args string) (title, dueOn, dueTime string, badTime bool) {
 	parts := strings.Fields(args)
 	if len(parts) == 0 {
 		return "", "", "", false
 	}
 
-	now := time.Now()
 	todayStr := now.Format(time.DateOnly)
 	tomorrowStr := now.AddDate(0, 0, 1).Format(time.DateOnly)
 
@@ -188,8 +188,7 @@ func (c *client) today(ctx context.Context, cc *bot.Context) error {
 		return err
 	}
 
-	now := time.Now()
-	todayStr := now.Format(time.DateOnly)
+	todayStr := cc.Now(ctx).Format(time.DateOnly)
 	var filtered []*tasksv1.Task
 	for _, t := range res {
 		if t.GetDueOn() == todayStr {
@@ -310,7 +309,7 @@ func (c *client) showTasks(ctx context.Context, cc *bot.Context, tasks []*tasksv
 			if t.GetDueTime() != "" {
 				dueTime = " " + t.GetDueTime()[:5]
 			}
-			line += "\n      " + cc.T(i18n.TasksDueOn, t.GetDueOn()+dueTime)
+			line += "\n      " + cc.T(i18n.TasksDueOn, cc.Locale().ISODate(t.GetDueOn(), cc.Now(ctx))+dueTime)
 		} else {
 			line += "\n      " + cc.T(i18n.TasksNoDeadline)
 		}
@@ -326,9 +325,8 @@ func (c *client) onText(ctx context.Context, cc *bot.Context) error {
 	return cc.Reply(ctx, bot.Italic(cc.T(i18n.OnlyButtons)))
 }
 
-func parseDate(cc *bot.Context, raw string) string {
+func parseDate(now time.Time, raw string) string {
 	raw = strings.TrimSpace(strings.ToLower(raw))
-	now := time.Now()
 
 	switch raw {
 	case "today", "сьогодні":
@@ -367,13 +365,13 @@ func (c *client) remind(ctx context.Context, cc *bot.Context) error {
 			if task == nil {
 				continue
 			}
-			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, bot.Esc(task.GetTitle()), r.GetRemindAt().AsTime().Format("15:04")), "")
+			line = fmt.Sprintf("%s %s\n%s", bot.Bold(bot.Esc(task.GetTitle())), cc.T(i18n.TasksReminderDue, bot.Esc(task.GetTitle()), cc.Locale().DateTime(r.GetRemindAt().AsTime(), cc.Now(ctx))), "")
 		case tasksv1.ReminderKind_REMINDER_KIND_BIRTHDAY:
 			birthday := r.GetBirthday()
 			if birthday == nil {
 				continue
 			}
-			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), birthday.GetNextOn(), birthday.GetDaysUntil()), "")
+			line = fmt.Sprintf("🎂 %s %s\n%s", bot.Bold(bot.Esc(birthday.GetName())), cc.T(i18n.TasksBirthdayIn, bot.Esc(birthday.GetName()), bot.Esc(cc.Locale().ISODate(birthday.GetNextOn(), cc.Now(ctx))), birthday.GetDaysUntil()), "")
 		}
 		lines = append(lines, line)
 
@@ -432,7 +430,7 @@ func (c *client) remindSnooze1h(ctx context.Context, cc *bot.Context) error {
 		return err
 	}
 
-	return cc.Toast(ctx, fmt.Sprintf(cc.T(i18n.TasksSnoozed), res.Msg.GetRemindAt().AsTime().Format("15:04")))
+	return cc.Toast(ctx, cc.T(i18n.TasksSnoozed, cc.Locale().DateTime(res.Msg.GetRemindAt().AsTime(), cc.Now(ctx))))
 }
 
 func (c *client) remindSnoozeDay(ctx context.Context, cc *bot.Context) error {
@@ -455,7 +453,7 @@ func (c *client) remindSnoozeDay(ctx context.Context, cc *bot.Context) error {
 		return err
 	}
 
-	return cc.Toast(ctx, fmt.Sprintf(cc.T(i18n.TasksSnoozed), res.Msg.GetRemindAt().AsTime().Format("15:04")))
+	return cc.Toast(ctx, cc.T(i18n.TasksSnoozed, cc.Locale().DateTime(res.Msg.GetRemindAt().AsTime(), cc.Now(ctx))))
 }
 
 func (c *client) digest(ctx context.Context, cc *bot.Context) error {
@@ -470,7 +468,7 @@ func (c *client) digest(ctx context.Context, cc *bot.Context) error {
 		return cc.Reply(ctx, cc.T(i18n.TasksDigestEmpty))
 	}
 
-	date := res.Msg.GetDate()
+	date := cc.Locale().ISODate(res.Msg.GetDate(), cc.Now(ctx))
 	lines := []string{bot.Bold(fmt.Sprintf(cc.T(i18n.TasksDigestTitle), date)), ""}
 
 	if len(res.Msg.GetToday()) > 0 {
@@ -500,7 +498,7 @@ func (c *client) digest(ctx context.Context, cc *bot.Context) error {
 	if len(res.Msg.GetUpcomingBirthdays()) > 0 {
 		lines = append(lines, bot.Bold(cc.T(i18n.TasksBirthdaysThisWeek)))
 		for _, b := range res.Msg.GetUpcomingBirthdays() {
-			line := fmt.Sprintf("🎂 %s — %s", bot.Esc(b.GetName()), b.GetNextOn())
+			line := fmt.Sprintf("🎂 %s — %s", bot.Esc(b.GetName()), bot.Esc(cc.Locale().ISODate(b.GetNextOn(), cc.Now(ctx))))
 			if b.GetTurningAge() > 0 {
 				line += fmt.Sprintf(" (%s %d)", cc.T(i18n.TasksBirthdayTurning), b.GetTurningAge())
 			}

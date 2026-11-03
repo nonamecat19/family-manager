@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -24,6 +25,7 @@ type Context struct {
 
 	session    *session.Session
 	locale     i18n.Locale
+	zone       *time.Location
 	callbackID string
 	callback   bool
 	answered   bool
@@ -40,6 +42,21 @@ func (c *Context) Locale() i18n.Locale {
 
 func (c *Context) T(key i18n.Key, args ...any) string {
 	return i18n.T(c.Locale(), key, args...)
+}
+
+func (c *Context) Now(ctx context.Context) time.Time {
+	if c.zone == nil {
+		var name string
+		if c.session != nil && c.Bot != nil && c.Bot.prefs != nil {
+			stored, err := c.Bot.prefs.Timezone(ctx, c.session.AccessToken)
+			if err != nil {
+				c.Bot.log.WarnContext(ctx, "read time zone", "error", err.Error())
+			}
+			name = stored
+		}
+		c.zone = i18n.Zone(name)
+	}
+	return time.Now().In(c.zone)
 }
 
 func (c *Context) IsCallback() bool { return c.callback }

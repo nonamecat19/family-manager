@@ -103,7 +103,7 @@ func (c *client) invite(ctx context.Context, cc *bot.Context) error {
 	lines := []string{bot.Bold(cc.T(i18n.FamilyInvited)), "", bot.Esc(invitation.GetEmail())}
 	if expires := invitation.GetExpiresAt(); expires != nil {
 		lines = append(lines, bot.Italic(cc.T(i18n.FamilyExpires,
-			expires.AsTime().Format("2 Jan 15:04"))))
+			cc.Locale().DateTime(expires.AsTime(), cc.Now(ctx)))))
 	}
 	return cc.Send(ctx, strings.Join(lines, "\n"), backOnly(cc))
 }

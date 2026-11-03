@@ -289,7 +289,7 @@ func (c *client) showFavorites(ctx context.Context, cc *bot.Context) error {
 }
 
 func (c *client) showPlan(ctx context.Context, cc *bot.Context) error {
-	from := time.Now()
+	from := cc.Now(ctx)
 	req := connect.NewRequest(&recipesv1.ListMealPlanRequest{
 		FromDate: from.Format(time.DateOnly),
 		ToDate:   from.Add(planWindow).Format(time.DateOnly),
