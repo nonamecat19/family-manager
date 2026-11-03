@@ -104,6 +104,26 @@ func TestRegistrationRefusalsCarryReasons(t *testing.T) {
 	}
 }
 
+func TestLinkRefusalsCarryReasons(t *testing.T) {
+	f := newFixture(t)
+	ada := f.register(t, "ada@example.test", "correct horse")
+	bob := f.register(t, "bob@example.test", "battery staple")
+	if _, err := f.redeem(t, f.linkToken(t, ada), "4242"); err != nil {
+		t.Fatalf("redeem: %v", err)
+	}
+
+	_, err := f.redeem(t, f.linkToken(t, bob), "4242")
+	wantReason(t, err, connect.CodeAlreadyExists, rpc.ReasonIdentityTaken)
+
+	_, err = f.redeem(t, "unknown", "5555")
+	wantReason(t, err, connect.CodeUnauthenticated, rpc.ReasonInvalidLinkToken)
+
+	_, err = f.h.Unlink(asUser(bob), connect.NewRequest(&authv1.UnlinkRequest{
+		Provider: "telegram", ExternalId: "4242",
+	}))
+	wantReason(t, err, connect.CodeNotFound, rpc.ReasonIdentityNotLinked)
+}
+
 func TestDeviceLoginRefusalsCarryReasons(t *testing.T) {
 	f := newFixture(t)
 	userID := f.register(t, "ada@example.test", "correct horse")

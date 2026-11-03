@@ -12,6 +12,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	authv1 "github.com/nnc/family-manager/sdk/go/auth/v1"
 	"github.com/nnc/family-manager/services/auth/db"
 )
@@ -172,13 +173,15 @@ func linkProvider(raw string) (string, error) {
 }
 
 func errInvalidLinkToken() error {
-	return connect.NewError(connect.CodeUnauthenticated, errors.New("invalid or expired link token"))
+	return rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonInvalidLinkToken,
+		errors.New("invalid or expired link token"), nil)
 }
 
 func requireLiveChain(ctx context.Context, q db.Querier, chainID pgtype.UUID) error {
 	revokedAt, err := q.LockChain(ctx, chainID)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && revokedAt.Valid {
-		return connect.NewError(connect.CodeUnauthenticated, errors.New("this session has been signed out"))
+		return rpc.NewError(connect.CodeUnauthenticated, rpc.ReasonSessionExpired,
+			errors.New("this session has been signed out"), nil)
 	}
 	return err
 }
@@ -194,8 +197,8 @@ func requireFirstPartyChain(ctx context.Context, q db.Querier, chainID pgtype.UU
 			return err
 		}
 		if linked {
-			return connect.NewError(connect.CodePermissionDenied,
-				errors.New("connect accounts from a session you signed in to with your password"))
+			return rpc.NewError(connect.CodePermissionDenied, rpc.ReasonPasswordSessionRequired,
+				errors.New("connect accounts from a session you signed in to with your password"), nil)
 		}
 	}
 	return nil
