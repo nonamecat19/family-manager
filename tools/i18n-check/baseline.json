@@ -202,8 +202,5 @@
     "unused-key services/telegram/internal/i18n/keys.go RecipesWhichOne",
     "unused-key services/telegram/internal/i18n/keys.go TasksBirthdayToday",
     "unused-key services/telegram/internal/i18n/keys.go TasksUpcoming"
-  ],
-  "notifications": [
-    "missing-catalog services/notifications notifications"
   ]
 }
