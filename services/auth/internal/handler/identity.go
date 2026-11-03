@@ -11,6 +11,7 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	authv1 "github.com/nnc/family-manager/sdk/go/auth/v1"
 	"github.com/nnc/family-manager/services/auth/db"
 )
@@ -107,7 +108,8 @@ func (h *Handler) Unlink(
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("identity is not linked"))
+			return nil, rpc.NewError(connect.CodeNotFound, rpc.ReasonIdentityNotLinked,
+				errors.New("identity is not linked"), nil)
 		}
 		return nil, h.internal(ctx, err, "unlink identity")
 	}
@@ -157,6 +159,6 @@ func (h *Handler) caller(ctx context.Context) (pgtype.UUID, error) {
 }
 
 func errAlreadyLinked() error {
-	return connect.NewError(connect.CodeAlreadyExists,
-		errors.New("this account is already linked to another user"))
+	return rpc.NewError(connect.CodeAlreadyExists, rpc.ReasonIdentityTaken,
+		errors.New("this account is already linked to another user"), nil)
 }
