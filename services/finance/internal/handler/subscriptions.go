@@ -248,7 +248,7 @@ func (h *Handler) createSubscription(
 		if account.Visibility != visibilityShared {
 			categoryName = "Особиста підписка"
 		}
-		category, err := createOwnedCategory(ctx, q, c.familyID, roleSubscriptions, categoryName, "credit-card")
+		category, err := createOwnedCategory(ctx, q, c.familyID, c.locale, roleSubscriptions, categoryName, "credit-card")
 		if err != nil {
 			return err
 		}

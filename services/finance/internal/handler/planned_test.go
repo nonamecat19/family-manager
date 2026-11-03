@@ -375,8 +375,8 @@ func TestPrivateInstallmentHidesItsNameAndOthersPrivatePayments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateInstallment: %v", err)
 	}
-	if got := store.categories[resp.Msg.Installment.CategoryId].Name; got != privateInstallmentCategory {
-		t.Errorf("category name = %q, want the neutral %q", got, privateInstallmentCategory)
+	if got := store.categories[resp.Msg.Installment.CategoryId].Name; got != privateInstallmentCategory.uk {
+		t.Errorf("category name = %q, want the neutral %q", got, privateInstallmentCategory.uk)
 	}
 
 	shared := seedAccount(store, "Mono", "card", visibilityShared, "", 0)

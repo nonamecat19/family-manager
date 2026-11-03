@@ -203,9 +203,9 @@ func (h *Handler) createInstallment(
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
 		categoryName := name
 		if account.Visibility != visibilityShared {
-			categoryName = privateInstallmentCategory
+			categoryName = privateInstallmentCategory.in(c.locale)
 		}
-		category, err := createOwnedCategory(ctx, q, c.familyID, roleInstallments, categoryName, "credit-card")
+		category, err := createOwnedCategory(ctx, q, c.familyID, c.locale, roleInstallments, categoryName, "credit-card")
 		if err != nil {
 			return err
 		}
