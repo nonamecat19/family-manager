@@ -34,6 +34,7 @@ type fakeAPI struct {
 	sent     []sentMessage
 	toasts   []string
 	commands []telegram.BotCommand
+	menus    map[string][]telegram.BotCommand
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -69,11 +70,18 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 	})
 	mux.HandleFunc("/bottest-token/setMyCommands", func(w http.ResponseWriter, r *http.Request) {
 		var params struct {
-			Commands []telegram.BotCommand `json:"commands"`
+			Commands     []telegram.BotCommand `json:"commands"`
+			LanguageCode string                `json:"language_code"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&params)
 		f.mu.Lock()
-		f.commands = params.Commands
+		if params.LanguageCode == "" {
+			f.commands = params.Commands
+		}
+		if f.menus == nil {
+			f.menus = map[string][]telegram.BotCommand{}
+		}
+		f.menus[params.LanguageCode] = params.Commands
 		f.mu.Unlock()
 		writeResult(w, true)
 	})

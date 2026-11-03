@@ -98,7 +98,7 @@ func (s *Server) infoLocked(b *bot) botInfo {
 	}
 	return botInfo{
 		Name: b.name, ID: b.id, Username: b.user().Username,
-		Commands: append([]BotCommand{}, b.commands...), Webhook: b.webhook,
+		Commands: append([]BotCommand{}, b.commands[""]...), Webhook: b.webhook,
 		Pending: len(b.updates), Chats: chats, LastSeq: last, HookError: b.lastHookError,
 		CallsServed: len(b.calls),
 	}

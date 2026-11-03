@@ -298,10 +298,10 @@ func TestFaultInjectionRetryAfter(t *testing.T) {
 
 func TestSetMyCommandsValidates(t *testing.T) {
 	h := newHarness(t)
-	if err := h.api.SetMyCommands(ctx(t), []telegram.BotCommand{{Command: "Bad-Name", Description: "x"}}); err == nil {
+	if err := h.api.SetMyCommands(ctx(t), []telegram.BotCommand{{Command: "Bad-Name", Description: "x"}}, ""); err == nil {
 		t.Fatal("invalid command accepted")
 	}
-	if err := h.api.SetMyCommands(ctx(t), []telegram.BotCommand{{Command: "menu", Description: "open menu"}}); err != nil {
+	if err := h.api.SetMyCommands(ctx(t), []telegram.BotCommand{{Command: "menu", Description: "open menu"}}, ""); err != nil {
 		t.Fatal(err)
 	}
 	var info struct {

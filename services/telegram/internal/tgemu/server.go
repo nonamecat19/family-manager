@@ -60,7 +60,7 @@ func (c *chat) find(id int64) *Record {
 type bot struct {
 	name     string
 	id       int64
-	commands []BotCommand
+	commands map[string][]BotCommand
 
 	webhook        string
 	secret         string
@@ -396,11 +396,11 @@ func (s *Server) dispatch(ctx context.Context, b *bot, method string, p params) 
 	case "getmycommands":
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return append([]BotCommand{}, b.commands...), nil
+		return append([]BotCommand{}, b.commands[p.str("language_code")]...), nil
 	case "deletemycommands":
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		b.commands = nil
+		delete(b.commands, p.str("language_code"))
 		return true, nil
 	case "setwebhook":
 		return s.setWebhook(ctx, b, p)
@@ -709,7 +709,10 @@ func (s *Server) setCommands(b *bot, p params) (any, *apiError) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	b.commands = cmds
+	if b.commands == nil {
+		b.commands = map[string][]BotCommand{}
+	}
+	b.commands[p.str("language_code")] = cmds
 	return true, nil
 }
 

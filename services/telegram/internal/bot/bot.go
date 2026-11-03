@@ -178,15 +178,25 @@ func (b *Bot) Connect(ctx context.Context) error {
 	}
 	b.username = me.Username
 
-	if err := b.api.SetMyCommands(ctx, b.menuCommands()); err != nil {
-		b.log.WarnContext(ctx, "set command menu", slog.String("error", err.Error()))
-	}
+	b.registerMenus(ctx)
 
 	b.log.InfoContext(ctx, "bot ready", slog.String("username", me.Username))
 	return nil
 }
 
-func (b *Bot) menuCommands() []telegram.BotCommand {
+func (b *Bot) registerMenus(ctx context.Context) {
+	if err := b.api.SetMyCommands(ctx, b.menuCommands(i18n.Default), ""); err != nil {
+		b.log.WarnContext(ctx, "set command menu", slog.String("error", err.Error()))
+	}
+	for _, locale := range i18n.Supported {
+		if err := b.api.SetMyCommands(ctx, b.menuCommands(locale), string(locale)); err != nil {
+			b.log.WarnContext(ctx, "set command menu",
+				slog.String("language", string(locale)), slog.String("error", err.Error()))
+		}
+	}
+}
+
+func (b *Bot) menuCommands(locale i18n.Locale) []telegram.BotCommand {
 	out := make([]telegram.BotCommand, 0, len(b.order))
 	for _, c := range b.order {
 		if c.Hidden {
@@ -194,7 +204,7 @@ func (b *Bot) menuCommands() []telegram.BotCommand {
 		}
 		out = append(out, telegram.BotCommand{
 			Command:     c.Name,
-			Description: i18n.T(i18n.Default, i18n.Key(c.Help)),
+			Description: i18n.T(locale, i18n.Key(c.Help)),
 		})
 	}
 	return out
