@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Code } from "@connectrpc/connect";
 import type {
   Activity,
+  Attachment,
   Block,
   Comment,
   Note,
@@ -671,6 +672,17 @@ export function useNoteComments(noteId: string, includeResolved = false) {
     noteId !== "",
     [],
     async () => (await notes.listComments({ noteId, includeResolved })).comments,
+  );
+}
+
+export function useNoteAttachments(noteId: string) {
+  const notes = useNoteHost().notes;
+  return useOfNote<Attachment[]>(
+    noteId,
+    queryKeys.noteAttachments(noteId),
+    noteId !== "",
+    [],
+    async () => (await notes.listAttachments({ noteId })).attachments,
   );
 }
 
