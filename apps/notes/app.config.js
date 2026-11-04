@@ -62,6 +62,14 @@ module.exports = {
       "expo-secure-store",
       ["expo-localization", { supportedLocales: ["uk", "en"] }],
       "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          photosPermission: "Family Notes uses your photo library to add a photo to a note.",
+          cameraPermission: "Family Notes uses the camera to add a photo to a note.",
+          microphonePermission: false,
+        },
+      ],
       ["@fm/widgets", { widgets }],
     ],
     experiments: {
