@@ -36,6 +36,22 @@ export function withoutRefused(snapshot: WidgetSnapshot | null, ids: readonly st
   return null;
 }
 
+export function dropRefused(
+  widgetIds: readonly string[],
+  ids: readonly string[],
+  read: (widgetId: string) => WidgetSnapshot | null,
+  write: (widgetId: string, snapshot: WidgetSnapshot) => void,
+): boolean {
+  let changed = false;
+  for (const widgetId of widgetIds) {
+    const left = withoutRefused(read(widgetId), ids);
+    if (!left) continue;
+    write(widgetId, left);
+    changed = true;
+  }
+  return changed;
+}
+
 export function snapshotFor(snapshot: WidgetSnapshot | null, owner: string): WidgetSnapshot | null {
   if (!owner) return snapshot ? { ...snapshot, state: "signedOut", data: null } : null;
   if (snapshot?.state !== "ok") return snapshot;
