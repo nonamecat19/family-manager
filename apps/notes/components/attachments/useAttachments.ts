@@ -1,0 +1,152 @@
+import { Code, ConnectError } from "@connectrpc/connect";
+import { queryKeys, useOnNotesRefused, useScopedNotesClient } from "@fm/api";
+import { BlockType } from "@fm/sdk/notes/v1/notes_pb";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { makeBlock } from "../editor/blocks.ts";
+import { useOffline, useOfflineSnapshot } from "../offline/context.ts";
+import { terminalRefusal } from "../offline/queue.ts";
+import { useOnline } from "../offline/useOnline";
+import { putBytes } from "./bytes.ts";
+import { prepareFile, type Picked } from "./device";
+import { thumbs } from "./thumbs";
+import { attachmentIdOf, base64Size, deliverUpload, fileRefusal, type QueuedUpload } from "./uploads.ts";
+
+const RETRY_MS = 15_000;
+
+let counter = 0;
+
+function newUploadId(): string {
+  counter += 1;
+  return `u${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function useNoteUploads(noteId: string) {
+  const session = useOffline();
+  const { uploads } = useOfflineSnapshot();
+  const waiting = useMemo(() => uploads.filter((item) => item.noteId === noteId), [uploads, noteId]);
+
+  const add = useCallback(
+    async (picked: readonly Picked[], afterBlockId: string): Promise<string[]> => {
+      if (!session) throw new Error("the local store is not available");
+      const refused: string[] = [];
+      for (const file of picked) {
+        const early = fileRefusal(file.type, file.size);
+        if (early) {
+          refused.push(early);
+          continue;
+        }
+        const prepared = await prepareFile(file);
+        const size = base64Size(prepared.data);
+        const late = fileRefusal(prepared.contentType, size);
+        if (late) {
+          refused.push(late);
+          continue;
+        }
+        await session.queueUpload({ ...prepared, id: newUploadId(), noteId, size, afterBlockId, queuedAt: Date.now() });
+      }
+      return refused;
+    },
+    [session, noteId],
+  );
+
+  const discard = useCallback((id: string) => session?.discardUpload(id), [session]);
+  const retry = useCallback(
+    (item: QueuedUpload) => session?.updateUpload({ ...item, rejection: undefined }),
+    [session],
+  );
+
+  return { waiting, add, discard, retry };
+}
+
+export function useUploadDelivery(): void {
+  const session = useOffline();
+  const { uploads } = useOfflineSnapshot();
+  const online = useOnline();
+  const client = useScopedNotesClient();
+  const queryClient = useQueryClient();
+  const pending = uploads.filter((item) => !item.rejection).map((item) => item.id).join();
+
+  useEffect(() => {
+    if (!online || pending === "" || !session) return;
+    const send = () =>
+      session
+        .sendUploads((item) =>
+          deliverUpload(item, {
+            begin: async (current) => {
+              const answer = await client.createAttachmentUpload({
+                noteId: current.noteId,
+                fileName: current.fileName,
+                contentType: current.contentType,
+                sizeBytes: current.size,
+              });
+              return { attachmentId: answer.attachment?.id ?? "", uploadUrl: answer.uploadUrl };
+            },
+            put: putBytes,
+            confirm: async (attachmentId) => {
+              await client.confirmAttachmentUpload({ attachmentId });
+            },
+            place: async (current, attachmentId) => {
+              const block = makeBlock({ id: `img${current.id}`, type: BlockType.IMAGE, imageUrl: `attachment:${attachmentId}` });
+              await client.applyNoteOps({
+                noteId: current.noteId,
+                ops: [{ opId: `upload-${current.id}`, op: { case: "insertBlock", value: { block, afterBlockId: current.afterBlockId } } }],
+              });
+            },
+            progress: (current) => session.updateUpload(current),
+            refusalOf: terminalRefusal,
+            notUploaded: (error) => error instanceof ConnectError && error.code === Code.FailedPrecondition,
+          }).then((refusal) => {
+            if (refusal === null) {
+              void queryClient.invalidateQueries({ queryKey: queryKeys.note(item.noteId) });
+              void queryClient.invalidateQueries({ queryKey: queryKeys.noteAttachments(item.noteId) });
+            }
+            return refusal;
+          }),
+        )
+        .catch((error: unknown) => console.warn("[notes] files wait for the next attempt", error));
+    void send();
+    const timer = setInterval(() => void send(), RETRY_MS);
+    return () => clearInterval(timer);
+  }, [online, pending, session, client, queryClient]);
+}
+
+export function useAttachmentLink() {
+  const client = useScopedNotesClient();
+  return useCallback(async (attachmentId: string) => (await client.getAttachmentUrl({ attachmentId })).url, [client]);
+}
+
+export function useThumbnail(noteId: string, imageUrl: string): { uri: string | null; failed: boolean } {
+  const session = useOffline();
+  const link = useAttachmentLink();
+  const owner = session ? `${session.scope.familyId}:${session.scope.userId}` : "";
+  const attachmentId = attachmentIdOf(imageUrl);
+  const [state, setState] = useState<{ key: string; uri: string | null; failed: boolean }>({ key: "", uri: null, failed: false });
+  const key = `${owner}/${noteId}/${attachmentId}`;
+
+  useEffect(() => {
+    if (attachmentId === "" || owner === "") return;
+    let live = true;
+    thumbs
+      .get(owner, noteId, attachmentId, () => link(attachmentId))
+      .then((uri) => live && setState({ key, uri, failed: false }))
+      .catch((error: unknown) => {
+        console.warn("[notes] a photo could not be shown", error);
+        if (live) setState({ key, uri: null, failed: true });
+      });
+    return () => {
+      live = false;
+    };
+  }, [key, owner, noteId, attachmentId, link]);
+
+  return state.key === key ? { uri: state.uri, failed: state.failed } : { uri: null, failed: false };
+}
+
+export function useThumbnailLifecycle(owner: string, closed: boolean): void {
+  useEffect(() => {
+    thumbs.keepOnly(closed ? "" : owner);
+  }, [owner, closed]);
+  const forget = useCallback((ids: readonly string[]) => thumbs.forgetNotes(owner, ids), [owner]);
+  useOnNotesRefused(forget);
+}
