@@ -1,6 +1,7 @@
 import type { JournalEntry, PendingEdit } from "@fm/api/journal";
 import type { Note, Notebook } from "@fm/sdk/notes/v1/notes_pb";
 
+import { decodeUpload, type QueuedUpload } from "../attachments/uploads.ts";
 import { FAMILY_CHANGED, FAMILY_UNKNOWN, decodeCapture, readLegacyQueue, type QueuedNote } from "./captures.ts";
 import type { NoteStore, PendingEntry, Scope } from "./noteStore.ts";
 import { Outbox, type OutboxKind, type OutboxRow } from "./outbox.ts";
@@ -31,6 +32,7 @@ export interface SessionSnapshot {
   sending: boolean;
   edits: JournalEntry[];
   captures: QueuedNote[];
+  uploads: QueuedUpload[];
   drafts: Draft[];
   unreadable: string[];
   notice: number;
@@ -60,6 +62,8 @@ export interface SessionDeps {
 
 export type Deliver = (note: QueuedNote) => Promise<string | null>;
 
+export type DeliverUpload = (upload: QueuedUpload) => Promise<string | null>;
+
 const COPY = "~";
 const FORMER = "former-";
 
@@ -72,6 +76,7 @@ export class OfflineSession {
   private readonly outbox: Outbox;
   private edits = new Map<string, PendingEdit>();
   private captures = new Map<string, QueuedNote>();
+  private uploads = new Map<string, QueuedUpload>();
   private drafts = new Map<string, Draft>();
   private unkept = new Set<string>();
   private unreadable: string[] = [];
@@ -84,6 +89,7 @@ export class OfflineSession {
   private copies = 0;
   private adopting: Promise<void> | null = null;
   private sending: Promise<void> | null = null;
+  private uploading: Promise<void> | null = null;
   private listeners = new Set<() => void>();
   private current: SessionSnapshot;
 
@@ -181,6 +187,37 @@ export class OfflineSession {
     return this.sending;
   };
 
+  queueUpload = async (upload: Omit<QueuedUpload, "familyId">): Promise<void> => {
+    if (!this.ready || this.closed || this.scope.familyId === "") {
+      throw new Error("the local store is not available");
+    }
+    const item: QueuedUpload = { ...upload, familyId: this.scope.familyId };
+    await this.outbox.add("upload", item.id, item.familyId, JSON.stringify(item));
+    this.uploads.set(item.id, item);
+    this.publish();
+  };
+
+  sendUploads = (deliver: DeliverUpload): Promise<void> => {
+    if (!this.ready || this.closed || this.scope.familyId === "") return Promise.resolve();
+    this.uploading ??= this.deliverUploads(deliver).finally(() => {
+      this.uploading = null;
+    });
+    return this.uploading;
+  };
+
+  updateUpload = async (item: QueuedUpload): Promise<void> => {
+    if (!this.uploads.has(item.id)) return;
+    this.uploads.set(item.id, item);
+    this.publish();
+    await this.outbox.write("upload", item.id, item.familyId, JSON.stringify(item));
+  };
+
+  discardUpload = async (id: string): Promise<void> => {
+    this.uploads.delete(id);
+    this.publish();
+    await this.outbox.write("upload", id, "", null);
+  };
+
   refile = async (clientId: string): Promise<void> => {
     const item = this.captures.get(clientId);
     if (!item) return;
@@ -226,7 +263,7 @@ export class OfflineSession {
   };
 
   typed = (): number =>
-    this.captures.size + [...this.drafts.values()].filter((draft) => draft.text.trim() !== "").length;
+    this.captures.size + this.uploads.size + [...this.drafts.values()].filter((draft) => draft.text.trim() !== "").length;
 
   held = (): Promise<PendingEntry[]> => this.outbox.held();
 
@@ -301,6 +338,13 @@ export class OfflineSession {
       const known = this.captures.get(capture.clientId);
       const kept = await claim("capture", capture.clientId, known && JSON.stringify(known));
       if (kept) this.captures.set(capture.clientId, known ?? decodeCapture(kept.data) ?? capture);
+      return;
+    }
+    const upload = row.kind === "upload" ? decodeUpload(row.data) : null;
+    if (upload) {
+      const known = this.uploads.get(upload.id);
+      const kept = await claim("upload", upload.id, known && JSON.stringify(known));
+      if (kept) this.uploads.set(upload.id, known ?? decodeUpload(kept.data) ?? upload);
       return;
     }
     const edit = row.kind === "edit" ? this.decodeEdit(row.data) : null;
@@ -404,6 +448,24 @@ export class OfflineSession {
     }
   }
 
+  private async deliverUploads(deliver: DeliverUpload): Promise<void> {
+    for (;;) {
+      const item = [...this.uploads.values()].find((waiting) => !waiting.rejection);
+      if (!item || this.closed) return;
+      const refusal =
+        item.familyId === this.scope.familyId ? await deliver(item) : item.familyId ? FAMILY_CHANGED : FAMILY_UNKNOWN;
+      if (refusal !== null) {
+        await this.updateUpload({ ...(this.uploads.get(item.id) ?? item), rejection: { reason: refusal, at: Date.now() } }).catch(
+          (error: unknown) => console.warn("[notes] a refused upload was not recorded", error),
+        );
+        continue;
+      }
+      await this.discardUpload(item.id).catch((error: unknown) =>
+        console.warn("[notes] a sent file stays on this device and will be sent again", error),
+      );
+    }
+  }
+
   private async updateCapture(item: QueuedNote): Promise<void> {
     this.captures.set(item.clientId, item);
     this.publish();
@@ -419,6 +481,7 @@ export class OfflineSession {
       sending: this.sending !== null,
       edits: this.entries(),
       captures: [...this.captures.values()],
+      uploads: [...this.uploads.values()],
       drafts: [...this.drafts.values()],
       unreadable: [...this.unreadable],
       notice: this.notices.length,

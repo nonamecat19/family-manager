@@ -1,7 +1,7 @@
 import type { NoteStore, PendingEntry } from "./noteStore.ts";
 import type { Presence } from "./presence.ts";
 
-export type OutboxKind = "edit" | "capture" | "draft" | "notice" | "unreadable";
+export type OutboxKind = "edit" | "capture" | "upload" | "draft" | "notice" | "unreadable";
 
 export interface OutboxRow {
   id: string;

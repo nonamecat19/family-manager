@@ -20,6 +20,7 @@ const none: SessionSnapshot = {
   sending: false,
   edits: [],
   captures: [],
+  uploads: [],
   drafts: [],
   unreadable: [],
   notice: 0,
