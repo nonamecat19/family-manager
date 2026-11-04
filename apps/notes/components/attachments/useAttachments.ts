@@ -117,30 +117,41 @@ export function useAttachmentLink() {
   return useCallback(async (attachmentId: string) => (await client.getAttachmentUrl({ attachmentId })).url, [client]);
 }
 
-export function useThumbnail(noteId: string, imageUrl: string): { uri: string | null; failed: boolean } {
+export interface Thumbnail {
+  uri: string | null;
+  failed: boolean;
+}
+
+const LOADING: Thumbnail = { uri: null, failed: false };
+
+export function useThumbnails(noteId: string, imageUrls: readonly string[]): (imageUrl: string) => Thumbnail {
   const session = useOffline();
   const link = useAttachmentLink();
   const owner = session ? `${session.scope.familyId}:${session.scope.userId}` : "";
-  const attachmentId = attachmentIdOf(imageUrl);
-  const [state, setState] = useState<{ key: string; uri: string | null; failed: boolean }>({ key: "", uri: null, failed: false });
-  const key = `${owner}/${noteId}/${attachmentId}`;
+  const prefix = `${owner}/${noteId}/`;
+  const wanted = [...new Set(imageUrls.map(attachmentIdOf).filter((id) => id !== ""))].sort().join(",");
+  const [shown, setShown] = useState<Record<string, Thumbnail>>({});
 
   useEffect(() => {
-    if (attachmentId === "" || owner === "") return;
+    if (owner === "" || wanted === "") return;
     let live = true;
-    thumbs
-      .get(owner, noteId, attachmentId, () => link(attachmentId))
-      .then((uri) => live && setState({ key, uri, failed: false }))
-      .catch((error: unknown) => {
-        console.warn("[notes] a photo could not be shown", error);
-        if (live) setState({ key, uri: null, failed: true });
-      });
+    for (const attachmentId of wanted.split(",")) {
+      const key = `${prefix}${attachmentId}`;
+      thumbs
+        .get(owner, noteId, attachmentId, () => link(attachmentId))
+        .then((uri) => live && setShown((current) => ({ ...current, [key]: { uri, failed: false } })))
+        .catch((error: unknown) => {
+          console.warn("[notes] a photo could not be shown", error);
+          if (live) setShown((current) => ({ ...current, [key]: { uri: null, failed: true } }));
+        });
+    }
     return () => {
       live = false;
+      setShown({});
     };
-  }, [key, owner, noteId, attachmentId, link]);
+  }, [owner, noteId, prefix, wanted, link]);
 
-  return state.key === key ? { uri: state.uri, failed: state.failed } : { uri: null, failed: false };
+  return (imageUrl) => shown[`${prefix}${attachmentIdOf(imageUrl)}`] ?? LOADING;
 }
 
 export function useThumbnailLifecycle(owner: string, closed: boolean): void {

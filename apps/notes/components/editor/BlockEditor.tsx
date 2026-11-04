@@ -302,7 +302,7 @@ function BlockRow({
     );
   }
 
-  if (block.type === BlockType.IMAGE && image) return wrap(<View className="py-1.5">{image}</View>);
+  if (block.type === BlockType.IMAGE && image) return wrap(image);
 
   if (block.type === BlockType.IMAGE) {
     return wrap(
