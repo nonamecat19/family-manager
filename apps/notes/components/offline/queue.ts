@@ -83,7 +83,7 @@ export function refusalText(reason: string, fallback: string): string {
   return translateFailure(Code[reason as keyof typeof Code], reason) ?? fallback;
 }
 
-function terminalRefusal(error: unknown): string | null {
+export function terminalRefusal(error: unknown): string | null {
   if (!(error instanceof ConnectError)) return null;
   if (errorReason(error) === "no_family") return null;
   switch (error.code) {

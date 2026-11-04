@@ -24,6 +24,8 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import { thumbs } from "../components/attachments/thumbs";
+import { useThumbnailLifecycle, useUploadDelivery } from "../components/attachments/useAttachments.ts";
 import { useBootT } from "../components/i18n/index.ts";
 import { OfflineContext, useCaptureDelivery, useOfflineSession, useOnline } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
@@ -130,6 +132,7 @@ function ApiGate() {
 
   useEffect(() => {
     if (status !== "anonymous") return;
+    thumbs.forgetAll();
     void localNoteStore
       ?.wipeReplica()
       .catch((error) => console.warn("[notes] could not erase the local copy of notes", error));
@@ -166,6 +169,7 @@ function ApiGate() {
       <PushRegistration />
       <NotificationTaps enabled={status === "authenticated"} familyId={familyId} />
       <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
+      <FileSync owner={status === "authenticated" && memberId !== "" ? `${familyId}:${memberId}` : ""} />
       <Slot />
       </OfflineContext.Provider>
     </ApiProvider>
@@ -175,6 +179,13 @@ function ApiGate() {
 function OfflineSync() {
   useNoteOfflineSync(useOnline());
   useCaptureDelivery();
+  useUploadDelivery();
+  return null;
+}
+
+function FileSync({ owner }: { owner: string }) {
+  const { closed } = useNotesOpen();
+  useThumbnailLifecycle(owner, closed);
   return null;
 }
 

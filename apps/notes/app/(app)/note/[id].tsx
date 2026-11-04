@@ -65,6 +65,7 @@ import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../co
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
+import { NoteFiles, NotePhoto } from "../../../components/attachments/NoteFiles.tsx";
 import { widensAudience } from "../../../components/sharing.ts";
 import { duplicateBlocks } from "../../../components/templates/templates.ts";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -235,6 +236,14 @@ export default function NoteScreen() {
     };
   };
 
+  const files = (
+    <NoteFiles
+      noteId={note.id}
+      canEdit={canEdit}
+      afterBlockId={(draft.blocks[focused] ?? draft.blocks[draft.blocks.length - 1])?.id ?? ""}
+    />
+  );
+
   const editor = (
     <BlockEditor
       title={draft.title}
@@ -247,6 +256,7 @@ export default function NoteScreen() {
       blockKey={draft.blockKey}
       jump={draft.jump}
       itemOf={itemOf}
+      renderImage={(block) => <NotePhoto noteId={note.id} imageUrl={block.imageUrl} />}
       authorName={(userId) => firstName(nameOf(userId))}
       size={desktop ? "roomy" : "compact"}
     />
@@ -471,6 +481,7 @@ export default function NoteScreen() {
               >
                 <NoteMeta note={note} />
                 {editor}
+                {files}
                 {!canEdit ? (
                   <Text className="pt-4.5 font-fig text-12 text-neutral-600">
                     {t("note.readOnly")}
@@ -573,6 +584,7 @@ export default function NoteScreen() {
             ) : null}
           </View>
           {editor}
+          {files}
           {!canEdit ? (
             <Text className="pt-lg font-fig text-12 text-neutral-600">
               {t("note.readOnly")}

@@ -218,8 +218,28 @@ export default function SettingsScreen() {
       ],
     }));
 
+  const refusedFiles: UnsentItem[] = snapshot.uploads
+    .filter((item) => item.rejection)
+    .map((item) => ({
+      id: `upload-${item.id}`,
+      title: item.fileName,
+      text: "",
+      reason:
+        item.rejection?.reason === FAMILY_CHANGED || item.familyId !== claims?.familyId
+          ? t("offline.reasonFamily")
+          : refusalText(item.rejection?.reason ?? "", t("offline.refusedReason")),
+      actions: [
+        {
+          label: t("offline.discard"),
+          tone: "danger" as const,
+          onPress: () => setDiscarding(() => async () => session?.discardUpload(item.id)),
+        },
+      ],
+    }));
+
   const waitingEdits = snapshot.edits.filter(({ edit }) => !edit.rejected).length;
-  const waiting = queue.pending.length + waitingEdits;
+  const waitingFiles = snapshot.uploads.filter((item) => !item.rejection).length;
+  const waiting = queue.pending.length + waitingEdits + waitingFiles;
 
   return (
     <Screen>
@@ -271,7 +291,7 @@ export default function SettingsScreen() {
         <UnsentList
           title={t("offline.unsentTitle")}
           body={t("offline.unsentBody")}
-          items={[...refusedEdits, ...refusedCaptures, ...drafts, ...unreadable]}
+          items={[...refusedEdits, ...refusedCaptures, ...refusedFiles, ...drafts, ...unreadable]}
         />
 
         <LanguageSection

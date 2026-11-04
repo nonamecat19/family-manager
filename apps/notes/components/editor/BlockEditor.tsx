@@ -37,6 +37,7 @@ export interface BlockEditorProps {
   size?: "compact" | "roomy";
   jump?: { key: string; nonce: number } | null;
   itemOf?: (block: Block, focused: boolean) => ChecklistItem;
+  renderImage?: (block: Block) => ReactNode;
 }
 
 export interface ChecklistItem {
@@ -65,6 +66,7 @@ export function BlockEditor({
   size = "roomy",
   jump = null,
   itemOf = plainItem,
+  renderImage,
 }: BlockEditorProps) {
   const { t } = useI18n();
   const [pending, setPending] = useState<PendingFocus | null>(null);
@@ -171,6 +173,7 @@ export function BlockEditor({
           <BlockRow
             key={blockKey(block)}
             footer={item.footer}
+            image={block.type === BlockType.IMAGE ? renderImage?.(block) : null}
             locked={item.locked ?? false}
             conflict={
               editable && isConflictCopy(block) ? (
@@ -231,6 +234,7 @@ interface BlockRowProps {
   gutter: boolean;
   conflict: ReactNode;
   footer: ReactNode;
+  image: ReactNode;
   locked: boolean;
   onFocus: () => void;
   onChangeText: (next: string) => void;
@@ -250,6 +254,7 @@ function BlockRow({
   gutter,
   conflict,
   footer,
+  image,
   locked,
   onFocus,
   onChangeText,
@@ -296,6 +301,8 @@ function BlockRow({
       </View>,
     );
   }
+
+  if (block.type === BlockType.IMAGE && image) return wrap(<View className="py-1.5">{image}</View>);
 
   if (block.type === BlockType.IMAGE) {
     return wrap(
