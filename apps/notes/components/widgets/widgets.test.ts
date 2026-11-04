@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { SnapshotJson, WidgetSnapshot } from "@fm/widgets";
 
 import { TICK_ACTION, tileContent, tileTitle, withoutText, type WidgetTranslate } from "./content.ts";
-import { loadOwned, ownerOf, snapshotFor, unlessClosed, withoutRefused } from "./owned.ts";
+import { dropRefused, loadOwned, ownerOf, snapshotFor, unlessClosed, withoutRefused } from "./owned.ts";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key) as unknown as WidgetTranslate;
@@ -89,4 +89,25 @@ test("a refused note is taken out of the stored widgets and the others stay", ()
   assert.equal(withoutRefused(checklist, ["n2"]), null);
   assert.equal(withoutRefused(recent, ["n3"]), null);
   assert.equal(withoutRefused(null, ["n1"]), null);
+});
+
+test("a repeated refusal leaves the stored widgets alone and asks for no reload", () => {
+  const stored = new Map<string, WidgetSnapshot | null>([
+    ["NotesRecent", ok({ owner: ann, data: { notes: [{ id: "n1", title: "Lost" }, { id: "n2", title: "Kept" }] } })],
+    ["NotesChecklist", { ...ok({ owner: ann, data: lists }), widgetId: "NotesChecklist" }],
+  ]);
+  const read = (id: string) => stored.get(id) ?? null;
+  const writes: string[] = [];
+  const refuse = () =>
+    dropRefused([...stored.keys()], ["n1"], read, (id, left) => {
+      writes.push(id);
+      stored.set(id, left);
+    });
+
+  assert.equal(refuse(), true);
+  assert.deepEqual(writes, ["NotesRecent", "NotesChecklist"]);
+  for (let round = 0; round < 15; round += 1) assert.equal(refuse(), false);
+  assert.deepEqual(writes, ["NotesRecent", "NotesChecklist"]);
+  assert.equal(dropRefused([...stored.keys()], ["n2"], read, () => undefined), true);
+  assert.equal(dropRefused([], ["n1"], () => null, () => assert.fail("nothing to write")), false);
 });
