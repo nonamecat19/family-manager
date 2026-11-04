@@ -345,9 +345,9 @@
         "n01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "07c40201",
       "blocked_reason": null,
       "id": "n17",
       "title": "Prototype rich text input on Android and web",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-09T00:40:10.162Z"
+  "updated_at": "2026-12-09T06:23:04.054Z"
 }
