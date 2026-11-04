@@ -824,3 +824,25 @@ classes stay for layout, spacing, radius and type size. New unit d43 moves the e
 
 Revisit only if an app must ship dark before its migration. That preset change needs the owner's
 written approval here.
+
+## E44 — 0013/n18: rich text library and the notes size budget (agent decision, owner follow-ups)
+
+Delegated decision by a separate agent, not the owner. Local master only. Evidence: ADR 0025 (n17).
+
+- Android: `react-native-enriched-html@1.3.0`, exact pin, is allowed under E31's n17 clause (MIT,
+  native spans, no install scripts, released 2026-12-01). It brings `@tiptap/*@3.31.3` and
+  `dompurify@3.4.17`. No optional TipTap menus, no new override or `allowBuilds` entry.
+- Web and Tauri: no library. It adds about 647 KB and notes has about 40 KB of web room. Web uses
+  our own contenteditable block over the marks model, with our own paste cleanup (DOMParser, keep
+  b/strong/i/em/s/code/a, links only http/https/mailto/tel) and our own undo.
+- Lazy chunks count toward `web_js_bytes` (`tools/perf/apps.py` sums every chunk). The budget,
+  the baseline ad114794 and the measurement stay unchanged. Over +5% means stop and escalate.
+- Android rich text sits behind a flag, off until it is tried on a device.
+- The web export must contain no `tiptap`, `prosemirror` or `dompurify`.
+
+**Owner follow-ups:** a device check with a Ukrainian Gboard, autocorrect, paste and TalkBack
+before the flag is turned on; iOS is untested; native code grows the APK in ways
+`android_hbc_bytes` does not measure; hardware Ctrl+B/I/K/Z on Android stay unsupported. After
+n18, notes has about 50 KB of Android room and 25–30 KB of web room for later units. Rebasing the
+baseline is the owner's call. The licences of TipTap and dompurify were stated from memory, not
+read from the package files.
