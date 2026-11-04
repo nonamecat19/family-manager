@@ -1,9 +1,10 @@
 import { Image, Pressable, Text, View } from "react-native";
 
-import { Icon } from "../icons.tsx";
+import { IconButton } from "../controls.tsx";
+import { Icon, type IconName } from "../icons.tsx";
 import { InlineAction } from "../primitives.tsx";
 import { useTheme } from "../theme.tsx";
-import type { UnsentAction } from "./Unsent.tsx";
+import { FailureNote, type UnsentAction } from "./Unsent.tsx";
 
 export interface FileItem {
   id: string;
@@ -74,7 +75,7 @@ export function PhotoBlock({ uri, label, status }: PhotoBlockProps) {
         accessibilityLabel={label}
         source={{ uri }}
         resizeMode="contain"
-        className="h-60 w-full rounded-xl"
+        className="my-1.5 h-60 w-full rounded-xl"
         style={{ backgroundColor: t.neutral[100] }}
       />
     );
@@ -83,13 +84,52 @@ export function PhotoBlock({ uri, label, status }: PhotoBlockProps) {
     <View
       accessibilityRole="image"
       accessibilityLabel={`${label}, ${status}`}
-      className="h-24 w-full flex-row items-center justify-center gap-2 rounded-xl"
+      className="my-1.5 h-24 w-full flex-row items-center justify-center gap-2 rounded-xl"
       style={{ backgroundColor: t.neutral[100] }}
     >
       <Icon name="image" size={18} color={t.neutral[700]} />
       <Text className="text-12" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
         {status}
       </Text>
+    </View>
+  );
+}
+
+export interface FileSource {
+  key: string;
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}
+
+export interface NoteFilesPanelProps {
+  title: string;
+  sources: FileSource[];
+  problem: string;
+  items: FileItem[];
+}
+
+export function NoteFilesPanel({ title, sources, problem, items }: NoteFilesPanelProps) {
+  const t = useTheme();
+  if (sources.length === 0 && problem === "" && items.length === 0) return null;
+  return (
+    <View className="gap-2 pt-3">
+      {sources.length > 0 ? (
+        <View className="flex-row gap-1.5">
+          {sources.map((source) => (
+            <IconButton
+              key={source.key}
+              icon={source.icon}
+              label={source.label}
+              size={18}
+              color={t.neutral[800]}
+              onPress={source.onPress}
+            />
+          ))}
+        </View>
+      ) : null}
+      {problem !== "" ? <FailureNote message={problem} /> : null}
+      <FileList title={title} items={items} />
     </View>
   );
 }
