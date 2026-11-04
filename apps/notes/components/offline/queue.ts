@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { newClientId, type QueuedNote } from "./captures.ts";
 import { useOffline, useOfflineSnapshot } from "./context.ts";
+import { deliverCapture } from "./deliver.ts";
 import { useOnline } from "./useOnline";
 
 const RETRY_MS = 15_000;
@@ -31,21 +32,9 @@ export function useCaptureQueue(): CaptureQueue {
   const flush = useCallback(async () => {
     try {
       await session?.sendCaptures(async (item) => {
-        try {
-          const { note } = await client.createNote({
-            notebookId: item.notebookId,
-            title: item.title,
-            blocks: item.blocks,
-            clientId: item.clientId,
-          });
-          session.created.set(item.clientId, note?.id ?? "");
-        } catch (error) {
-          const refusal = terminalRefusal(error);
-          if (refusal === null) throw error;
-          return refusal;
-        }
-        void queryClient.invalidateQueries({ queryKey: queryKeys.notes });
-        return null;
+        const refusal = await deliverCapture(item, (request) => client.createNote(request), terminalRefusal, session.created);
+        if (refusal === null) void queryClient.invalidateQueries({ queryKey: queryKeys.notes });
+        return refusal;
       });
     } catch (error) {
       console.warn("[notes] captures wait for the next attempt", error);
