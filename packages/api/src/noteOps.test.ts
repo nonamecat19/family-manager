@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { create } from "@bufbuild/protobuf";
-import { BlockSchema, type Block } from "@fm/sdk/notes/v1/notes_pb";
+import { BlockSchema, NoteSchema, type Block } from "@fm/sdk/notes/v1/notes_pb";
 
-import { applyOps, diffNote, mergeNote, type NoteSnapshot } from "./noteOps.ts";
+import { applyOps, createdNote, diffNote, mergeNote, type NoteSnapshot } from "./noteOps.ts";
 
 function block(id: string, text: string, revision = 1): Block {
   return create(BlockSchema, { id, type: 1, text, revision });
@@ -56,4 +56,10 @@ test("remote changes arrive around local ones", () => {
   const local = note(block("a", "a"), block("x", "mine", 0), block("b", "b"));
   const remote = note(block("y", "theirs", 3), block("a", "a!", 4), block("b", "b"));
   assert.deepEqual(texts(mergeNote(base, local, remote).draft), ["theirs", "a!", "mine", "b"]);
+});
+
+test("a create answer without the new note is an error, not a delivery", () => {
+  assert.throws(() => createdNote({}), /without the new note/);
+  assert.throws(() => createdNote({ note: create(NoteSchema, { id: "" }) }), /without the new note/);
+  assert.equal(createdNote({ note: create(NoteSchema, { id: "n1" }) }).id, "n1");
 });

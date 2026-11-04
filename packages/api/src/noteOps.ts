@@ -4,12 +4,19 @@ import {
   NoteConflictKind,
   NoteOpSchema,
   type Block,
+  type Note,
   type NoteConflict,
   type NoteOp,
 } from "@fm/sdk/notes/v1/notes_pb";
 
 export const TITLE_FIELD = "";
 export const TITLE_LIMIT = 255;
+
+export function createdNote(response: { note?: Note }): Note {
+  const note = response.note;
+  if (!note || note.id === "") throw new Error("the server answered without the new note");
+  return note;
+}
 
 export function titleFits(title: string): boolean {
   return [...title.trim()].length <= TITLE_LIMIT;

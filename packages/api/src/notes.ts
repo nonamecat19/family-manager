@@ -31,6 +31,7 @@ import {
   viewNote,
   withoutNotes,
 } from "./noteAccess.ts";
+import { createdNote } from "./noteOps.ts";
 import { filterReplicaNotes, isAccessRefusal, noteFromEdit, withPendingEdit } from "./noteOffline.ts";
 import { NoteSync, acquireNoteSync, peekNoteSync, pendingNoteSyncs, releaseNoteSync } from "./noteSync.ts";
 import { useNoteHost, type NoteHost } from "./provider.tsx";
@@ -375,7 +376,7 @@ export function useCreateNote() {
         blocks: input.blocks,
         clientId: input.clientId ?? "",
       });
-      return res.note;
+      return createdNote(res);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.notes }),
   });
