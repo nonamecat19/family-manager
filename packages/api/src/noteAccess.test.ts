@@ -90,6 +90,7 @@ const keys = {
   search: queryKeys.noteSearch("x"),
   comments: queryKeys.noteComments("1", true),
   activity: queryKeys.noteActivity("1"),
+  attachments: queryKeys.noteAttachments("1"),
   versions: queryKeys.noteVersions("1"),
   version: queryKeys.noteVersion("1", "v"),
   shares: queryKeys.noteShares("1"),
@@ -106,7 +107,7 @@ test("a refusal takes the note out of every query and the local copy and leaves 
   client.setQueryData(keys.search, { hits: both.map(({ id }) => ({ noteId: id, title: id === "1" ? "theirs" : "other" })) });
   client.setQueryData(keys.localNote, note("1"));
   client.setQueryData(keys.localList, both);
-  for (const key of [keys.comments, keys.activity, keys.versions, keys.shares]) client.setQueryData(key, ["theirs"]);
+  for (const key of [keys.comments, keys.activity, keys.attachments, keys.versions, keys.shares]) client.setQueryData(key, ["theirs"]);
   client.setQueryData(keys.version, "theirs");
   assert.equal(await fetchNote(host, "1", refusal), null);
   const left = JSON.stringify(client.getQueriesData({ queryKey: ["notes"] }), (_key, value) =>

@@ -12,7 +12,7 @@ const LOST = Code[Code.NotFound];
 const VIEW_ONLY = Code[Code.PermissionDenied];
 const NOTE_NOT_FOUND = "note_not_found";
 const HISTORY = new Set(["versions", "version"]);
-const OF_ONE_NOTE = new Set(["comments", "activity", "versions", "version"]);
+const OF_ONE_NOTE = new Set(["comments", "activity", "attachments", "versions", "version"]);
 
 export class NoteAccess {
   private clock = 0;
