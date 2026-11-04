@@ -519,3 +519,66 @@ test("a capture file that fails to move, or is someone else's, is left alone", a
     await session.capture(note("a"));
   }
 });
+
+function upload(id: string, noteId = "7") {
+  return { id, noteId, fileName: `${id}.jpg`, contentType: "image/jpeg", data: "AAEC", photo: true, size: 3, afterBlockId: "", queuedAt: 1 };
+}
+
+test("a queued file survives a restart, counts at sign-out, is sent once and leaves the device when sent", async () => {
+  const database = new DatabaseSync(":memory:");
+  const first = await started(open(database));
+  await first.queueUpload(upload("u1"));
+  await first.queueUpload(upload("u2"));
+  first.close();
+
+  const session = await started(open(database));
+  assert.deepEqual(session.snapshot().uploads.map((item) => item.id).sort(), ["u1", "u2"]);
+  assert.equal(session.typed(), 2);
+  assert.equal((await session.held()).length, 2);
+
+  const sent: string[] = [];
+  await Promise.all([
+    session.sendUploads(async (item) => {
+      sent.push(item.id);
+      if (item.id === "u1") await session.updateUpload({ ...item, attachmentId: "a1", uploaded: true });
+      return item.id === "u2" ? "NotFound" : null;
+    }),
+    session.sendUploads(async () => assert.fail("a second sender ran")),
+  ]);
+  assert.deepEqual(sent.sort(), ["u1", "u2"]);
+  const after = await started(open(database));
+  assert.deepEqual(after.snapshot().uploads.map((item) => [item.id, item.rejection?.reason]), [["u2", "NotFound"]]);
+  assert.equal(after.snapshot().unreadable.length, 0);
+});
+
+test("a file that could not be sent keeps its upload progress, and another family's file is never sent", async () => {
+  const database = new DatabaseSync(":memory:");
+  const old = await started(open(database));
+  await old.queueUpload(upload("old"));
+  old.close();
+  const session = await started(open(database), { scope: moved });
+  await session.queueUpload(upload("u1"));
+  await assert.rejects(
+    session.sendUploads(async (item) => {
+      if (item.id === "old") return assert.fail("sent into another family");
+      await session.updateUpload({ ...item, attachmentId: "a1", uploaded: true });
+      throw new Error("offline");
+    }),
+  );
+  const kept = (await started(open(database), { scope: moved })).snapshot().uploads;
+  assert.equal(kept.find((item) => item.id === "u1")?.attachmentId, "a1");
+  assert.equal(kept.find((item) => item.id === "u1")?.rejection, undefined);
+  assert.equal(kept.find((item) => item.id === "old")?.rejection?.reason, FAMILY_CHANGED);
+});
+
+test("a confirmed sign-out deletes counted files, and a discarded file is gone after a restart", async () => {
+  const database = new DatabaseSync(":memory:");
+  const mine = await started(open(database));
+  await mine.queueUpload(upload("u1"));
+  await mine.queueUpload(upload("u2"));
+  await mine.discardUpload("u2");
+  const counted = await mine.held();
+  assert.equal(counted.length, 1);
+  await mine.wipe(counted);
+  assert.deepEqual((await started(open(database))).snapshot().uploads, []);
+});
