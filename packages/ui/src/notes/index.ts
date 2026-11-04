@@ -1,4 +1,5 @@
 export { ConflictChoice, type ConflictChoiceProps } from "./ConflictChoice.tsx";
+export { FileList, PhotoBlock, type FileItem, type FileListProps, type PhotoBlockProps } from "./Files.tsx";
 export { ItemTask, type ItemTaskProps } from "./ItemTask.tsx";
 export { SyncState } from "./SyncState.tsx";
 export { CaptureBar, ChecklistProgress, NoteRow, PinnedCard, type ChecklistProgressProps, type NoteRowProps } from "./NoteSummary.tsx";
