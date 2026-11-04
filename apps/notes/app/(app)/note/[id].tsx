@@ -60,12 +60,13 @@ import {
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
 import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui/notes-app";
-import { FailureNote, ItemTask, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
+import { FailureNote, ItemTask, NoteFilesPanel, PhotoBlock, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
 import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";
 import { ShareSheet, useMemberDirectory } from "../../../components/share.tsx";
 import { onceSaved } from "../../../components/editor/leaving.ts";
-import { NoteFiles, NotePhoto } from "../../../components/attachments/NoteFiles.tsx";
+import { useNoteFiles } from "../../../components/attachments/useNoteFiles.ts";
+import { useThumbnails } from "../../../components/attachments/useAttachments.ts";
 import { widensAudience } from "../../../components/sharing.ts";
 import { duplicateBlocks } from "../../../components/templates/templates.ts";
 import { ActionSheet, PANE, firstName, usePaneFit, useShell, type SheetAction } from "../_layout.tsx";
@@ -126,6 +127,15 @@ export default function NoteScreen() {
 
   const focused = draft.focused;
   const setFocused = draft.focus;
+  const fileProps = useNoteFiles(
+    noteId,
+    canEdit,
+    (draft.blocks[focused] ?? draft.blocks[draft.blocks.length - 1])?.id ?? "",
+  );
+  const thumbnailOf = useThumbnails(
+    noteId,
+    draft.blocks.filter((block) => block.type === BlockType.IMAGE).map((block) => block.imageUrl),
+  );
 
   const applyType = (type: BlockType) => {
     if (!canRetype(draft.blocks, focused)) return;
@@ -236,13 +246,11 @@ export default function NoteScreen() {
     };
   };
 
-  const files = (
-    <NoteFiles
-      noteId={note.id}
-      canEdit={canEdit}
-      afterBlockId={(draft.blocks[focused] ?? draft.blocks[draft.blocks.length - 1])?.id ?? ""}
-    />
-  );
+  const files = <NoteFilesPanel {...fileProps} />;
+  const photoOf = (block: Block) => {
+    const { uri, failed } = thumbnailOf(block.imageUrl);
+    return { uri, label: t("files.photo"), status: t(failed ? "files.photoUnavailable" : "files.photoLoading") };
+  };
 
   const editor = (
     <BlockEditor
@@ -256,7 +264,7 @@ export default function NoteScreen() {
       blockKey={draft.blockKey}
       jump={draft.jump}
       itemOf={itemOf}
-      renderImage={(block) => <NotePhoto noteId={note.id} imageUrl={block.imageUrl} />}
+      renderImage={(block) => <PhotoBlock {...photoOf(block)} />}
       authorName={(userId) => firstName(nameOf(userId))}
       size={desktop ? "roomy" : "compact"}
     />
