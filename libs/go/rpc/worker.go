@@ -52,6 +52,10 @@ func ObserveBatch(worker Worker, started time.Time, succeeded, failed int, err e
 	}
 }
 
+func ObserveDropped(worker Worker) {
+	workerItemsTotal.WithLabelValues(string(worker), "dropped").Inc()
+}
+
 func ObserveOldestPending(worker Worker, age time.Duration) {
 	workerOldestPending.WithLabelValues(string(worker)).Set(max(age, 0).Seconds())
 }

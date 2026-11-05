@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -662,6 +663,7 @@ func TestPruneDropsOldProcessedEvents(t *testing.T) {
 }
 
 type fakeBus struct {
+	mu        sync.Mutex
 	durables  map[events.Subject]string
 	heartbeat map[events.Subject]time.Duration
 	failOn    events.Subject
@@ -678,7 +680,11 @@ func (b *fakeBus) SubscribeWith(
 	if b.heartbeat != nil {
 		b.heartbeat[subject] = opts.Heartbeat
 	}
-	return func() { b.stopped++ }, nil
+	return func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		b.stopped++
+	}, nil
 }
 
 func TestSubscribeBindsOneDurablePerSubject(t *testing.T) {

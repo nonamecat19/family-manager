@@ -17,6 +17,8 @@ import (
 	"github.com/nnc/family-manager/services/telegram/internal/telegram"
 )
 
+const ackTimeout = 5 * time.Second
+
 type linkLister interface {
 	ListAllLinks(context.Context) ([]db.TelegramLink, error)
 }
@@ -72,7 +74,7 @@ func NewTasks(opts TaskOptions) *TaskScheduler {
 }
 
 func (s *TaskScheduler) Run(ctx context.Context) {
-	if err := s.RunOnce(ctx); err != nil {
+	if err := s.RunOnce(ctx); err != nil && ctx.Err() == nil {
 		s.log.WarnContext(ctx, "tasks scheduler tick", slog.String("error", err.Error()))
 	}
 	if s.tick <= 0 {
@@ -85,7 +87,7 @@ func (s *TaskScheduler) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := s.RunOnce(ctx); err != nil {
+			if err := s.RunOnce(ctx); err != nil && ctx.Err() == nil {
 				s.log.WarnContext(ctx, "tasks scheduler tick", slog.String("error", err.Error()))
 			}
 		}
@@ -110,6 +112,9 @@ func (s *TaskScheduler) RunOnce(ctx context.Context) error {
 		}
 	}()
 	for _, link := range links {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := s.deliverForLink(ctx, link); err != nil {
 			failed++
 			s.log.WarnContext(ctx, "tasks scheduler user delivery",
@@ -137,6 +142,9 @@ func (s *TaskScheduler) deliverForLink(ctx context.Context, link db.TelegramLink
 	}
 	var firstErr error
 	for _, reminder := range reminders.Msg.GetReminders() {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		text, keyboard, ok := formatReminder(locale, reminder)
 		if !ok {
 			continue
@@ -152,7 +160,10 @@ func (s *TaskScheduler) deliverForLink(ctx context.Context, link db.TelegramLink
 		}
 		ackReq := connect.NewRequest(&tasksv1.AckReminderRequest{ReminderId: reminder.GetId()})
 		authorize(ackReq, userSession)
-		if _, err := s.tasks.AckReminder(ctx, ackReq); err != nil && firstErr == nil {
+		ackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ackTimeout)
+		_, err := s.tasks.AckReminder(ackCtx, ackReq)
+		cancel()
+		if err != nil && firstErr == nil {
 			firstErr = fmt.Errorf("tasks scheduler: acknowledge reminder %s for telegram user %d: %w", reminder.GetId(), link.TelegramUserID, err)
 		}
 	}
@@ -180,7 +191,9 @@ func (s *TaskScheduler) deliverDigest(ctx context.Context, link db.TelegramLink,
 	}
 	requestMark := connect.NewRequest(&tasksv1.MarkDigestSentRequest{Date: response.Msg.GetDate()})
 	authorize(requestMark, userSession)
-	if _, err := s.tasks.MarkDigestSent(ctx, requestMark); err != nil {
+	markCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ackTimeout)
+	defer cancel()
+	if _, err := s.tasks.MarkDigestSent(markCtx, requestMark); err != nil {
 		return fmt.Errorf("tasks scheduler: mark digest sent for telegram user %d: %w", link.TelegramUserID, err)
 	}
 	return nil

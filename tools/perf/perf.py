@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -20,7 +21,16 @@ GO_CHECKS = {
         ("libs/go/events", "^TestTelemetry", "."),
         ("libs/go/rpc", "^TestTelemetry", "."),
     ],
+    "workers": [
+        ("libs/go/events", "^TestBacklog", "."),
+        ("services/family", "^TestBacklog", "./internal/outbox"),
+        ("services/notifications", "^TestBacklog", "./internal/notify"),
+        ("services/tasks", "^TestBacklog", "./internal/schedule"),
+        ("services/tasks", "^TestBacklog", "./internal/calsync"),
+        ("services/telegram", "^TestBacklog", "./internal/scheduler"),
+    ],
 }
+BACKLOG_LINE = re.compile(r"perf: (\w+) backlog=(\d+) seconds=([\d.]+) errors=(\d+)")
 
 
 def read_json(path):
@@ -171,7 +181,21 @@ def run_go_tests(module, pattern, package):
     return process.returncode, counts, "".join(output) + process.stderr
 
 
+def backlog_failures(line, metrics):
+    match = BACKLOG_LINE.search(line)
+    if match is None:
+        return []
+    worker, backlog, seconds, errors = match.group(1), int(match.group(2)), float(match.group(3)), int(match.group(4))
+    observed = {"worker_backlog_10000_seconds": seconds * 10000 / backlog, "worker_errors_per_10000": errors * 10000 / backlog}
+    return [
+        f"{worker} {metric}: baseline_max={metrics[metric]['max']:g} candidate={value:g} delta={value - metrics[metric]['max']:+g} n=1"
+        for metric, value in observed.items()
+        if value > metrics[metric]["max"]
+    ]
+
+
 def check_go(name):
+    metrics = read_json(MANIFEST)["metrics"]
     failures = []
     for module, pattern, package in GO_CHECKS[name]:
         code, counts, output = run_go_tests(module, pattern, package)
@@ -179,6 +203,7 @@ def check_go(name):
         for line in output.splitlines():
             if "perf:" in line:
                 print(f"  {line.strip()}")
+                failures.extend(backlog_failures(line, metrics))
         if code != 0 or counts["fail"] or counts["pass"] == 0:
             failures.append(f"{module} {package}: exit={code} {counts}")
             print(output, file=sys.stderr)
