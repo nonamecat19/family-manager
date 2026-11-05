@@ -119,3 +119,135 @@ test("a sign-out during another manager's refresh is not undone", async () => {
   assert.equal(peek(), null);
   assert.equal(headless.status(), "anonymous");
 });
+
+test("a manager does not resurrect a session another one signed out of", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(expired);
+  const stale = new SessionManager(store, api.refresh, api.now);
+  await stale.load();
+  const other = new SessionManager(store, api.refresh, api.now);
+  await other.load();
+  await other.end(async () => {
+    throw new Error("network down");
+  });
+
+  assert.equal(await stale.ensureFresh(), null);
+  assert.deepEqual(api.presented, []);
+  assert.equal(peek(), null);
+  assert.equal(stale.status(), "anonymous");
+});
+
+test("a failed store read is not treated as a sign-out", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(expired);
+  const manager = new SessionManager(store, api.refresh, api.now);
+  await manager.load();
+  store.read = async () => {
+    throw new Error("keychain locked");
+  };
+
+  assert.equal((await manager.ensureFresh())?.accessToken, "a1");
+  assert.equal(peek()?.refreshToken, "r1");
+  assert.equal(manager.status(), "authenticated");
+});
+
+test("a sign-out seen only after the refresh is not undone", async () => {
+  const api = server();
+  const { store, peek, put } = memoryStore(expired);
+  const read = store.read;
+  const manager = new SessionManager(
+    store,
+    async (token) => {
+      const fresh = await api.refresh(token);
+      put(null);
+      store.read = read;
+      return fresh;
+    },
+    api.now,
+  );
+  await manager.load();
+  store.read = async () => {
+    throw new Error("keychain locked");
+  };
+
+  assert.equal(await manager.ensureFresh(), null);
+  assert.equal(peek(), null);
+  assert.equal(manager.status(), "anonymous");
+});
+
+test("a first sign-in whose write is still pending refreshes normally", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(null);
+  const write = store.write;
+  store.write = async (tokens) => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await write(tokens);
+  };
+  const manager = new SessionManager(store, api.refresh, api.now);
+  await manager.load();
+  const signingIn = manager.set(expired);
+
+  assert.equal((await manager.ensureFresh())?.accessToken, "a1");
+  await signingIn;
+  assert.equal(peek()?.refreshToken, "r1");
+});
+
+test("a sign-in that could not be persisted is not mistaken for a sign-out", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(null);
+  const write = store.write;
+  store.write = async () => {
+    throw new Error("storage unavailable");
+  };
+  const manager = new SessionManager(store, api.refresh, api.now);
+  await assert.rejects(manager.set(expired), /storage unavailable/);
+  store.write = write;
+
+  assert.equal((await manager.ensureFresh())?.accessToken, "a1");
+  assert.equal(peek()?.refreshToken, "r1");
+});
+
+test("a hung refresh times out, keeps the session and releases the shared lock", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(expired);
+  let finishLate!: (tokens: Tokens) => void;
+  const hung = new SessionManager(
+    store,
+    () => new Promise<Tokens>((resolve) => (finishLate = resolve)),
+    api.now,
+    () => true,
+    20,
+  );
+  const waiting = new SessionManager(store, api.refresh, api.now);
+
+  const [timedOut, next] = await Promise.all([hung.ensureFresh(), waiting.ensureFresh()]);
+  assert.equal(timedOut, null);
+  assert.equal(hung.status(), "authenticated");
+  assert.equal(next?.accessToken, "a1");
+
+  finishLate({ ...expired, accessToken: "late", refreshToken: "late-r", expiresAt: api.now() + 999_000 });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(peek()?.refreshToken, "r1");
+  assert.equal(hung.current()?.refreshToken, "r0");
+  assert.equal((await hung.ensureFresh())?.accessToken, "a1");
+  assert.deepEqual(api.presented, ["r0"]);
+});
+
+test("a rejection arriving after the timeout does not clear the session", async () => {
+  const api = server();
+  const { store, peek } = memoryStore(expired);
+  let failLate!: (error: unknown) => void;
+  const manager = new SessionManager(
+    store,
+    () => new Promise<Tokens>((_, reject) => (failLate = reject)),
+    api.now,
+    () => true,
+    20,
+  );
+
+  assert.equal(await manager.ensureFresh(), null);
+  failLate(new Error("rejected"));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(manager.status(), "authenticated");
+  assert.equal(peek()?.refreshToken, "r0");
+});
