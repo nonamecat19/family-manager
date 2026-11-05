@@ -26,6 +26,7 @@ export interface WidgetController {
   refreshAll(getClients?: ClientsProvider): Promise<void>;
   act(widgetId: string, perform: (clients: Clients) => Promise<unknown>): Promise<WidgetOutcome>;
   signOut(): Promise<void>;
+  invalidate(): void;
 }
 
 function once<T>(factory: () => Promise<T>): () => Promise<T> {
@@ -82,6 +83,10 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
 
     act(widgetId, perform) {
       return runWidgetAction({ ...run(widgetId, options.getClients, options.load), perform });
+    },
+
+    invalidate() {
+      epoch++;
     },
 
     async signOut() {
