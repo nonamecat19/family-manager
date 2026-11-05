@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/telegram/db"
 	"github.com/nnc/family-manager/services/telegram/internal/bot"
@@ -93,13 +94,24 @@ func (s *TaskScheduler) Run(ctx context.Context) {
 
 func (s *TaskScheduler) RunOnce(ctx context.Context) error {
 	s.log.DebugContext(ctx, "tasks scheduler tick", slog.Time("at", s.now()))
+	started := time.Now()
 	links, err := s.links.ListAllLinks(ctx)
 	if err != nil {
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerTelegramTasks, started, 0, 0, err)
+		}
 		return fmt.Errorf("tasks scheduler: list linked users: %w", err)
 	}
 	var firstErr error
+	failed := 0
+	defer func() {
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerTelegramTasks, started, len(links)-failed, failed, nil)
+		}
+	}()
 	for _, link := range links {
 		if err := s.deliverForLink(ctx, link); err != nil {
+			failed++
 			s.log.WarnContext(ctx, "tasks scheduler user delivery",
 				slog.Int64("telegram_user_id", link.TelegramUserID),
 				slog.String("error", err.Error()))

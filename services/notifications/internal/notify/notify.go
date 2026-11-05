@@ -16,6 +16,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
@@ -657,16 +658,29 @@ func route(topic string, tokens []db.PushToken) []db.PushToken {
 }
 
 func (n *Notifier) CheckReceipts(ctx context.Context) error {
+	started := time.Now()
+	checked, err := n.checkReceipts(ctx)
+	if ctx.Err() == nil {
+		rpc.ObserveBatch(rpc.WorkerNotificationReceipts, started, checked, 0, err)
+	}
+	return err
+}
+
+func (n *Notifier) checkReceipts(ctx context.Context) (int, error) {
 	now := n.now()
 	due, err := n.q.ListDuePushTickets(ctx, db.ListDuePushTicketsParams{
 		CreatedAt: pgconv.TimestampFrom(now.Add(-n.receiptDelay)),
 		Limit:     expo.MaxReceiptBatch,
 	})
 	if err != nil {
-		return fmt.Errorf("list due tickets: %w", err)
+		return 0, fmt.Errorf("list due tickets: %w", err)
 	}
 	if len(due) == 0 {
-		return nil
+		rpc.ObserveOldestPending(rpc.WorkerNotificationReceipts, 0)
+		return 0, nil
+	}
+	if due[0].CreatedAt.Valid {
+		rpc.ObserveOldestPending(rpc.WorkerNotificationReceipts, now.Sub(due[0].CreatedAt.Time))
 	}
 
 	ids := make([]string, len(due))
@@ -675,7 +689,7 @@ func (n *Notifier) CheckReceipts(ctx context.Context) error {
 	}
 	receipts, err := n.sender.Receipts(ctx, ids)
 	if err != nil {
-		return fmt.Errorf("fetch receipts: %w", err)
+		return 0, fmt.Errorf("fetch receipts: %w", err)
 	}
 
 	var done []string
@@ -701,14 +715,14 @@ func (n *Notifier) CheckReceipts(ctx context.Context) error {
 	}
 
 	if err := n.dropDead(ctx, dead); err != nil {
-		return err
+		return 0, err
 	}
 	if len(done) > 0 {
 		if err := n.q.DeletePushTickets(ctx, done); err != nil {
-			return fmt.Errorf("delete tickets: %w", err)
+			return 0, fmt.Errorf("delete tickets: %w", err)
 		}
 	}
-	return nil
+	return len(done), nil
 }
 
 func (n *Notifier) Prune(ctx context.Context) error {

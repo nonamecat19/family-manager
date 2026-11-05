@@ -23,7 +23,7 @@ func New(baseURL string, timeout time.Duration) *Client {
 	return &Client{
 		client: familyv1connect.NewFamilyServiceClient(
 			&http.Client{Timeout: timeout}, baseURL,
-			connect.WithInterceptors(rpc.ForwardRequestID()),
+			connect.WithInterceptors(rpc.ForwardRequestID(), rpc.ObserveClient()),
 		),
 	}
 }

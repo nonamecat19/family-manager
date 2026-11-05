@@ -14,6 +14,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
 	"github.com/nnc/family-manager/services/tasks/internal/gcal"
@@ -81,16 +82,27 @@ func (p *Puller) syncAll(ctx context.Context) {
 	if p.retry != nil {
 		defer p.retry(ctx)
 	}
+	started := time.Now()
 	conns, err := p.q.ListFamilyGoogleConnections(ctx, pgtype.UUID{})
 	if err != nil {
 		p.log.Error("list google connections", slog.String("error", err.Error()))
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerTasksCalendarSync, started, 0, 0, err)
+		}
 		return
 	}
 
+	succeeded, failed := 0, 0
+	defer func() {
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerTasksCalendarSync, started, succeeded, failed, nil)
+		}
+	}()
 	for _, conn := range conns {
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
+					failed++
 					p.log.Error("panic in calendar sync",
 						slog.String("family_id", pgconv.UUIDString(conn.FamilyID)),
 						slog.String("user_id", pgconv.UUIDString(conn.UserID)),
@@ -100,7 +112,10 @@ func (p *Puller) syncAll(ctx context.Context) {
 			}()
 			if err := p.syncConnection(ctx, conn); err != nil {
 				p.log.ErrorContext(ctx, "sync calendar connection", slog.String("error", err.Error()))
+				failed++
+				return
 			}
+			succeeded++
 		}()
 	}
 }

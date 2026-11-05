@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	"connectrpc.com/connect"
+
 	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/logger"
 	"github.com/nnc/family-manager/libs/go/rpc"
@@ -99,7 +101,7 @@ func run() error {
 	sessions := session.NewStore(session.Options{
 		Queries: queries,
 		Box:     box,
-		Auth:    authv1connect.NewAuthServiceClient(calls, cfg.AuthAddr),
+		Auth:    authv1connect.NewAuthServiceClient(calls, cfg.AuthAddr, connect.WithInterceptors(rpc.ObserveClient())),
 	})
 
 	prefs := preferences.New(calls, cfg.FamilyAddr)
@@ -112,7 +114,7 @@ func run() error {
 		tasksScheduler := scheduler.NewTasks(scheduler.TaskOptions{
 			Links:    queries,
 			Sessions: sessions,
-			Tasks:    tasksv1connect.NewTasksServiceClient(calls, cfg.TasksAddr),
+			Tasks:    tasksv1connect.NewTasksServiceClient(calls, cfg.TasksAddr, connect.WithInterceptors(rpc.ObserveClient())),
 			Sender:   tasksBot.API(),
 			Tick:     cfg.TasksTick,
 			Log:      log,

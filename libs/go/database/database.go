@@ -31,6 +31,7 @@ func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 	if poolCfg.MaxConnLifetime == 0 {
 		poolCfg.MaxConnLifetime = time.Hour
 	}
+	poolCfg.ConnConfig.Tracer = queryTracer{}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
@@ -48,5 +49,6 @@ func Connect(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 		pool.Close()
 		return nil, fmt.Errorf("database: ping: %w", err)
 	}
+	pools.pool.Store(pool)
 	return pool, nil
 }

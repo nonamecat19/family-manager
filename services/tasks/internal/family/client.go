@@ -30,7 +30,7 @@ func New(publicURL, internalURL string, timeout time.Duration) *Client {
 		timeout = 2 * time.Second
 	}
 	hc := &http.Client{Timeout: timeout}
-	opts := connect.WithInterceptors(rpc.ForwardRequestID())
+	opts := connect.WithInterceptors(rpc.ForwardRequestID(), rpc.ObserveClient())
 	return &Client{
 		public:   familyv1connect.NewFamilyServiceClient(hc, strings.TrimSuffix(publicURL, "/"), opts),
 		internal: familyv1connect.NewFamilyServiceClient(hc, strings.TrimSuffix(internalURL, "/"), opts),
