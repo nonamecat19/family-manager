@@ -1,0 +1,35 @@
+appId: dev.familymanager.tasks
+name: "Widgets: tasks Mark done completes a task"
+tags:
+  - widgets
+---
+- runFlow:
+    file: ../tasks/auth-register.yaml
+    env:
+      TEST_EMAIL: widgets-tasks-${TEST_EMAIL}
+- tapOn: "Add task|Додати завдання"
+- extendedWaitUntil:
+    visible: "Title|Назва"
+    timeout: 15000
+- tapOn: "Title|Назва"
+- inputText: "Widget chore"
+- hideKeyboard
+- tapOn: "Due date|Термін.*"
+- tapOn: "OK"
+- tapOn: "Save|Зберегти"
+- extendedWaitUntil:
+    visible: "Widget chore"
+    timeout: 15000
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.tasks
+      APP_LABEL: "Family Tasks"
+      WIDGET_LABEL: "Today and overdue"
+- extendedWaitUntil:
+    visible: "Widget chore"
+    timeout: 60000
+- tapOn: "Mark done|Виконано"
+- extendedWaitUntil:
+    notVisible: "Widget chore"
+    timeout: 60000
