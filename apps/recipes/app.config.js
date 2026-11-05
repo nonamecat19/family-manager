@@ -19,6 +19,10 @@ const ENDPOINTS = {
   },
 };
 
+const widgets = require("./components/widgets/widgets.json").widgets.map(
+  ({ id, label, description, sizes }) => ({ name: id, label, description, sizes }),
+);
+
 const env = process.env.EXPO_PUBLIC_API_ENV ?? "production";
 const endpoints = ENDPOINTS[env];
 if (!endpoints) {
@@ -56,6 +60,7 @@ module.exports = {
           photosPermission: "Family Recipes uses your photo library to attach a photo to a recipe.",
         },
       ],
+      ["@fm/widgets", { widgets }],
     ],
     experiments: {
       typedRoutes: true,
