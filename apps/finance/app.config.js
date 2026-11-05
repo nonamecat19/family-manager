@@ -27,6 +27,10 @@ const CAPTURE_ENDPOINTS = {
 
 const organic = require("@fm/config/organic.preset.cjs").theme.extend.colors;
 
+const widgets = require("./components/widgets/widgets.json").widgets.map(
+  ({ id, label, description, sizes }) => ({ name: id, label, description, sizes }),
+);
+
 const env = process.env.EXPO_PUBLIC_API_ENV ?? "production";
 const endpoints = ENDPOINTS[env];
 if (!endpoints) {
@@ -61,6 +65,7 @@ module.exports = {
       "expo-localization",
       "expo-notifications",
       "./plugins/withNotificationListener.cjs",
+      ["@fm/widgets", { widgets }],
     ],
     experiments: {
       typedRoutes: true,
