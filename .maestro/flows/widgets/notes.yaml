@@ -1,0 +1,34 @@
+appId: dev.familymanager.notes
+name: "Widgets: notes New note action creates a note"
+tags:
+  - widgets
+---
+- runFlow:
+    file: ../notes/auth-register.yaml
+    env:
+      TEST_EMAIL: widgets-notes-${TEST_EMAIL}
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.notes
+      APP_LABEL: "Commonplace"
+      WIDGET_LABEL: "Recent notes"
+- extendedWaitUntil:
+    visible: "Nothing here yet"
+    timeout: 60000
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.notes
+      APP_LABEL: "Commonplace"
+      WIDGET_LABEL: "New note"
+- extendedWaitUntil:
+    visible: "Start a note straight from your home screen."
+    timeout: 60000
+- tapOn:
+    text: "New note"
+    below: "Start a note straight from your home screen."
+- pressKey: home
+- extendedWaitUntil:
+    notVisible: "Nothing here yet"
+    timeout: 60000

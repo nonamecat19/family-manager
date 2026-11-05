@@ -1,0 +1,9 @@
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - "Widgets: finance month widget opens the app"
+    - "Widgets: notes New note action creates a note"
+    - "Widgets: recipes today widget is added"
+    - "Widgets: tasks Mark done completes a task"
