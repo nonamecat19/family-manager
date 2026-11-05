@@ -1,0 +1,30 @@
+{
+  "apps": {
+    "finance": {
+      "android_hbc_bytes": 5607170,
+      "commit": "c6d9b5b17d048c3a5e051d4facf657c6acd9aadf",
+      "web_js_bytes": 2387159
+    },
+    "home": {
+      "android_hbc_bytes": 3985249,
+      "commit": "c6d9b5b17d048c3a5e051d4facf657c6acd9aadf",
+      "web_js_bytes": 1298445
+    },
+    "notes": {
+      "android_hbc_bytes": 5419789,
+      "commit": "c6d9b5b17d048c3a5e051d4facf657c6acd9aadf",
+      "web_js_bytes": 2189851
+    },
+    "recipes": {
+      "android_hbc_bytes": 5349885,
+      "commit": "c6d9b5b17d048c3a5e051d4facf657c6acd9aadf",
+      "web_js_bytes": 2197514
+    },
+    "tasks": {
+      "android_hbc_bytes": 5325965,
+      "commit": "c6d9b5b17d048c3a5e051d4facf657c6acd9aadf",
+      "web_js_bytes": 2148228
+    }
+  },
+  "baseline_version": 1
+}
