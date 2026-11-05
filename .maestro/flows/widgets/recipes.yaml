@@ -1,0 +1,19 @@
+appId: dev.familymanager.recipes
+name: "Widgets: recipes today widget is added"
+tags:
+  - widgets
+---
+- runFlow:
+    file: ../recipes/auth-register.yaml
+    env:
+      TEST_EMAIL: widgets-recipes-${TEST_EMAIL}
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.recipes
+      APP_LABEL: "Family Recipes"
+      WIDGET_LABEL: "Today's meals"
+- extendedWaitUntil:
+    visible: "Updated.*|Оновлено.*"
+    timeout: 60000
+- assertNotVisible: "Open app to sign in.*|Couldn't load this widget"

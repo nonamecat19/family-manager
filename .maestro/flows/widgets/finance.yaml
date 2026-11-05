@@ -1,0 +1,23 @@
+appId: dev.familymanager.finance
+name: "Widgets: finance month widget opens the app"
+tags:
+  - widgets
+---
+- runFlow:
+    file: ../finance/auth-register.yaml
+    env:
+      TEST_EMAIL: widgets-finance-${TEST_EMAIL}
+- runFlow:
+    file: subflows/add-widget.yaml
+    env:
+      APP_ID: dev.familymanager.finance
+      APP_LABEL: "Family Money"
+      WIDGET_LABEL: "Month"
+- extendedWaitUntil:
+    visible: "Updated.*|Оновлено.*"
+    timeout: 60000
+- assertNotVisible: "Open app to sign in.*|Couldn't load this widget"
+- tapOn: "Updated.*|Оновлено.*"
+- extendedWaitUntil:
+    visible: "Home|Головна|Transactions.*"
+    timeout: 20000

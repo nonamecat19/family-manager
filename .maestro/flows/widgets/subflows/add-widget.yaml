@@ -1,0 +1,14 @@
+appId: ${APP_ID}
+---
+- pressKey: home
+- longPressOn:
+    point: "50%,40%"
+- tapOn: "Widgets"
+- scrollUntilVisible:
+    element: ${APP_LABEL}
+- tapOn: ${APP_LABEL}
+- scrollUntilVisible:
+    element: ${WIDGET_LABEL}
+- tapOn: ${WIDGET_LABEL}
+- tapOn: "Add"
+- pressKey: home
