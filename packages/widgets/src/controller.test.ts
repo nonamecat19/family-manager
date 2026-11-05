@@ -89,3 +89,11 @@ test("a refresh that was in flight at sign-out cannot republish data", async () 
   await refreshing;
   assert.deepEqual(published.map((s) => s.state), ["signedOut", "signedOut"]);
 });
+
+test("invalidate drops publishes from runs that started before it", async () => {
+  const { controller, published } = setup();
+  const refreshing = controller.refreshAll();
+  controller.invalidate();
+  await refreshing;
+  assert.deepEqual(published, []);
+});

@@ -36,6 +36,7 @@ export function useWidgetSync(
       return;
     }
     if (status !== "authenticated") return;
+    controller.invalidate();
     void registerWidgetRefreshTask().catch(ignore);
     void refresh().catch(ignore);
   }, [supported, status, identity, controller, refresh]);
