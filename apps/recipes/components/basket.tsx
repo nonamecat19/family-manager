@@ -1,6 +1,16 @@
 import { useClients, type BasketItem } from "@fm/api";
 import { useAuth } from "@fm/auth";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AppState, Platform } from "react-native";
 
 import {
@@ -34,9 +44,13 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     key,
     basket: loadBasket(nativeBasketStore, key) ?? EMPTY_BASKET,
   }));
-  if (held.key !== key) {
+  if (key !== null && held.key !== key) {
     setHeld({ key, basket: loadBasket(nativeBasketStore, key) ?? EMPTY_BASKET });
   }
+  const latest = useRef(held);
+  useLayoutEffect(() => {
+    latest.current = held;
+  }, [held]);
   const { items, checked } = held.basket;
   const clients = useClients();
 
@@ -51,18 +65,22 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
       if (status !== "active") return;
-      const stored = loadBasket(nativeBasketStore, key);
-      if (stored) setHeld({ key, basket: stored });
+      const current = latest.current.key;
+      const stored = loadBasket(nativeBasketStore, current);
+      if (stored) setHeld({ key: current, basket: stored });
     });
     return () => subscription.remove();
-  }, [key]);
+  }, []);
 
-  const change = useCallback(
-    (apply: (state: BasketState) => BasketState) => {
-      setHeld((prev) => ({ key, basket: updateBasket(nativeBasketStore, key, prev.basket, apply) }));
-    },
-    [key],
-  );
+  const change = useCallback((apply: (state: BasketState) => BasketState) => {
+    const current = latest.current;
+    const next = {
+      key: current.key,
+      basket: updateBasket(nativeBasketStore, current.key, current.basket, apply),
+    };
+    latest.current = next;
+    setHeld(next);
+  }, []);
 
   const add = useCallback(
     (recipeId: string) => {

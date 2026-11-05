@@ -16,7 +16,7 @@ export interface BasketStore {
 }
 
 export function basketKey(userId: string | undefined, familyId: string | undefined): string | null {
-  return userId ? `${BASKET_KEY_PREFIX}${userId}.${familyId ?? ""}` : null;
+  return userId && familyId ? `${BASKET_KEY_PREFIX}${userId}.${familyId}` : null;
 }
 
 export function ingredientKey(total: { name: string; unit: string }): string {
@@ -73,4 +73,18 @@ export function dropOtherBaskets(store: BasketStore, keep: string | null): void 
   const kept = keep ? store.read(keep) : null;
   store.removeByPrefix(BASKET_KEY_PREFIX);
   if (keep && kept !== null) store.write(keep, kept);
+}
+
+export function cleanUpBaskets(
+  store: BasketStore,
+  status: string,
+  userId: string,
+  familyId: string,
+): void {
+  if (status === "anonymous") {
+    dropOtherBaskets(store, null);
+    return;
+  }
+  const key = basketKey(userId, familyId);
+  if (status === "authenticated" && key) dropOtherBaskets(store, key);
 }
