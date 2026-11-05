@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   basketKey,
+  cleanUpBaskets,
   dropOtherBaskets,
   EMPTY_BASKET,
   loadBasket,
@@ -29,6 +30,7 @@ function memoryStore() {
 test("the key is scoped to the user and the family", () => {
   assert.equal(basketKey("u", "f"), "recipes.basket.v1.u.f");
   assert.equal(basketKey(undefined, "f"), null);
+  assert.equal(basketKey("u", ""), null);
 });
 
 test("garbage parses as no basket", () => {
@@ -61,4 +63,21 @@ test("dropping other baskets keeps only the current one", () => {
   assert.deepEqual([...values.keys()].sort(), ["fm.widget.snapshot.x", "recipes.basket.v1.u.f"]);
   dropOtherBaskets(store, null);
   assert.equal(loadBasket(store, "recipes.basket.v1.u.f"), null);
+});
+
+test("a signed-in session that briefly lacks a family keeps every basket", () => {
+  const { store, values } = memoryStore();
+  store.write("recipes.basket.v1.u.f", JSON.stringify(EMPTY_BASKET));
+  cleanUpBaskets(store, "authenticated", "u", "");
+  cleanUpBaskets(store, "loading", "", "");
+  assert.equal(values.size, 1);
+  cleanUpBaskets(store, "authenticated", "u", "other");
+  assert.equal(values.size, 0);
+});
+
+test("signing out drops every basket", () => {
+  const { store, values } = memoryStore();
+  store.write("recipes.basket.v1.u.f", JSON.stringify(EMPTY_BASKET));
+  cleanUpBaskets(store, "anonymous", "", "");
+  assert.equal(values.size, 0);
 });

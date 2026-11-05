@@ -21,7 +21,7 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect } from "react";
 
-import { basketKey, dropOtherBaskets } from "../components/basketState.ts";
+import { cleanUpBaskets } from "../components/basketState.ts";
 import { nativeBasketStore } from "../components/basketStorage.ts";
 import { recipesWidgetController } from "../components/widgets/runtime.ts";
 
@@ -131,8 +131,7 @@ function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identit
 
 function BasketCleanup({ status, userId, familyId }: { status: string; userId: string; familyId: string }) {
   useEffect(() => {
-    if (status === "loading") return;
-    dropOtherBaskets(nativeBasketStore, status === "authenticated" ? basketKey(userId, familyId) : null);
+    cleanUpBaskets(nativeBasketStore, status, userId, familyId);
   }, [status, userId, familyId]);
   return null;
 }
