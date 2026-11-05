@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -65,28 +66,48 @@ func (w *Worker) Run(ctx context.Context) {
 
 func (w *Worker) drain(ctx context.Context) {
 	for ctx.Err() == nil {
+		started := time.Now()
 		rows, err := w.store.ClaimFinanceOutboxEvents(ctx, db.ClaimFinanceOutboxEventsParams{
 			Limit: 1, LeaseFor: pgtype.Interval{Microseconds: w.lease.Microseconds(), Valid: true},
 		})
 		if err != nil {
 			if ctx.Err() == nil {
 				w.log.WarnContext(ctx, "finance outbox claim failed", slog.String("error", err.Error()))
+				rpc.ObserveBatch(rpc.WorkerFinanceOutbox, started, 0, 0, err)
 			}
 			return
 		}
 		if len(rows) == 0 {
+			rpc.ObserveOldestPending(rpc.WorkerFinanceOutbox, 0)
 			return
 		}
+		rpc.ObserveOldestPending(rpc.WorkerFinanceOutbox, oldestAge(rows))
+		succeeded, failed := 0, 0
 		for _, row := range rows {
 			if ctx.Err() != nil {
-				return
+				break
 			}
-			w.deliver(ctx, row)
+			if w.deliver(ctx, row) {
+				succeeded++
+			} else {
+				failed++
+			}
 		}
+		rpc.ObserveBatch(rpc.WorkerFinanceOutbox, started, succeeded, failed, nil)
 	}
 }
 
-func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) {
+func oldestAge(rows []db.FinanceEventOutbox) time.Duration {
+	var oldest time.Duration
+	for _, row := range rows {
+		if row.CreatedAt.Valid {
+			oldest = max(oldest, time.Since(row.CreatedAt.Time))
+		}
+	}
+	return oldest
+}
+
+func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) bool {
 	subject := events.Subject(row.Subject)
 	msg, err := decode(subject, row.Payload)
 	if errors.Is(err, errCorruptPayload) && row.Attempts+1 >= MaxPoisonAttempts {
@@ -97,11 +118,11 @@ func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) {
 		cancel()
 		if saveErr != nil {
 			w.log.ErrorContext(ctx, "finance outbox dead-letter failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", saveErr.Error()))
-			return
+			return false
 		}
 		w.log.ErrorContext(ctx, "finance outbox row dead-lettered", slog.String("id", pgconv.UUIDString(row.ID)),
 			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return
+		return false
 	}
 	if err == nil && w.publisher == nil {
 		err = fmt.Errorf("finance outbox: event bus unavailable")
@@ -123,14 +144,16 @@ func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) {
 		}
 		w.log.WarnContext(ctx, "finance outbox publish failed", slog.String("id", pgconv.UUIDString(row.ID)),
 			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return
+		return false
 	}
 	persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
 	_, err = w.store.MarkFinanceOutboxPublished(persistCtx, row.ID)
 	cancel()
 	if err != nil {
 		w.log.WarnContext(ctx, "finance outbox ack persistence failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", err.Error()))
+		return false
 	}
+	return true
 }
 
 func retryDelay(attempts int64) time.Duration {

@@ -18,6 +18,25 @@ python3 tools/perf/perf.py compare baseline-result.json candidate-result.json
 
 The fixtures contain 10, 100, and 1,000 seeded task-like records. They are harness input data, not a claim that a given service or app has been benchmarked. Regenerate a fixture only by changing the deterministic generator and reviewing the resulting checked-in JSON.
 
+## Go runtime telemetry
+
+`just perf-check telemetry-go` runs the telemetry tests in the shared Go modules. Services expose the series on their existing `/metrics` listener.
+
+| series | labels | source |
+|---|---|---|
+| `db_pool_connections`, `db_pool_max_connections` | `state` | `libs/go/database` pool statistics |
+| `db_pool_acquires_total`, `db_pool_acquire_duration_seconds_total`, `db_pool_empty_acquires_total`, `db_pool_empty_acquire_wait_seconds_total`, `db_pool_canceled_acquires_total` | none | `libs/go/database` pool statistics |
+| `db_query_duration_seconds` | `result` | pgx query tracer, including transaction control statements; batch and copy are not traced |
+| `rpc_client_requests_total`, `rpc_client_request_duration_seconds` | `procedure`, `code` | `rpc.ObserveClient` on tasks, notifications and telegram clients |
+| `worker_batch_duration_seconds`, `worker_items_total`, `worker_batch_errors_total`, `worker_oldest_pending_age_seconds` | `worker`, `result` | outbox relays, reminders, calendar sync, push receipts, telegram tasks scheduler |
+| `events_handle_duration_seconds`, `events_handled_total`, `events_redelivered_total`, `events_delivery_age_seconds` | `subject`, `result` | JetStream consumers, labelled by the subscribed subject |
+
+Label values come from code constants and generated procedure names. No series is labelled by user, family, SQL text, event id or URL.
+
+The oldest pending age is the age of the oldest item in the batch just read. Rows waiting out a retry delay are not claimable and do not count. The recipes outbox claim does not return a creation time, so it has no age. Finance schedulers, the finance member projection poller and capture workers have no `worker_*` series yet.
+
+Acquire wait and saturation derive from the pool series. These numbers feed architecture unit A14; pool sizes are unchanged.
+
 ## Result format
 
 Results use `result_version: 1`, a `profile` object, and `samples`, where each metric maps to an array of numeric observations. The profile must include `comparison_key`; create a machine profile with the `profile` command and copy it into the result. Collect at least 10 observations for meaningful median and p95 comparisons. Metric names, units, statistic selection, absolute limits, and allowed regressions live in [budgets-v1.json](budgets-v1.json).

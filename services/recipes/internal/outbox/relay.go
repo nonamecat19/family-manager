@@ -13,6 +13,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/services/recipes/db"
 	"github.com/nnc/family-manager/services/recipes/internal/store"
@@ -71,7 +72,8 @@ func (r *Relay) Drain(ctx context.Context) error {
 }
 
 func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
-	worked := false
+	worked, published := false, false
+	started := time.Now()
 	err := r.tx.InTx(ctx, func(q db.Querier) error {
 		row, err := q.ClaimRecipeEvent(ctx)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -110,12 +112,28 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 		if err := q.MarkRecipeEventPublished(ctx, row.ID); err != nil {
 			return fmt.Errorf("mark recipe event published: %w", err)
 		}
+		published = true
 		return nil
 	})
+	observeRelay(ctx, started, worked, published, err)
 	if err != nil {
 		return worked, err
 	}
 	return worked, nil
+}
+
+func observeRelay(ctx context.Context, started time.Time, worked, published bool, err error) {
+	if ctx.Err() != nil || (!worked && err == nil) {
+		return
+	}
+	succeeded, failed := 0, 0
+	switch {
+	case worked && published && err == nil:
+		succeeded = 1
+	case worked:
+		failed = 1
+	}
+	rpc.ObserveBatch(rpc.WorkerRecipesOutbox, started, succeeded, failed, err)
 }
 
 func eventMessage(subject events.Subject, payload []byte) (proto.Message, error) {

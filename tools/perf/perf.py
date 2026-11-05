@@ -14,6 +14,13 @@ PERF = Path(__file__).resolve().parent
 FIXTURES = PERF / "fixtures"
 MANIFEST = ROOT / "docs/performance/budgets-v1.json"
 BASELINE = ROOT / "docs/performance/baseline-v1.json"
+GO_CHECKS = {
+    "telemetry-go": [
+        ("libs/go/database", "^TestTelemetry", "."),
+        ("libs/go/events", "^TestTelemetry", "."),
+        ("libs/go/rpc", "^TestTelemetry", "."),
+    ],
+}
 
 
 def read_json(path):
@@ -146,7 +153,46 @@ def command_profile(args):
         write_json(Path(args.output), value)
 
 
+def run_go_tests(module, pattern, package):
+    command = ["go", "test", "-count=1", "-json", "-run", pattern, package]
+    process = subprocess.run(command, cwd=ROOT / module, capture_output=True, text=True)
+    counts = {"pass": 0, "fail": 0, "skip": 0}
+    output = []
+    for line in process.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            output.append(line + "\n")
+            continue
+        if event.get("Test") and event.get("Action") in counts:
+            counts[event["Action"]] += 1
+        if event.get("Action") in ("output", "build-output"):
+            output.append(event.get("Output", ""))
+    return process.returncode, counts, "".join(output) + process.stderr
+
+
+def check_go(name):
+    failures = []
+    for module, pattern, package in GO_CHECKS[name]:
+        code, counts, output = run_go_tests(module, pattern, package)
+        print(f"{module} {package} {pattern}: passed={counts['pass']} failed={counts['fail']} skipped={counts['skip']}")
+        for line in output.splitlines():
+            if "perf:" in line:
+                print(f"  {line.strip()}")
+        if code != 0 or counts["fail"] or counts["pass"] == 0:
+            failures.append(f"{module} {package}: exit={code} {counts}")
+            print(output, file=sys.stderr)
+    if failures:
+        for failure in failures:
+            print(f"FAIL: {failure}", file=sys.stderr)
+        return 1
+    print(f"{name}: PASS")
+    return 0
+
+
 def command_check(args):
+    if args.name in GO_CHECKS:
+        return check_go(args.name)
     if args.name != "baseline":
         raise ValueError(f"unknown named result: {args.name}")
     manifest = read_json(MANIFEST)
@@ -208,7 +254,7 @@ def parser():
     profile_parser.add_argument("--output")
     profile_parser.set_defaults(run=command_profile)
     check = sub.add_parser("check")
-    check.add_argument("name", choices=["baseline"])
+    check.add_argument("name")
     check.set_defaults(run=command_check)
     compare = sub.add_parser("compare")
     compare.add_argument("baseline")

@@ -322,7 +322,7 @@ func (b *Bus) SubscribeWith(
 		return nil, fmt.Errorf("events: consumer %s: %w", durable, err)
 	}
 
-	cc, err := cons.Consume(func(m jetstream.Msg) { dispatchWith(ctx, h, m, opts) })
+	cc, err := cons.Consume(func(m jetstream.Msg) { dispatchWith(ctx, observed(subject, m, h), m, opts) })
 	if err != nil {
 		return nil, fmt.Errorf("events: consume %s: %w", durable, err)
 	}

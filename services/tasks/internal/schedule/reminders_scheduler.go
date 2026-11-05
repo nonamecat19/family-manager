@@ -12,6 +12,7 @@ import (
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/services/tasks/db"
 )
@@ -81,18 +82,25 @@ func NewReminderPoster(q db.Querier, bus EventBus, now func() time.Time, log *sl
 
 func (p *reminderPoster) PostDueReminders(ctx context.Context) (int, error) {
 	now := p.now()
+	started := time.Now()
 	rows, err := p.q.ListDueReminders(ctx, db.ListDueRemindersParams{
 		Now:     pgconv.TimestampFrom(now),
 		MaxRows: 100,
 	})
 	if err != nil {
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerTasksReminders, started, 0, 0, err)
+		}
 		return 0, err
 	}
 	if len(rows) == 0 {
+		rpc.ObserveOldestPending(rpc.WorkerTasksReminders, 0)
 		return 0, nil
 	}
+	rpc.ObserveOldestPending(rpc.WorkerTasksReminders, now.Sub(rows[0].RemindAt.Time))
 
-	var posted int
+	var posted, failed int
+	defer func() { rpc.ObserveBatch(rpc.WorkerTasksReminders, started, posted, failed, nil) }()
 	for _, r := range rows {
 		select {
 		case <-ctx.Done():
@@ -105,6 +113,7 @@ func (p *reminderPoster) PostDueReminders(ctx context.Context) (int, error) {
 				slog.String("reminder_id", pgconv.UUIDString(r.ID)),
 				slog.String("user_id", pgconv.UUIDString(r.UserID)),
 			)
+			failed++
 			continue
 		}
 		posted++

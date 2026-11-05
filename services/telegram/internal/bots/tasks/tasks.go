@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	tasksv1 "github.com/nnc/family-manager/sdk/go/tasks/v1"
 	"github.com/nnc/family-manager/sdk/go/tasks/v1/tasksv1connect"
 	"github.com/nnc/family-manager/services/telegram/internal/bot"
@@ -22,7 +23,7 @@ type client struct {
 }
 
 func Bot(httpClient *http.Client, addr string) bot.Options {
-	c := &client{rpc: tasksv1connect.NewTasksServiceClient(httpClient, addr)}
+	c := &client{rpc: tasksv1connect.NewTasksServiceClient(httpClient, addr, connect.WithInterceptors(rpc.ObserveClient()))}
 
 	return bot.Options{
 		Intro: intro,

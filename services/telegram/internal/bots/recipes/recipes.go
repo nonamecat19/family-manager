@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nnc/family-manager/libs/go/rpc"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/sdk/go/recipes/v1/recipesv1connect"
 	"github.com/nnc/family-manager/services/telegram/internal/bot"
@@ -28,7 +29,7 @@ type client struct {
 }
 
 func Bot(httpClient *http.Client, addr string) bot.Options {
-	c := &client{rpc: recipesv1connect.NewRecipesServiceClient(httpClient, addr)}
+	c := &client{rpc: recipesv1connect.NewRecipesServiceClient(httpClient, addr, connect.WithInterceptors(rpc.ObserveClient()))}
 
 	return bot.Options{
 		Intro: intro,

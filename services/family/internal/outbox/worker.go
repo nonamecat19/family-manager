@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	"github.com/nnc/family-manager/libs/go/events"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
 	"github.com/nnc/family-manager/services/family/db"
 	"google.golang.org/protobuf/proto"
@@ -71,28 +72,48 @@ var errCorruptPayload = errors.New("corrupt payload")
 
 func (w *Worker) drain(ctx context.Context) {
 	for ctx.Err() == nil {
+		started := time.Now()
 		rows, err := w.store.ClaimFamilyOutboxEvents(ctx, db.ClaimFamilyOutboxEventsParams{
 			Limit: 50, LeaseFor: pgtype.Interval{Microseconds: w.lease.Microseconds(), Valid: true},
 		})
 		if err != nil {
 			if ctx.Err() == nil {
 				w.log.WarnContext(ctx, "family outbox claim failed", slog.String("error", err.Error()))
+				rpc.ObserveBatch(rpc.WorkerFamilyOutbox, started, 0, 0, err)
 			}
 			return
 		}
 		if len(rows) == 0 {
+			rpc.ObserveOldestPending(rpc.WorkerFamilyOutbox, 0)
 			return
 		}
+		rpc.ObserveOldestPending(rpc.WorkerFamilyOutbox, oldestAge(rows))
+		succeeded, failed := 0, 0
 		for _, row := range rows {
 			if ctx.Err() != nil {
-				return
+				break
 			}
-			w.deliver(ctx, row)
+			if w.deliver(ctx, row) {
+				succeeded++
+			} else {
+				failed++
+			}
 		}
+		rpc.ObserveBatch(rpc.WorkerFamilyOutbox, started, succeeded, failed, nil)
 	}
 }
 
-func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
+func oldestAge(rows []db.FamilyEventOutbox) time.Duration {
+	var oldest time.Duration
+	for _, row := range rows {
+		if row.CreatedAt.Valid {
+			oldest = max(oldest, time.Since(row.CreatedAt.Time))
+		}
+	}
+	return oldest
+}
+
+func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) bool {
 	msg, err := decode(events.Subject(row.Subject), row.Payload)
 	if errors.Is(err, errCorruptPayload) && row.Attempts+1 >= MaxPoisonAttempts {
 		lastError := "dead-lettered: " + err.Error()
@@ -101,11 +122,11 @@ func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
 		}); saveErr != nil {
 			w.log.ErrorContext(ctx, "family outbox dead-letter failed", slog.String("id", uuidString(row.ID)),
 				slog.String("error", saveErr.Error()))
-			return
+			return false
 		}
 		w.log.ErrorContext(ctx, "family outbox row dead-lettered", slog.String("id", uuidString(row.ID)),
 			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return
+		return false
 	}
 	if err == nil && w.publisher == nil {
 		err = fmt.Errorf("family outbox: event bus unavailable")
@@ -127,12 +148,14 @@ func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
 		}
 		w.log.WarnContext(ctx, "family outbox publish failed", slog.String("id", uuidString(row.ID)),
 			slog.String("subject", row.Subject), slog.String("error", err.Error()))
-		return
+		return false
 	}
 	if _, err := w.store.MarkFamilyOutboxPublished(ctx, row.ID); err != nil {
 		w.log.WarnContext(ctx, "family outbox ack persistence failed", slog.String("id", uuidString(row.ID)),
 			slog.String("error", err.Error()))
+		return false
 	}
+	return true
 }
 
 func retryDelay(attempts int64) time.Duration {
