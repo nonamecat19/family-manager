@@ -332,3 +332,6 @@ perf-smoke:
 
 perf-check name:
     python3 tools/perf/perf.py check {{name}}
+
+perf-record name:
+    python3 tools/perf/perf.py record {{name}}

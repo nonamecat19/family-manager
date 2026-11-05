@@ -61,6 +61,19 @@ The consumer buffer was chosen from a local 10,000-event drain: one buffered mes
 | recipes outbox | 1 | continuous | 1 | 10 s publish timeout | stops between events, rows stay queued |
 | family outbox | 50 | continuous | 1 | 10 s publish timeout, 5 min maximum delay | stops between events, rows stay queued until the lease ends |
 
+## App export budgets
+
+```sh
+just perf-check app-tasks
+just perf-record app-tasks
+```
+
+`check app-<name>` runs a clean production `expo export` for Android and web and compares the total Hermes bytecode size and web JavaScript size with [app-baseline-v1.json](app-baseline-v1.json). Growth beyond `release_export_mb.max_regression_percent` in the manifest fails. This is the only blocking app budget. `EXPO_PUBLIC_*` variables are stripped, `.env` files are ignored and `EXPO_PUBLIC_API_ENV` is pinned to `production`, so results depend on the tree and the installed dependencies. Repeated exports differed by at most one byte. Dependencies must be installed with Node 22, the CI version.
+
+Android cold start is the median `TotalTime` of ten `adb shell am start -W` launches. It is printed and never fails the check. It is skipped with a reason when `adb`, a device or the installed package is missing, and it measures whatever build is installed.
+
+Record a new baseline only with a reviewed change that explains the size difference.
+
 ## Result format
 
 Results use `result_version: 1`, a `profile` object, and `samples`, where each metric maps to an array of numeric observations. The profile must include `comparison_key`; create a machine profile with the `profile` command and copy it into the result. Collect at least 10 observations for meaningful median and p95 comparisons. Metric names, units, statistic selection, absolute limits, and allowed regressions live in [budgets-v1.json](budgets-v1.json).

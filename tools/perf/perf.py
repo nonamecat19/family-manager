@@ -9,6 +9,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
+import apps
+
 
 ROOT = Path(__file__).resolve().parents[2]
 PERF = Path(__file__).resolve().parent
@@ -215,7 +219,13 @@ def check_go(name):
     return 0
 
 
+def command_record(args):
+    return apps.record(args.name)
+
+
 def command_check(args):
+    if args.name.startswith("app-"):
+        return apps.check(args.name)
     if args.name in GO_CHECKS:
         return check_go(args.name)
     if args.name != "baseline":
@@ -281,6 +291,9 @@ def parser():
     check = sub.add_parser("check")
     check.add_argument("name")
     check.set_defaults(run=command_check)
+    record = sub.add_parser("record")
+    record.add_argument("name")
+    record.set_defaults(run=command_record)
     compare = sub.add_parser("compare")
     compare.add_argument("baseline")
     compare.add_argument("candidate")
