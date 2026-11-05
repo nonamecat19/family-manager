@@ -15,6 +15,7 @@ graph LR
     pkg__fm_sdk["pkg:@fm/sdk"]
     pkg__fm_theme["pkg:@fm/theme"]
     pkg__fm_ui["pkg:@fm/ui"]
+    pkg__fm_widgets["pkg:@fm/widgets"]
   end
   subgraph services
     service_auth["service:auth"]
@@ -140,6 +141,7 @@ graph LR
   app_finance -->|DEPENDS_ON| pkg__fm_sdk
   app_finance -->|DEPENDS_ON| pkg__fm_theme
   app_finance -->|DEPENDS_ON| pkg__fm_ui
+  app_finance -->|DEPENDS_ON| pkg__fm_widgets
   app_home -->|DEPENDS_ON| pkg__fm_api
   app_home -->|DEPENDS_ON| pkg__fm_auth
   app_home -->|DEPENDS_ON| pkg__fm_config
@@ -160,6 +162,7 @@ graph LR
   app_notes -->|DEPENDS_ON| pkg__fm_sdk
   app_notes -->|DEPENDS_ON| pkg__fm_theme
   app_notes -->|DEPENDS_ON| pkg__fm_ui
+  app_notes -->|DEPENDS_ON| pkg__fm_widgets
   app_recipes -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   app_recipes -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   app_recipes -->|CONSUMES| proto_libs_proto_family_v1_family_proto
@@ -175,6 +178,7 @@ graph LR
   app_recipes -->|DEPENDS_ON| pkg__fm_sdk
   app_recipes -->|DEPENDS_ON| pkg__fm_theme
   app_recipes -->|DEPENDS_ON| pkg__fm_ui
+  app_recipes -->|DEPENDS_ON| pkg__fm_widgets
   app_tasks -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   app_tasks -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   app_tasks -->|CONSUMES| proto_libs_proto_family_v1_family_proto
@@ -190,6 +194,7 @@ graph LR
   app_tasks -->|DEPENDS_ON| pkg__fm_sdk
   app_tasks -->|DEPENDS_ON| pkg__fm_theme
   app_tasks -->|DEPENDS_ON| pkg__fm_ui
+  app_tasks -->|DEPENDS_ON| pkg__fm_widgets
   golib_auth -->|DEPENDS_ON| golib_logger
   golib_events -->|DEPENDS_ON| golib_logger
   pkg__fm_api -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
@@ -209,6 +214,9 @@ graph LR
   pkg__fm_theme -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_config
   pkg__fm_ui -->|DEPENDS_ON| pkg__fm_theme
+  pkg__fm_widgets -->|DEPENDS_ON| pkg__fm_api
+  pkg__fm_widgets -->|DEPENDS_ON| pkg__fm_auth
+  pkg__fm_widgets -->|DEPENDS_ON| pkg__fm_config
   proto_libs_proto_auth_v1_auth_proto -->|GENERATES| golib_go
   proto_libs_proto_auth_v1_auth_proto -->|GENERATES| pkg__fm_sdk
   proto_libs_proto_capture_v1_capture_proto -->|GENERATES| golib_go
