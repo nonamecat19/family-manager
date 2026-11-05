@@ -17,6 +17,8 @@ export const REFRESH_MARGIN_MS = 60_000;
 
 export const BEFORE_END_TIMEOUT_MS = 3_000;
 
+export const REFRESH_TIMEOUT_MS = 20_000;
+
 export type BeforeEndHook = () => Promise<void> | void;
 
 export function isExpired(tokens: Tokens, now: number): boolean {
@@ -71,6 +73,7 @@ export class SessionManager {
   private loading: Promise<Tokens | null> | null = null;
   private persistence: Promise<void> = Promise.resolve();
   private loaded = false;
+  private persisted = false;
   private generation = 0;
   private sessionEpoch = 0;
   private readonly beforeEnd = new Set<BeforeEndHook>();
@@ -79,17 +82,20 @@ export class SessionManager {
   private readonly refreshFn: (refreshToken: string) => Promise<Tokens>;
   private readonly now: () => number;
   private readonly isRejection: (error: unknown) => boolean;
+  private readonly refreshTimeoutMs: number;
 
   constructor(
     store: TokenStore,
     refreshFn: (refreshToken: string) => Promise<Tokens>,
     now: () => number = Date.now,
     isRejection: (error: unknown) => boolean = () => true,
+    refreshTimeoutMs: number = REFRESH_TIMEOUT_MS,
   ) {
     this.store = store;
     this.refreshFn = refreshFn;
     this.now = now;
     this.isRejection = isRejection;
+    this.refreshTimeoutMs = refreshTimeoutMs;
   }
 
   currentGeneration(): number {
@@ -104,6 +110,7 @@ export class SessionManager {
         if (!this.loaded && this.generation === expectedGeneration) {
           this.tokens = tokens;
           this.generation = tokens?.generation ?? 0;
+          this.persisted = tokens !== null;
           this.loaded = true;
         }
         return this.tokens;
@@ -134,7 +141,11 @@ export class SessionManager {
     this.tokens = tokensWithGen;
     this.loaded = true;
     this.inFlight = null;
-    await this.persist(() => this.store.write(tokensWithGen));
+    this.persisted = false;
+    await this.persist(async () => {
+      await this.store.write(tokensWithGen);
+      if (this.tokens === tokensWithGen) this.persisted = true;
+    });
   }
 
   async clear(): Promise<void> {
@@ -247,6 +258,10 @@ export class SessionManager {
     if (this.generation !== expectedGeneration) return null;
     const before = await this.readStored();
     if (this.generation !== expectedGeneration) return null;
+    if (this.signedOutElsewhere(before)) {
+      this.forget();
+      return null;
+    }
     if (before && this.supersedes(before)) {
       this.adopt(before);
       if (!force && !needsRefresh(before, this.now())) return this.tokens;
@@ -254,10 +269,14 @@ export class SessionManager {
     }
 
     try {
-      const fresh = await this.refreshFn(refreshToken);
-      if (this.generation !== expectedGeneration) return null;
+      const fresh = await this.refreshWithDeadline(refreshToken);
+      if (!fresh || this.generation !== expectedGeneration) return null;
       const after = await this.readStored();
       if (this.generation !== expectedGeneration) return null;
+      if (this.signedOutElsewhere(after)) {
+        this.forget();
+        return null;
+      }
       if (before !== undefined && after !== undefined && before?.refreshToken !== after?.refreshToken) {
         if (after) this.adopt(after);
         else this.forget();
@@ -276,6 +295,22 @@ export class SessionManager {
       await this.clear();
       return null;
     }
+  }
+
+  private async refreshWithDeadline(refreshToken: string): Promise<Tokens | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(resolve, this.refreshTimeoutMs, null);
+    });
+    try {
+      return await Promise.race([this.refreshFn(refreshToken), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private signedOutElsewhere(stored: Tokens | null | undefined): boolean {
+    return stored === null && this.persisted && this.tokens !== null;
   }
 
   private async readStored(): Promise<Tokens | null | undefined> {
@@ -297,6 +332,7 @@ export class SessionManager {
     this.generation++;
     this.tokens = { ...stored, generation: this.generation };
     this.loaded = true;
+    this.persisted = true;
   }
 
   private forget(): void {
