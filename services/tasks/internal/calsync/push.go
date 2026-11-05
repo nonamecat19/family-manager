@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/rpc"
 	"github.com/nnc/family-manager/services/tasks/db"
 	"github.com/nnc/family-manager/services/tasks/internal/crypto"
 	"github.com/nnc/family-manager/services/tasks/internal/gcal"
@@ -22,6 +23,7 @@ const (
 	ErrTextReconnect  = "Google access was revoked. Connect Google Calendar again."
 	ErrTextSync       = "Could not update Google Calendar. We will retry."
 	maxRetriesPerPass = 64
+	maxPendingRetries = 10000
 )
 
 type Store interface {
@@ -231,6 +233,12 @@ func (p *Pusher) enqueueRetry(it item, restore bool) {
 	if current, ok := p.retries[key]; ok {
 		restore = restore || current.restore
 	} else {
+		if len(p.order) >= maxPendingRetries {
+			rpc.ObserveDropped(rpc.WorkerTasksCalendarSync)
+			p.log.Warn("calendar retry queue full, push not queued",
+				slog.String("kind", it.kind), slog.Int("limit", maxPendingRetries))
+			return
+		}
 		p.order = append(p.order, key)
 	}
 	p.retries[key] = retryItem{item: it, restore: restore}

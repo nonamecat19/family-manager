@@ -99,6 +99,9 @@ func (p *Puller) syncAll(ctx context.Context) {
 		}
 	}()
 	for _, conn := range conns {
+		if ctx.Err() != nil {
+			return
+		}
 		func() {
 			defer func() {
 				if r := recover(); r != nil {

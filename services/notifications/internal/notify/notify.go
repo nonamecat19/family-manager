@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -33,6 +34,7 @@ const (
 	claimTimeout       = 60 * time.Second
 	heartbeat          = 10 * time.Second
 	statusDone         = "done"
+	maxReceiptBatches  = 10
 )
 
 var errInFlight = errors.New("event is being handled by another delivery")
@@ -104,9 +106,11 @@ func New(opts Options) *Notifier {
 func (n *Notifier) Subscribe(ctx context.Context, bus Bus) (func(), error) {
 	var stops []func()
 	stopAll := func() {
+		var wg sync.WaitGroup
 		for _, stop := range stops {
-			stop()
+			wg.Go(stop)
 		}
+		wg.Wait()
 	}
 	for _, subject := range Subjects {
 		durable := "notifications-" + strings.ReplaceAll(string(subject), ".", "-")
@@ -658,26 +662,34 @@ func route(topic string, tokens []db.PushToken) []db.PushToken {
 }
 
 func (n *Notifier) CheckReceipts(ctx context.Context) error {
-	started := time.Now()
-	checked, err := n.checkReceipts(ctx)
-	if ctx.Err() == nil {
-		rpc.ObserveBatch(rpc.WorkerNotificationReceipts, started, checked, 0, err)
+	now := n.now()
+	for range maxReceiptBatches {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		started := time.Now()
+		read, removed, err := n.checkReceiptBatch(ctx, now)
+		if ctx.Err() == nil {
+			rpc.ObserveBatch(rpc.WorkerNotificationReceipts, started, removed, 0, err)
+		}
+		if err != nil || read < expo.MaxReceiptBatch || removed*2 < read {
+			return err
+		}
 	}
-	return err
+	return nil
 }
 
-func (n *Notifier) checkReceipts(ctx context.Context) (int, error) {
-	now := n.now()
+func (n *Notifier) checkReceiptBatch(ctx context.Context, now time.Time) (int, int, error) {
 	due, err := n.q.ListDuePushTickets(ctx, db.ListDuePushTicketsParams{
 		CreatedAt: pgconv.TimestampFrom(now.Add(-n.receiptDelay)),
 		Limit:     expo.MaxReceiptBatch,
 	})
 	if err != nil {
-		return 0, fmt.Errorf("list due tickets: %w", err)
+		return 0, 0, fmt.Errorf("list due tickets: %w", err)
 	}
 	if len(due) == 0 {
 		rpc.ObserveOldestPending(rpc.WorkerNotificationReceipts, 0)
-		return 0, nil
+		return 0, 0, nil
 	}
 	if due[0].CreatedAt.Valid {
 		rpc.ObserveOldestPending(rpc.WorkerNotificationReceipts, now.Sub(due[0].CreatedAt.Time))
@@ -689,7 +701,7 @@ func (n *Notifier) checkReceipts(ctx context.Context) (int, error) {
 	}
 	receipts, err := n.sender.Receipts(ctx, ids)
 	if err != nil {
-		return 0, fmt.Errorf("fetch receipts: %w", err)
+		return 0, 0, fmt.Errorf("fetch receipts: %w", err)
 	}
 
 	var done []string
@@ -715,14 +727,14 @@ func (n *Notifier) checkReceipts(ctx context.Context) (int, error) {
 	}
 
 	if err := n.dropDead(ctx, dead); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if len(done) > 0 {
 		if err := n.q.DeletePushTickets(ctx, done); err != nil {
-			return 0, fmt.Errorf("delete tickets: %w", err)
+			return 0, 0, fmt.Errorf("delete tickets: %w", err)
 		}
 	}
-	return len(done), nil
+	return len(due), len(done), nil
 }
 
 func (n *Notifier) Prune(ctx context.Context) error {

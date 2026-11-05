@@ -37,6 +37,30 @@ The oldest pending age is the age of the oldest item in the batch just read. Row
 
 Acquire wait and saturation derive from the pool series. These numbers feed architecture unit A14; pool sizes are unchanged.
 
+## Background worker catch-up
+
+`just perf-check workers` runs the `TestBacklog*` tests and compares each reported 10,000-item drain with `worker_backlog_10000_seconds` and `worker_errors_per_10000`. The stores and external APIs are in-memory fakes, so the timings prove bounded control flow, not production throughput. Errors are injected by the tests.
+
+The JetStream case needs a disposable broker and is skipped without one:
+
+```sh
+docker run -d --rm --name fm-perf-nats -p 127.0.0.1:14229:4222 nats:2.10-alpine -js
+NATS_TEST_URL=nats://127.0.0.1:14229 just perf-check workers
+docker stop fm-perf-nats
+```
+
+The consumer buffer was chosen from a local 10,000-event drain: one buffered message took 35 to 155 s, 16 took 1.4 s and 64 took 1.2 s. Heartbeat subscribers wait on slow external APIs, where a buffered message would outlive its 30 s acknowledgement window unheartbeated, so they keep one.
+
+| worker | batch | per pass | concurrency | retry and memory bound | on shutdown |
+|---|---|---|---|---|---|
+| JetStream consumers | 16 buffered messages, 1 for heartbeat subscribers | continuous | 1 per durable | 1000 unacknowledged, 5 deliveries | waits up to 5 s for the running handler (notifications stops its consumers together), unacknowledged messages are redelivered |
+| tasks reminders | 100 | 100 batches, within a 30 s tick | 1 | a failing reminder is attempted once per pass | stops between reminders, a published reminder is still acknowledged |
+| push receipts | 1000 | 10 batches, stops when a batch removes less than half | 1 | tickets expire after 24 h | stops between batches |
+| calendar sync | 1 connection | all connections, 64 retries | 1, single owner | 10000 queued pushes, further new items are dropped, logged and counted as `worker_items_total{result="dropped"}`; a dropped item reaches Google only when it changes again | stops between connections, the in-memory queue is abandoned |
+| telegram tasks | 50 reminders per user | all linked users | 1 | next tick | stops between messages, a sent message is still acknowledged |
+| recipes outbox | 1 | continuous | 1 | 10 s publish timeout | stops between events, rows stay queued |
+| family outbox | 50 | continuous | 1 | 10 s publish timeout, 5 min maximum delay | stops between events, rows stay queued until the lease ends |
+
 ## Result format
 
 Results use `result_version: 1`, a `profile` object, and `samples`, where each metric maps to an array of numeric observations. The profile must include `comparison_key`; create a machine profile with the `profile` command and copy it into the result. Collect at least 10 observations for meaningful median and p95 comparisons. Metric names, units, statistic selection, absolute limits, and allowed regressions live in [budgets-v1.json](budgets-v1.json).

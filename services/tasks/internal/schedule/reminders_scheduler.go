@@ -56,18 +56,22 @@ func (s *Reminders) tick(parent context.Context) {
 	ctx, cancel := context.WithTimeout(parent, min(s.every, maxSchedulerTick))
 	defer cancel()
 	posted, err := s.poster.PostDueReminders(ctx)
+	if posted > 0 {
+		s.log.Info("reminders posted", slog.Int("count", posted))
+	}
 	if err != nil {
 		if ctx.Err() == nil {
 			s.log.Error("post due reminders", slog.String("error", err.Error()))
 		}
-		return
-	}
-	if posted > 0 {
-		s.log.Info("reminders posted", slog.Int("count", posted))
 	}
 }
 
-const maxSchedulerTick = 30 * time.Second
+const (
+	maxSchedulerTick   = 30 * time.Second
+	reminderBatch      = 100
+	maxReminderBatches = 100
+	reminderAckTimeout = 5 * time.Second
+)
 
 type reminderPoster struct {
 	q   db.Querier
@@ -82,43 +86,63 @@ func NewReminderPoster(q db.Querier, bus EventBus, now func() time.Time, log *sl
 
 func (p *reminderPoster) PostDueReminders(ctx context.Context) (int, error) {
 	now := p.now()
+	failedIDs := map[pgtype.UUID]bool{}
+	total := 0
+	for range maxReminderBatches {
+		posted, more, err := p.postBatch(ctx, now, failedIDs)
+		total += posted
+		if err != nil || !more {
+			return total, err
+		}
+	}
+	return total, nil
+}
+
+func (p *reminderPoster) postBatch(ctx context.Context, now time.Time, failedIDs map[pgtype.UUID]bool) (int, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
 	started := time.Now()
 	rows, err := p.q.ListDueReminders(ctx, db.ListDueRemindersParams{
 		Now:     pgconv.TimestampFrom(now),
-		MaxRows: 100,
+		MaxRows: reminderBatch,
 	})
 	if err != nil {
 		if ctx.Err() == nil {
 			rpc.ObserveBatch(rpc.WorkerTasksReminders, started, 0, 0, err)
 		}
-		return 0, err
+		return 0, false, err
 	}
 	if len(rows) == 0 {
 		rpc.ObserveOldestPending(rpc.WorkerTasksReminders, 0)
-		return 0, nil
+		return 0, false, nil
 	}
 	rpc.ObserveOldestPending(rpc.WorkerTasksReminders, now.Sub(rows[0].RemindAt.Time))
 
-	var posted, failed int
+	var posted, failed, attempted int
 	defer func() { rpc.ObserveBatch(rpc.WorkerTasksReminders, started, posted, failed, nil) }()
 	for _, r := range rows {
-		select {
-		case <-ctx.Done():
-			return posted, ctx.Err()
-		default:
+		if failedIDs[r.ID] {
+			continue
 		}
+		if err := ctx.Err(); err != nil {
+			return posted, false, err
+		}
+		attempted++
 		if err := p.postReminder(ctx, r); err != nil {
 			p.log.ErrorContext(ctx, "post reminder",
 				slog.String("error", err.Error()),
 				slog.String("reminder_id", pgconv.UUIDString(r.ID)),
 				slog.String("user_id", pgconv.UUIDString(r.UserID)),
 			)
+			failedIDs[r.ID] = true
 			failed++
 			continue
 		}
 		posted++
 	}
-	return posted, nil
+	more := p.bus != nil && attempted > 0 && len(rows) == reminderBatch
+	return posted, more, nil
 }
 
 func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) error {
@@ -189,7 +213,9 @@ func (p *reminderPoster) postReminder(ctx context.Context, r db.TaskReminder) er
 		}
 	}
 
-	_, err := p.q.AckReminder(ctx, db.AckReminderParams{
+	ackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), reminderAckTimeout)
+	defer cancel()
+	_, err := p.q.AckReminder(ackCtx, db.AckReminderParams{
 		ID:       r.ID,
 		FamilyID: r.FamilyID,
 		UserID:   r.UserID,

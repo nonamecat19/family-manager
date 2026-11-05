@@ -210,6 +210,30 @@ const RequestIDHeader = "X-Request-Id"
 
 const maxDeliver = 5
 
+const (
+	consumerBuffer     = 16
+	slowConsumerBuffer = 1
+	consumerAckPending = 1000
+	consumerStopWait   = 5 * time.Second
+)
+
+func bufferFor(opts SubscribeOptions) int {
+	if opts.Heartbeat > 0 {
+		return slowConsumerBuffer
+	}
+	return consumerBuffer
+}
+
+func consumerConfig(subject Subject, durable string) jetstream.ConsumerConfig {
+	return jetstream.ConsumerConfig{
+		Durable:       durable,
+		FilterSubject: string(subject),
+		AckPolicy:     jetstream.AckExplicitPolicy,
+		MaxDeliver:    maxDeliver,
+		MaxAckPending: consumerAckPending,
+	}
+}
+
 var redeliveryBackoff = []time.Duration{
 	1 * time.Second,
 	5 * time.Second,
@@ -312,19 +336,33 @@ func (b *Bus) SubscribeWith(
 		return nil, fmt.Errorf("events: stream %s: %w", subject.Domain(), err)
 	}
 
-	cons, err := stream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
-		Durable:       durable,
-		FilterSubject: string(subject),
-		AckPolicy:     jetstream.AckExplicitPolicy,
-		MaxDeliver:    maxDeliver,
-	})
+	cons, err := stream.CreateOrUpdateConsumer(ctx, consumerConfig(subject, durable))
 	if err != nil {
 		return nil, fmt.Errorf("events: consumer %s: %w", durable, err)
 	}
 
-	cc, err := cons.Consume(func(m jetstream.Msg) { dispatchWith(ctx, observed(subject, m, h), m, opts) })
+	cc, err := cons.Consume(
+		func(m jetstream.Msg) { dispatchWith(ctx, observed(subject, m, h), m, opts) },
+		jetstream.PullMaxMessages(bufferFor(opts)),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("events: consume %s: %w", durable, err)
 	}
-	return cc.Stop, nil
+	return func() { stopConsumer(cc, consumerStopWait) }, nil
+}
+
+type stoppable interface {
+	Stop()
+	Closed() <-chan struct{}
+}
+
+func stopConsumer(cc stoppable, wait time.Duration) {
+	closed := cc.Closed()
+	cc.Stop()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-closed:
+	case <-timer.C:
+	}
 }

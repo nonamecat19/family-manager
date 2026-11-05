@@ -19,7 +19,10 @@ import (
 	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
 
-const MaxPoisonAttempts = 5
+const (
+	MaxPoisonAttempts = 5
+	publishTimeout    = 10 * time.Second
+)
 
 type Publisher interface {
 	PublishWithID(context.Context, events.Subject, string, proto.Message) error
@@ -48,7 +51,7 @@ func (r *Relay) Run(ctx context.Context) {
 		if err != nil {
 			r.log.ErrorContext(ctx, "recipes outbox relay failed", slog.String("error", err.Error()))
 		}
-		if worked && err == nil {
+		if worked && err == nil && ctx.Err() == nil {
 			continue
 		}
 		select {
@@ -96,7 +99,9 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 			return nil
 		}
 		if err == nil {
-			err = r.bus.PublishWithID(ctx, events.Subject(row.Subject), pgconv.UUIDString(row.ID), msg)
+			publishCtx, cancel := context.WithTimeout(ctx, publishTimeout)
+			err = r.bus.PublishWithID(publishCtx, events.Subject(row.Subject), pgconv.UUIDString(row.ID), msg)
+			cancel()
 		}
 		if err != nil {
 			if updateErr := q.RecordRecipeEventFailure(ctx, db.RecordRecipeEventFailureParams{
