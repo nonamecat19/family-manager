@@ -497,3 +497,26 @@ real history; AllocateMemberEventRevision starts at 1 so current producers never
 the failure is safe (NULL family_id, never a misroute); and reassigning tokens on removal can
 misroute pushes on the revisioned path. The outbox liveness, JetStream dedup-window and poison-row
 risks became follow-up unit a15. a07 is unblocked.
+
+## E28 — widget session refresh changes (resolved by delegated agents, residuals open)
+
+The widgets lane added an unplanned `packages/auth` change (serialize refreshes across session
+managers, never replay a rotated token). A delegated decision agent ruled KEEP; its two
+follow-ups (honour a sign-out seen in the store; 20s bound on the locked refresh) landed in
+42128d7 and passed a fresh-context review. Hand review by the owner is still advisable.
+Residuals: a timed-out refresh the server did process can later be replayed and revoke the
+session; a transient null during the iOS shared-keychain migration, or a lost Android keystore
+key, now signs the running session out; a failed keychain read can still replay an old token.
+The lock works within one JS runtime only.
+
+## E29 — what needs the owner or other hardware (open)
+
+- 0004: iOS widget units and App Intents need macOS (never compiled); m01/m02 need an emulator;
+  h01 needs the Apple Team ID.
+- 0005: hk (seal key), hr2 (real bank notifications). Capture is not in the deploy workflow
+  matrix or `infra/deploy.sh`, and the VPS keeps its own compose copy (infra/README first-deploy
+  steps). Pushing master deploys the other services.
+- 0006: deploying finance would also run the unapplied prod migrations 3 and 4 (E26).
+- 0003: p9 needs an emulator; h1, h2 need real credentials.
+- Local tooling: no JDK 26 on the host (Notes tests passed in a JDK 26 container); the default
+  node 26 rejects `--experimental-transform-types`, use node 22 for `just check-ts`.
