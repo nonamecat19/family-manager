@@ -475,10 +475,10 @@
         "l21"
       ],
       "gate": "human",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "owner_reviews_ukrainian_text",
+      "commit": "62fb8d15",
+      "blocked_reason": null,
       "id": "l24",
       "title": "Native-speaker review of the Ukrainian text",
       "kind": "docs",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-09T11:16:12.471Z"
+  "updated_at": "2026-12-11T19:56:35.357Z"
 }
