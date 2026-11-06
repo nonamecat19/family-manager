@@ -18,7 +18,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "notifications.topic.finance.budget.exceeded": "Бюджет перевищено",
   "notifications.topic.recipes.recipe.created": "Додано новий рецепт",
   "notifications.topic.tasks": "Завдання",
-  "notifications.topic.tasks.task.assigned": "Вам призначили завдання",
+  "notifications.topic.tasks.task.assigned": "Вам призначено завдання",
   "notifications.topic.tasks.task.due": "Настає строк завдання",
   "notifications.topic.tasks.birthday.upcoming": "Наближається день народження",
   "notifications.topic.notes": "Нотатки",
