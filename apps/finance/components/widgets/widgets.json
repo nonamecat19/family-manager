@@ -1,11 +1,11 @@
 {
   "scheme": "fmfinance",
   "widgets": [
-    {"id": "FinanceQuickAdd", "kind": "quickAdd", "sizes": ["4x1", "4x2"], "deepLink": "add", "label": {"en": "Quick add", "uk": "Швидке додавання"}, "description": {"en": "Log a saved template, or open the app to add a custom amount.", "uk": "Додайте збережений шаблон або відкрийте застосунок, щоб ввести власну суму."}},
+    {"id": "FinanceQuickAdd", "kind": "quickAdd", "sizes": ["4x1", "4x2"], "deepLink": "add", "label": {"en": "Quick add", "uk": "Швидке додавання"}, "description": {"en": "Log a saved template, or open the app to add a custom amount.", "uk": "Запишіть операцію за збереженим шаблоном або відкрийте застосунок, щоб ввести іншу суму."}},
     {"id": "FinanceMonth", "kind": "month", "sizes": ["2x2", "4x2"], "deepLink": "transactions", "label": {"en": "Month", "uk": "Місяць"}, "description": {"en": "This month's income, spending and the running total.", "uk": "Доходи, витрати та підсумок за цей місяць."}},
     {"id": "FinanceCategory", "kind": "category", "sizes": ["2x1", "2x2"], "deepLink": "transactions", "label": {"en": "Category", "uk": "Категорія"}, "description": {"en": "How much of each category's budget is used this month.", "uk": "Скільки бюджету кожної категорії використано цього місяця."}},
-    {"id": "FinanceBudgets", "kind": "budgetsAndFamily", "sizes": ["4x2", "4x3"], "deepLink": "widgets", "label": {"en": "Budgets + family", "uk": "Бюджети й родина"}, "description": {"en": "Budget progress across the family.", "uk": "Виконання бюджетів усією родиною."}},
-    {"id": "FinanceRecent", "kind": "recentTransactions", "sizes": ["4x2", "4x3"], "deepLink": "transactions", "label": {"en": "Recent transactions", "uk": "Останні операції"}, "description": {"en": "The latest transactions as they're logged.", "uk": "Найновіші операції в міру їх додавання."}},
+    {"id": "FinanceBudgets", "kind": "budgetsAndFamily", "sizes": ["4x2", "4x3"], "deepLink": "widgets", "label": {"en": "Budgets + family", "uk": "Бюджети й родина"}, "description": {"en": "Budget progress across the family.", "uk": "Стан бюджетів усієї родини."}},
+    {"id": "FinanceRecent", "kind": "recentTransactions", "sizes": ["4x2", "4x3"], "deepLink": "transactions", "label": {"en": "Recent transactions", "uk": "Останні операції"}, "description": {"en": "The latest transactions as they're logged.", "uk": "Найновіші операції одразу після запису."}},
     {"id": "FinanceAccounts", "kind": "accounts", "sizes": ["2x2", "4x2"], "deepLink": "accounts", "label": {"en": "Accounts", "uk": "Рахунки"}, "description": {"en": "Balances across your accounts.", "uk": "Баланси ваших рахунків."}}
   ]
 }
