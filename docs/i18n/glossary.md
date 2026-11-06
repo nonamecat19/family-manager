@@ -42,6 +42,16 @@ One concept, one word in each language.
 | light controller (home) | controller | контролер | |
 | settings | Settings | Налаштування | |
 | sign in / sign out | Sign in / Sign out | Увійти / Вийти | log in · залогінитися |
+| connect an account or service | connect | підключити | |
+| connect a Bluetooth device (home) | connect | під’єднати | підключити |
+| sign-in session | session | сеанс | сесія |
+| the application | app | застосунок | додаток |
+| network connection | connection | зв’язок | з’єднання |
+| deadline, when a task is due | due date · deadline | строк | термін, кінцевий термін |
+| how long something stays valid | expires | термін дії | |
+| starred note | starred | із зірочкою | позначений |
+| first tab of an app | Home | Головна | Дім |
+| app preferences | Preferences | Налаштування | Уподобання |
 
 Product names are not translated: Telegram, Commonplace, family-manager.
 
@@ -54,6 +64,7 @@ A new concept gets a row here before its first string.
 - Sentence case in both languages. Capitals for emphasis are a style, not part of the string.
 - Buttons and menu items are short verbs. English: imperative ("Save"). Ukrainian: infinitive
   («Зберегти»).
+- A retry button is «Спробувати ще раз»; the sentence after an error is «Спробуйте ще раз».
 - An error says what failed, then what to try: "Could not save. Try again." / «Не вдалося зберегти.
   Спробуйте ще раз.»
 
@@ -107,3 +118,7 @@ Use a plural key for every sentence that contains a count. Do not write «(ів)
 
 Named, in braces: `{count}`, `{name}`. Both languages carry the same set. Do not glue a sentence from
 several keys; word order differs.
+
+A name or a counted phrase goes into a Ukrainian sentence in the nominative, so the sentence must not
+need another case: write «Сьогодні день народження: {name}» or «Приватні рахунки · {name}», not
+«у {name}» or «рахунки {name}».
