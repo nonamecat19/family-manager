@@ -4,7 +4,7 @@ import type { PluralForms } from "@fm/i18n";
 export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? string : PluralForms } = {
   "common.keep": "Залишити",
 
-  "tabs.home": "Дім",
+  "tabs.home": "Головна",
   "tabs.recipes": "Рецепти",
   "tabs.plan": "План",
   "tabs.list": "Список",
@@ -36,7 +36,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "profile.preferences": "Налаштування",
   "profile.inviteACook": "Запросити кухаря",
   "profile.theirEmail": "Їхня електронна пошта",
-  "profile.emailPlaceholder": "бабуся@example.com",
+  "profile.emailPlaceholder": "babusia@example.com",
   "profile.email": "Електронна пошта",
   "profile.sending": "Надсилаємо…",
   "profile.sendTheInvitation": "Надіслати запрошення",
@@ -113,8 +113,8 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "favorites.empty": "Поки нічого не збережено. Торкніться сердечка на рецепті, і він чекатиме на вас тут.",
 
   "shoppingList.title": "Список покупок",
-  "shoppingList.nothingToBuyYet": "Поки що нічого купувати",
-  "shoppingList.fromRecipesInBasket": "З {recipes} · {bought} із {total} у кошику",
+  "shoppingList.nothingToBuyYet": "Поки що нічого не треба купувати",
+  "shoppingList.fromRecipesInBasket": "Джерела: {recipes} · {bought} із {total} у кошику",
   "shoppingList.totalledFromWeek": "Підсумовано за планом цього тижня.",
   "shoppingList.emptyBody": "Додайте рецепти до плану, і їхні інгредієнти з’являться тут — підсумовані та розсортовані за тим, де ви їх знайдете в магазині.",
   "shoppingList.openThePlan": "+ Відкрити план",
@@ -303,7 +303,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
     other: "{count} результатів",
   },
 
-  "widgets.todaysMeals": "Сьогоднішнє меню",
+  "widgets.todaysMeals": "Страви на сьогодні",
   "widgets.basket": "Кошик",
   "widgets.tickOff": "Позначити",
   "widgets.errorTitle": "Віджет не завантажився",
@@ -318,7 +318,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "titles.favorites": "Улюблені",
   "titles.mealPlan": "План",
   "titles.onboarding": "Створення кулінарної книги",
-  "titles.preferences": "Уподобання",
+  "titles.preferences": "Налаштування",
   "titles.recipeEdit": "Редагування рецепта",
   "titles.recipe": "Рецепт",
   "titles.recipes": "Рецепти",
