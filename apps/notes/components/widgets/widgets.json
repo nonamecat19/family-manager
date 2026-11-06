@@ -1,8 +1,8 @@
 {
   "scheme": "fmnotes",
   "widgets": [
-    {"id": "NotesRecent", "kind": "recent", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Recent notes", "uk": "Останні нотатки"}, "description": {"en": "Your most recently edited notes.", "uk": "Нотатки, які ви змінювали останніми."}},
-    {"id": "NotesStarred", "kind": "starred", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Starred notes", "uk": "Позначені нотатки"}, "description": {"en": "The notes you starred, at a glance.", "uk": "Нотатки із зірочкою завжди під рукою."}},
+    {"id": "NotesRecent", "kind": "recent", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Recent notes", "uk": "Недавні нотатки"}, "description": {"en": "Your most recently edited notes.", "uk": "Нотатки, які ви змінювали останніми."}},
+    {"id": "NotesStarred", "kind": "starred", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Starred notes", "uk": "Нотатки із зірочкою"}, "description": {"en": "The notes you starred, at a glance.", "uk": "Нотатки із зірочкою завжди під рукою."}},
     {"id": "NotesChecklist", "kind": "checklist", "sizes": ["4x2", "4x3"], "deepLink": "", "label": {"en": "Checklist", "uk": "Список справ"}, "description": {"en": "Tick items of your starred or latest checklist.", "uk": "Позначайте пункти списку із зірочкою або останнього списку."}},
     {"id": "NotesNew", "kind": "newNote", "sizes": ["2x1", "4x1"], "deepLink": "", "label": {"en": "New note", "uk": "Нова нотатка"}, "description": {"en": "Start a note straight from your home screen.", "uk": "Створіть нотатку просто з головного екрана."}}
   ]
