@@ -126,10 +126,10 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "E27: residual legacy revision-0 Notifications ordering, verifier cap reached",
+      "commit": "88b12fc",
+      "blocked_reason": null,
       "id": "a05",
       "title": "Make domain event publication durable and consumers order-safe",
       "kind": "service",
@@ -330,7 +330,29 @@
       "kind": "docs",
       "acceptance": "just verify",
       "notes": "Audit A14. Measure resource and connection use under service, backup, and deploy load; set explicit pool budgets with headroom; alert on backup age, disk, health, saturation, outbox age, and delivery exhaustion. Reconcile docs with validated runtime configuration."
+    },
+    {
+      "nodes": [
+        "service:finance",
+        "service:recipes",
+        "service:family",
+        "golib:events"
+      ],
+      "files": [],
+      "depends_on": [
+        "a05"
+      ],
+      "gate": "auto",
+      "status": "todo",
+      "attempts": 0,
+      "commit": null,
+      "blocked_reason": null,
+      "id": "a15",
+      "title": "Outbox robustness follow-ups: start outbox workers and retry the first NATS connection at boot in finance and recipes; JetStream Duplicates window covers relay backoff; max attempts plus dead-letter for poison outbox rows keeping per-member ordering",
+      "kind": "service",
+      "acceptance": "cd services/family && GOWORK=off go test ./... && cd ../finance && GOWORK=off go test ./... && cd ../recipes && GOWORK=off go test ./... && cd ../.. && just check-go",
+      "notes": "From E27 decision. Regression test per item: worker starts and publishes after NATS comes up late; Duplicates >= max backoff in EnsureStream (review the live stream-config change); poison row dead-lettered after N attempts without blocking other members."
     }
   ],
-  "updated_at": "2026-12-06T11:03:13.721Z"
+  "updated_at": "2026-12-06T11:04:36.050Z"
 }
