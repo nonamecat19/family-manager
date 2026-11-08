@@ -40,6 +40,10 @@ export default function NotesScreen() {
       <NoteListBody
         notes={rows}
         loading={notes.isPending}
+        onEndReached={() => {
+          if (notes.hasNextPage && !notes.isFetchingNextPage) void notes.fetchNextPage();
+        }}
+        loadingMore={notes.isFetchingNextPage}
         density={shell.density}
         queued={queue.queued}
         onOpen={(id) => router.push(`/(app)/note/${id}`)}

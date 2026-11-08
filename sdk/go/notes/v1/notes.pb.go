@@ -1575,6 +1575,7 @@ type ListNotesRequest struct {
 	Sort            NoteSort               `protobuf:"varint,5,opt,name=sort,proto3,enum=notes.v1.NoteSort" json:"sort,omitempty"`
 	PageSize        int32                  `protobuf:"varint,6,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	ArchivedOnly    bool                   `protobuf:"varint,7,opt,name=archived_only,json=archivedOnly,proto3" json:"archived_only,omitempty"`
+	PageToken       string                 `protobuf:"bytes,8,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1658,9 +1659,17 @@ func (x *ListNotesRequest) GetArchivedOnly() bool {
 	return false
 }
 
+func (x *ListNotesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
 type ListNotesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Notes         []*Note                `protobuf:"bytes,1,rep,name=notes,proto3" json:"notes,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1700,6 +1709,13 @@ func (x *ListNotesResponse) GetNotes() []*Note {
 		return x.Notes
 	}
 	return nil
+}
+
+func (x *ListNotesResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 type UpdateNoteRequest struct {
@@ -3502,7 +3518,7 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	"\x0eGetNoteRequest\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\"5\n" +
 	"\x0fGetNoteResponse\x12\"\n" +
-	"\x04note\x18\x01 \x01(\v2\x0e.notes.v1.NoteR\x04note\"\x8c\x02\n" +
+	"\x04note\x18\x01 \x01(\v2\x0e.notes.v1.NoteR\x04note\"\xab\x02\n" +
 	"\x10ListNotesRequest\x12\x1f\n" +
 	"\vnotebook_id\x18\x01 \x01(\tR\n" +
 	"notebookId\x12!\n" +
@@ -3512,9 +3528,12 @@ const file_notes_v1_notes_proto_rawDesc = "" +
 	"sharedOnly\x12&\n" +
 	"\x04sort\x18\x05 \x01(\x0e2\x12.notes.v1.NoteSortR\x04sort\x12\x1b\n" +
 	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\x12#\n" +
-	"\rarchived_only\x18\a \x01(\bR\farchivedOnly\"9\n" +
+	"\rarchived_only\x18\a \x01(\bR\farchivedOnly\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\b \x01(\tR\tpageToken\"a\n" +
 	"\x11ListNotesResponse\x12$\n" +
-	"\x05notes\x18\x01 \x03(\v2\x0e.notes.v1.NoteR\x05notes\"\x96\x01\n" +
+	"\x05notes\x18\x01 \x03(\v2\x0e.notes.v1.NoteR\x05notes\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x96\x01\n" +
 	"\x11UpdateNoteRequest\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12'\n" +

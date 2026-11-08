@@ -86,6 +86,45 @@ class NotesRpcServiceIT extends AbstractIntegrationTest {
         when(callers.requireFamilyId()).thenReturn(FAMILY);
     }
 
+    @Test
+    void listNotesContinuationVisitsEveryVisibleNoteOncePerSortMode() {
+        java.util.Set<String> created = new java.util.HashSet<>();
+        for (int i = 0; i < 5; i++) {
+            created.add(createNote("paged-" + i));
+        }
+
+        for (com.nnc.familymanager.notes.v1.NoteSort sort : java.util.List.of(
+                com.nnc.familymanager.notes.v1.NoteSort.NOTE_SORT_UPDATED,
+                com.nnc.familymanager.notes.v1.NoteSort.NOTE_SORT_CREATED,
+                com.nnc.familymanager.notes.v1.NoteSort.NOTE_SORT_TITLE)) {
+            java.util.List<String> seen = new java.util.ArrayList<>();
+            String token = "";
+            int pages = 0;
+            do {
+                var page = (com.nnc.familymanager.notes.v1.ListNotesResponse) rpc.procedure("ListNotes").invoke(
+                        ListNotesRequest.newBuilder().setSort(sort).setPageSize(2).setPageToken(token).build());
+                assertThat(page.getNotesCount()).isLessThanOrEqualTo(2);
+                page.getNotesList().forEach(note -> seen.add(note.getId()));
+                token = page.getNextPageToken();
+                pages++;
+            } while (!token.isEmpty() && pages < 500);
+
+            assertThat(seen).doesNotHaveDuplicates().containsAll(created);
+        }
+    }
+
+    @Test
+    void listNotesWithoutTokenKeepsFirstPageAndRejectsForeignTokens() {
+        createNote("first-page");
+        var plain = (com.nnc.familymanager.notes.v1.ListNotesResponse) rpc.procedure("ListNotes")
+                .invoke(ListNotesRequest.getDefaultInstance());
+        assertThat(plain.getNotesList()).isNotEmpty();
+
+        ConnectException refused = catchThrowableOfType(ConnectException.class, () -> rpc.procedure("ListNotes")
+                .invoke(ListNotesRequest.newBuilder().setPageToken("garbage").build()));
+        assertThat(refused.code()).isEqualTo(ConnectCode.INVALID_ARGUMENT);
+    }
+
     private String createNote(String title) {
         return ((com.nnc.familymanager.notes.v1.CreateNoteResponse) rpc.procedure("CreateNote").invoke(
                 CreateNoteRequest.newBuilder()

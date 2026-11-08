@@ -15,6 +15,7 @@ import { Slot, Tabs, usePathname, useRouter, useSegments } from "expo-router";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Modal,
   Pressable,
   ScrollView,
@@ -46,6 +47,7 @@ import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";
 import { makeBlock } from "../../components/editor/index.ts";
 import type { QueuedNote } from "../../components/offline/index.ts";
+import { buildListRows } from "../../components/listRows.ts";
 
 
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -849,6 +851,10 @@ function NoteListPane() {
       <NoteListBody
         notes={rows}
         loading={notes.isPending}
+        onEndReached={() => {
+          if (notes.hasNextPage && !notes.isFetchingNextPage) void notes.fetchNextPage();
+        }}
+        loadingMore={notes.isFetchingNextPage}
         density={shell.density}
         selectedId={selectedId}
         onOpen={(id) => router.push(`/(app)/note/${id}`)}
@@ -924,6 +930,8 @@ export interface NoteListBodyProps {
   emptyBody: string;
   onNewNote?: () => void;
   queued?: readonly QueuedNote[];
+  onEndReached?: () => void;
+  loadingMore?: boolean;
 }
 
 export function NoteListBody({
@@ -936,6 +944,8 @@ export function NoteListBody({
   emptyBody,
   onNewNote,
   queued = [],
+  onEndReached,
+  loadingMore = false,
 }: NoteListBodyProps) {
   const { nameOf } = useMemberDirectory();
 
@@ -957,52 +967,62 @@ export function NoteListBody({
     );
   }
 
-  const groups = groupByRecency(notes);
+  const rows = buildListRows(queued, groupByRecency(notes), density === "dense");
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false}>
-      {queued.map((item) => (
-        <View key={item.clientId} className="border-b border-neutral-300 px-lg py-3.25">
-          <View className="flex-row items-center gap-1.75">
-            <Text className="font-fig-med text-14 text-fg" numberOfLines={1}>
-              {item.title || strings.common.untitled}
-            </Text>
-            <View className="ml-auto h-[7px] w-[7px] rounded-full bg-neutral-600" />
+    <FlatList
+      data={rows}
+      keyExtractor={(row) => row.key}
+      showsVerticalScrollIndicator={false}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.6}
+      initialNumToRender={14}
+      windowSize={7}
+      maxToRenderPerBatch={12}
+      removeClippedSubviews
+      ListFooterComponent={
+        loadingMore ? (
+          <View className="items-center py-4">
+            <ActivityIndicator color={organic.accent.DEFAULT} />
           </View>
-          <Text className="pt-xs font-fig text-11 text-neutral-600">
-            {strings.list.notSynced}
-          </Text>
-        </View>
-      ))}
-
-      {groups.map((group) => (
-        <View key={group.label}>
-          {density === "dense" ? (
+        ) : null
+      }
+      renderItem={({ item: row }) => {
+        if (row.kind === "queued") {
+          return (
+            <View className="border-b border-neutral-300 px-lg py-3.25">
+              <View className="flex-row items-center gap-1.75">
+                <Text className="font-fig-med text-14 text-fg" numberOfLines={1}>
+                  {row.item.title || strings.common.untitled}
+                </Text>
+                <View className="ml-auto h-[7px] w-[7px] rounded-full bg-neutral-600" />
+              </View>
+              <Text className="pt-xs font-fig text-11 text-neutral-600">
+                {strings.list.notSynced}
+              </Text>
+            </View>
+          );
+        }
+        if (row.kind === "header") {
+          return (
             <Text className="px-lg pb-xs pt-3.5 font-fig-semi text-10 uppercase text-neutral-600" style={{ letterSpacing: 1 }}>
-              {group.label}
+              {row.label}
             </Text>
-          ) : null}
-          {group.notes.map((note) =>
-            density === "dense" ? (
-              <DenseRow
-                key={note.id}
-                note={note}
-                selected={note.id === selectedId}
-                onPress={() => onOpen(note.id)}
-              />
-            ) : (
-              <CardRow
-                key={note.id}
-                note={note}
-                editorName={nameOf(note.lastEditedByUserId)}
-                selected={note.id === selectedId}
-                onPress={() => onOpen(note.id)}
-              />
-            ),
-          )}
-        </View>
-      ))}
-    </ScrollView>
+          );
+        }
+        const note = row.note;
+        return density === "dense" ? (
+          <DenseRow note={note} selected={note.id === selectedId} onPress={() => onOpen(note.id)} />
+        ) : (
+          <CardRow
+            note={note}
+            editorName={nameOf(note.lastEditedByUserId)}
+            selected={note.id === selectedId}
+            onPress={() => onOpen(note.id)}
+          />
+        );
+      }}
+    />
   );
 }
 

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
   Block,
@@ -10,6 +10,7 @@ import type {
 } from "@fm/sdk/notes/v1/notes_pb";
 
 import { blocksToPlainText, countTasks } from "./noteBlocks.ts";
+import { flattenNotePages, patchNoteList, type NoteListData } from "./noteLists.ts";
 import { useClients } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
 
@@ -92,20 +93,22 @@ const NOTE_LISTS = { queryKey: [...queryKeys.notes, "list"] } as const;
 
 export function useNotes(filters: NoteListFilters = {}, opts: { enabled?: boolean } = {}) {
   const { notes } = useClients();
-  return useQuery({
-    queryKey: queryKeys.notesList(filters),
-    queryFn: async () =>
-      (
-        await notes.listNotes({
-          notebookId: filters.notebookId ?? "",
-          starredOnly: filters.starredOnly ?? false,
-          includeArchived: filters.includeArchived ?? false,
-          archivedOnly: filters.archivedOnly ?? false,
-          sharedOnly: filters.sharedOnly ?? false,
-          sort: filters.sort,
-          pageSize: filters.pageSize ?? 0,
-        })
-      ).notes,
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.notesList(filters), "pages"] as const,
+    initialPageParam: "",
+    queryFn: ({ pageParam }) =>
+      notes.listNotes({
+        notebookId: filters.notebookId ?? "",
+        starredOnly: filters.starredOnly ?? false,
+        includeArchived: filters.includeArchived ?? false,
+        archivedOnly: filters.archivedOnly ?? false,
+        sharedOnly: filters.sharedOnly ?? false,
+        sort: filters.sort,
+        pageSize: filters.pageSize ?? 0,
+        pageToken: pageParam,
+      }),
+    getNextPageParam: (page) => page.nextPageToken || undefined,
+    select: flattenNotePages,
     enabled: opts.enabled ?? true,
   });
 }
@@ -412,14 +415,5 @@ function patchNote(
   patch: (note: Note) => Note,
 ) {
   qc.setQueryData<Note | null>(queryKeys.note(noteId), (note) => (note ? patch(note) : note));
-  qc.setQueriesData<readonly Note[]>(NOTE_LISTS, (list) => {
-    if (!list) return list;
-    let found = false;
-    const next = list.map((note) => {
-      if (note.id !== noteId) return note;
-      found = true;
-      return patch(note);
-    });
-    return found ? next : list;
-  });
+  qc.setQueriesData<NoteListData<Note>>(NOTE_LISTS, (data) => patchNoteList(data, noteId, patch));
 }

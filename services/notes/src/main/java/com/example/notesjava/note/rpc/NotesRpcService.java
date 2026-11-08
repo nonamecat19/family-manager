@@ -50,7 +50,6 @@ import com.nnc.familymanager.notes.v1.ListSharesRequest;
 import com.nnc.familymanager.notes.v1.ListSharesResponse;
 import com.nnc.familymanager.notes.v1.MoveNoteRequest;
 import com.nnc.familymanager.notes.v1.MoveNoteResponse;
-import com.nnc.familymanager.notes.v1.NoteSort;
 import com.nnc.familymanager.notes.v1.ResolveCommentRequest;
 import com.nnc.familymanager.notes.v1.ResolveCommentResponse;
 import com.nnc.familymanager.notes.v1.SearchFacet;
@@ -74,7 +73,6 @@ import com.nnc.familymanager.notes.v1.UpdateNotebookResponse;
 import com.nnc.familymanager.notes.v1.UploadNoteImageRequest;
 import com.nnc.familymanager.notes.v1.UploadNoteImageResponse;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -234,10 +232,25 @@ public class NotesRpcService extends ConnectService {
             spec = spec.and(AccessSpecifications.sharedWithMe(viewer.familyId(), viewer.userId()));
         }
 
-        Page<Note> page = notes.findAll(spec, PageRequest.of(0, pageSize, sortFor(request.getSort())));
+        if (!request.getPageToken().isEmpty()) {
+            try {
+                spec = spec.and(NoteCursor.decode(request.getPageToken(), request.getSort()).predicate());
+            } catch (IllegalArgumentException ex) {
+                throw ConnectException.invalidArgument("page_token is not valid");
+            }
+        }
+
+        Specification<Note> query = spec;
+        List<Note> fetched = notes.findBy(query,
+                q -> q.sortBy(NoteCursor.orderBy(request.getSort())).limit(pageSize + 1).all());
+        boolean more = fetched.size() > pageSize;
+        List<Note> page = more ? fetched.subList(0, pageSize) : fetched;
 
         ListNotesResponse.Builder response = ListNotesResponse.newBuilder();
-        response.addAllNotes(toProto(viewer, page.getContent()));
+        response.addAllNotes(toProto(viewer, page));
+        if (more) {
+            response.setNextPageToken(NoteCursor.after(request.getSort(), page.get(page.size() - 1)).encode());
+        }
         return response.build();
     }
 
@@ -721,14 +734,6 @@ public class NotesRpcService extends ConnectService {
                 predicates.add(builder.isFalse(root.get("archived")));
             }
             return builder.and(predicates.toArray(Predicate[]::new));
-        };
-    }
-
-    private Sort sortFor(NoteSort sort) {
-        return switch (sort) {
-            case NOTE_SORT_CREATED -> Sort.by(Sort.Direction.DESC, "createdAt");
-            case NOTE_SORT_TITLE -> Sort.by(Sort.Direction.ASC, "title");
-            default -> Sort.by(Sort.Direction.DESC, "updatedAt");
         };
     }
 
