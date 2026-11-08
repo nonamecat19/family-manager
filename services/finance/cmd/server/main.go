@@ -125,12 +125,16 @@ func run() error {
 	})
 
 	if bus != nil {
-		stopProjection, perr := projection.NewMembers(st.Queries(), log).Subscribe(ctx, bus)
-		if perr != nil {
-			log.Warn("member projection disabled", slog.String("error", perr.Error()))
-		} else {
-			defer stopProjection()
-		}
+		projectionCtx, stopProjection := context.WithCancel(ctx)
+		projectionDone := make(chan struct{})
+		go func() {
+			defer close(projectionDone)
+			projection.NewMembers(st.Queries(), log).Run(projectionCtx, bus)
+		}()
+		defer func() {
+			stopProjection()
+			<-projectionDone
+		}()
 	}
 
 	go scheduler.NewInstallments(h, cfg.InstallmentTick, log).Run(ctx)

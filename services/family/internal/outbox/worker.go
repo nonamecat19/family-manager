@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -66,6 +67,8 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
+var errCorruptPayload = errors.New("corrupt payload")
+
 func (w *Worker) drain(ctx context.Context) {
 	for ctx.Err() == nil {
 		rows, err := w.store.ClaimFamilyOutboxEvents(ctx, db.ClaimFamilyOutboxEventsParams{
@@ -91,7 +94,7 @@ func (w *Worker) drain(ctx context.Context) {
 
 func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
 	msg, err := decode(events.Subject(row.Subject), row.Payload)
-	if err != nil && row.Attempts+1 >= MaxPoisonAttempts {
+	if errors.Is(err, errCorruptPayload) && row.Attempts+1 >= MaxPoisonAttempts {
 		lastError := "dead-lettered: " + err.Error()
 		if _, saveErr := w.store.DeadLetterFamilyOutbox(ctx, db.DeadLetterFamilyOutboxParams{
 			ID: row.ID, LastError: &lastError,
@@ -156,7 +159,7 @@ func decode(subject events.Subject, payload []byte) (proto.Message, error) {
 		return nil, fmt.Errorf("family outbox: unsupported subject %q", subject)
 	}
 	if err := proto.Unmarshal(payload, msg); err != nil {
-		return nil, fmt.Errorf("family outbox: decode %s: %w", subject, err)
+		return nil, fmt.Errorf("family outbox: decode %s: %w: %w", subject, errCorruptPayload, err)
 	}
 	return msg, nil
 }

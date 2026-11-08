@@ -159,7 +159,7 @@ func run() error {
 		if relayDone != nil {
 			<-relayDone
 			if err := relay.Drain(shutdownCtx); err != nil {
-				return fmt.Errorf("drain recipes outbox: %w", err)
+				log.Warn("recipes outbox not drained, rows stay queued", slog.String("error", err.Error()))
 			}
 		}
 		return nil

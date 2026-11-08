@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -16,6 +17,8 @@ import (
 )
 
 const MaxPoisonAttempts = 5
+
+var errCorruptPayload = errors.New("corrupt payload")
 
 type Store interface {
 	DeadLetterFinanceOutbox(context.Context, db.DeadLetterFinanceOutboxParams) (int64, error)
@@ -86,7 +89,7 @@ func (w *Worker) drain(ctx context.Context) {
 func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) {
 	subject := events.Subject(row.Subject)
 	msg, err := decode(subject, row.Payload)
-	if err != nil && row.Attempts+1 >= MaxPoisonAttempts {
+	if errors.Is(err, errCorruptPayload) && row.Attempts+1 >= MaxPoisonAttempts {
 		persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
 		_, saveErr := w.store.DeadLetterFinanceOutbox(persistCtx, db.DeadLetterFinanceOutboxParams{
 			ID: row.ID, LastError: "dead-lettered: " + err.Error(),
@@ -178,6 +181,10 @@ func decode(subject events.Subject, payload []byte) (proto.Message, error) {
 		return nil, fmt.Errorf("finance outbox: unsupported subject %q", subject)
 	}
 	if err := protojson.Unmarshal(payload, msg); err != nil {
+		lenient := protojson.UnmarshalOptions{DiscardUnknown: true}
+		if lenient.Unmarshal(payload, msg.ProtoReflect().New().Interface()) != nil {
+			err = fmt.Errorf("%w: %w", errCorruptPayload, err)
+		}
 		return nil, fmt.Errorf("finance outbox: decode %s: %w", subject, err)
 	}
 	return msg, nil
