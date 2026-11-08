@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
@@ -45,8 +44,6 @@ func newTestHandler(t *testing.T) (*Handler, *fakeStore, *recorder) {
 type concurrentCreateStore struct {
 	*fakeStore
 	transactionMu sync.Mutex
-	responseMu    sync.Mutex
-	responses     map[string]db.GetIdempotencyKeyWithHashRow
 	entered       sync.WaitGroup
 }
 
@@ -58,42 +55,12 @@ func (s *concurrentCreateStore) InTx(_ context.Context, fn func(db.Querier) erro
 	return fn(s)
 }
 
-func (s *concurrentCreateStore) LockIdempotencyKey(_ context.Context, _ string) error {
-	return nil
-}
-
-func (s *concurrentCreateStore) GetIdempotencyKeyWithHash(
-	_ context.Context, arg db.GetIdempotencyKeyWithHashParams,
-) (db.GetIdempotencyKeyWithHashRow, error) {
-	s.responseMu.Lock()
-	defer s.responseMu.Unlock()
-	row, ok := s.responses[id(arg.FamilyID)+":"+arg.Key]
-	if !ok {
-		return db.GetIdempotencyKeyWithHashRow{}, pgx.ErrNoRows
-	}
-	return row, nil
-}
-
-func (s *concurrentCreateStore) SetIdempotencyKey(_ context.Context, arg db.SetIdempotencyKeyParams) error {
-	s.responseMu.Lock()
-	defer s.responseMu.Unlock()
-	s.responses[id(arg.FamilyID)+":"+arg.Key] = db.GetIdempotencyKeyWithHashRow{
-		RequestHash:  arg.RequestHash,
-		Operation:    arg.Operation,
-		ResponseBody: arg.ResponseBody,
-	}
-	return nil
-}
-
 func TestCreateTransactionConcurrentIdempotencyCreatesOneTransaction(t *testing.T) {
 	base := newFakeStore()
 	rec := &recorder{}
 	base.recorder = rec
 	account := seedAccount(base, "Shared", "cash", visibilityShared, "", 0)
-	store := &concurrentCreateStore{
-		fakeStore: base,
-		responses: map[string]db.GetIdempotencyKeyWithHashRow{},
-	}
+	store := &concurrentCreateStore{fakeStore: base}
 	store.entered.Add(2)
 	h := New(Options{
 		Queries: store,

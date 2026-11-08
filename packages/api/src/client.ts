@@ -1,6 +1,7 @@
 import { createClient, type Client, type Interceptor } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 
+import { idempotencyInterceptor } from "./idempotency.ts";
 import { requestIdInterceptor } from "./requestId.ts";
 
 import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
@@ -28,7 +29,11 @@ export interface ClientsOptions {
   getAccessToken: () => Promise<string | null>;
 }
 
-function createTransport(url: string, getAccessToken: ClientsOptions["getAccessToken"]) {
+function createTransport(
+  url: string,
+  getAccessToken: ClientsOptions["getAccessToken"],
+  extra: Interceptor[] = [],
+) {
   const auth: Interceptor = (next) => async (req) => {
     if (!PUBLIC_PROCEDURES.has(`${req.service.typeName}/${req.method.name}`)) {
       const token = await getAccessToken();
@@ -40,7 +45,7 @@ function createTransport(url: string, getAccessToken: ClientsOptions["getAccessT
   return createConnectTransport({
     baseUrl: url,
     useBinaryFormat: false,
-    interceptors: [requestIdInterceptor, auth],
+    interceptors: [requestIdInterceptor, auth, ...extra],
   });
 }
 
@@ -63,7 +68,7 @@ export function createClients(opts: ClientsOptions): Clients {
     auth: createClient(AuthService, createTransport(urlFor("auth"), opts.getAccessToken)),
     capture: createClient(CaptureService, createTransport(urlFor("capture"), opts.getAccessToken)),
     family: createClient(FamilyService, createTransport(urlFor("family"), opts.getAccessToken)),
-    finance: createClient(FinanceService, createTransport(urlFor("finance"), opts.getAccessToken)),
+    finance: createClient(FinanceService, createTransport(urlFor("finance"), opts.getAccessToken, [idempotencyInterceptor()])),
     recipes: createClient(RecipesService, createTransport(urlFor("recipes"), opts.getAccessToken)),
     notes: createClient(NotesService, createTransport(urlFor("notes"), opts.getAccessToken)),
     notifications: createClient(

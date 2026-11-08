@@ -9,14 +9,13 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
 
-func (h *Handler) CreateTransaction(
+func (h *Handler) createTransaction(
 	ctx context.Context, req *connect.Request[financev1.CreateTransactionRequest],
 ) (*connect.Response[financev1.CreateTransactionResponse], error) {
 	c, err := h.caller(ctx)
@@ -28,21 +27,6 @@ func (h *Handler) CreateTransaction(
 		return nil, err
 	}
 	msg := req.Msg
-
-	idemKey := msg.GetIdempotencyKey()
-	requestHash, err := h.requestHash(msg)
-	if err != nil {
-		return nil, h.internal(ctx, err, "compute request hash")
-	}
-	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "CreateTransaction", requestHash); err != nil {
-		return nil, err
-	} else if found {
-		var resp financev1.CreateTransactionResponse
-		if err := protojson.Unmarshal(cached, &resp); err != nil {
-			return nil, h.internal(ctx, err, "unmarshal cached response")
-		}
-		return connect.NewResponse(&resp), nil
-	}
 
 	txType := txTypeFromProto(msg.GetType())
 	if txType == kindTransfer {
@@ -109,27 +93,7 @@ func (h *Handler) CreateTransaction(
 	var view transactionView
 	var after budgetImpact
 	var out *financev1.CreateTransactionResponse
-	replayed := false
 	err = h.tx.InTx(ctx, func(q db.Querier) error {
-		if idemKey != "" {
-			lockKey := pgconv.UUIDString(c.familyID) + ":" + idemKey
-			if err := q.LockIdempotencyKey(ctx, lockKey); err != nil {
-				return err
-			}
-			cached, found, err := h.checkIdempotencyWithQuerier(ctx, q, c, idemKey, "CreateTransaction", requestHash)
-			if err != nil {
-				return err
-			}
-			if found {
-				out = &financev1.CreateTransactionResponse{}
-				if err := protojson.Unmarshal(cached, out); err != nil {
-					return err
-				}
-				replayed = true
-				return nil
-			}
-		}
-
 		row, err = q.CreateTransaction(ctx, db.CreateTransactionParams{
 			FamilyID: c.familyID, Type: txType, AccountID: accountID, CategoryID: categoryID,
 			AmountMinor: amount, CurrencyCode: account.CurrencyCode,
@@ -162,20 +126,7 @@ func (h *Handler) CreateTransaction(
 		}); err != nil {
 			return err
 		}
-		if err := h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), account.Visibility != visibilityShared); err != nil {
-			return err
-		}
-		if idemKey == "" {
-			return nil
-		}
-		body, err := protojson.Marshal(out)
-		if err != nil {
-			return err
-		}
-		return q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-			FamilyID: c.familyID, Key: idemKey, Operation: "CreateTransaction",
-			RequestHash: requestHash, ResponseBody: body,
-		})
+		return h.enqueueBudgetChanges(ctx, q, c, before, after, pgconv.UUIDString(row.ID), account.Visibility != visibilityShared)
 	})
 	if err != nil {
 		var connectErr *connect.Error
@@ -184,10 +135,6 @@ func (h *Handler) CreateTransaction(
 		}
 		return nil, h.internal(ctx, err, "create transaction")
 	}
-	if replayed {
-		return connect.NewResponse(out), nil
-	}
-
 	return connect.NewResponse(out), nil
 }
 
@@ -234,7 +181,7 @@ func (h *Handler) GetTransaction(
 	}), nil
 }
 
-func (h *Handler) UpdateTransaction(
+func (h *Handler) updateTransaction(
 	ctx context.Context, req *connect.Request[financev1.UpdateTransactionRequest],
 ) (*connect.Response[financev1.UpdateTransactionResponse], error) {
 	c, err := h.caller(ctx)
@@ -246,21 +193,6 @@ func (h *Handler) UpdateTransaction(
 		return nil, err
 	}
 	msg := req.Msg
-
-	idemKey := msg.GetIdempotencyKey()
-	requestHash, err := h.requestHash(msg)
-	if err != nil {
-		return nil, h.internal(ctx, err, "compute request hash")
-	}
-	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "UpdateTransaction", requestHash); err != nil {
-		return nil, err
-	} else if found {
-		var resp financev1.UpdateTransactionResponse
-		if err := protojson.Unmarshal(cached, &resp); err != nil {
-			return nil, h.internal(ctx, err, "unmarshal cached response")
-		}
-		return connect.NewResponse(&resp), nil
-	}
 
 	id, err := requireUUID("transaction_id", msg.GetTransactionId())
 	if err != nil {
@@ -432,10 +364,6 @@ func (h *Handler) UpdateTransaction(
 		AffectedBudgets: after.visible,
 	}
 
-	if err := h.storeIdempotency(ctx, c, idemKey, "UpdateTransaction", requestHash, out); err != nil {
-		return nil, h.internal(ctx, err, "store idempotency key")
-	}
-
 	return connect.NewResponse(out), nil
 }
 
@@ -446,7 +374,7 @@ func occurredOnOf(params db.UpdateTransactionParams, existing db.GetVisibleTrans
 	return existing.OccurredOn.Time
 }
 
-func (h *Handler) DeleteTransaction(
+func (h *Handler) deleteTransaction(
 	ctx context.Context, req *connect.Request[financev1.DeleteTransactionRequest],
 ) (*connect.Response[financev1.DeleteTransactionResponse], error) {
 	c, err := h.caller(ctx)
@@ -458,21 +386,6 @@ func (h *Handler) DeleteTransaction(
 		return nil, err
 	}
 	msg := req.Msg
-
-	idemKey := msg.GetIdempotencyKey()
-	requestHash, err := h.requestHash(msg)
-	if err != nil {
-		return nil, h.internal(ctx, err, "compute request hash")
-	}
-	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "DeleteTransaction", requestHash); err != nil {
-		return nil, err
-	} else if found {
-		var resp financev1.DeleteTransactionResponse
-		if err := protojson.Unmarshal(cached, &resp); err != nil {
-			return nil, h.internal(ctx, err, "unmarshal cached response")
-		}
-		return connect.NewResponse(&resp), nil
-	}
 
 	id, err := requireUUID("transaction_id", msg.GetTransactionId())
 	if err != nil {
@@ -525,10 +438,6 @@ func (h *Handler) DeleteTransaction(
 	}
 
 	out := &financev1.DeleteTransactionResponse{AffectedBudgets: after.visible}
-
-	if err := h.storeIdempotency(ctx, c, idemKey, "DeleteTransaction", requestHash, out); err != nil {
-		return nil, h.internal(ctx, err, "store idempotency key")
-	}
 
 	return connect.NewResponse(out), nil
 }

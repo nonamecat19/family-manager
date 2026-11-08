@@ -33,7 +33,7 @@ func (h *Handler) ListReminders(
 	return connect.NewResponse(&financev1.ListRemindersResponse{Reminders: out}), nil
 }
 
-func (h *Handler) UpsertReminder(
+func (h *Handler) upsertReminder(
 	ctx context.Context, req *connect.Request[financev1.UpsertReminderRequest],
 ) (*connect.Response[financev1.UpsertReminderResponse], error) {
 	c, err := h.caller(ctx)
@@ -93,7 +93,7 @@ func (h *Handler) UpsertReminder(
 	}), nil
 }
 
-func (h *Handler) DeleteReminder(
+func (h *Handler) deleteReminder(
 	ctx context.Context, req *connect.Request[financev1.DeleteReminderRequest],
 ) (*connect.Response[financev1.DeleteReminderResponse], error) {
 	c, err := h.caller(ctx)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -19,6 +20,9 @@ import (
 )
 
 type fakeStore struct {
+	commandMu sync.Mutex
+	commands  map[string]db.SaveCommandResultParams
+
 	settings                map[string]db.FinanceSetting
 	members                 map[string]db.FinanceMember
 	accounts                map[string]db.Account
@@ -1730,24 +1734,43 @@ func (r *recorder) sawSubject(want string) bool {
 
 var errBoom = errors.New("boom")
 
-func (s *fakeStore) DeleteExpiredIdempotencyKeys(_ context.Context) error {
+func commandScope(family, user pgtype.UUID, rpc, key string) string {
+	return id(family) + "|" + id(user) + "|" + rpc + "|" + key
+}
+
+func (s *fakeStore) LockCommandKey(_ context.Context, _ string) error { return nil }
+
+func (s *fakeStore) GetCommandResult(_ context.Context, arg db.GetCommandResultParams) (db.GetCommandResultRow, error) {
+	s.commandMu.Lock()
+	defer s.commandMu.Unlock()
+	row, ok := s.commands[commandScope(arg.FamilyID, arg.UserID, arg.Rpc, arg.Key)]
+	if !ok || !row.ExpiresAt.Time.After(arg.Now.Time) {
+		return db.GetCommandResultRow{}, pgx.ErrNoRows
+	}
+	return db.GetCommandResultRow{RequestHash: row.RequestHash, Response: row.Response}, nil
+}
+
+func (s *fakeStore) SaveCommandResult(_ context.Context, arg db.SaveCommandResultParams) error {
+	s.commandMu.Lock()
+	defer s.commandMu.Unlock()
+	if s.commands == nil {
+		s.commands = map[string]db.SaveCommandResultParams{}
+	}
+	s.commands[commandScope(arg.FamilyID, arg.UserID, arg.Rpc, arg.Key)] = arg
 	return nil
 }
 
-func (s *fakeStore) GetIdempotencyKey(_ context.Context, _ db.GetIdempotencyKeyParams) ([]byte, error) {
-	return nil, pgx.ErrNoRows
-}
-
-func (s *fakeStore) GetIdempotencyKeyWithHash(_ context.Context, _ db.GetIdempotencyKeyWithHashParams) (db.GetIdempotencyKeyWithHashRow, error) {
-	return db.GetIdempotencyKeyWithHashRow{}, pgx.ErrNoRows
-}
-
-func (s *fakeStore) LockIdempotencyKey(_ context.Context, _ string) error {
-	return nil
-}
-
-func (s *fakeStore) SetIdempotencyKey(_ context.Context, _ db.SetIdempotencyKeyParams) error {
-	return nil
+func (s *fakeStore) DeleteExpiredCommandResults(_ context.Context, now pgtype.Timestamptz) (int64, error) {
+	s.commandMu.Lock()
+	defer s.commandMu.Unlock()
+	var removed int64
+	for scope, row := range s.commands {
+		if !row.ExpiresAt.Time.After(now.Time) {
+			delete(s.commands, scope)
+			removed++
+		}
+	}
+	return removed, nil
 }
 
 var _ db.Querier = (*fakeStore)(nil)

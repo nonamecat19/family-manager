@@ -121,7 +121,7 @@ func (h *Handler) ListInvestments(
 	return connect.NewResponse(&financev1.ListInvestmentsResponse{Investments: out}), nil
 }
 
-func (h *Handler) CreateInvestment(
+func (h *Handler) createInvestment(
 	ctx context.Context, req *connect.Request[financev1.CreateInvestmentRequest],
 ) (*connect.Response[financev1.CreateInvestmentResponse], error) {
 	c, err := h.caller(ctx)
@@ -194,7 +194,7 @@ func (h *Handler) getInvestment(ctx context.Context, c caller, raw string) (db.I
 	return row, nil
 }
 
-func (h *Handler) UpdateInvestment(
+func (h *Handler) updateInvestment(
 	ctx context.Context, req *connect.Request[financev1.UpdateInvestmentRequest],
 ) (*connect.Response[financev1.UpdateInvestmentResponse], error) {
 	c, err := h.caller(ctx)
@@ -258,7 +258,7 @@ func (h *Handler) UpdateInvestment(
 	return connect.NewResponse(&financev1.UpdateInvestmentResponse{Investment: view}), nil
 }
 
-func (h *Handler) SetInvestmentValue(
+func (h *Handler) setInvestmentValue(
 	ctx context.Context, req *connect.Request[financev1.SetInvestmentValueRequest],
 ) (*connect.Response[financev1.SetInvestmentValueResponse], error) {
 	c, err := h.caller(ctx)
@@ -299,7 +299,7 @@ func (h *Handler) SetInvestmentValue(
 	return connect.NewResponse(&financev1.SetInvestmentValueResponse{Investment: view}), nil
 }
 
-func (h *Handler) DeleteInvestment(
+func (h *Handler) deleteInvestment(
 	ctx context.Context, req *connect.Request[financev1.DeleteInvestmentRequest],
 ) (*connect.Response[financev1.DeleteInvestmentResponse], error) {
 	c, err := h.caller(ctx)

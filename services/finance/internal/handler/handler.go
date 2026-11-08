@@ -2,8 +2,6 @@ package handler
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,8 +11,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
@@ -347,61 +343,6 @@ func checkBatch(field string, ids []string) error {
 	return nil
 }
 
-func (h *Handler) requestHash(msg proto.Message) (string, error) {
-	b, err := protojson.Marshal(msg)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
-}
-
-func (h *Handler) checkIdempotency(ctx context.Context, c caller, key string, operation string, requestHash string) ([]byte, bool, error) {
-	return h.checkIdempotencyWithQuerier(ctx, h.q, c, key, operation, requestHash)
-}
-
-func (h *Handler) checkIdempotencyWithQuerier(ctx context.Context, q db.Querier, c caller, key string, operation string, requestHash string) ([]byte, bool, error) {
-	if key == "" {
-		return nil, false, nil
-	}
-	row, err := q.GetIdempotencyKeyWithHash(ctx, db.GetIdempotencyKeyWithHashParams{
-		FamilyID: c.familyID,
-		Key:      key,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, nil
-		}
-		return nil, false, h.internal(ctx, err, "get idempotency key")
-	}
-	if row.RequestHash != requestHash {
-		return nil, false, connect.NewError(connect.CodeInvalidArgument,
-			errors.New("idempotency key reused with different request"))
-	}
-	if row.Operation != operation {
-		return nil, false, connect.NewError(connect.CodeInvalidArgument,
-			errors.New("idempotency key reused for different operation"))
-	}
-	return row.ResponseBody, true, nil
-}
-
-func (h *Handler) storeIdempotency(ctx context.Context, c caller, key string, operation string, requestHash string, response proto.Message) error {
-	if key == "" {
-		return nil
-	}
-	body, err := protojson.Marshal(response)
-	if err != nil {
-		return err
-	}
-	return h.q.SetIdempotencyKey(ctx, db.SetIdempotencyKeyParams{
-		FamilyID:     c.familyID,
-		Key:          key,
-		Operation:    operation,
-		RequestHash:  requestHash,
-		ResponseBody: body,
-	})
-}
-
 var defaultTaxonomy = []struct {
 	name       string
 	icon       string
@@ -436,7 +377,7 @@ var defaultIncomeTaxonomy = []struct {
 	}},
 }
 
-func (h *Handler) BootstrapHousehold(
+func (h *Handler) bootstrapHousehold(
 	ctx context.Context, req *connect.Request[financev1.BootstrapHouseholdRequest],
 ) (*connect.Response[financev1.BootstrapHouseholdResponse], error) {
 	c, err := h.caller(ctx)
@@ -444,21 +385,6 @@ func (h *Handler) BootstrapHousehold(
 		return nil, err
 	}
 	msg := req.Msg
-
-	idemKey := msg.GetIdempotencyKey()
-	requestHash, err := h.requestHash(msg)
-	if err != nil {
-		return nil, h.internal(ctx, err, "compute request hash")
-	}
-	if cached, found, err := h.checkIdempotency(ctx, c, idemKey, "BootstrapHousehold", requestHash); err != nil {
-		return nil, err
-	} else if found {
-		var resp financev1.BootstrapHouseholdResponse
-		if err := protojson.Unmarshal(cached, &resp); err != nil {
-			return nil, h.internal(ctx, err, "unmarshal cached response")
-		}
-		return connect.NewResponse(&resp), nil
-	}
 
 	if err := h.ensureSelf(ctx, c); err != nil {
 		return nil, err
@@ -560,9 +486,6 @@ func (h *Handler) BootstrapHousehold(
 	}
 
 	resp := connect.NewResponse(out)
-	if err := h.storeIdempotency(ctx, c, idemKey, "BootstrapHousehold", requestHash, out); err != nil {
-		return nil, h.internal(ctx, err, "store idempotency key")
-	}
 	return resp, nil
 }
 
@@ -582,7 +505,7 @@ func (h *Handler) GetFinanceSettings(
 	}), nil
 }
 
-func (h *Handler) UpdateFinanceSettings(
+func (h *Handler) updateFinanceSettings(
 	ctx context.Context, req *connect.Request[financev1.UpdateFinanceSettingsRequest],
 ) (*connect.Response[financev1.UpdateFinanceSettingsResponse], error) {
 	c, err := h.caller(ctx)
@@ -631,7 +554,7 @@ func (h *Handler) UpdateFinanceSettings(
 	}), nil
 }
 
-func (h *Handler) SetOverspendNotifications(
+func (h *Handler) setOverspendNotifications(
 	ctx context.Context, req *connect.Request[financev1.SetOverspendNotificationsRequest],
 ) (*connect.Response[financev1.SetOverspendNotificationsResponse], error) {
 	c, err := h.caller(ctx)
