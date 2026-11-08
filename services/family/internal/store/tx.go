@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nnc/family-manager/services/family/db"
@@ -18,7 +19,7 @@ func New(pool *pgxpool.Pool) *Pool { return &Pool{pool: pool} }
 func (p *Pool) Queries() db.Querier { return db.New(p.pool) }
 
 func (p *Pool) InTx(ctx context.Context, fn func(q db.Querier) error) error {
-	tx, err := p.pool.Begin(ctx)
+	tx, err := p.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
