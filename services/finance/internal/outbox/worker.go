@@ -15,7 +15,10 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+const MaxPoisonAttempts = 5
+
 type Store interface {
+	DeadLetterFinanceOutbox(context.Context, db.DeadLetterFinanceOutboxParams) (int64, error)
 	ClaimFinanceOutboxEvents(context.Context, db.ClaimFinanceOutboxEventsParams) ([]db.FinanceEventOutbox, error)
 	MarkFinanceOutboxPublished(context.Context, pgtype.UUID) (int64, error)
 	RecordFinanceOutboxFailure(context.Context, db.RecordFinanceOutboxFailureParams) (int64, error)
@@ -83,6 +86,20 @@ func (w *Worker) drain(ctx context.Context) {
 func (w *Worker) deliver(ctx context.Context, row db.FinanceEventOutbox) {
 	subject := events.Subject(row.Subject)
 	msg, err := decode(subject, row.Payload)
+	if err != nil && row.Attempts+1 >= MaxPoisonAttempts {
+		persistCtx, cancel := context.WithTimeout(ctx, w.timeout)
+		_, saveErr := w.store.DeadLetterFinanceOutbox(persistCtx, db.DeadLetterFinanceOutboxParams{
+			ID: row.ID, LastError: "dead-lettered: " + err.Error(),
+		})
+		cancel()
+		if saveErr != nil {
+			w.log.ErrorContext(ctx, "finance outbox dead-letter failed", slog.String("id", pgconv.UUIDString(row.ID)), slog.String("error", saveErr.Error()))
+			return
+		}
+		w.log.ErrorContext(ctx, "finance outbox row dead-lettered", slog.String("id", pgconv.UUIDString(row.ID)),
+			slog.String("subject", row.Subject), slog.String("error", err.Error()))
+		return
+	}
 	if err == nil && w.publisher == nil {
 		err = fmt.Errorf("finance outbox: event bus unavailable")
 	}

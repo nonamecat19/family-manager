@@ -26,6 +26,7 @@ type memoryStore struct {
 	failureCount         int
 	failureHasDeadline   bool
 	failureDeadline      time.Time
+	deadLettered         []db.DeadLetterFinanceOutboxParams
 }
 
 func (s *memoryStore) ClaimFinanceOutboxEvents(_ context.Context, params db.ClaimFinanceOutboxEventsParams) ([]db.FinanceEventOutbox, error) {

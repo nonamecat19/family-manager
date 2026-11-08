@@ -18,6 +18,8 @@ import (
 	"github.com/nnc/family-manager/services/recipes/internal/store"
 )
 
+const MaxPoisonAttempts = 5
+
 type Publisher interface {
 	PublishWithID(context.Context, events.Subject, string, proto.Message) error
 }
@@ -78,6 +80,17 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 		}
 		worked = true
 		msg, err := eventMessage(events.Subject(row.Subject), row.Payload)
+		if err != nil && int64(row.Attempts)+1 >= MaxPoisonAttempts {
+			if updateErr := q.DeadLetterRecipeEvent(ctx, db.DeadLetterRecipeEventParams{
+				ID: row.ID, LastError: "dead-lettered: " + err.Error(),
+			}); updateErr != nil {
+				return fmt.Errorf("dead-letter recipe event: %w", updateErr)
+			}
+			r.log.ErrorContext(ctx, "recipe event dead-lettered",
+				slog.String("event_id", pgconv.UUIDString(row.ID)),
+				slog.String("subject", row.Subject), slog.String("error", err.Error()))
+			return nil
+		}
 		if err == nil {
 			err = r.bus.PublishWithID(ctx, events.Subject(row.Subject), pgconv.UUIDString(row.ID), msg)
 		}

@@ -14,7 +14,10 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+const MaxPoisonAttempts = 5
+
 type Store interface {
+	DeadLetterFamilyOutbox(context.Context, db.DeadLetterFamilyOutboxParams) (int64, error)
 	ClaimFamilyOutboxEvents(context.Context, db.ClaimFamilyOutboxEventsParams) ([]db.FamilyEventOutbox, error)
 	MarkFamilyOutboxPublished(context.Context, pgtype.UUID) (int64, error)
 	RecordFamilyOutboxFailure(context.Context, db.RecordFamilyOutboxFailureParams) (int64, error)
@@ -88,6 +91,19 @@ func (w *Worker) drain(ctx context.Context) {
 
 func (w *Worker) deliver(ctx context.Context, row db.FamilyEventOutbox) {
 	msg, err := decode(events.Subject(row.Subject), row.Payload)
+	if err != nil && row.Attempts+1 >= MaxPoisonAttempts {
+		lastError := "dead-lettered: " + err.Error()
+		if _, saveErr := w.store.DeadLetterFamilyOutbox(ctx, db.DeadLetterFamilyOutboxParams{
+			ID: row.ID, LastError: &lastError,
+		}); saveErr != nil {
+			w.log.ErrorContext(ctx, "family outbox dead-letter failed", slog.String("id", uuidString(row.ID)),
+				slog.String("error", saveErr.Error()))
+			return
+		}
+		w.log.ErrorContext(ctx, "family outbox row dead-lettered", slog.String("id", uuidString(row.ID)),
+			slog.String("subject", row.Subject), slog.String("error", err.Error()))
+		return
+	}
 	if err == nil && w.publisher == nil {
 		err = fmt.Errorf("family outbox: event bus unavailable")
 	}

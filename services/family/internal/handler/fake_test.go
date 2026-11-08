@@ -265,6 +265,10 @@ func (s *fakeStore) RecordFamilyOutboxFailure(context.Context, db.RecordFamilyOu
 	return 0, nil
 }
 
+func (s *fakeStore) DeadLetterFamilyOutbox(context.Context, db.DeadLetterFamilyOutboxParams) (int64, error) {
+	return 0, nil
+}
+
 func (s *fakeStore) sawSubject(subject events.Subject) bool {
 	for _, row := range s.outbox {
 		if events.Subject(row.Subject) == subject {

@@ -83,12 +83,13 @@ func run() error {
 		log.Info("migrations applied", slog.Any("versions", applied))
 	}
 
-	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "family"})
+	bus, err := events.Connect(events.Config{URL: cfg.NATSURL, Name: "family", RetryOnFailedConnect: true})
 	if err != nil {
 		log.Warn("events disabled", slog.String("error", err.Error()))
 	} else {
 		if err := bus.EnsureStream(ctx, "family"); err != nil {
-			log.Warn("ensure stream failed", slog.String("error", err.Error()))
+			log.Warn("ensure stream failed, retrying in background", slog.String("error", err.Error()))
+			go bus.EnsureStreamEventually(ctx, "family", log)
 		}
 	}
 	if bus != nil {

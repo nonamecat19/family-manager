@@ -19,6 +19,7 @@ type Querier interface {
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (RecipeCategory, error)
 	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
 	CreateSubcategory(ctx context.Context, arg CreateSubcategoryParams) (RecipeSubcategory, error)
+	DeadLetterRecipeEvent(ctx context.Context, arg DeadLetterRecipeEventParams) error
 	DecrementFavoriteCount(ctx context.Context, id pgtype.UUID) error
 	DeleteIngredients(ctx context.Context, recipeID pgtype.UUID) error
 	DeleteRecipe(ctx context.Context, id pgtype.UUID) (int64, error)

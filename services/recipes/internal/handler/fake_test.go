@@ -615,6 +615,10 @@ func (s *fakeStore) RecordRecipeEventFailure(context.Context, db.RecordRecipeEve
 	return nil
 }
 
+func (s *fakeStore) DeadLetterRecipeEvent(context.Context, db.DeadLetterRecipeEventParams) error {
+	return nil
+}
+
 var errBoom = errors.New("boom")
 
 var uuidCounter int

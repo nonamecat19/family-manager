@@ -7,7 +7,7 @@ VALUES ($1, $2, $3)
 RETURNING id;
 
 -- name: ClaimRecipeEvent :one
-SELECT id, family_id, subject, payload
+SELECT id, family_id, subject, payload, attempts
 FROM recipe_event_outbox current
 WHERE published_at IS NULL
   AND available_at <= NOW()
@@ -24,6 +24,13 @@ LIMIT 1;
 -- name: MarkRecipeEventPublished :exec
 UPDATE recipe_event_outbox
 SET published_at = NOW(), last_error = ''
+WHERE id = $1 AND published_at IS NULL;
+
+-- name: DeadLetterRecipeEvent :exec
+UPDATE recipe_event_outbox
+SET attempts = attempts + 1,
+    published_at = NOW(),
+    last_error = $2
 WHERE id = $1 AND published_at IS NULL;
 
 -- name: RecordRecipeEventFailure :exec

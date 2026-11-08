@@ -91,6 +91,28 @@ func (q *Queries) ClaimFamilyOutboxEvents(ctx context.Context, arg ClaimFamilyOu
 	return items, nil
 }
 
+const deadLetterFamilyOutbox = `-- name: DeadLetterFamilyOutbox :execrows
+UPDATE family_event_outbox
+SET attempts = attempts + 1,
+    published_at = NOW(),
+    lease_until = NULL,
+    last_error = $2
+WHERE id = $1 AND published_at IS NULL
+`
+
+type DeadLetterFamilyOutboxParams struct {
+	ID        pgtype.UUID
+	LastError *string
+}
+
+func (q *Queries) DeadLetterFamilyOutbox(ctx context.Context, arg DeadLetterFamilyOutboxParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deadLetterFamilyOutbox, arg.ID, arg.LastError)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getMemberEventRevision = `-- name: GetMemberEventRevision :one
 SELECT COALESCE((
     SELECT revision

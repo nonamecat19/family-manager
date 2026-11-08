@@ -73,6 +73,28 @@ func (q *Queries) ClaimFinanceOutboxEvents(ctx context.Context, arg ClaimFinance
 	return items, nil
 }
 
+const deadLetterFinanceOutbox = `-- name: DeadLetterFinanceOutbox :execrows
+UPDATE finance_event_outbox
+SET attempts = attempts + 1,
+    published_at = NOW(),
+    lease_until = NULL,
+    last_error = $2
+WHERE id = $1 AND published_at IS NULL
+`
+
+type DeadLetterFinanceOutboxParams struct {
+	ID        pgtype.UUID
+	LastError string
+}
+
+func (q *Queries) DeadLetterFinanceOutbox(ctx context.Context, arg DeadLetterFinanceOutboxParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deadLetterFinanceOutbox, arg.ID, arg.LastError)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const enqueueFinanceEvent = `-- name: EnqueueFinanceEvent :one
 WITH next_sequence AS (
     INSERT INTO finance_event_outbox_sequences (family_id, sequence_id)

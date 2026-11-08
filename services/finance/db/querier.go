@@ -39,6 +39,7 @@ type Querier interface {
 	CreateTemplate(ctx context.Context, arg CreateTemplateParams) (QuickTemplate, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (Transaction, error)
 	CreateWidget(ctx context.Context, arg CreateWidgetParams) (WidgetInstance, error)
+	DeadLetterFinanceOutbox(ctx context.Context, arg DeadLetterFinanceOutboxParams) (int64, error)
 	DeleteAccount(ctx context.Context, arg DeleteAccountParams) (int64, error)
 	DeleteBudget(ctx context.Context, arg DeleteBudgetParams) (int64, error)
 	DeleteCategory(ctx context.Context, arg DeleteCategoryParams) (int64, error)

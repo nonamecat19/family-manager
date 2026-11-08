@@ -18,6 +18,8 @@ type memoryStore struct {
 	attempts  int64
 	lastError string
 	published bool
+
+	deadLettered bool
 }
 
 func (s *memoryStore) ClaimFamilyOutboxEvents(context.Context, db.ClaimFamilyOutboxEventsParams) ([]db.FamilyEventOutbox, error) {

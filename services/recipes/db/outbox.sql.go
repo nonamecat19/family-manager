@@ -12,7 +12,7 @@ import (
 )
 
 const claimRecipeEvent = `-- name: ClaimRecipeEvent :one
-SELECT id, family_id, subject, payload
+SELECT id, family_id, subject, payload, attempts
 FROM recipe_event_outbox current
 WHERE published_at IS NULL
   AND available_at <= NOW()
@@ -32,6 +32,7 @@ type ClaimRecipeEventRow struct {
 	FamilyID pgtype.UUID
 	Subject  string
 	Payload  []byte
+	Attempts int32
 }
 
 func (q *Queries) ClaimRecipeEvent(ctx context.Context) (ClaimRecipeEventRow, error) {
@@ -42,8 +43,27 @@ func (q *Queries) ClaimRecipeEvent(ctx context.Context) (ClaimRecipeEventRow, er
 		&i.FamilyID,
 		&i.Subject,
 		&i.Payload,
+		&i.Attempts,
 	)
 	return i, err
+}
+
+const deadLetterRecipeEvent = `-- name: DeadLetterRecipeEvent :exec
+UPDATE recipe_event_outbox
+SET attempts = attempts + 1,
+    published_at = NOW(),
+    last_error = $2
+WHERE id = $1 AND published_at IS NULL
+`
+
+type DeadLetterRecipeEventParams struct {
+	ID        pgtype.UUID
+	LastError string
+}
+
+func (q *Queries) DeadLetterRecipeEvent(ctx context.Context, arg DeadLetterRecipeEventParams) error {
+	_, err := q.db.Exec(ctx, deadLetterRecipeEvent, arg.ID, arg.LastError)
+	return err
 }
 
 const enqueueRecipeEvent = `-- name: EnqueueRecipeEvent :one

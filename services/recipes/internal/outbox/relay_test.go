@@ -27,6 +27,8 @@ type fakeQueries struct {
 	claimErr error
 	marked   bool
 	failure  *db.RecordRecipeEventFailureParams
+
+	deadLettered *db.DeadLetterRecipeEventParams
 }
 
 func (f *fakeQueries) ClaimRecipeEvent(context.Context) (db.ClaimRecipeEventRow, error) {
@@ -107,6 +109,62 @@ func TestRelayPersistsPublishFailureWithoutMarking(t *testing.T) {
 	}
 	if q.failure == nil || q.failure.LastError != "broker unavailable" {
 		t.Fatalf("persisted failure = %#v", q.failure)
+	}
+}
+
+func (f *fakeQueries) DeadLetterRecipeEvent(_ context.Context, arg db.DeadLetterRecipeEventParams) error {
+	f.deadLettered = &arg
+	return nil
+}
+
+func TestRelayDeadLettersPoisonRowAfterMaxAttempts(t *testing.T) {
+	q := &fakeQueries{row: db.ClaimRecipeEventRow{
+		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000003"),
+		Subject: "recipes.unknown.thing", Payload: []byte(`{}`), Attempts: MaxPoisonAttempts - 1,
+	}}
+	bus := &fakePublisher{}
+	relay := &Relay{tx: fakeTx{q: q}, bus: bus, log: slog.Default()}
+
+	worked, err := relay.ProcessOne(context.Background())
+	if err != nil || !worked {
+		t.Fatalf("ProcessOne() = (%t, %v), want (true, nil)", worked, err)
+	}
+	if q.deadLettered == nil || q.failure != nil || q.marked {
+		t.Fatalf("deadLettered=%v failure=%v marked=%t", q.deadLettered, q.failure, q.marked)
+	}
+}
+
+func TestRelayRetriesPoisonRowBelowMaxAttempts(t *testing.T) {
+	q := &fakeQueries{row: db.ClaimRecipeEventRow{
+		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000004"),
+		Subject: "recipes.unknown.thing", Payload: []byte(`{}`), Attempts: 1,
+	}}
+	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}, log: slog.Default()}
+
+	if _, err := relay.ProcessOne(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if q.deadLettered != nil || q.failure == nil {
+		t.Fatalf("deadLettered=%v failure=%v", q.deadLettered, q.failure)
+	}
+}
+
+func TestRelayNeverDeadLettersTransientPublishFailures(t *testing.T) {
+	payload, err := protojson.Marshal(&recipesv1.RecipeUpdatedEvent{RecipeId: "recipe-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := &fakeQueries{row: db.ClaimRecipeEventRow{
+		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000005"),
+		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: payload, Attempts: 500,
+	}}
+	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{err: errors.New("down")}, log: slog.Default()}
+
+	if _, err := relay.ProcessOne(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if q.deadLettered != nil || q.failure == nil {
+		t.Fatalf("deadLettered=%v failure=%v", q.deadLettered, q.failure)
 	}
 }
 

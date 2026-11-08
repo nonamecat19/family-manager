@@ -17,6 +17,7 @@ type Querier interface {
 	CountAdmins(ctx context.Context, familyID pgtype.UUID) (int64, error)
 	CreateFamily(ctx context.Context, arg CreateFamilyParams) (Family, error)
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (FamilyInvitation, error)
+	DeadLetterFamilyOutbox(ctx context.Context, arg DeadLetterFamilyOutboxParams) (int64, error)
 	DeleteFamily(ctx context.Context, id pgtype.UUID) error
 	ExpireStaleInvitations(ctx context.Context) (int64, error)
 	GetFamily(ctx context.Context, id pgtype.UUID) (Family, error)
