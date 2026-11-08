@@ -37,6 +37,8 @@ func New(tx *store.Pool, bus Publisher, log *slog.Logger) *Relay {
 	return &Relay{tx: tx, bus: bus, log: log, interval: time.Second}
 }
 
+var errCorruptPayload = errors.New("corrupt payload")
+
 func (r *Relay) Run(ctx context.Context) {
 	ticker := time.NewTicker(r.interval)
 	defer ticker.Stop()
@@ -80,7 +82,7 @@ func (r *Relay) ProcessOne(ctx context.Context) (bool, error) {
 		}
 		worked = true
 		msg, err := eventMessage(events.Subject(row.Subject), row.Payload)
-		if err != nil && int64(row.Attempts)+1 >= MaxPoisonAttempts {
+		if errors.Is(err, errCorruptPayload) && int64(row.Attempts)+1 >= MaxPoisonAttempts {
 			if updateErr := q.DeadLetterRecipeEvent(ctx, db.DeadLetterRecipeEventParams{
 				ID: row.ID, LastError: "dead-lettered: " + err.Error(),
 			}); updateErr != nil {
@@ -131,6 +133,10 @@ func eventMessage(subject events.Subject, payload []byte) (proto.Message, error)
 		return nil, fmt.Errorf("unknown recipes event subject %q", subject)
 	}
 	if err := protojson.Unmarshal(payload, msg); err != nil {
+		lenient := protojson.UnmarshalOptions{DiscardUnknown: true}
+		if lenient.Unmarshal(payload, msg.ProtoReflect().New().Interface()) != nil {
+			err = fmt.Errorf("%w: %w", errCorruptPayload, err)
+		}
 		return nil, fmt.Errorf("decode recipes event %q: %w", subject, err)
 	}
 	return msg, nil

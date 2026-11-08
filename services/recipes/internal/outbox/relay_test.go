@@ -120,7 +120,7 @@ func (f *fakeQueries) DeadLetterRecipeEvent(_ context.Context, arg db.DeadLetter
 func TestRelayDeadLettersPoisonRowAfterMaxAttempts(t *testing.T) {
 	q := &fakeQueries{row: db.ClaimRecipeEventRow{
 		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000003"),
-		Subject: "recipes.unknown.thing", Payload: []byte(`{}`), Attempts: MaxPoisonAttempts - 1,
+		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: []byte(`{`), Attempts: MaxPoisonAttempts - 1,
 	}}
 	bus := &fakePublisher{}
 	relay := &Relay{tx: fakeTx{q: q}, bus: bus, log: slog.Default()}
@@ -137,7 +137,7 @@ func TestRelayDeadLettersPoisonRowAfterMaxAttempts(t *testing.T) {
 func TestRelayRetriesPoisonRowBelowMaxAttempts(t *testing.T) {
 	q := &fakeQueries{row: db.ClaimRecipeEventRow{
 		ID:      pgconv.MustUUID("00000000-0000-4000-8000-000000000004"),
-		Subject: "recipes.unknown.thing", Payload: []byte(`{}`), Attempts: 1,
+		Subject: string(events.SubjectRecipesRecipeUpdated), Payload: []byte(`{`), Attempts: 1,
 	}}
 	relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}, log: slog.Default()}
 
@@ -146,6 +146,24 @@ func TestRelayRetriesPoisonRowBelowMaxAttempts(t *testing.T) {
 	}
 	if q.deadLettered != nil || q.failure == nil {
 		t.Fatalf("deadLettered=%v failure=%v", q.deadLettered, q.failure)
+	}
+}
+
+func TestRelayNeverDeadLettersRowsFromANewerBuild(t *testing.T) {
+	for _, row := range []db.ClaimRecipeEventRow{
+		{Subject: "recipes.unknown.thing", Payload: []byte(`{}`)},
+		{Subject: string(events.SubjectRecipesRecipeUpdated), Payload: []byte(`{"addedLater":1}`)},
+	} {
+		row.ID = pgconv.MustUUID("00000000-0000-4000-8000-000000000006")
+		row.Attempts = 500
+		q := &fakeQueries{row: row}
+		relay := &Relay{tx: fakeTx{q: q}, bus: &fakePublisher{}, log: slog.Default()}
+		if _, err := relay.ProcessOne(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if q.deadLettered != nil || q.failure == nil {
+			t.Fatalf("%s: deadLettered=%v failure=%v", row.Subject, q.deadLettered, q.failure)
+		}
 	}
 }
 

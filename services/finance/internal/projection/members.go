@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
@@ -22,13 +23,15 @@ type Bus interface {
 type Members struct {
 	q   db.Querier
 	log *slog.Logger
+
+	retryWait time.Duration
 }
 
 func NewMembers(q db.Querier, log *slog.Logger) *Members {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Members{q: q, log: log}
+	return &Members{q: q, log: log, retryWait: time.Second}
 }
 
 func (m *Members) Subscribe(ctx context.Context, bus Bus) (func(), error) {
@@ -45,6 +48,30 @@ func (m *Members) Subscribe(ctx context.Context, bus Bus) (func(), error) {
 		joined()
 		removed()
 	}, nil
+}
+
+const maxSubscribeWait = 30 * time.Second
+
+func (m *Members) Run(ctx context.Context, bus Bus) {
+	wait := m.retryWait
+	for {
+		stop, err := m.Subscribe(ctx, bus)
+		if err == nil {
+			<-ctx.Done()
+			stop()
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		m.log.WarnContext(ctx, "member projection not subscribed, retrying", slog.String("error", err.Error()))
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		wait = min(wait*2, maxSubscribeWait)
+	}
 }
 
 func (m *Members) Handle(ctx context.Context, subject events.Subject, payload []byte) error {
