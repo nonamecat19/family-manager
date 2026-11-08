@@ -35,7 +35,7 @@ func (h *Handler) ListTemplates(
 	return connect.NewResponse(&financev1.ListTemplatesResponse{Templates: out}), nil
 }
 
-func (h *Handler) CreateTemplate(
+func (h *Handler) createTemplate(
 	ctx context.Context, req *connect.Request[financev1.CreateTemplateRequest],
 ) (*connect.Response[financev1.CreateTemplateResponse], error) {
 	c, err := h.caller(ctx)
@@ -105,7 +105,7 @@ func (h *Handler) CreateTemplate(
 	}), nil
 }
 
-func (h *Handler) UpdateTemplate(
+func (h *Handler) updateTemplate(
 	ctx context.Context, req *connect.Request[financev1.UpdateTemplateRequest],
 ) (*connect.Response[financev1.UpdateTemplateResponse], error) {
 	c, err := h.caller(ctx)
@@ -205,7 +205,7 @@ func (h *Handler) UpdateTemplate(
 	}), nil
 }
 
-func (h *Handler) DeleteTemplate(
+func (h *Handler) deleteTemplate(
 	ctx context.Context, req *connect.Request[financev1.DeleteTemplateRequest],
 ) (*connect.Response[financev1.DeleteTemplateResponse], error) {
 	c, err := h.caller(ctx)
@@ -228,7 +228,7 @@ func (h *Handler) DeleteTemplate(
 	return connect.NewResponse(&financev1.DeleteTemplateResponse{}), nil
 }
 
-func (h *Handler) ReorderTemplates(
+func (h *Handler) reorderTemplates(
 	ctx context.Context, req *connect.Request[financev1.ReorderTemplatesRequest],
 ) (*connect.Response[financev1.ReorderTemplatesResponse], error) {
 	c, err := h.caller(ctx)
@@ -258,7 +258,7 @@ func (h *Handler) ReorderTemplates(
 	return connect.NewResponse(&financev1.ReorderTemplatesResponse{}), nil
 }
 
-func (h *Handler) LogTemplate(
+func (h *Handler) logTemplate(
 	ctx context.Context, req *connect.Request[financev1.LogTemplateRequest],
 ) (*connect.Response[financev1.LogTemplateResponse], error) {
 	c, err := h.caller(ctx)

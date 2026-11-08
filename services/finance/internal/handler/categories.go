@@ -81,7 +81,7 @@ func (h *Handler) ListCategoryTree(
 	return connect.NewResponse(&financev1.ListCategoryTreeResponse{Groups: nodes}), nil
 }
 
-func (h *Handler) CreateCategoryGroup(
+func (h *Handler) createCategoryGroup(
 	ctx context.Context, req *connect.Request[financev1.CreateCategoryGroupRequest],
 ) (*connect.Response[financev1.CreateCategoryGroupResponse], error) {
 	c, err := h.caller(ctx)
@@ -115,7 +115,7 @@ func (h *Handler) CreateCategoryGroup(
 	}), nil
 }
 
-func (h *Handler) UpdateCategoryGroup(
+func (h *Handler) updateCategoryGroup(
 	ctx context.Context, req *connect.Request[financev1.UpdateCategoryGroupRequest],
 ) (*connect.Response[financev1.UpdateCategoryGroupResponse], error) {
 	c, err := h.caller(ctx)
@@ -170,7 +170,7 @@ func (h *Handler) UpdateCategoryGroup(
 	}), nil
 }
 
-func (h *Handler) DeleteCategoryGroup(
+func (h *Handler) deleteCategoryGroup(
 	ctx context.Context, req *connect.Request[financev1.DeleteCategoryGroupRequest],
 ) (*connect.Response[financev1.DeleteCategoryGroupResponse], error) {
 	c, err := h.caller(ctx)
@@ -251,7 +251,7 @@ func (h *Handler) DeleteCategoryGroup(
 	}), nil
 }
 
-func (h *Handler) ReorderCategoryGroups(
+func (h *Handler) reorderCategoryGroups(
 	ctx context.Context, req *connect.Request[financev1.ReorderCategoryGroupsRequest],
 ) (*connect.Response[financev1.ReorderCategoryGroupsResponse], error) {
 	c, err := h.caller(ctx)
@@ -281,7 +281,7 @@ func (h *Handler) ReorderCategoryGroups(
 	return connect.NewResponse(&financev1.ReorderCategoryGroupsResponse{}), nil
 }
 
-func (h *Handler) CreateCategory(
+func (h *Handler) createCategory(
 	ctx context.Context, req *connect.Request[financev1.CreateCategoryRequest],
 ) (*connect.Response[financev1.CreateCategoryResponse], error) {
 	c, err := h.caller(ctx)
@@ -333,7 +333,7 @@ func (h *Handler) CreateCategory(
 	}), nil
 }
 
-func (h *Handler) UpdateCategory(
+func (h *Handler) updateCategory(
 	ctx context.Context, req *connect.Request[financev1.UpdateCategoryRequest],
 ) (*connect.Response[financev1.UpdateCategoryResponse], error) {
 	c, err := h.caller(ctx)
@@ -383,7 +383,7 @@ func (h *Handler) UpdateCategory(
 	}), nil
 }
 
-func (h *Handler) MoveCategory(
+func (h *Handler) moveCategory(
 	ctx context.Context, req *connect.Request[financev1.MoveCategoryRequest],
 ) (*connect.Response[financev1.MoveCategoryResponse], error) {
 	c, err := h.caller(ctx)
@@ -424,7 +424,7 @@ func (h *Handler) MoveCategory(
 	}), nil
 }
 
-func (h *Handler) DeleteCategory(
+func (h *Handler) deleteCategory(
 	ctx context.Context, req *connect.Request[financev1.DeleteCategoryRequest],
 ) (*connect.Response[financev1.DeleteCategoryResponse], error) {
 	c, err := h.caller(ctx)
@@ -501,7 +501,7 @@ func (h *Handler) DeleteCategory(
 	}), nil
 }
 
-func (h *Handler) ReorderCategories(
+func (h *Handler) reorderCategories(
 	ctx context.Context, req *connect.Request[financev1.ReorderCategoriesRequest],
 ) (*connect.Response[financev1.ReorderCategoriesResponse], error) {
 	c, err := h.caller(ctx)

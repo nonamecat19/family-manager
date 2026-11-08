@@ -162,7 +162,7 @@ func (h *Handler) ListSubscriptions(
 	return connect.NewResponse(&financev1.ListSubscriptionsResponse{Subscriptions: out}), nil
 }
 
-func (h *Handler) CreateSubscription(
+func (h *Handler) createSubscription(
 	ctx context.Context, req *connect.Request[financev1.CreateSubscriptionRequest],
 ) (*connect.Response[financev1.CreateSubscriptionResponse], error) {
 	c, err := h.caller(ctx)
@@ -274,7 +274,7 @@ func (h *Handler) CreateSubscription(
 	return connect.NewResponse(&financev1.CreateSubscriptionResponse{Subscription: view.Subscription}), nil
 }
 
-func (h *Handler) UpdateSubscription(
+func (h *Handler) updateSubscription(
 	ctx context.Context, req *connect.Request[financev1.UpdateSubscriptionRequest],
 ) (*connect.Response[financev1.UpdateSubscriptionResponse], error) {
 	c, err := h.caller(ctx)
@@ -414,7 +414,7 @@ func (h *Handler) UpdateSubscription(
 	}), nil
 }
 
-func (h *Handler) CancelSubscription(
+func (h *Handler) cancelSubscription(
 	ctx context.Context, req *connect.Request[financev1.CancelSubscriptionRequest],
 ) (*connect.Response[financev1.CancelSubscriptionResponse], error) {
 	c, err := h.caller(ctx)
@@ -455,7 +455,7 @@ func (h *Handler) CancelSubscription(
 	return connect.NewResponse(&financev1.CancelSubscriptionResponse{Subscription: view.Subscription}), nil
 }
 
-func (h *Handler) DeleteSubscription(
+func (h *Handler) deleteSubscription(
 	ctx context.Context, req *connect.Request[financev1.DeleteSubscriptionRequest],
 ) (*connect.Response[financev1.DeleteSubscriptionResponse], error) {
 	c, err := h.caller(ctx)
@@ -498,7 +498,7 @@ func (h *Handler) DeleteSubscription(
 	return connect.NewResponse(&financev1.DeleteSubscriptionResponse{}), nil
 }
 
-func (h *Handler) PostSubscriptionOccurrence(
+func (h *Handler) postSubscriptionOccurrence(
 	ctx context.Context, req *connect.Request[financev1.PostSubscriptionOccurrenceRequest],
 ) (*connect.Response[financev1.PostSubscriptionOccurrenceResponse], error) {
 	c, err := h.caller(ctx)
@@ -645,7 +645,7 @@ func (h *Handler) PostSubscriptionOccurrence(
 	}), nil
 }
 
-func (h *Handler) SkipSubscriptionOccurrence(
+func (h *Handler) skipSubscriptionOccurrence(
 	ctx context.Context, req *connect.Request[financev1.SkipSubscriptionOccurrenceRequest],
 ) (*connect.Response[financev1.SkipSubscriptionOccurrenceResponse], error) {
 	c, err := h.caller(ctx)

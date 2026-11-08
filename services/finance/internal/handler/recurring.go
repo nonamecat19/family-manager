@@ -88,7 +88,7 @@ func (h *Handler) ListRecurringPayments(
 	return connect.NewResponse(&financev1.ListRecurringPaymentsResponse{Payments: out}), nil
 }
 
-func (h *Handler) CreateRecurringPayment(
+func (h *Handler) createRecurringPayment(
 	ctx context.Context, req *connect.Request[financev1.CreateRecurringPaymentRequest],
 ) (*connect.Response[financev1.CreateRecurringPaymentResponse], error) {
 	c, err := h.caller(ctx)
@@ -184,7 +184,7 @@ func maxInt32(v, min int32) int32 {
 	return v
 }
 
-func (h *Handler) UpdateRecurringPayment(
+func (h *Handler) updateRecurringPayment(
 	ctx context.Context, req *connect.Request[financev1.UpdateRecurringPaymentRequest],
 ) (*connect.Response[financev1.UpdateRecurringPaymentResponse], error) {
 	c, err := h.caller(ctx)
@@ -313,7 +313,7 @@ func (h *Handler) UpdateRecurringPayment(
 	}), nil
 }
 
-func (h *Handler) DeleteRecurringPayment(
+func (h *Handler) deleteRecurringPayment(
 	ctx context.Context, req *connect.Request[financev1.DeleteRecurringPaymentRequest],
 ) (*connect.Response[financev1.DeleteRecurringPaymentResponse], error) {
 	c, err := h.caller(ctx)
@@ -339,7 +339,7 @@ func (h *Handler) DeleteRecurringPayment(
 	return connect.NewResponse(&financev1.DeleteRecurringPaymentResponse{}), nil
 }
 
-func (h *Handler) PostRecurringOccurrence(
+func (h *Handler) postRecurringOccurrence(
 	ctx context.Context, req *connect.Request[financev1.PostRecurringOccurrenceRequest],
 ) (*connect.Response[financev1.PostRecurringOccurrenceResponse], error) {
 	c, err := h.caller(ctx)
@@ -461,7 +461,7 @@ func (h *Handler) PostRecurringOccurrence(
 	}), nil
 }
 
-func (h *Handler) SkipRecurringOccurrence(
+func (h *Handler) skipRecurringOccurrence(
 	ctx context.Context, req *connect.Request[financev1.SkipRecurringOccurrenceRequest],
 ) (*connect.Response[financev1.SkipRecurringOccurrenceResponse], error) {
 	c, err := h.caller(ctx)

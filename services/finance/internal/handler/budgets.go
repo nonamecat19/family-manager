@@ -112,7 +112,7 @@ func (h *Handler) ListBudgets(
 	return connect.NewResponse(out), nil
 }
 
-func (h *Handler) CreateBudget(
+func (h *Handler) createBudget(
 	ctx context.Context, req *connect.Request[financev1.CreateBudgetRequest],
 ) (*connect.Response[financev1.CreateBudgetResponse], error) {
 	c, err := h.caller(ctx)
@@ -216,7 +216,7 @@ func (h *Handler) CreateBudget(
 	return connect.NewResponse(&financev1.CreateBudgetResponse{Budget: status}), nil
 }
 
-func (h *Handler) UpdateBudget(
+func (h *Handler) updateBudget(
 	ctx context.Context, req *connect.Request[financev1.UpdateBudgetRequest],
 ) (*connect.Response[financev1.UpdateBudgetResponse], error) {
 	c, err := h.caller(ctx)
@@ -311,7 +311,7 @@ func (h *Handler) UpdateBudget(
 	return connect.NewResponse(&financev1.UpdateBudgetResponse{Budget: status}), nil
 }
 
-func (h *Handler) DeleteBudget(
+func (h *Handler) deleteBudget(
 	ctx context.Context, req *connect.Request[financev1.DeleteBudgetRequest],
 ) (*connect.Response[financev1.DeleteBudgetResponse], error) {
 	c, err := h.caller(ctx)

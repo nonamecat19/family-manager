@@ -1,0 +1,50 @@
+import { toJsonString, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
+import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
+
+export const AMBIGUOUS_KEY_TTL_MS = 10 * 60_000;
+
+const NOT_APPLIED = new Set<Code>([
+  Code.InvalidArgument,
+  Code.NotFound,
+  Code.AlreadyExists,
+  Code.PermissionDenied,
+  Code.FailedPrecondition,
+  Code.OutOfRange,
+  Code.Unimplemented,
+  Code.Unauthenticated,
+]);
+
+export function newIdempotencyKey(): string {
+  const random = () => Math.random().toString(36).slice(2);
+  return `${Date.now().toString(36)}-${random()}-${random()}`;
+}
+
+export function idempotencyInterceptor(now: () => number = Date.now): Interceptor {
+  const unresolved = new Map<string, { key: string; expiresAt: number }[]>();
+
+  return (next) => async (req) => {
+    if (req.stream || !req.method.input.fields.some((field) => field.localName === "idempotencyKey")) {
+      return next(req);
+    }
+    const message = req.message as MessageShape<DescMessage> & { idempotencyKey: string };
+    if (message.idempotencyKey) return next(req);
+
+    const fingerprint = `${req.method.name} ${toJsonString(req.method.input, message)}`;
+    const waiting = (unresolved.get(fingerprint) ?? []).filter((entry) => entry.expiresAt > now());
+    const retained = waiting.shift();
+    if (waiting.length > 0) unresolved.set(fingerprint, waiting);
+    else unresolved.delete(fingerprint);
+
+    const key = retained?.key ?? newIdempotencyKey();
+    const keyed: typeof message = { ...message, idempotencyKey: key };
+    try {
+      return await next({ ...req, message: keyed });
+    } catch (error) {
+      if (retained || !NOT_APPLIED.has(ConnectError.from(error).code)) {
+        const entry = { key, expiresAt: retained?.expiresAt ?? now() + AMBIGUOUS_KEY_TTL_MS };
+        unresolved.set(fingerprint, [...(unresolved.get(fingerprint) ?? []), entry]);
+      }
+      throw error;
+    }
+  };
+}

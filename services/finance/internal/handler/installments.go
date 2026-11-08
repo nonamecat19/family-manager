@@ -123,7 +123,7 @@ func (h *Handler) ListInstallments(
 	return connect.NewResponse(&financev1.ListInstallmentsResponse{Installments: out}), nil
 }
 
-func (h *Handler) CreateInstallment(
+func (h *Handler) createInstallment(
 	ctx context.Context, req *connect.Request[financev1.CreateInstallmentRequest],
 ) (*connect.Response[financev1.CreateInstallmentResponse], error) {
 	c, err := h.caller(ctx)
@@ -228,7 +228,7 @@ func (h *Handler) CreateInstallment(
 	return connect.NewResponse(&financev1.CreateInstallmentResponse{Installment: view}), nil
 }
 
-func (h *Handler) UpdateInstallment(
+func (h *Handler) updateInstallment(
 	ctx context.Context, req *connect.Request[financev1.UpdateInstallmentRequest],
 ) (*connect.Response[financev1.UpdateInstallmentResponse], error) {
 	c, err := h.caller(ctx)
@@ -347,7 +347,7 @@ func (h *Handler) UpdateInstallment(
 	return connect.NewResponse(&financev1.UpdateInstallmentResponse{Installment: view}), nil
 }
 
-func (h *Handler) CancelInstallment(
+func (h *Handler) cancelInstallment(
 	ctx context.Context, req *connect.Request[financev1.CancelInstallmentRequest],
 ) (*connect.Response[financev1.CancelInstallmentResponse], error) {
 	c, err := h.caller(ctx)
@@ -384,7 +384,7 @@ func (h *Handler) CancelInstallment(
 	return connect.NewResponse(&financev1.CancelInstallmentResponse{Installment: view}), nil
 }
 
-func (h *Handler) DeleteInstallment(
+func (h *Handler) deleteInstallment(
 	ctx context.Context, req *connect.Request[financev1.DeleteInstallmentRequest],
 ) (*connect.Response[financev1.DeleteInstallmentResponse], error) {
 	c, err := h.caller(ctx)

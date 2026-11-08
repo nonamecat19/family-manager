@@ -71,6 +71,17 @@ type CategoryGroup struct {
 	Role      string
 }
 
+type CommandResult struct {
+	FamilyID    pgtype.UUID
+	UserID      pgtype.UUID
+	Rpc         string
+	Key         string
+	RequestHash string
+	Response    []byte
+	CreatedAt   pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+}
+
 type FinanceEventOutbox struct {
 	SequenceID  int64
 	ID          pgtype.UUID

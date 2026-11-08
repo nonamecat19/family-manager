@@ -33,7 +33,7 @@ func (h *Handler) ListWidgets(
 	return connect.NewResponse(&financev1.ListWidgetsResponse{Widgets: out}), nil
 }
 
-func (h *Handler) AddWidget(
+func (h *Handler) addWidget(
 	ctx context.Context, req *connect.Request[financev1.AddWidgetRequest],
 ) (*connect.Response[financev1.AddWidgetResponse], error) {
 	c, err := h.caller(ctx)
@@ -78,7 +78,7 @@ func (h *Handler) AddWidget(
 	return connect.NewResponse(&financev1.AddWidgetResponse{Widget: toProtoWidget(row)}), nil
 }
 
-func (h *Handler) UpdateWidget(
+func (h *Handler) updateWidget(
 	ctx context.Context, req *connect.Request[financev1.UpdateWidgetRequest],
 ) (*connect.Response[financev1.UpdateWidgetResponse], error) {
 	c, err := h.caller(ctx)
@@ -130,7 +130,7 @@ func (h *Handler) UpdateWidget(
 	return connect.NewResponse(&financev1.UpdateWidgetResponse{Widget: toProtoWidget(row)}), nil
 }
 
-func (h *Handler) RemoveWidget(
+func (h *Handler) removeWidget(
 	ctx context.Context, req *connect.Request[financev1.RemoveWidgetRequest],
 ) (*connect.Response[financev1.RemoveWidgetResponse], error) {
 	c, err := h.caller(ctx)

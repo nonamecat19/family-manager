@@ -11,90 +11,93 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteExpiredIdempotencyKeys = `-- name: DeleteExpiredIdempotencyKeys :exec
-DELETE FROM idempotency_keys
-WHERE created_at < NOW() - INTERVAL '30 days'
+const deleteExpiredCommandResults = `-- name: DeleteExpiredCommandResults :execrows
+DELETE FROM command_results
+WHERE expires_at <= $1::timestamptz
 `
 
-func (q *Queries) DeleteExpiredIdempotencyKeys(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, deleteExpiredIdempotencyKeys)
-	return err
+func (q *Queries) DeleteExpiredCommandResults(ctx context.Context, now pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredCommandResults, now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
-const getIdempotencyKey = `-- name: GetIdempotencyKey :one
-SELECT response_body
-FROM idempotency_keys
-WHERE family_id = $1 AND key = $2
+const getCommandResult = `-- name: GetCommandResult :one
+SELECT request_hash, response
+FROM command_results
+WHERE family_id = $1 AND user_id = $2
+  AND rpc = $3 AND key = $4
+  AND expires_at > $5::timestamptz
 `
 
-type GetIdempotencyKeyParams struct {
+type GetCommandResultParams struct {
 	FamilyID pgtype.UUID
+	UserID   pgtype.UUID
+	Rpc      string
 	Key      string
+	Now      pgtype.Timestamptz
 }
 
-func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) ([]byte, error) {
-	row := q.db.QueryRow(ctx, getIdempotencyKey, arg.FamilyID, arg.Key)
-	var response_body []byte
-	err := row.Scan(&response_body)
-	return response_body, err
+type GetCommandResultRow struct {
+	RequestHash string
+	Response    []byte
 }
 
-const getIdempotencyKeyWithHash = `-- name: GetIdempotencyKeyWithHash :one
-SELECT request_hash, operation, response_body
-FROM idempotency_keys
-WHERE family_id = $1 AND key = $2
-`
-
-type GetIdempotencyKeyWithHashParams struct {
-	FamilyID pgtype.UUID
-	Key      string
-}
-
-type GetIdempotencyKeyWithHashRow struct {
-	RequestHash  string
-	Operation    string
-	ResponseBody []byte
-}
-
-func (q *Queries) GetIdempotencyKeyWithHash(ctx context.Context, arg GetIdempotencyKeyWithHashParams) (GetIdempotencyKeyWithHashRow, error) {
-	row := q.db.QueryRow(ctx, getIdempotencyKeyWithHash, arg.FamilyID, arg.Key)
-	var i GetIdempotencyKeyWithHashRow
-	err := row.Scan(&i.RequestHash, &i.Operation, &i.ResponseBody)
+func (q *Queries) GetCommandResult(ctx context.Context, arg GetCommandResultParams) (GetCommandResultRow, error) {
+	row := q.db.QueryRow(ctx, getCommandResult,
+		arg.FamilyID,
+		arg.UserID,
+		arg.Rpc,
+		arg.Key,
+		arg.Now,
+	)
+	var i GetCommandResultRow
+	err := row.Scan(&i.RequestHash, &i.Response)
 	return i, err
 }
 
-const lockIdempotencyKey = `-- name: LockIdempotencyKey :exec
+const lockCommandKey = `-- name: LockCommandKey :exec
 SELECT pg_advisory_xact_lock(hashtextextended($1, 0))
 `
 
-func (q *Queries) LockIdempotencyKey(ctx context.Context, hashtextextended string) error {
-	_, err := q.db.Exec(ctx, lockIdempotencyKey, hashtextextended)
+func (q *Queries) LockCommandKey(ctx context.Context, hashtextextended string) error {
+	_, err := q.db.Exec(ctx, lockCommandKey, hashtextextended)
 	return err
 }
 
-const setIdempotencyKey = `-- name: SetIdempotencyKey :exec
-INSERT INTO idempotency_keys (family_id, key, operation, request_hash, response_body)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (family_id, key) DO UPDATE SET
-    response_body = EXCLUDED.response_body,
-    created_at = NOW()
+const saveCommandResult = `-- name: SaveCommandResult :exec
+INSERT INTO command_results (family_id, user_id, rpc, key, request_hash, response, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (family_id, user_id, rpc, key) DO UPDATE SET
+    request_hash = EXCLUDED.request_hash,
+    response = EXCLUDED.response,
+    created_at = EXCLUDED.created_at,
+    expires_at = EXCLUDED.expires_at
 `
 
-type SetIdempotencyKeyParams struct {
-	FamilyID     pgtype.UUID
-	Key          string
-	Operation    string
-	RequestHash  string
-	ResponseBody []byte
+type SaveCommandResultParams struct {
+	FamilyID    pgtype.UUID
+	UserID      pgtype.UUID
+	Rpc         string
+	Key         string
+	RequestHash string
+	Response    []byte
+	CreatedAt   pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
 }
 
-func (q *Queries) SetIdempotencyKey(ctx context.Context, arg SetIdempotencyKeyParams) error {
-	_, err := q.db.Exec(ctx, setIdempotencyKey,
+func (q *Queries) SaveCommandResult(ctx context.Context, arg SaveCommandResultParams) error {
+	_, err := q.db.Exec(ctx, saveCommandResult,
 		arg.FamilyID,
+		arg.UserID,
+		arg.Rpc,
 		arg.Key,
-		arg.Operation,
 		arg.RequestHash,
-		arg.ResponseBody,
+		arg.Response,
+		arg.CreatedAt,
+		arg.ExpiresAt,
 	)
 	return err
 }

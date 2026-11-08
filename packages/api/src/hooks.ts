@@ -49,11 +49,6 @@ import { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
 
 export { useClients };
 
-function generateIdempotencyKey(): string {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
-}
-
-
 function scopedKey<T extends readonly unknown[]>(baseKey: T) {
   const { sessionGeneration, familyId } = useSessionScope();
   return sessionScopedKey(baseKey, sessionGeneration, familyId);
@@ -220,7 +215,6 @@ export function useBootstrapHousehold() {
         timezone: input.timezone,
         seedDefaultTaxonomy: input.seedDefaultTaxonomy ?? true,
         weekStartsOn: input.weekStartsOn ?? Weekday.MONDAY,
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.finance]),
   });
@@ -322,7 +316,6 @@ export function useCreateAccount() {
           icon: input.icon ?? "",
           colorStep: input.colorStep ?? 0,
           excludedFromFamilyTotal: input.excludedFromFamilyTotal ?? false,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).account ?? null,
     onSuccess: () => invalidateFinanceLedger(qc),
@@ -349,7 +342,6 @@ export function useUpdateAccount() {
         await finance.updateAccount({
           ...rest,
           openingBalance: openingBalance ? toWire(openingBalance) : undefined,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).account ?? null,
     onSuccess: () => invalidateFinanceLedger(qc),
@@ -361,7 +353,7 @@ export function useArchiveAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { accountId: string; archived: boolean }) =>
-      (await finance.archiveAccount({ ...input, idempotencyKey: generateIdempotencyKey() })).account ?? null,
+      (await finance.archiveAccount(input)).account ?? null,
     onSuccess: () => invalidateFinanceLedger(qc),
   });
 }
@@ -370,7 +362,7 @@ export function useDeleteAccount() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (accountId: string) => finance.deleteAccount({ accountId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (accountId: string) => finance.deleteAccount({ accountId }),
     onSuccess: () => invalidateFinanceLedger(qc),
   });
 }
@@ -379,7 +371,7 @@ export function useReorderAccounts() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (accountIdsInOrder: string[]) => finance.reorderAccounts({ accountIdsInOrder, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (accountIdsInOrder: string[]) => finance.reorderAccounts({ accountIdsInOrder }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeAccounts }),
   });
 }
@@ -409,7 +401,7 @@ export function useTransferBetweenAccounts() {
           occurredOn: input.occurredOn,
           note: input.note ?? "",
           memberId: input.memberId ?? "",
-          idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+          idempotencyKey: input.idempotencyKey,
         })
       ).transaction ?? null,
     onSuccess: () => invalidateFinanceLedger(qc),
@@ -450,7 +442,6 @@ export function useCreateCategoryGroup() {
           kind: input.kind,
           icon: input.icon ?? "",
           colorStep: input.colorStep ?? 0,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).group ?? null,
     onSuccess: () => invalidateFinanceCategories(qc),
@@ -470,7 +461,7 @@ export function useUpdateCategoryGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateCategoryGroupInput) =>
-      (await finance.updateCategoryGroup({ ...input, idempotencyKey: generateIdempotencyKey() })).group ?? null,
+      (await finance.updateCategoryGroup(input)).group ?? null,
     onSuccess: () => invalidateFinanceCategories(qc),
   });
 }
@@ -483,7 +474,6 @@ export function useDeleteCategoryGroup() {
       finance.deleteCategoryGroup({
         groupId: input.groupId,
         reassignToGroupId: input.reassignToGroupId ?? "",
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onSuccess: () => invalidateFinanceCategories(qc),
   });
@@ -493,7 +483,7 @@ export function useReorderCategoryGroups() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (groupIdsInOrder: string[]) => finance.reorderCategoryGroups({ groupIdsInOrder, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (groupIdsInOrder: string[]) => finance.reorderCategoryGroups({ groupIdsInOrder }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeCategories }),
   });
 }
@@ -516,7 +506,6 @@ export function useCreateCategory() {
           name: input.name,
           icon: input.icon ?? "",
           kind: input.kind,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).category ?? null,
     onSuccess: () => invalidateFinanceCategories(qc),
@@ -535,7 +524,7 @@ export function useUpdateCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: UpdateCategoryInput) =>
-      (await finance.updateCategory({ ...input, idempotencyKey: generateIdempotencyKey() })).category ?? null,
+      (await finance.updateCategory(input)).category ?? null,
     onSuccess: () => invalidateFinanceCategories(qc),
   });
 }
@@ -545,7 +534,7 @@ export function useMoveCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { categoryId: string; targetGroupId: string }) =>
-      (await finance.moveCategory({ ...input, idempotencyKey: generateIdempotencyKey() })).category ?? null,
+      (await finance.moveCategory(input)).category ?? null,
     onSuccess: () => invalidateFinanceCategories(qc),
   });
 }
@@ -558,7 +547,6 @@ export function useDeleteCategory() {
       finance.deleteCategory({
         categoryId: input.categoryId,
         reassignToCategoryId: input.reassignToCategoryId ?? "",
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onSuccess: () => invalidateFinanceCategories(qc),
   });
@@ -569,7 +557,7 @@ export function useReorderCategories() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { groupId: string; categoryIdsInOrder: string[] }) =>
-      finance.reorderCategories({ ...input, idempotencyKey: generateIdempotencyKey() }),
+      finance.reorderCategories(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeCategories }),
   });
 }
@@ -647,7 +635,7 @@ export function useCreateTransaction() {
         merchant: input.merchant ?? "",
         memberId: input.memberId ?? "",
         templateId: input.templateId ?? "",
-        idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+        idempotencyKey: input.idempotencyKey,
       }),
     onSuccess: () => invalidateFinanceLedger(qc),
   });
@@ -681,7 +669,7 @@ export function useUpdateTransaction() {
         merchant: input.merchant,
         memberId: input.memberId,
         amount: input.amount ? toWire(input.amount) : undefined,
-        idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+        idempotencyKey: input.idempotencyKey,
       }),
     onSuccess: () => invalidateFinanceLedger(qc),
   });
@@ -691,7 +679,7 @@ export function useDeleteTransaction() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (transactionId: string) => finance.deleteTransaction({ transactionId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (transactionId: string) => finance.deleteTransaction({ transactionId }),
     onSuccess: () => invalidateFinanceLedger(qc),
   });
 }
@@ -729,7 +717,6 @@ export function useCreateTemplate() {
           categoryId: input.categoryId,
           accountId: input.accountId,
           memberId: input.memberId ?? "",
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).template ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeTemplates }),
@@ -751,7 +738,7 @@ export function useUpdateTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ amount, ...rest }: UpdateTemplateInput) =>
-      (await finance.updateTemplate({ ...rest, amount: amount ? toWire(amount) : undefined, idempotencyKey: generateIdempotencyKey() }))
+      (await finance.updateTemplate({ ...rest, amount: amount ? toWire(amount) : undefined }))
         .template ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeTemplates }),
   });
@@ -761,7 +748,7 @@ export function useDeleteTemplate() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (templateId: string) => finance.deleteTemplate({ templateId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (templateId: string) => finance.deleteTemplate({ templateId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeTemplates }),
   });
 }
@@ -770,7 +757,7 @@ export function useReorderTemplates() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (templateIdsInOrder: string[]) => finance.reorderTemplates({ templateIdsInOrder, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (templateIdsInOrder: string[]) => finance.reorderTemplates({ templateIdsInOrder }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeTemplates }),
   });
 }
@@ -790,7 +777,6 @@ export function useLogTemplate() {
         templateId: input.templateId,
         occurredOn: input.occurredOn ?? "",
         amountOverride: input.amountOverride ? toWire(input.amountOverride) : undefined,
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onMutate: async (input: LogTemplateInput) => {
       await qc.cancelQueries({ queryKey: queryKeys.financeTemplates });
@@ -851,7 +837,6 @@ export function useCreateBudget() {
         startOn: input.startOn,
         memberId: input.memberId ?? "",
         notifyOnExceed: input.notifyOnExceed ?? true,
-        idempotencyKey: generateIdempotencyKey(),
       });
       return res.budget ?? null;
     },
@@ -873,7 +858,7 @@ export function useUpdateBudget() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ limit, ...rest }: UpdateBudgetInput) =>
-      (await finance.updateBudget({ ...rest, limit: limit ? toWire(limit) : undefined, idempotencyKey: generateIdempotencyKey() })).budget ??
+      (await finance.updateBudget({ ...rest, limit: limit ? toWire(limit) : undefined })).budget ??
       null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeBudgets]),
   });
@@ -883,7 +868,7 @@ export function useDeleteBudget() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (budgetId: string) => finance.deleteBudget({ budgetId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (budgetId: string) => finance.deleteBudget({ budgetId }),
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeBudgets]),
   });
 }
@@ -1032,7 +1017,6 @@ export function useCreateRecurringPayment() {
           nextDueOn: input.nextDueOn,
           endOn: input.endOn ?? "",
           autoPost: input.autoPost ?? false,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).payment ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeRecurring }),
@@ -1063,7 +1047,6 @@ export function useUpdateRecurringPayment() {
           ...rest,
           amount: amount ? toWire(amount) : undefined,
           cadence: cadence ? cadenceRequest(cadence) : undefined,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).payment ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeRecurring }),
@@ -1074,7 +1057,7 @@ export function useDeleteRecurringPayment() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (recurringId: string) => finance.deleteRecurringPayment({ recurringId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (recurringId: string) => finance.deleteRecurringPayment({ recurringId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeRecurring }),
   });
 }
@@ -1088,7 +1071,6 @@ export function usePostRecurringOccurrence() {
         recurringId: input.recurringId,
         dueOn: input.dueOn,
         amountOverride: input.amountOverride ? toWire(input.amountOverride) : undefined,
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onSuccess: () => {
       invalidateFinanceQueries(qc, [queryKeys.financeRecurring]);
@@ -1102,7 +1084,7 @@ export function useSkipRecurringOccurrence() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { recurringId: string; dueOn: string }) =>
-      finance.skipRecurringOccurrence({ ...input, idempotencyKey: generateIdempotencyKey() }),
+      finance.skipRecurringOccurrence(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeRecurring }),
   });
 }
@@ -1132,7 +1114,6 @@ export function useCreateInvestment() {
           name: input.name,
           kind: input.kind,
           currencyCode: input.currencyCode ?? "",
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).investment ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInvestments]),
@@ -1155,7 +1136,6 @@ export function useUpdateInvestment() {
         await finance.updateInvestment({
           ...input,
           kind: input.kind ?? InvestmentKind.UNSPECIFIED,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).investment ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInvestments]),
@@ -1172,7 +1152,6 @@ export function useSetInvestmentValue() {
           investmentId: input.investmentId,
           value: toWire(input.value),
           valuedOn: input.valuedOn ?? "",
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).investment ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeInvestments }),
@@ -1183,7 +1162,7 @@ export function useDeleteInvestment() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (investmentId: string) => finance.deleteInvestment({ investmentId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (investmentId: string) => finance.deleteInvestment({ investmentId }),
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInvestments]),
   });
 }
@@ -1222,7 +1201,6 @@ export function useCreateInstallment() {
           memberId: input.memberId ?? "",
           purchasedOn: input.purchasedOn ?? "",
           firstDueOn: input.firstDueOn ?? "",
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).installment ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInstallments]),
@@ -1247,7 +1225,6 @@ export function useUpdateInstallment() {
         await finance.updateInstallment({
           ...rest,
           monthly: monthly ? toWire(monthly) : undefined,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).installment ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInstallments]),
@@ -1259,7 +1236,7 @@ export function useCancelInstallment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (installmentId: string) =>
-      (await finance.cancelInstallment({ installmentId, idempotencyKey: generateIdempotencyKey() })).installment ?? null,
+      (await finance.cancelInstallment({ installmentId })).installment ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInstallments]),
   });
 }
@@ -1268,7 +1245,7 @@ export function useDeleteInstallment() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (installmentId: string) => finance.deleteInstallment({ installmentId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (installmentId: string) => finance.deleteInstallment({ installmentId }),
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeInstallments]),
   });
 }
@@ -1314,7 +1291,6 @@ export function useCreateSubscription() {
           nextDueOn: input.nextDueOn,
           endOn: input.endOn ?? "",
           autoPost: input.autoPost ?? false,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).subscription ?? null,
     onSuccess: () => invalidateFinanceQueries(qc, [queryKeys.financeSubscriptions]),
@@ -1346,7 +1322,6 @@ export function useUpdateSubscription() {
           ...rest,
           amount: amount ? toWire(amount) : undefined,
           cadence: cadence ? cadenceRequest(cadence) : undefined,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).subscription ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeSubscriptions }),
@@ -1358,7 +1333,7 @@ export function useCancelSubscription() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (subscriptionId: string) =>
-      (await finance.cancelSubscription({ subscriptionId, idempotencyKey: generateIdempotencyKey() })).subscription ?? null,
+      (await finance.cancelSubscription({ subscriptionId })).subscription ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeSubscriptions }),
   });
 }
@@ -1367,7 +1342,7 @@ export function useDeleteSubscription() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (subscriptionId: string) => finance.deleteSubscription({ subscriptionId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (subscriptionId: string) => finance.deleteSubscription({ subscriptionId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeSubscriptions }),
   });
 }
@@ -1381,7 +1356,6 @@ export function usePostSubscriptionOccurrence() {
         subscriptionId: input.subscriptionId,
         dueOn: input.dueOn,
         amountOverride: input.amountOverride ? toWire(input.amountOverride) : undefined,
-        idempotencyKey: generateIdempotencyKey(),
       }),
     onSuccess: () => {
       invalidateFinanceQueries(qc, [queryKeys.financeSubscriptions]);
@@ -1395,7 +1369,7 @@ export function useSkipSubscriptionOccurrence() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { subscriptionId: string; dueOn: string }) =>
-      finance.skipSubscriptionOccurrence({ ...input, idempotencyKey: generateIdempotencyKey() }),
+      finance.skipSubscriptionOccurrence(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeSubscriptions }),
   });
 }
@@ -1431,7 +1405,6 @@ export function useUpsertReminder() {
           dueAt: input.dueAt ? timestampFrom(input.dueAt) : undefined,
           repeat: input.repeat ? cadenceRequest(input.repeat) : undefined,
           enabled: input.enabled ?? true,
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).reminder ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeReminders }),
@@ -1442,7 +1415,7 @@ export function useDeleteReminder() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (reminderId: string) => finance.deleteReminder({ reminderId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (reminderId: string) => finance.deleteReminder({ reminderId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeReminders }),
   });
 }
@@ -1481,7 +1454,6 @@ export function useAddWidget() {
           scope: toWireScope(input.scope ?? familyScope),
           targetRef: input.targetRef ?? "",
           targetAccountIds: input.targetAccountIds ?? [],
-          idempotencyKey: generateIdempotencyKey(),
         })
       ).widget ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeWidgets }),
@@ -1501,7 +1473,7 @@ export function useUpdateWidget() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ scope, ...rest }: UpdateWidgetInput) =>
-      (await finance.updateWidget({ ...rest, scope: scope ? toWireScope(scope) : undefined, idempotencyKey: generateIdempotencyKey() }))
+      (await finance.updateWidget({ ...rest, scope: scope ? toWireScope(scope) : undefined }))
         .widget ?? null,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeWidgets }),
   });
@@ -1511,7 +1483,7 @@ export function useRemoveWidget() {
   const { finance } = useClients();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (widgetId: string) => finance.removeWidget({ widgetId, idempotencyKey: generateIdempotencyKey() }),
+    mutationFn: (widgetId: string) => finance.removeWidget({ widgetId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.financeWidgets }),
   });
 }
