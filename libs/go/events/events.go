@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -75,6 +76,8 @@ type Config struct {
 	URL            string
 	Name           string
 	ConnectTimeout time.Duration
+
+	RetryOnFailedConnect bool
 }
 
 type Bus struct {
@@ -91,7 +94,11 @@ func Connect(cfg Config) (*Bus, error) {
 		timeout = 5 * time.Second
 	}
 
-	conn, err := nats.Connect(cfg.URL, nats.Name(cfg.Name), nats.Timeout(timeout))
+	opts := []nats.Option{nats.Name(cfg.Name), nats.Timeout(timeout)}
+	if cfg.RetryOnFailedConnect {
+		opts = append(opts, nats.RetryOnFailedConnect(true), nats.MaxReconnects(-1), nats.ReconnectWait(2*time.Second))
+	}
+	conn, err := nats.Connect(cfg.URL, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("events: connect: %w", err)
 	}
@@ -114,17 +121,49 @@ func (b *Bus) EnsureStream(ctx context.Context, domain string) error {
 	if domain == "" {
 		return fmt.Errorf("events: empty domain")
 	}
-	_, err := b.js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
-		Name:      strings.ToUpper(domain),
-		Subjects:  []string{domain + ".>"},
-		Retention: jetstream.LimitsPolicy,
-		MaxAge:    30 * 24 * time.Hour,
-		Storage:   jetstream.FileStorage,
-	})
+	_, err := b.js.CreateOrUpdateStream(ctx, StreamConfig(domain))
 	if err != nil {
 		return fmt.Errorf("events: ensure stream %s: %w", domain, err)
 	}
 	return nil
+}
+
+const StreamDuplicatesWindow = 2 * time.Hour
+
+func StreamConfig(domain string) jetstream.StreamConfig {
+	return jetstream.StreamConfig{
+		Name:       strings.ToUpper(domain),
+		Subjects:   []string{domain + ".>"},
+		Retention:  jetstream.LimitsPolicy,
+		MaxAge:     30 * 24 * time.Hour,
+		Storage:    jetstream.FileStorage,
+		Duplicates: StreamDuplicatesWindow,
+	}
+}
+
+func (b *Bus) EnsureStreamEventually(ctx context.Context, domain string, log *slog.Logger) {
+	wait := time.Second
+	for {
+		err := b.EnsureStream(ctx, domain)
+		if err == nil {
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		if log != nil {
+			log.WarnContext(ctx, "ensure stream failed, retrying",
+				slog.String("domain", domain), slog.String("error", err.Error()))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		if wait < 30*time.Second {
+			wait *= 2
+		}
+	}
 }
 
 func (b *Bus) Publish(ctx context.Context, subject Subject, msg proto.Message) error {

@@ -48,6 +48,14 @@ UPDATE family_event_outbox
 SET published_at = NOW(), lease_until = NULL, last_error = NULL
 WHERE id = $1 AND published_at IS NULL;
 
+-- name: DeadLetterFamilyOutbox :execrows
+UPDATE family_event_outbox
+SET attempts = attempts + 1,
+    published_at = NOW(),
+    lease_until = NULL,
+    last_error = $2
+WHERE id = $1 AND published_at IS NULL;
+
 -- name: RecordFamilyOutboxFailure :execrows
 UPDATE family_event_outbox
 SET attempts = attempts + 1,

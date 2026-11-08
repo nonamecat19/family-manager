@@ -125,6 +125,10 @@ func (s *fakeStore) RecordFinanceOutboxFailure(context.Context, db.RecordFinance
 	return 1, nil
 }
 
+func (s *fakeStore) DeadLetterFinanceOutbox(context.Context, db.DeadLetterFinanceOutboxParams) (int64, error) {
+	return 1, nil
+}
+
 func (s *fakeStore) ApplyMemberJoined(context.Context, db.ApplyMemberJoinedParams) (int64, error) {
 	return 0, nil
 }
