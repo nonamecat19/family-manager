@@ -1,39 +1,28 @@
-# Build stage
-FROM golang:1.26.9-alpine AS builder
+# syntax=docker/dockerfile:1
+FROM golang:1.26.9-alpine AS build
 
-WORKDIR /app
+WORKDIR /src
 
-# Install build dependencies
-RUN apk add --no-cache git make
+COPY go.work go.work.sum* ./
+COPY libs/go/ libs/go/
+COPY sdk/go/ sdk/go/
+COPY --parents services/*/go.mod services/*/go.sum ./
+COPY apps/tui/go.mod apps/tui/go.sum apps/tui/
+COPY tools/release/go.mod tools/release/
+RUN go mod download all
 
-# Copy go.work and go.mod files for dependency resolution
-COPY go.work go.work.sum ./
-COPY services/capture/go.mod services/capture/go.sum ./services/capture/
-COPY libs/go/auth/go.mod libs/go/auth/go.sum ./libs/go/auth/
-COPY libs/go/database/go.mod libs/go/database/go.sum ./libs/go/database/
-COPY libs/go/events/go.mod libs/go/events/go.sum ./libs/go/events/
-COPY libs/go/logger/go.mod ./libs/go/logger/
-COPY libs/go/rpc/go.mod libs/go/rpc/go.sum ./libs/go/rpc/
-COPY libs/go/storage/go.mod libs/go/storage/go.sum ./libs/go/storage/
-COPY sdk/go/go.mod sdk/go/go.sum ./sdk/go/
-COPY tools/release/go.mod ./tools/release/
-COPY . .
+COPY services/capture/ services/capture/
 
-# Download dependencies
-RUN go work sync
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
+    -o /out/server ./services/capture/cmd/server
 
-# Build the service
-WORKDIR /app/services/capture
-RUN CGO_ENABLED=0 go build -o /server ./cmd/server
-
-# Runtime stage
 FROM alpine:3.20
 
 RUN apk add --no-cache ca-certificates tzdata
 
 WORKDIR /app
 
-COPY --from=builder /server /server
+COPY --from=build /out/server /server
 
 EXPOSE 8080 9090
 
