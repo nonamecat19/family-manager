@@ -305,10 +305,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "notes_contract_gate_E17_and_dirty_files",
+      "commit": "6287905",
+      "blocked_reason": null,
       "id": "p12",
       "title": "Add notes continuation and virtualize grouped note lists",
       "kind": "contract",
@@ -327,10 +327,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "blocked",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
-      "blocked_reason": "existing_dirty_Dockerfiles_and_infra_surface",
+      "commit": "aacc16c",
+      "blocked_reason": null,
       "id": "p13",
       "title": "Shrink Docker contexts and preserve service image cache locality",
       "kind": "infra",
@@ -392,5 +392,5 @@
       "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
     }
   ],
-  "updated_at": "2026-10-11T10:31:38.198Z"
+  "updated_at": "2026-12-06T11:10:29.817Z"
 }
