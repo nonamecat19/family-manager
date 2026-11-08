@@ -45,6 +45,10 @@ export default function ArchiveScreen() {
       <NoteListBody
         notes={rows}
         loading={notes.isPending}
+        onEndReached={() => {
+          if (notes.hasNextPage && !notes.isFetchingNextPage) void notes.fetchNextPage();
+        }}
+        loadingMore={notes.isFetchingNextPage}
         density={shell.density}
         onOpen={(id) => router.push(`/(app)/note/${id}`)}
         emptyTitle={strings.list.emptyArchiveTitle}

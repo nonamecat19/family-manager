@@ -53,6 +53,10 @@ export default function NotebookScreen() {
       <NoteListBody
         notes={notes.data ?? []}
         loading={notes.isPending}
+        onEndReached={() => {
+          if (notes.hasNextPage && !notes.isFetchingNextPage) void notes.fetchNextPage();
+        }}
+        loadingMore={notes.isFetchingNextPage}
         density={shell.density}
         onOpen={(noteId) => router.push(`/(app)/note/${noteId}`)}
         emptyTitle={strings.list.emptyTitle}

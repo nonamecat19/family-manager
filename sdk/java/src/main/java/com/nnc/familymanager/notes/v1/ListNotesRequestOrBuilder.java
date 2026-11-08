@@ -61,4 +61,16 @@ public interface ListNotesRequestOrBuilder extends
    * @return The archivedOnly.
    */
   boolean getArchivedOnly();
+
+  /**
+   * <code>string page_token = 8 [json_name = "pageToken"];</code>
+   * @return The pageToken.
+   */
+  java.lang.String getPageToken();
+  /**
+   * <code>string page_token = 8 [json_name = "pageToken"];</code>
+   * @return The bytes for pageToken.
+   */
+  com.google.protobuf.ByteString
+      getPageTokenBytes();
 }

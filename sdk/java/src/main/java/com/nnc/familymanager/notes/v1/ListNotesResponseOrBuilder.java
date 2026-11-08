@@ -32,4 +32,16 @@ public interface ListNotesResponseOrBuilder extends
    */
   com.nnc.familymanager.notes.v1.NoteOrBuilder getNotesOrBuilder(
       int index);
+
+  /**
+   * <code>string next_page_token = 2 [json_name = "nextPageToken"];</code>
+   * @return The nextPageToken.
+   */
+  java.lang.String getNextPageToken();
+  /**
+   * <code>string next_page_token = 2 [json_name = "nextPageToken"];</code>
+   * @return The bytes for nextPageToken.
+   */
+  com.google.protobuf.ByteString
+      getNextPageTokenBytes();
 }

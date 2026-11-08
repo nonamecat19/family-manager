@@ -213,9 +213,11 @@ message ListNotesRequest {
   NoteSort sort = 5;
   int32 page_size = 6;
   bool archived_only = 7;
+  string page_token = 8;
 }
 message ListNotesResponse {
   repeated Note notes = 1;
+  string next_page_token = 2;
 }
 
 message UpdateNoteRequest {
