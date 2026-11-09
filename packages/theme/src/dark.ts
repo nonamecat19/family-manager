@@ -30,6 +30,8 @@ export const organicDarkTheme: Theme = {
   text: colors.fgDark,
   muted: colors.mutedDark,
   divider: alpha(colors.fgDark, 0.16),
+  scrim: alpha(ink, 0.6),
+  accentSoft: accent[800],
 
   neutral: inverted(organicTheme.neutral),
   accent: invertedAccent(accent),

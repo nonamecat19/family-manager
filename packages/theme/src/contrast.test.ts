@@ -53,6 +53,13 @@ test("dark theme: every pair meets AA", () => {
   assert.deepEqual(failing(organicDarkTheme), []);
 });
 
+test("dark: neutral 600 text meets AA on every ground it is drawn on", () => {
+  const { neutral, bg, surface } = organicDarkTheme;
+  for (const ground of [bg, surface, neutral[200]]) {
+    assert.ok(contrastRatio(neutral[600], ground) >= AA_TEXT_CONTRAST, `${neutral[600]} on ${ground}`);
+  }
+});
+
 test("accent text drawn with accent 700 meets AA in both themes", () => {
   for (const theme of [organicTheme, organicDarkTheme]) {
     for (const bg of [theme.bg, theme.surface]) {
