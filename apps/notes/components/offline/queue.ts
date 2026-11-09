@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { newClientId, type QueuedNote } from "./captures.ts";
 import { useOffline, useOfflineSnapshot } from "./context.ts";
-import { useOnline } from "./useOnline.ts";
+import { useOnline } from "./useOnline";
 
 const RETRY_MS = 15_000;
 
