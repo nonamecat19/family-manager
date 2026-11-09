@@ -22,8 +22,8 @@ export function SettingsSection({
       <Kicker className="mb-2.75">{title}</Kicker>
       {hint ? (
         <Text
-          className="mb-3 text-14 leading-[21px] text-neutral-600"
-          style={{ fontFamily: t.fonts?.body }}
+          className="mb-3 text-14 leading-[21px]"
+          style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
         >
           {hint}
         </Text>
@@ -34,7 +34,12 @@ export function SettingsSection({
 }
 
 export function SettingsGroup({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <View className={`rounded-2xl bg-neutral-100 px-lg ${className}`}>{children}</View>;
+  const t = useTheme();
+  return (
+    <View className={`rounded-2xl px-lg ${className}`} style={{ backgroundColor: t.neutral[100] }}>
+      {children}
+    </View>
+  );
 }
 
 export function SettingsLinkRow({
@@ -60,20 +65,21 @@ export function SettingsLinkRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`flex-row items-center gap-3.5 rounded-2xl bg-neutral-100 px-lg py-3.5 ${className}`}
+      className={`flex-row items-center gap-3.5 rounded-2xl px-lg py-3.5 ${className}`}
+      style={{ backgroundColor: t.neutral[100] }}
     >
       {icon ? (
         <Icon name={icon} size={18} color={iconTone === "accent" ? t.accent[600] : t.neutral[600]} />
       ) : null}
       <View className="flex-1">
-        <Text className="text-15.5 text-fg" numberOfLines={1} style={{ fontFamily: t.fonts?.bold }}>
+        <Text className="text-15.5" numberOfLines={1} style={{ color: t.text, fontFamily: t.fonts?.bold }}>
           {label}
         </Text>
         {meta ? (
           <Text
-            className="mt-0.5 text-12 text-neutral-600"
+            className="mt-0.5 text-12"
             numberOfLines={1}
-            style={{ fontFamily: t.fonts?.body }}
+            style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
           >
             {meta}
           </Text>
@@ -102,9 +108,10 @@ export function SettingsChoiceRow({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b border-divider" : ""}`}
+      className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b" : ""}`}
+      style={{ borderColor: t.divider }}
     >
-      <Text className="text-15.5 text-fg" style={{ fontFamily: t.fonts?.bold }}>
+      <Text className="text-15.5" style={{ color: t.text, fontFamily: t.fonts?.bold }}>
         {label}
       </Text>
       {selected ? (
@@ -142,13 +149,13 @@ export function SettingsToggleRow({
   const t = useTheme();
   return (
     <View
-      className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b border-divider" : ""}`}
-      style={indent > 0 ? { paddingLeft: indent } : undefined}
+      className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b" : ""}`}
+      style={{ borderColor: t.divider, paddingLeft: indent }}
     >
       <Text
-        className="flex-1 text-15 text-fg"
+        className="flex-1 text-15"
         numberOfLines={1}
-        style={{ fontFamily: t.fonts?.bold }}
+        style={{ color: t.text, fontFamily: t.fonts?.bold }}
       >
         {label}
       </Text>

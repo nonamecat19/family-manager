@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { alpha } from "@fm/theme";
+
 import { useUiTranslate } from "./labels.tsx";
 import { Icon, StarIcon, type IconName } from "./icons.tsx";
 import { useTheme } from "./theme.tsx";
@@ -20,6 +22,7 @@ export function RoundButton({
   disabled?: boolean;
   children?: ReactNode;
 }) {
+  const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,9 +30,8 @@ export function RoundButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`h-10 w-10 flex-none items-center justify-center rounded-full ${
-        tone === "translucent" ? "bg-neutral-100/70" : "bg-neutral-200"
-      } ${disabled ? "opacity-50" : ""}`}
+      className={`h-10 w-10 flex-none items-center justify-center rounded-full ${disabled ? "opacity-50" : ""}`}
+      style={{ backgroundColor: tone === "translucent" ? alpha(t.neutral[100], 0.7) : t.neutral[200] }}
     >
       {children ?? (icon ? <Icon name={icon} size={20} /> : null)}
     </Pressable>
@@ -48,23 +50,21 @@ export function Chip({
   tone?: "accent" | "accent2";
 }) {
   const t = useTheme();
-  const fill =
-    tone === "accent2" ? "border-accent2-500 bg-accent2-200" : "border-accent bg-accent";
-  const text = tone === "accent2" ? "text-accent2-800" : "text-white";
+  const [edge, fill, ink] = !active
+    ? [t.neutral[400], "transparent", t.neutral[700]]
+    : tone === "accent2"
+      ? [t.accent2[500], t.accent2[200], t.accent2[800]]
+      : [t.accent.DEFAULT, t.accent.DEFAULT, t.accentFg];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className={`flex-none rounded-full border-[1.5px] px-3.75 py-sm ${
-        active ? fill : "border-neutral-400 bg-transparent"
-      }`}
+      className="flex-none rounded-full border-[1.5px] px-3.75 py-sm"
+      style={{ borderColor: edge, backgroundColor: fill }}
     >
-      <Text
-        className={`text-13.5 ${active ? text : "text-neutral-700"}`}
-        style={{ fontFamily: t.fonts?.bold }}
-      >
+      <Text className="text-13.5" style={{ color: ink, fontFamily: t.fonts?.bold }}>
         {label}
       </Text>
     </Pressable>
@@ -75,13 +75,12 @@ export function Tag({ label, tone = "accent" }: { label: string; tone?: "accent"
   const t = useTheme();
   return (
     <View
-      className={`rounded-full px-2.5 py-0.75 ${
-        tone === "accent2" ? "bg-accent2-100" : "bg-accent-100"
-      }`}
+      className="rounded-full px-2.5 py-0.75"
+      style={{ backgroundColor: tone === "accent2" ? t.accent2[100] : t.accentSoft }}
     >
       <Text
-        className={`text-11 ${tone === "accent2" ? "text-accent2-800" : "text-accent-800"}`}
-        style={{ fontFamily: t.fonts?.semibold }}
+        className="text-11"
+        style={{ color: tone === "accent2" ? t.accent2[800] : t.accent[800], fontFamily: t.fonts?.semibold }}
       >
         {label}
       </Text>
@@ -102,7 +101,7 @@ export function SegTabs<T extends string>({
 }) {
   const t = useTheme();
   return (
-    <View className="flex-row gap-1.5 rounded-full bg-neutral-200 p-1.25">
+    <View className="flex-row gap-1.5 rounded-full p-1.25" style={{ backgroundColor: t.neutral[200] }}>
       {options.map((option) => {
         const active = option === value;
         return (
@@ -112,11 +111,12 @@ export function SegTabs<T extends string>({
             accessibilityLabel={labels[option]}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option)}
-            className={`flex-1 items-center rounded-full py-2.25 ${active ? "bg-neutral-100" : ""}`}
+            className="flex-1 items-center rounded-full py-2.25"
+            style={active ? { backgroundColor: t.neutral[100] } : undefined}
           >
             <Text
-              className={`text-14 ${active ? "text-fg" : "text-neutral-600"}`}
-              style={{ fontFamily: t.fonts?.bold }}
+              className="text-14"
+              style={{ color: active ? t.text : t.neutral[600], fontFamily: t.fonts?.bold }}
             >
               {labels[option]}
             </Text>
@@ -146,9 +146,10 @@ export function PrimaryButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`items-center rounded-full bg-accent py-3.75 ${disabled ? "opacity-50" : ""} ${className}`}
+      className={`items-center rounded-full py-3.75 ${disabled ? "opacity-50" : ""} ${className}`}
+      style={{ backgroundColor: t.accent.DEFAULT }}
     >
-      <Text className="text-15.5 text-white" style={{ fontFamily: t.fonts?.heavy }}>
+      <Text className="text-15.5" style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
         {title}
       </Text>
     </Pressable>
@@ -174,9 +175,10 @@ export function OutlineButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`flex-none items-center rounded-full border-2 border-accent px-5.5 py-3.25 ${disabled ? "opacity-50" : ""} ${className}`}
+      className={`flex-none items-center rounded-full border-2 px-5.5 py-3.25 ${disabled ? "opacity-50" : ""} ${className}`}
+      style={{ borderColor: t.accent.DEFAULT }}
     >
-      <Text className="text-15.5 text-accent-700" style={{ fontFamily: t.fonts?.heavy }}>
+      <Text className="text-15.5" style={{ color: t.accent[700], fontFamily: t.fonts?.heavy }}>
         {title}
       </Text>
     </Pressable>
@@ -198,9 +200,10 @@ export function DashedButton({
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      className={`items-center rounded-2xl border-2 border-dashed border-neutral-400 py-3.5 ${className}`}
+      className={`items-center rounded-2xl border-2 border-dashed py-3.5 ${className}`}
+      style={{ borderColor: t.neutral[400] }}
     >
-      <Text className="text-14.5 text-neutral-700" style={{ fontFamily: t.fonts?.bold }}>
+      <Text className="text-14.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.bold }}>
         {title}
       </Text>
     </Pressable>
@@ -227,23 +230,23 @@ export function Stepper({
   const size = compact ? "h-[26px] w-[26px]" : "h-[28px] w-[28px]";
   return (
     <View
-      className={`flex-none flex-row items-center rounded-full ${
-        compact ? "gap-2.75 bg-bg p-1.25" : "gap-3.5 bg-neutral-100 px-sm py-1.5"
-      }`}
+      className={`flex-none flex-row items-center rounded-full ${compact ? "gap-2.75 p-1.25" : "gap-3.5 px-sm py-1.5"}`}
+      style={{ backgroundColor: compact ? t.bg : t.neutral[100] }}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tLabel("ui.decrease", { label })}
         onPress={() => onChange(Math.max(min, value - 1))}
-        className={`${size} items-center justify-center rounded-full bg-neutral-200`}
+        className={`${size} items-center justify-center rounded-full`}
+        style={{ backgroundColor: t.neutral[200] }}
       >
-        <Text className="text-fg" style={{ fontFamily: t.fonts?.heavy }}>
+        <Text style={{ color: t.text, fontFamily: t.fonts?.heavy }}>
           −
         </Text>
       </Pressable>
       <Text
-        className="min-w-[22px] text-center text-15 text-fg"
-        style={{ fontFamily: t.fonts?.heavy }}
+        className="min-w-[22px] text-center text-15"
+        style={{ color: t.text, fontFamily: t.fonts?.heavy }}
       >
         ×{value}
       </Text>
@@ -251,9 +254,10 @@ export function Stepper({
         accessibilityRole="button"
         accessibilityLabel={tLabel("ui.increase", { label })}
         onPress={() => onChange(Math.min(max, value + 1))}
-        className={`${size} items-center justify-center rounded-full bg-accent`}
+        className={`${size} items-center justify-center rounded-full`}
+        style={{ backgroundColor: t.accent.DEFAULT }}
       >
-        <Text className="text-white" style={{ fontFamily: t.fonts?.heavy }}>
+        <Text style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
           +
         </Text>
       </Pressable>
@@ -272,7 +276,7 @@ export function RatingMark({ rating, size = 13 }: { rating: number; size?: numbe
       className="flex-none flex-row items-center gap-0.75"
     >
       <StarIcon size={size} />
-      <Text className="text-13.5 text-accent-700" style={{ fontFamily: t.fonts?.heavy }}>
+      <Text className="text-13.5" style={{ color: t.accent[700], fontFamily: t.fonts?.heavy }}>
         {rating.toFixed(1)}
       </Text>
     </View>
@@ -322,10 +326,11 @@ export function Fab({ label, onPress, icon = "plus", disabled = false }: FabProp
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`fixed bottom-6 right-6 items-center gap-2 rounded-full bg-accent px-5 py-3.5 shadow-lg ${disabled ? "opacity-50" : ""}`}
+      className={`fixed bottom-6 right-6 items-center gap-2 rounded-full px-5 py-3.5 shadow-lg ${disabled ? "opacity-50" : ""}`}
+      style={{ backgroundColor: t.accent.DEFAULT }}
     >
       {icon && <Icon name={icon} size={20} color={t.accentFg} />}
-      <Text className="text-15.5 text-white" style={{ fontFamily: t.fonts?.heavy }}>
+      <Text className="text-15.5" style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
         {label}
       </Text>
     </Pressable>
@@ -365,7 +370,12 @@ export function IconButton({
       className={`h-9 w-9 flex-none items-center justify-center rounded-xl ${disabled ? "opacity-40" : ""}`}
     >
       <Icon name={icon} size={size} color={color ?? t.text} weight={weight} />
-      {badge ? <View className="absolute right-[7px] top-[7px] h-[7px] w-[7px] rounded-full bg-accent" /> : null}
+      {badge ? (
+        <View
+          className="absolute right-[7px] top-[7px] h-[7px] w-[7px] rounded-full"
+          style={{ backgroundColor: t.accent.DEFAULT }}
+        />
+      ) : null}
     </Pressable>
   );
 }
