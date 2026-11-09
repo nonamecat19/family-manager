@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useDates, useI18n } from "../../components/i18n/index.ts";
-import { EmptyState, Icon, Screen, organic } from "@fm/ui";
+import { EmptyState, Icon, Screen, organic } from "@fm/ui/notes-app";
 import { NoteListBody, useIsDesktop, useShell } from "./_layout.tsx";
 
 export default function SharedScreen() {

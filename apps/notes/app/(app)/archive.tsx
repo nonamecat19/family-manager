@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { EmptyState, RoundButton, Screen } from "@fm/ui";
+import { EmptyState, RoundButton, Screen } from "@fm/ui/notes-app";
 import {
   MobileListHeader,
   NoteListBody,

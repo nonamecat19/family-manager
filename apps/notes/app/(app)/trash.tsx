@@ -1,5 +1,5 @@
 import { toErrorText, usePurgeNote, useRestoreNote, useTrashedNotes } from "@fm/api";
-import { Button, ErrorText, Loading, Screen, ScreenHeader, ScrollBody, Sheet } from "@fm/ui";
+import { Button, ErrorText, Loading, Screen, ScreenHeader, ScrollBody, Sheet } from "@fm/ui/notes-app";
 import { TrashList } from "@fm/ui/notes";
 import { useRouter } from "expo-router";
 import { useState } from "react";

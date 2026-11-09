@@ -1,5 +1,5 @@
 import { toErrorText, useCreateNote } from "@fm/api";
-import { ErrorText, Screen, ScreenHeader, ScrollBody, SettingsLinkRow } from "@fm/ui";
+import { ErrorText, Screen, ScreenHeader, ScrollBody, SettingsLinkRow } from "@fm/ui/notes-app";
 import { useRouter } from "expo-router";
 
 import { makeBlock } from "../../components/editor/index.ts";

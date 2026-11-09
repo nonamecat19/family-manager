@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./notes": "./src/notes/index.ts",
     "./core": "./src/core.ts",
+    "./notes-app": "./src/notesApp.ts",
     "./fonts": "./src/fonts.ts"
   },
   "scripts": {

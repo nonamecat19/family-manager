@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, Vi
 
 import { makeBlock } from "../editor/index.ts";
 import { useI18n } from "../i18n/index.ts";
-import { Chip, Icon, IconButton, PrimaryButton, organic } from "@fm/ui";
+import { Chip, Icon, IconButton, PrimaryButton, organic } from "@fm/ui/notes-app";
 import { splitTitle } from "../newNote.ts";
 import { useDraft } from "./context.ts";
 import { useCaptureQueue } from "./queue.ts";

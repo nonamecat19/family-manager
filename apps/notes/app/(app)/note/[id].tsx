@@ -59,7 +59,7 @@ import {
   type SaveState,
 } from "../../../components/editor/index.ts";
 import { useDates, useI18n, type Translate } from "../../../components/i18n/index.ts";
-import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui";
+import { Avatar, Divider, EmptyState, Icon, IconButton, Screen, organic } from "@fm/ui/notes-app";
 import { FailureNote, ItemTask, SyncState, UndoBar, UnsentList } from "@fm/ui/notes";
 import { useDraft, useOffline, useOfflineSnapshot, useOnline } from "../../../components/offline/index.ts";
 import { AvatarStack } from "../../../components/kit/index.ts";

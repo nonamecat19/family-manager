@@ -2,7 +2,7 @@ import { BlockType } from "@fm/sdk/notes/v1/notes_pb";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n, type TranslationKey } from "../i18n/index.ts";
-import { Icon, organic, type IconName } from "@fm/ui";
+import { Icon, organic, type IconName } from "@fm/ui/notes-app";
 
 
 export interface BlockBarProps {

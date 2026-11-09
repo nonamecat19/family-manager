@@ -1,7 +1,7 @@
 import { toErrorText, useApproveDeviceLogin, useDenyDeviceLogin } from "@fm/api";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useRouter } from "expo-router";
-import { ApproveDeviceForm, Screen, ScreenHeader, ScrollBody } from "@fm/ui";
+import { ApproveDeviceForm, Screen, ScreenHeader, ScrollBody } from "@fm/ui/notes-app";
 
 import { useI18n, type Translate } from "../../components/i18n/index.ts";
 

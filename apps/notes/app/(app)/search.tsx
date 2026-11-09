@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { Icon, Screen, organic, type IconName } from "@fm/ui";
+import { Icon, Screen, organic, type IconName } from "@fm/ui/notes-app";
 import { FACETS, FacetPill } from "../../components/palette.tsx";
 import { useShell } from "./_layout.tsx";
 

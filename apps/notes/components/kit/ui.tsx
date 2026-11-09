@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Text, View, type ViewProps } from "react-native";
-import { Avatar } from "@fm/ui";
+import { Avatar } from "@fm/ui/notes-app";
 
 export function AvatarStack({
   names,

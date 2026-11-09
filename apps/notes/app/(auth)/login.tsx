@@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardAvoidingView, Text, View } from "react-native";
 
-import { Body, Button, Caption, Display, Field, Screen, TextLink, LanguageSection } from "@fm/ui";
+import { Body, Button, Caption, Display, Field, Screen, TextLink, LanguageSection } from "@fm/ui/notes-app";
 
 import { useI18n } from "../../components/i18n/index.ts";
 

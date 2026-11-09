@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n, type Translate, type TranslationKey } from "./i18n/index.ts";
-import { Icon, organic, type IconName } from "@fm/ui";
+import { Icon, organic, type IconName } from "@fm/ui/notes-app";
 import { FailureNote } from "@fm/ui/notes";
 import { onceSaved } from "./editor/leaving.ts";
 import { Kbd } from "./kit/index.ts";
