@@ -7,12 +7,20 @@ import type { Theme } from "@fm/theme";
 import type { Tint } from "./tokens.ts";
 import { useTheme } from "./theme.tsx";
 
-export function Kicker({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Kicker({
+  children,
+  tone = "neutral",
+  className = "",
+}: {
+  children: ReactNode;
+  tone?: "neutral" | "accent2";
+  className?: string;
+}) {
   const t = useTheme();
   return (
     <Text
-      className={`text-12 uppercase tracking-[1.2px] text-neutral-600 ${className}`}
-      style={{ fontFamily: t.fonts?.bold }}
+      className={`text-12 uppercase tracking-[1.2px] ${className}`}
+      style={{ color: tone === "accent2" ? t.accent2[700] : t.neutral[600], fontFamily: t.fonts?.bold }}
     >
       {children}
     </Text>
@@ -22,17 +30,24 @@ export function Kicker({ children, className = "" }: { children: ReactNode; clas
 export function Display({
   children,
   size = 28,
+  tone = "neutral",
   className = "",
 }: {
   children: ReactNode;
   size?: number;
+  tone?: "neutral" | "accent2";
   className?: string;
 }) {
   const t = useTheme();
   return (
     <Text
-      className={`text-fg ${className}`}
-      style={{ fontFamily: t.fonts?.display, fontSize: size, lineHeight: size * 1.12 }}
+      className={className}
+      style={{
+        color: tone === "accent2" ? t.accent2[900] : t.text,
+        fontFamily: t.fonts?.display,
+        fontSize: size,
+        lineHeight: size * 1.12,
+      }}
     >
       {children}
     </Text>
@@ -340,14 +355,21 @@ export function Title({ children }: { children: ReactNode }) {
 export function Screen({
   children,
   edges,
+  transparent = false,
   className = "",
 }: {
   children: ReactNode;
   edges?: readonly Edge[];
+  transparent?: boolean;
   className?: string;
 }) {
+  const t = useTheme();
   return (
-    <SafeAreaView className={`flex-1 bg-bg ${className}`} edges={edges}>
+    <SafeAreaView
+      className={`flex-1 ${className}`}
+      style={transparent ? undefined : { backgroundColor: t.bg }}
+      edges={edges}
+    >
       {children}
     </SafeAreaView>
   );

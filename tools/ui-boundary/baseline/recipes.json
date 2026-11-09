@@ -16,7 +16,7 @@
     "visual-import": 5
   },
   "app/(app)/cook/[id].tsx": {
-    "class-name": 20,
+    "class-name": 19,
     "component": 1,
     "visual-import": 3
   },
@@ -27,7 +27,7 @@
     "visual-import": 5
   },
   "app/(app)/index.tsx": {
-    "class-name": 30,
+    "class-name": 29,
     "component": 2,
     "style": 6,
     "visual-import": 5
@@ -48,7 +48,7 @@
     "visual-import": 6
   },
   "app/(app)/recipe/[id].tsx": {
-    "class-name": 50,
+    "class-name": 48,
     "component": 1,
     "style": 3,
     "visual-import": 8

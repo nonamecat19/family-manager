@@ -111,7 +111,7 @@ export default function HomeScreen() {
           className="flex-row items-center gap-lg rounded-2xl bg-accent2-200 px-5 py-4.5"
         >
           <View className="flex-1">
-            <Display size={17} className="text-accent2-900">
+            <Display size={17} tone="accent2">
               {t("home.thisWeeksPlan")}
             </Display>
             <Text className="mt-xs font-fig-semi text-13.5 text-accent2-800">

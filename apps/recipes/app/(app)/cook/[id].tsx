@@ -20,7 +20,7 @@ export default function CookScreen() {
 
   return (
     <View className="flex-1 bg-accent-900">
-      <Screen edges={["top", "bottom"]} className="bg-transparent">
+      <Screen edges={["top", "bottom"]} transparent>
         <View className="flex-1 px-6.5 pb-8.5 pt-lg">
           <View className="flex-row items-center justify-between">
             <Pressable
