@@ -14,7 +14,7 @@ import {
 } from "@fm/api";
 import { AuthProvider, secureTokenStore, tokensFromResponse, useAuth, type Tokens } from "@fm/auth";
 import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
-import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui";
+import { appTheme, ErrorBoundary, Loading, ThemeProvider } from "@fm/ui/notes-app";
 import { useAppFonts } from "@fm/ui/fonts";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";

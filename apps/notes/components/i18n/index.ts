@@ -1,7 +1,7 @@
 import { setErrorTranslator, useUpdateUserSettings, useUserSettings } from "@fm/api";
 import { useAuth } from "@fm/auth";
 import { createAppI18n, type WithShared } from "@fm/i18n";
-import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui";
+import { defaultUiTranslate, organic, UiLabelsProvider } from "@fm/ui/notes-app";
 import { useMemo } from "react";
 
 import { dateLabels } from "./format.ts";

@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
 import { CaptureSheet, useCaptureQueue, useSyncStatus } from "../../components/offline/index.ts";
-import { EmptyState, Screen } from "@fm/ui";
+import { EmptyState, Screen } from "@fm/ui/notes-app";
 import { StatusStrip } from "@fm/ui/notes";
 import {
   CaptureFab,

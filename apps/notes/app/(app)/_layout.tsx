@@ -46,7 +46,7 @@ import {
   tabIcon,
   useTabScreenOptions,
   type IconName,
-} from "@fm/ui";
+} from "@fm/ui/notes-app";
 import { AvatarStack, Kbd, Pane, Rail } from "../../components/kit/index.ts";
 import { Palette, useDesktopShortcuts } from "../../components/palette.tsx";
 import { useMemberDirectory } from "../../components/share.tsx";

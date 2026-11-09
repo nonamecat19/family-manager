@@ -25,7 +25,7 @@ import {
   SettingsSection,
   SettingsToggleRow,
   TelegramSection,
-} from "@fm/ui";
+} from "@fm/ui/notes-app";
 import { UnsentList, type UnsentItem } from "@fm/ui/notes";
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
-import { Display, Field, PrimaryButton, Screen, LanguageSection } from "@fm/ui";
+import { Display, Field, PrimaryButton, Screen, LanguageSection } from "@fm/ui/notes-app";
 
 export default function OnboardingScreen() {
   const { t, locale, setLocale } = useI18n();

@@ -8,7 +8,7 @@ import {
   Screen,
   ScreenHeader,
   ScrollBody,
-} from "@fm/ui";
+} from "@fm/ui/notes-app";
 import { VersionCompare, VersionList } from "@fm/ui/notes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";

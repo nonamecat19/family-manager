@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
 import { useI18n, type Translate, useDates } from "../../components/i18n/index.ts";
-import { EmptyState, Icon, RoundButton, Screen, ScreenHeader, ScrollBody, organic } from "@fm/ui";
+import { EmptyState, Icon, RoundButton, Screen, ScreenHeader, ScrollBody, organic } from "@fm/ui/notes-app";
 import { ActionSheet } from "./_layout.tsx";
 
 function providerLabel(provider: string, t: Translate): string {
