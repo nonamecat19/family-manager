@@ -1,6 +1,6 @@
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { organic } from "./tokens.ts";
+import { useTheme } from "./theme.tsx";
 
 const PATHS = {
   home: "M4 11l8-6.5 8 6.5v8a1.5 1.5 0 0 1-1.5 1.5H14v-5h-4v5H5.5A1.5 1.5 0 0 1 4 19z",
@@ -157,18 +157,20 @@ const DEFAULT_STROKE = 2.75;
 export function Icon({
   name,
   size = 22,
-  color = organic.text,
+  color,
   weight = "regular",
   width,
 }: IconProps) {
+  const t = useTheme();
+  const ink = color ?? t.text;
   const filled = weight === "fill" ? FILLED_PATHS[name] : undefined;
   const stroke = width ?? (weight === "fill" ? 2.3 : DEFAULT_STROKE);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d={filled ?? PATHS[name]}
-        fill={filled ? color : "none"}
-        stroke={color}
+        fill={filled ? ink : "none"}
+        stroke={ink}
         strokeWidth={filled ? 0 : stroke}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -187,20 +189,24 @@ export function iconOr(value: string | null | undefined, fallback: IconName = FA
   return isIconName(value) ? value : fallback;
 }
 
-export function SearchIcon({ size = 19, color = organic.neutral[600] }: { size?: number; color?: string }) {
+export function SearchIcon({ size = 19, color }: { size?: number; color?: string }) {
+  const t = useTheme();
+  const ink = color ?? t.neutral[600];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={11} cy={11} r={7} stroke={color} strokeWidth={2.75} />
-      <Path d="M20 20l-3.6-3.6" stroke={color} strokeWidth={2.75} strokeLinecap="round" />
+      <Circle cx={11} cy={11} r={7} stroke={ink} strokeWidth={2.75} />
+      <Path d="M20 20l-3.6-3.6" stroke={ink} strokeWidth={2.75} strokeLinecap="round" />
     </Svg>
   );
 }
 
-export function ClockIcon({ size = 15, color = organic.neutral[700] }: { size?: number; color?: string }) {
+export function ClockIcon({ size = 15, color }: { size?: number; color?: string }) {
+  const t = useTheme();
+  const ink = color ?? t.neutral[700];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={2.75} />
-      <Path d="M12 7v5l3 2" stroke={color} strokeWidth={2.75} strokeLinecap="round" />
+      <Circle cx={12} cy={12} r={9} stroke={ink} strokeWidth={2.75} />
+      <Path d="M12 7v5l3 2" stroke={ink} strokeWidth={2.75} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -208,18 +214,20 @@ export function ClockIcon({ size = 15, color = organic.neutral[700] }: { size?: 
 export function StarIcon({
   size = 13,
   filled = true,
-  color = organic.accent.DEFAULT,
+  color,
 }: {
   size?: number;
   filled?: boolean;
   color?: string;
 }) {
+  const t = useTheme();
+  const ink = color ?? t.accent.DEFAULT;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9z"
-        fill={filled ? color : "none"}
-        stroke={color}
+        fill={filled ? ink : "none"}
+        stroke={ink}
         strokeWidth={filled ? 0 : 2}
         strokeLinejoin="round"
       />
@@ -230,18 +238,19 @@ export function StarIcon({
 export function HeartIcon({
   size = 19,
   filled = false,
-  color = organic.accent[700],
+  color,
 }: {
   size?: number;
   filled?: boolean;
   color?: string;
 }) {
+  const t = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         d={PATHS.heart}
-        fill={filled ? organic.accent.DEFAULT : "none"}
-        stroke={color}
+        fill={filled ? t.accent.DEFAULT : "none"}
+        stroke={color ?? t.accent[700]}
         strokeWidth={2.5}
         strokeLinejoin="round"
       />
@@ -249,10 +258,11 @@ export function HeartIcon({
   );
 }
 
-export function CheckIcon({ size = 13, color = organic.accentFg }: { size?: number; color?: string }) {
+export function CheckIcon({ size = 13, color }: { size?: number; color?: string }) {
+  const t = useTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={PATHS.check} stroke={color} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={PATHS.check} stroke={color ?? t.accentFg} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
