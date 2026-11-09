@@ -28,6 +28,18 @@ export function textPairs(theme: Theme): TextPair[] {
     ...Object.entries(onSurfaces).flatMap(([foreground, fg]) =>
       Object.entries(surfaces).map(([background, bg]) => ({ name: `${foreground} on ${background}`, fg, bg })),
     ),
+    { name: "text on accentSoft", fg: theme.text, bg: theme.accentSoft },
+    { name: "neutral 700 on accentSoft", fg: theme.neutral[700], bg: theme.accentSoft },
+    { name: "accent 800 on accentSoft", fg: theme.accent[800], bg: theme.accentSoft },
+    { name: "text on neutral 200", fg: theme.text, bg: theme.neutral[200] },
+    { name: "neutral 700 on bg", fg: theme.neutral[700], bg: theme.bg },
+    { name: "neutral 700 on surface", fg: theme.neutral[700], bg: theme.surface },
+    { name: "neutral 700 on neutral 200", fg: theme.neutral[700], bg: theme.neutral[200] },
+    { name: "accent 800 on surface", fg: theme.accent[800], bg: theme.surface },
+    { name: "accent2 800 on accent2 100", fg: theme.accent2[800], bg: theme.accent2[100] },
+    { name: "accent2 800 on accent2 200", fg: theme.accent2[800], bg: theme.accent2[200] },
+    { name: "accent2 700 on accent2 100", fg: theme.accent2[700], bg: theme.accent2[100] },
+    { name: "accent2 900 on accent2 200", fg: theme.accent2[900], bg: theme.accent2[200] },
     { name: "accentFg on accent", fg: theme.accentFg, bg: theme.accent.DEFAULT },
     { name: "dangerFg on danger", fg: theme.dangerFg, bg: theme.danger },
   ];

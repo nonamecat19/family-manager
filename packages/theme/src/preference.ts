@@ -11,20 +11,6 @@ export function resolveScheme(preference: ThemePreference, system: string | null
 
 export function inScheme(theme: Theme, scheme: SchemeName): Theme {
   if (theme.scheme === scheme) return theme;
-  const source = scheme === "dark" ? organicDarkTheme : organicTheme;
-  return {
-    ...theme,
-    scheme,
-    bg: source.bg,
-    surface: source.surface,
-    text: source.text,
-    muted: source.muted,
-    divider: source.divider,
-    neutral: source.neutral,
-    accent: source.accent,
-    accent2: source.accent2,
-    danger: source.danger,
-    accentFg: source.accentFg,
-    dangerFg: source.dangerFg,
-  };
+  const { name, radius, fieldStyle, labelCase, fonts } = theme;
+  return { ...(scheme === "dark" ? organicDarkTheme : organicTheme), name, radius, fieldStyle, labelCase, fonts };
 }

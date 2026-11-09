@@ -25,6 +25,8 @@ export interface Theme {
   text: string;
   muted: string;
   divider: string;
+  scrim: string;
+  accentSoft: string;
 
   neutral: Ramp;
   accent: AccentRamp;

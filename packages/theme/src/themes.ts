@@ -11,6 +11,8 @@ export const organicTheme: Theme = {
   text: colors.fg,
   muted: colors.muted,
   divider: colors.divider,
+  scrim: colors.scrim,
+  accentSoft: accent[100],
 
   neutral,
   accent: { ...accent, DEFAULT: colors.primary },
