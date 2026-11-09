@@ -20,6 +20,7 @@ export function Sheet({
   title: string;
   children: ReactNode;
 }) {
+  const t = useTheme();
   const tLabel = useUiTranslate();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -28,10 +29,14 @@ export function Sheet({
           accessibilityRole="button"
           accessibilityLabel={tLabel("common.close")}
           onPress={onClose}
-          className="absolute inset-0 bg-scrim"
+          className="absolute inset-0"
+          style={{ backgroundColor: t.scrim }}
         />
-        <View className="rounded-t-3xl bg-bg px-5.5 pb-8.5 pt-5">
-          <View className="mb-4.5 h-1.25 w-[44px] self-center rounded-full bg-neutral-400" />
+        <View className="rounded-t-3xl px-5.5 pb-8.5 pt-5" style={{ backgroundColor: t.bg }}>
+          <View
+            className="mb-4.5 h-1.25 w-[44px] self-center rounded-full"
+            style={{ backgroundColor: t.neutral[400] }}
+          />
           <Display size={22} className="mb-lg">
             {title}
           </Display>
@@ -42,8 +47,9 @@ export function Sheet({
   );
 }
 
-export function Panel({ className = "", ...props }: ViewProps & { className?: string }) {
-  return <View className={`rounded-2xl bg-neutral-100 ${className}`} {...props} />;
+export function Panel({ className = "", style, ...props }: ViewProps & { className?: string }) {
+  const t = useTheme();
+  return <View className={`rounded-2xl ${className}`} style={[{ backgroundColor: t.neutral[100] }, style]} {...props} />;
 }
 
 export function NutritionStrip({
@@ -84,12 +90,12 @@ export function NutritionStrip({
     <Panel className={`flex-row px-1.5 py-3 ${className}`}>
       {cells.map((c) => (
         <View key={c.key} className="flex-1 items-center">
-          <Text className="text-17 text-accent-800" style={{ fontFamily: t.fonts?.display }}>
+          <Text className="text-17" style={{ color: t.accent[800], fontFamily: t.fonts?.display }}>
             {c.value}
           </Text>
           <Text
-            className="mt-0.5 text-11 uppercase tracking-[0.7px] text-neutral-600"
-            style={{ fontFamily: t.fonts?.body }}
+            className="mt-0.5 text-11 uppercase tracking-[0.7px]"
+            style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
           >
             {c.label}
           </Text>
