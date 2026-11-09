@@ -4,7 +4,7 @@ export * from "./store.ts";
 export * from "./actions.ts";
 export * from "./session.ts";
 export * from "./mutationRefresh.ts";
-export * from "./refresh.ts";
+export * from "./refresh";
 export * from "./tile.ts";
 export * from "./controller.ts";
 export * from "./useWidgetSync.ts";
