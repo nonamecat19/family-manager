@@ -1,3 +1,22 @@
+const path = require("node:path");
 const { createMetroConfig } = require("@fm/config/metro.config.cjs");
 
-module.exports = createMetroConfig(__dirname);
+const config = createMetroConfig(__dirname);
+
+const DEV_ONLY = new Set(["expo/devtools", "react-native-reanimated/scripts/validate-worklets-version"]);
+
+const webColors = require.resolve("@react-native/normalize-colors", {
+  paths: [path.dirname(require.resolve("react-native-web/package.json", { paths: [__dirname] }))],
+});
+
+const resolveRequest = config.resolver.resolveRequest;
+
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (!context.dev && DEV_ONLY.has(moduleName)) return { type: "empty" };
+  if (platform === "web" && moduleName === "@react-native/normalize-colors") {
+    return { type: "sourceFile", filePath: webColors };
+  }
+  return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
+
+module.exports = config;
