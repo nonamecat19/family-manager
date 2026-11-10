@@ -7,7 +7,7 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "app.starting": "Запуск…",
   "screen.intro": "Підключайте світло та керуйте ним.",
   "screen.loading": "Завантаження контролерів…",
-  "screen.loadFailed": "Не вдалося завантажити збережені контролери. {reason}",
+  "screen.loadFailed": "Не вдалося завантажити збережені контролери.",
   "screen.saved": "Налаштування «{name}» збережено на цьому телефоні.",
   "controller.kitchen": "Кухня",
   "controller.bedroom": "Спальня",
