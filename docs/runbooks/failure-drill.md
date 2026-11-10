@@ -118,6 +118,10 @@ identity, and the age key was generated for the run.
 - The recipes outbox backs off up to an hour between attempts. After NATS had been down for 10
   minutes, its events were published 7 minutes after NATS returned, and `OutboxStale` stayed until
   then.
+- A first start of Postgres reports healthy while it still initialises, because the healthcheck uses
+  the Unix socket that the temporary server of the image listens on. A `restore.sh` run into a rebuilt
+  volume failed with `the database system is shutting down`. It now waits for a TCP connection, which
+  only the real server accepts. The healthcheck in the Compose files is unchanged.
 - A rebuilt Postgres has no `fm_monitor` role, because `restore.sh` does not restore roles.
   `pg_up` read 0 after the rebuild; create the role again.
 

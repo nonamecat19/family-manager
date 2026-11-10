@@ -63,6 +63,11 @@ cmd="${1:-}"
 shift || true
 case "$cmd" in
   printenv) echo admin ;;
+  pg_isready)
+    [[ " $* " == *" -h 127.0.0.1 "* ]] || exit 0
+    echo x >> "$FAKE_RECORD/isready"
+    (( $(wc -l < "$FAKE_RECORD/isready") > ${FAKE_NOT_READY:-0} ))
+    ;;
   pg_dumpall)
     cat "$FAKE_DUMP"
     ;;
@@ -206,6 +211,10 @@ if BACKUP_AGE_IDENTITY="" run_restore; then fail "restore ran without an identit
 pass "restore.sh decrypts with the held identity and cleans up; fails without it"
 
 export BACKUP_AGE_IDENTITY="$IDENTITY"
+rm -f "$T/isready"
+FAKE_NOT_READY=2 run_restore || { cat "$T/restore.out" >&2; fail "restore did not wait for a starting postgres"; }
+[[ -f "$T/isready" ]] && (( $(wc -l < "$T/isready") > 2 )) || fail "restore did not wait until postgres accepted TCP connections"
+pass "restore.sh waits for postgres to accept TCP connections, not only its init socket"
 if FAKE_RESTORED_ROWS=2 run_restore; then fail "a drill with differing row counts succeeded"; fi
 grep -q 'drill failed: row counts differ' "$T/restore.out" || fail "a count difference was not reported as the failure"
 FAKE_RESTORED_ROWS=2 "$REPO/infra/restore.sh" --drill --allow-drift capture latest >"$T/restore.out" 2>&1 \
