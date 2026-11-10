@@ -4,7 +4,7 @@ import { en } from "./en.ts";
 export const uk = {
   "common.loadingEllipsis": "…",
 
-  "gate.appName": "Сімейні завдання",
+  "gate.appName": "Родинні завдання",
   "gate.restoringSession": "Відновлення сесії…",
   "gate.renderError": "Щось пішло не так",
   "gate.preparing": "Підготовка…",
@@ -13,7 +13,7 @@ export const uk = {
   "gate.createHousehold": "Створити родину",
   "gate.errorTitle": "Помилка",
 
-  "auth.title": "Увійдіть у Сімейні завдання",
+  "auth.title": "Увійдіть у Родинні завдання",
   "auth.signInBody": "Введіть свої дані для входу",
   "auth.registerBody": "Створіть акаунт, щоб почати",
   "auth.switchToRegister": "Ще не маєте акаунта? Створіть його",
@@ -21,7 +21,7 @@ export const uk = {
   "auth.loginError": "Не вдалося увійти",
   "auth.registerError": "Не вдалося створити акаунт",
 
-  "onboarding.title": "Ласкаво просимо до Сімейних завдань",
+  "onboarding.title": "Ласкаво просимо до Родинних завдань",
   "onboarding.subtitle": "Створіть родину і почніть організовувати завдання разом",
   "onboarding.familyName": "Назва родини",
   "onboarding.familyNamePlaceholder": "Родина Коваль",

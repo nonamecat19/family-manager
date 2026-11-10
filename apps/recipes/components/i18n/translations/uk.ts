@@ -11,7 +11,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "tabs.list": "Список",
   "tabs.you": "Ви",
 
-  "kitchen.appName": "Сімейні рецепти",
+  "kitchen.appName": "Родинні рецепти",
   "kitchen.warmingOven": "Розігріваємо духовку…",
   "kitchen.restoringSession": "Відновлюємо ваш сеанс…",
   "kitchen.settingTheTable": "Накриваємо на стіл…",
@@ -245,7 +245,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
   "onboarding.creating": "Створюємо…",
   "onboarding.create": "Створити",
 
-  "login.appName": "Сімейні рецепти",
+  "login.appName": "Родинні рецепти",
   "login.signInBody": "Увійдіть у свою сімейну кулінарну книгу.",
   "login.registerBody": "Створіть акаунт і почніть записувати.",
   "login.registerError": "Не вдалося створити акаунт. Спробуйте іншу електронну пошту.",
