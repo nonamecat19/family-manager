@@ -89,8 +89,8 @@ then `just k8s-monitoring up` ran and `pg_up` read 1.
 
 ## Restore from off-site, 2026-12-08
 
-One run against the databases of the Compose drill, with the real `backup.sh`, `restore.sh`, `age` and
-`pg_dump`. The off-site store was a local SeaweedFS S3 server with a write-only and a read-only
+Two complete runs, the first on the databases of the Compose drill and the second on a fresh stack
+after the `restore.sh` fix below, with the real `backup.sh`, `restore.sh`, `age` and `pg_dump`. The off-site store was a local SeaweedFS S3 server with a write-only and a read-only
 identity, and the age key was generated for the run.
 
 1. Services stopped. `backup.sh` with `BACKUP_OFFSITE=s3` dumped 9 databases, encrypted them and
