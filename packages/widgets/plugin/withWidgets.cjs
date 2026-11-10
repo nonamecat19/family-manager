@@ -24,14 +24,15 @@ function stringName(widget, field) {
   return `widget_${widget.name.toLowerCase()}_${field}`;
 }
 
-function androidText(value) {
+function androidQuote(value) {
   return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
     .replace(/\\/g, "\\\\")
     .replace(/'/g, "\\'")
     .replace(/"/g, '\\"');
+}
+
+function androidText(value) {
+  return androidQuote(String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
 }
 
 function androidWidget(widget) {
@@ -130,7 +131,7 @@ function withLocalizedWidgetStrings(config, widgets) {
   let next = withStringsXml(config, (stringsConfig) => {
     for (const [name, text] of defaults) {
       stringsConfig.modResults = AndroidConfig.Strings.setStringItem(
-        [{ $: { name, translatable: "false" }, _: androidText(text) }],
+        [{ $: { name, translatable: "false" }, _: androidQuote(text) }],
         stringsConfig.modResults,
       );
     }
