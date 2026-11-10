@@ -633,7 +633,8 @@ writes to the database first, or it writes into a half-restored one.
 
 To rebuild a lost data volume, start only `postgres`, so `init-services.sh` creates the roles and
 databases from the passwords in `.env`. Restore every database, then start the services.
-`restore.sh` does not restore roles, so create `fm_monitor` again with `monitoring-role.sh`.
+`restore.sh` does not restore roles, so create `fm_monitor` again with `monitoring-role.sh`. The
+archive also holds it in `globals.sql`.
 
 ### Off-site copy
 

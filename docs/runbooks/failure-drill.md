@@ -41,10 +41,10 @@ for 15 minutes.
 
 ## Result of 2026-12-08 on Compose
 
-Production Compose file, images built from commit `237963b4`, with the monitoring stack and
-`obs-smoke` passing against the application network, collection checks included. Every alert was read
-back from Alertmanager and cleared after the undo. No alert was delivered: there is no Telegram bot,
-and none was configured.
+Production Compose file, images built from commit `237963b4`, before the CORS allowlist was added, with
+the monitoring stack and `obs-smoke` passing against the application network, collection checks
+included. Every alert was read back from Alertmanager, and all but `DiskSpaceLow` were gone by the end
+of the run. No alert was delivered: there is no Telegram bot, and none was configured.
 
 Differences from production: Caddy published on one loopback port only, a local S3-compatible server
 instead of R2, `tgemu` instead of the Telegram API, and each service pinned to one CPU so that a
@@ -54,7 +54,7 @@ default pool holds 4 connections as on a one-CPU host. The host was a 16-CPU wor
 |---|---|---|---|
 | `family` killed | `ServiceDown` | 193 s | the sign-in trace: `FamilyService/GetUserMembership` and `GetUserSettings` failed with `unavailable`, and their log lines carry the trace id. Sign-in still succeeded |
 | finance pool full | `PoolSaturated` | 624 s | `ListAccounts` traces of 15 s ending in `internal`, some with a 15 s `db.ListVisibleAccounts` span |
-| finance pool full | `HighErrorRate`, `HighLatency` | about 11 min | the same traces |
+| finance pool full | `HighErrorRate`, `HighLatency` | about 11 min, just after the undo | not queried separately |
 | NATS stopped | `NATSDown` | 161 s | `publish recipes.recipe.created` spans failing after 10 s in the trace of `CreateRecipe` |
 | NATS stopped | `OutboxStale` | 624 s | the same spans and the `recipe event publish failed` log line, which has no trace id |
 | 45 of 50 connections open | `PostgresConnectionsHigh` | 619 s | sessions by database. No trace is involved |
