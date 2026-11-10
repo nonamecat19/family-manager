@@ -505,9 +505,9 @@
         "l21"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4a0bb523",
       "blocked_reason": null,
       "id": "l25",
       "title": "Enforce localization in CI and finish the documentation",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T20:48:50.035Z"
+  "updated_at": "2026-12-08T20:48:50.148Z"
 }
