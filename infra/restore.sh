@@ -19,18 +19,23 @@ pg_feed() {
   if [[ "$PG_ACCESS" == direct ]]; then "$@"; else docker exec -i "$PG" "$@"; fi
 }
 pg_connect() {
+  local attempt
   case "$PG_ACCESS" in
     docker)
       cd "$DEPLOY_DIR"
       PG=$(docker compose -f "$COMPOSE_FILE" ps -q postgres) || true
       [[ -n "$PG" ]] || die "the postgres container is not running"
       PGUSER=$(docker exec "$PG" printenv POSTGRES_USER)
+      for attempt in {1..90}; do
+        ! docker exec "$PG" pg_isready -q -h 127.0.0.1 || break
+        (( attempt == 90 )) || sleep 2
+      done
+      docker exec "$PG" pg_isready -q -h 127.0.0.1 || die "postgres does not accept connections"
       ;;
     direct)
       [[ -n "${PGHOST:-}" ]] || die "PG_ACCESS=direct needs PGHOST"
       export PGPASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
       PGUSER="${PGUSER:-${POSTGRES_USER:-}}"
-      local attempt
       for attempt in {1..30}; do
         ! pg_isready -q || break
         (( attempt == 30 )) || sleep 2
