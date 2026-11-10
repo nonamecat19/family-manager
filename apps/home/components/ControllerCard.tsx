@@ -28,9 +28,10 @@ export function ControllerCard({ settings, connection, error, busy, working, sav
   const [brightness, setBrightness] = useState("");
 
   useEffect(() => {
+    if (editing) return;
     setDraftName(settings.name);
     setDraftAddress(settings.address);
-  }, [settings.name, settings.address]);
+  }, [editing, settings.name, settings.address]);
 
   function cancelEdit() {
     Keyboard.dismiss();

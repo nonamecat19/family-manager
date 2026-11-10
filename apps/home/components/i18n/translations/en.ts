@@ -3,7 +3,7 @@ export const en = {
   "app.starting": "Starting…",
   "screen.intro": "Connect and control your lights.",
   "screen.loading": "Loading controllers…",
-  "screen.loadFailed": "Could not load saved controllers. {reason}",
+  "screen.loadFailed": "Could not load saved controllers.",
   "screen.saved": "{name} settings saved on this phone.",
   "controller.kitchen": "Kitchen",
   "controller.bedroom": "Bedroom",

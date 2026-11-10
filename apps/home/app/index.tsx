@@ -159,7 +159,7 @@ export default function HomeScreen() {
               onCommand={(value) => void command(slot, value)}
             />
           ))}
-          {loadError === null ? null : <Body>{t("screen.loadFailed", { reason: reason(loadError) })}</Body>}
+          {loadError === null ? null : <Body>{t("screen.loadFailed")}</Body>}
           {savedSlot === null ? null : <Body>{t("screen.saved", { name: nameOf(savedSlot) })}</Body>}
         </ScrollBody>
       </KeyboardAvoidingView>
