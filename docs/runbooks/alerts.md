@@ -58,7 +58,7 @@ Warning. Domain events have waited more than five minutes to be published.
 
 Check: NATS health and the publishing service log.
 
-Fix: Restore NATS. The outbox publishes on its own once NATS accepts messages. Do not delete outbox rows.
+Fix: Restore NATS. The outbox publishes on its own once NATS accepts messages. Recipes backs off up to an hour between attempts, so its events and this alert can stay that long after NATS returns. Do not delete outbox rows.
 
 ## RemindersStale
 
