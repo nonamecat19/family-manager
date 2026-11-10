@@ -631,6 +631,10 @@ reported success.
 Restoring for real is destructive and asks for the database name back. Stop the service that
 writes to the database first, or it writes into a half-restored one.
 
+To rebuild a lost data volume, start only `postgres`, so `init-services.sh` creates the roles and
+databases from the passwords in `.env`. Restore every database, then start the services.
+`restore.sh` does not restore roles, so create `fm_monitor` again with `monitoring-role.sh`.
+
 ### Off-site copy
 
 `backup.sh` uploads each archive when `BACKUP_OFFSITE=s3` is set. A failed upload fails the run.
@@ -703,8 +707,8 @@ is exactly the state the box is in mid-deploy.
   have no host to run on, and production logs are still `docker compose logs`.
 - **Alerts have never been delivered.** The Telegram bot does not exist, and nothing outside the
   host checks that it is up.
-- **The failure drill has run on a local cluster only**, not against the Compose stack
-  ([failure-drill.md](../docs/runbooks/failure-drill.md)).
+- **The failure drill and the off-site restore have run on a workstation only**, with throwaway data
+  and a local S3 server ([failure-drill.md](../docs/runbooks/failure-drill.md)).
 - **Adding a service touches several files, not one.** A service belongs in
   `docker-compose.prod.yml`, in the `service:` matrix of `.github/workflows/deploy.yml`, in
   `SERVICES=` in `deploy.sh`, in `Caddyfile`, in `.env.example`, and in
