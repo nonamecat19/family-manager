@@ -21,6 +21,10 @@ overrides:
   react: 19.3.0
   react-dom: 19.3.0
 
+ignoredOptionalDependencies:
+  - "@tiptap/extension-bubble-menu"
+  - "@tiptap/extension-floating-menu"
+
 allowBuilds:
   better-sqlite3: true
   esbuild: true
