@@ -301,9 +301,9 @@
         "d13"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "91a7b2b5",
       "blocked_reason": null,
       "id": "d15",
       "title": "Unify form controls",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T07:52:48.263Z"
+  "updated_at": "2026-12-09T07:52:48.370Z"
 }
