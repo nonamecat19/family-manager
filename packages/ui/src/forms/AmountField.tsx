@@ -11,15 +11,20 @@ export function cleanAmountText(text: string, decimals = 2): string | null {
   const kept = text.replace(/[^\d.,]/g, "");
   const parts = kept.split(/[.,]/);
   if (parts.length === 1) return kept;
-  const groups = parts.slice(1, -1);
-  const grouped = parts.length > 2 && groups.every((group) => group.length === 3);
-  if (parts.length > 2 && !grouped) return null;
+  const marks = kept.replace(/\d/g, "");
+  const last = marks[marks.length - 1] ?? ".";
+  const earlier = marks.slice(0, -1);
   const fraction = parts[parts.length - 1] ?? "";
   const whole = parts.slice(0, -1).join("");
-  if (decimals === 0) return fraction.length === 3 ? `${whole}${fraction}` : null;
+  const middle = parts.slice(1, -1).every((group) => group.length === 3);
+  if (parts.length > 2 && !middle) return null;
+  if (parts.length > 2 && [...earlier].every((mark) => mark === last)) {
+    return fraction.length === 3 ? `${whole}${fraction}` : null;
+  }
+  if (parts.length > 2 && new Set(earlier).size > 1) return null;
+  if (decimals === 0) return parts.length === 2 && fraction.length === 3 ? `${whole}${fraction}` : null;
   if (fraction.length > decimals) return null;
-  const separator = kept[kept.length - fraction.length - 1] ?? ".";
-  return `${whole}${separator}${fraction}`;
+  return `${whole}${last}${fraction}`;
 }
 
 export function parseAmountText(text: string): number | null {
