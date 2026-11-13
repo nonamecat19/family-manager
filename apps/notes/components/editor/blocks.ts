@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
-import { BlockSchema, BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
+import { BlockSchema, BlockType, FormattingSchema, MarkSchema, type Block } from "@fm/sdk/notes/v1/notes_pb";
+import { joinRich, normalizeMarks, replaceRange, splitRich, type RichText } from "@fm/ui/marks";
 
 
 export const NO_BLOCK = -1;
@@ -28,6 +29,22 @@ export function makeBlock(partial: Partial<Omit<Block, "$typeName">> = {}): Bloc
   });
 }
 
+export function richOf(block: Block): RichText {
+  return {
+    text: block.text,
+    marks: (block.formatting?.marks ?? []).map((mark) => ({ type: mark.type, start: mark.start, end: mark.end, url: mark.url })),
+  };
+}
+
+export function withRich(block: Block, rich: RichText): Block {
+  const marks = normalizeMarks(rich.text, rich.marks);
+  const formatting =
+    marks.length === 0 && block.formatting === undefined
+      ? undefined
+      : create(FormattingSchema, { marks: marks.map((mark) => create(MarkSchema, mark)) });
+  return { ...block, text: rich.text, formatting };
+}
+
 export function ensureBlocks(blocks: readonly Block[]): Block[] {
   return blocks.length > 0 ? [...blocks] : [makeBlock()];
 }
@@ -44,16 +61,17 @@ export function splitAt(blocks: readonly Block[], index: number, offset: number)
 } {
   const block = blocks[index];
   if (!block) return { blocks: [...blocks], focus: index };
-  const head = block.text.slice(0, offset);
-  const tail = block.text.slice(offset);
+  const [head, tail] = splitRich(richOf(block), offset);
   const carried = CARRIES_TO_NEXT_LINE.has(block.type) ? block.type : BlockType.PARAGRAPH;
-  const next = makeBlock({
-    type: carried,
-    text: tail,
-    level: carried === block.type ? block.level : 0,
-  });
+  const next = withRich(
+    makeBlock({
+      type: carried,
+      level: carried === block.type ? block.level : 0,
+    }),
+    carried === BlockType.CODE ? { text: tail.text, marks: [] } : tail,
+  );
   const out = [...blocks];
-  out[index] = { ...block, text: head };
+  out[index] = withRich(block, head);
   out.splice(index + 1, 0, next);
   return { blocks: out, focus: index + 1 };
 }
@@ -80,7 +98,10 @@ export function mergeBackwards(blocks: readonly Block[], index: number): {
   if (HOLDS_NO_TEXT.has(previous.type)) return { blocks: [...blocks], focus: index, offset: 0 };
   const offset = previous.text.length;
   const out = [...blocks];
-  out[index - 1] = { ...previous, text: previous.text + block.text };
+  out[index - 1] = withRich(
+    previous,
+    previous.type === BlockType.CODE ? { text: previous.text + block.text, marks: [] } : joinRich(richOf(previous), richOf(block)),
+  );
   out.splice(index, 1);
   return { blocks: out, focus: index - 1, offset };
 }
@@ -125,12 +146,8 @@ export function setType(blocks: readonly Block[], index: number, type: BlockType
   if (!block) return [...blocks];
   if (HOLDS_NO_TEXT.has(block.type) || HOLDS_NO_TEXT.has(type)) return [...blocks];
   const level = type === BlockType.HEADING ? Math.max(1, block.level || 2) : 0;
-  return replaceAt(blocks, index, {
-    ...block,
-    type,
-    level,
-    checked: type === BlockType.TODO ? block.checked : false,
-  });
+  const retyped = { ...block, type, level, checked: type === BlockType.TODO ? block.checked : false };
+  return replaceAt(blocks, index, type === BlockType.CODE ? withRich(retyped, { text: block.text, marks: [] }) : retyped);
 }
 
 export function toggleChecked(blocks: readonly Block[], index: number): Block[] {
@@ -139,20 +156,50 @@ export function toggleChecked(blocks: readonly Block[], index: number): Block[] 
   return replaceAt(blocks, index, { ...block, checked: !block.checked });
 }
 
-export function applyMarkdownPrefix(block: Block, text: string): Block | null {
+export function applyMarkdownPrefix(block: Block, rich: RichText): Block | null {
   if (block.type !== BlockType.PARAGRAPH) return null;
   for (const rule of PREFIXES) {
-    const match = rule.pattern.exec(text);
+    const match = rule.pattern.exec(rich.text);
     if (!match) continue;
-    return {
-      ...block,
-      type: rule.type,
-      level: rule.level ?? 0,
-      language: rule.type === BlockType.CODE ? block.language : "",
-      text: text.slice(match[0].length),
-    };
+    const rest = replaceRange(rich, 0, match[0].length, "");
+    return withRich(
+      {
+        ...block,
+        type: rule.type,
+        level: rule.level ?? 0,
+        language: rule.type === BlockType.CODE ? block.language : "",
+      },
+      rule.type === BlockType.CODE ? { text: rest.text, marks: [] } : rest,
+    );
   }
   return null;
+}
+
+export function splitLines(
+  blocks: readonly Block[],
+  index: number,
+  rich: RichText,
+  caret: number,
+): { blocks: Block[]; focus: number; offset: number } {
+  let current: Block[] = [...blocks];
+  let at = index;
+  let rest = rich;
+  let cut = rest.text.indexOf("\n");
+  while (cut >= 0) {
+    const block = current[at];
+    if (!block) break;
+    current = replaceAt(current, at, withRich(block, replaceRange(rest, cut, cut + 1, "")));
+    const split = splitAt(current, at, cut);
+    current = split.blocks;
+    at = split.focus;
+    const next = current[at];
+    if (!next) break;
+    rest = richOf(next);
+    cut = rest.text.indexOf("\n");
+  }
+  const lastBreak = rich.text.lastIndexOf("\n", Math.max(caret - 1, 0));
+  const offset = Math.min(Math.max(caret - lastBreak - 1, 0), rest.text.length);
+  return { blocks: current, focus: at, offset };
 }
 
 interface PrefixRule {

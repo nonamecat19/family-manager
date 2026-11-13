@@ -1,10 +1,11 @@
 import { TITLE_LIMIT } from "@fm/api";
 import { BlockType, type Block } from "@fm/sdk/notes/v1/notes_pb";
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Divider, Icon, organic, type IconName } from "@fm/ui/notes-app";
-import { ConflictChoice } from "@fm/ui/notes";
+import { ConflictChoice, RichBlockInput, type RichBlockLabels } from "@fm/ui/notes";
+import type { RichText, Selection } from "@fm/ui/marks";
 import { useI18n } from "../i18n/index.ts";
 import {
   NO_BLOCK,
@@ -15,10 +16,13 @@ import {
   moveBlock,
   newBlockId,
   replaceAt,
-  splitAt,
+  richOf,
+  splitLines,
   toggleChecked,
+  withRich,
 } from "./blocks.ts";
 import { isConflictCopy, resolveConflict, type ConflictAnswer } from "./conflicts.ts";
+import { NATIVE_RICH_TEXT } from "./richText.ts";
 
 
 export const BLOCK_COLUMN_WIDTH = 560;
@@ -91,17 +95,14 @@ export function BlockEditor({
     setPending({ key: jump.key, offset: target.text.length, nonce: nonce.current });
   }, [jump, blocks, blockKey]);
 
-  const handleText = (index: number, next: string) => {
+  const handleText = (index: number, next: RichText, selection: Selection) => {
     const block = blocks[index];
     if (!block) return;
 
-    const newline = next.indexOf("\n");
-    if (newline >= 0) {
-      const joined = next.slice(0, newline) + next.slice(newline + 1);
-      const withText = replaceAt(blocks, index, { ...block, text: joined });
-      const split = splitAt(withText, index, newline);
+    if (next.text.includes("\n")) {
+      const split = splitLines(blocks, index, next, selection.start);
       onChangeBlocks(split.blocks);
-      request(split.blocks, split.focus, 0);
+      request(split.blocks, split.focus, split.offset);
       return;
     }
 
@@ -113,7 +114,7 @@ export function BlockEditor({
       return;
     }
 
-    onChangeBlocks(replaceAt(blocks, index, { ...block, text: next }));
+    onChangeBlocks(replaceAt(blocks, index, withRich(block, next)));
   };
 
   const handleBackspaceAtStart = (index: number) => {
@@ -195,7 +196,7 @@ export function BlockEditor({
             pending={pending && pending.key === blockKey(block) ? pending : null}
             onPlaced={() => setPending(null)}
             onFocus={() => onFocusedChange(index)}
-            onChangeText={(next) => handleText(index, next)}
+            onChangeText={(next, selection) => handleText(index, next, selection)}
             onBackspaceAtStart={() => handleBackspaceAtStart(index)}
             onToggle={item.onToggle ?? (() => onChangeBlocks(toggleChecked(blocks, index)))}
             ordinal={ordinalOf(blocks, index)}
@@ -237,7 +238,7 @@ interface BlockRowProps {
   image: ReactNode;
   locked: boolean;
   onFocus: () => void;
-  onChangeText: (next: string) => void;
+  onChangeText: (next: RichText, selection: Selection) => void;
   onBackspaceAtStart: () => void;
   onToggle: () => void;
   onInsert: () => void;
@@ -265,23 +266,23 @@ function BlockRow({
   onMoveDown,
 }: BlockRowProps) {
   const { t } = useI18n();
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const caret = useRef({ start: 0, end: 0 });
-  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
-
-  const placed = useRef(onPlaced);
-  placed.current = onPlaced;
-
-  useEffect(() => {
-    if (!pending) return;
-    input.current?.focus();
-    setSelection({ start: pending.offset, end: pending.offset });
-    const id = setTimeout(() => {
-      setSelection(undefined);
-      placed.current();
-    }, 0);
-    return () => clearTimeout(id);
-  }, [pending]);
+  const rich = useMemo(() => richOf(block), [block]);
+  const labels = useMemo<RichBlockLabels>(
+    () => ({
+      bold: t("format.bold"),
+      italic: t("format.italic"),
+      strike: t("format.strike"),
+      code: t("format.code"),
+      link: t("format.link"),
+      linkAddress: t("format.linkAddress"),
+      applyLink: t("format.applyLink"),
+      removeLink: t("format.removeLink"),
+      undo: t("format.undo"),
+      redo: t("format.redo"),
+      toolbar: t("format.toolbar"),
+    }),
+    [t],
+  );
 
   const wrap = (body: ReactNode) => (
     <View>
@@ -320,29 +321,23 @@ function BlockRow({
   }
 
   const text = (
-    <TextInput
-      ref={input}
-      value={block.text}
-      onChangeText={onChangeText}
+    <RichBlockInput
+      value={rich}
+      onChange={onChangeText}
       editable={editable}
-      multiline
-      scrollEnabled={false}
-      selection={selection}
-      onSelectionChange={(e) => {
-        caret.current = e.nativeEvent.selection;
-      }}
+      rich={NATIVE_RICH_TEXT}
+      formatting={block.type !== BlockType.CODE}
+      focusRequest={pending}
+      onPlaced={onPlaced}
       onFocus={onFocus}
-      onKeyPress={(e) => {
-        if (e.nativeEvent.key !== "Backspace") return;
-        if (caret.current.start === 0 && caret.current.end === 0) onBackspaceAtStart();
-      }}
+      onBackspaceAtStart={onBackspaceAtStart}
       placeholder={block.text === "" ? t("note.placeholder") : undefined}
-      placeholderTextColor={organic.neutral[600]}
       accessibilityLabel={t("note.placeholder")}
-      className={`flex-1 ${textClassFor(block.type)} ${
+      labels={labels}
+      className={`${textClassFor(block.type)} ${
         block.type === BlockType.TODO && block.checked ? "line-through opacity-50" : ""
       }`}
-      style={headingStyle(block)}
+      textStyle={headingStyle(block)}
     />
   );
 
