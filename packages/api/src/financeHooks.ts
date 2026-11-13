@@ -37,6 +37,10 @@ import {
 } from "./queryKeys.ts";
 import { familyScope, type PeriodGranularityInput, type PeriodInput, type ScopeInput } from "./scope.ts";
 import { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
+import "./services/finance.ts";
+
+export { toWire } from "./convert.ts";
+export { toWireGranularity, toWirePeriod, toWireScope } from "./scopeWire.ts";
 
 function invalidateFinanceQueries(qc: QueryClient, keys: readonly (readonly unknown[])[]) {
   for (const queryKey of keys) void qc.invalidateQueries({ queryKey });

@@ -35,8 +35,15 @@ export {
   type PeriodOptions,
 } from "./dates.ts";
 
-export { fromWire, toWire, type WireMoney } from "./convert.ts";
-export { createClients, type Clients, type ClientsOptions } from "./client.ts";
+export { fromWire, type WireMoney } from "./moneyWire.ts";
+export {
+  createClients,
+  isServiceRegistered,
+  registerService,
+  type Clients,
+  type ClientsOptions,
+  type OptionalServiceName,
+} from "./client.ts";
 export { ApiProvider, useClients, createQueryClient, type ApiProviderProps, useSessionScope } from "./provider.tsx";
 export { shouldRetryQuery, MAX_QUERY_RETRIES } from "./retry.ts";
 export {
@@ -77,7 +84,6 @@ export {
   type SteppablePeriod,
   type PeriodWindowOptions,
 } from "./scope.ts";
-export { toWireScope, toWirePeriod, toWireGranularity } from "./scopeWire.ts";
 export { bumpTemplateUsage, removeById, type UsageCounted } from "./optimistic.ts";
 export {
   familyGateView,

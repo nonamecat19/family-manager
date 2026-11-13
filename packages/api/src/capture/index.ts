@@ -8,6 +8,8 @@ import {
 import type { Clients } from "../client.ts";
 import { useClients } from "../provider.tsx";
 import { queryKeys } from "../queryKeys.ts";
+import "../services/capture.ts";
+import "../services/finance.ts";
 import {
   confirmSuggestionWithFinance,
   type SuggestionConfirmationStore,

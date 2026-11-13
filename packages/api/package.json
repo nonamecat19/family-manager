@@ -12,6 +12,7 @@
     "./finance": "./src/financeHooks.ts",
     "./note-widgets": "./src/widgetNotes.ts",
     "./recipes": "./src/recipes.ts",
+    "./services": "./src/services/index.ts",
     "./tasks": "./src/tasksEntry.ts"
   },
   "scripts": {
