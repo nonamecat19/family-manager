@@ -107,6 +107,7 @@ export function Menu({ label, items, icon = "dots-three", testID }: MenuProps) {
         testID={testID}
         label={label}
         expanded={anchor !== null}
+        popup="menu"
         onPress={open}
         radius={12}
         className="h-9 w-9 flex-none items-center justify-center rounded-xl"

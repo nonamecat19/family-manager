@@ -55,7 +55,7 @@ export function SegTabs<T extends string>({
             role="tab"
             label={labels[option]}
             selected={active}
-            focusable={active}
+            focusable={active || (!options.includes(value) && option === options[0])}
             onKeyDown={(event) => {
               if (step(option, event.nativeEvent.key)) event.preventDefault?.();
             }}
