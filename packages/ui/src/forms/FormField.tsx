@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from "react";
-import { Platform, Text, View } from "react-native";
+import { useEffect, useId, type ReactNode } from "react";
+import { AccessibilityInfo, Platform, Text, View } from "react-native";
 
 import type { Theme } from "@fm/theme";
 
@@ -58,12 +58,20 @@ export function FormField({ label, hint, error, required, className = "", testID
     if (described) a11y["aria-describedby"] = described;
     if (required) a11y["aria-required"] = true;
   }
+  const native = Platform.OS !== "web";
+  useEffect(() => {
+    if (Platform.OS === "ios" && invalid && error) AccessibilityInfo.announceForAccessibility(error);
+  }, [invalid, error]);
   return (
     <View testID={testID} className={className} style={{ gap: 6 }}>
       {label ? <FieldLabel label={label} /> : null}
       {children(a11y, invalid)}
       {hint ? (
-        <Text nativeID={hintId} style={{ color: t.muted, fontSize: 12, fontFamily: t.fonts?.body }}>
+        <Text
+          nativeID={hintId}
+          accessibilityElementsHidden={native}
+          importantForAccessibility={native ? "no-hide-descendants" : "auto"}
+          style={{ color: t.muted, fontSize: 12, fontFamily: t.fonts?.body }}>
           {hint}
         </Text>
       ) : null}
@@ -71,6 +79,7 @@ export function FormField({ label, hint, error, required, className = "", testID
         <Text
           nativeID={errorId}
           accessibilityLiveRegion="polite"
+          accessibilityElementsHidden={Platform.OS === "ios"}
           style={{ color: t.danger, fontSize: 12, fontFamily: t.fonts?.body }}
         >
           {error}

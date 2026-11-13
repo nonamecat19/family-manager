@@ -7,17 +7,25 @@ import { inputTreatment, type TextFieldProps } from "./TextField.tsx";
 
 type InputHandle = ComponentRef<typeof TextInput>;
 
-export function cleanAmount(text: string, decimals = 2): string {
+export function cleanAmountText(text: string, decimals = 2): string | null {
   const kept = text.replace(/[^\d.,]/g, "");
-  const at = kept.search(/[.,]/);
-  if (at === -1) return kept;
-  const whole = kept.slice(0, at);
-  const fraction = kept.slice(at + 1).replace(/[.,]/g, "");
-  return decimals > 0 ? `${whole}${kept[at]}${fraction.slice(0, decimals)}` : whole;
+  const parts = kept.split(/[.,]/);
+  if (parts.length === 1) return kept;
+  const groups = parts.slice(1, -1);
+  const grouped = parts.length > 2 && groups.every((group) => group.length === 3);
+  if (parts.length > 2 && !grouped) return null;
+  const fraction = parts[parts.length - 1] ?? "";
+  const whole = parts.slice(0, -1).join("");
+  if (decimals === 0) return fraction.length === 3 ? `${whole}${fraction}` : null;
+  if (fraction.length > decimals) return null;
+  const separator = kept[kept.length - fraction.length - 1] ?? ".";
+  return `${whole}${separator}${fraction}`;
 }
 
-export function parseAmount(text: string): number | null {
-  const normalized = cleanAmount(text, Number.POSITIVE_INFINITY).replace(",", ".");
+export function parseAmountText(text: string): number | null {
+  const cleaned = cleanAmountText(text, Number.POSITIVE_INFINITY);
+  if (cleaned === null) return null;
+  const normalized = cleaned.replace(",", ".");
   if (normalized === "" || normalized === ".") return null;
   const value = Number(normalized.startsWith(".") ? `0${normalized}` : normalized);
   return Number.isFinite(value) ? value : null;
@@ -56,6 +64,7 @@ export const AmountField = forwardRef<InputHandle, AmountFieldProps>(function Am
               ref={ref}
               testID={testID}
               {...a11y}
+              {...(unit && label ? { accessibilityLabel: `${label}, ${unit}` } : null)}
               {...input}
               value={value}
               onFocus={(event) => {
@@ -67,8 +76,9 @@ export const AmountField = forwardRef<InputHandle, AmountFieldProps>(function Am
                 onBlur?.(event);
               }}
               onChangeText={(text) => {
-                const next = cleanAmount(text, decimals);
-                onChangeAmount(next, parseAmount(next));
+                const next = cleanAmountText(text, decimals);
+                if (next === null || next === value) return;
+                onChangeAmount(next, parseAmountText(next));
               }}
               keyboardType="decimal-pad"
               inputMode="decimal"
