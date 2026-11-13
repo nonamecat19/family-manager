@@ -42,13 +42,26 @@ export function snapshotOf(note: NoteSnapshot): NoteSnapshot {
   return { title: note.title, titleRevision: note.titleRevision, blocks: [...note.blocks] };
 }
 
+export function sameMarks(left: Block, right: Block): boolean {
+  const ours = left.formatting?.marks ?? [];
+  const theirs = right.formatting?.marks ?? [];
+  return (
+    ours.length === theirs.length &&
+    ours.every((mark, index) => {
+      const other = theirs[index];
+      return other !== undefined && mark.type === other.type && mark.start === other.start && mark.end === other.end && mark.url === other.url;
+    })
+  );
+}
+
 export function sameContent(left: Block, right: Block): boolean {
   return (
     left.type === right.type &&
     left.text === right.text &&
     left.level === right.level &&
     left.imageUrl === right.imageUrl &&
-    left.language === right.language
+    left.language === right.language &&
+    sameMarks(left, right)
   );
 }
 
@@ -65,6 +78,7 @@ function outgoing(block: Block): Block {
     level: block.level,
     imageUrl: block.imageUrl,
     language: block.language,
+    formatting: block.formatting,
   });
 }
 
@@ -188,7 +202,7 @@ export function applyOps(base: NoteSnapshot, ops: readonly NoteOp[]): NoteSnapsh
         level: block.level,
         imageUrl: block.imageUrl,
         language: block.language,
-        formatting: stored.text === block.text ? stored.formatting : undefined,
+        formatting: block.formatting ?? (stored.text === block.text ? stored.formatting : undefined),
       };
     } else if (op.case === "setChecked") {
       const at = indexOfId(blocks, op.value.blockId);
@@ -229,7 +243,7 @@ function mergeBlock(a: Block | undefined, d: Block | undefined, s: Block | undef
       ...d,
       ...marks,
       checked,
-      formatting: d.text === s.text ? s.formatting : d.formatting,
+      formatting: d.text === s.text && sameMarks(a, d) ? s.formatting : d.formatting,
     };
     return { draft, base: !remote || sameContent(d, s) ? s : stale };
   }
