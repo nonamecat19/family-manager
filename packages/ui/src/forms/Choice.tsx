@@ -14,10 +14,14 @@ export interface CheckboxProps {
   testID?: string;
 }
 
-function ChoiceText({ label, hint, dim = false }: { label: string; hint?: string; dim?: boolean }) {
+function ChoiceText({ label, hint, dim = false, hidden = false }: { label: string; hint?: string; dim?: boolean; hidden?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+    <View
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      style={{ flex: 1, minWidth: 0, gap: 2 }}
+    >
       <Text style={{ color: dim ? t.muted : t.text, fontSize: 15, fontFamily: t.fonts?.semibold, fontWeight: "600" }}>{label}</Text>
       {hint ? <Text style={{ color: t.muted, fontSize: 13, fontFamily: t.fonts?.body }}>{hint}</Text> : null}
     </View>
@@ -31,6 +35,7 @@ export function Checkbox({ label, checked, onChange, hint, disabled = false, tes
       testID={testID}
       role="checkbox"
       label={label}
+      hint={hint}
       checked={checked}
       disabled={disabled}
       onPress={() => onChange(!checked)}
@@ -69,7 +74,7 @@ export function Switch({ label, value, onValueChange, hint, disabled = false, te
   const t = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
-      <ChoiceText label={label} hint={hint} dim={disabled} />
+      <ChoiceText label={label} hint={hint} dim={disabled} hidden={Platform.OS !== "web"} />
       <NativeSwitch
         testID={testID}
         accessibilityLabel={label}
@@ -105,7 +110,7 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
   const t = useTheme();
   const nodes = useRef(new Map<T, HostNode | null>());
   const enabled = options.filter((option) => !option.disabled);
-  const current = value ?? enabled[0]?.value ?? null;
+  const current = enabled.find((option) => option.value === value)?.value ?? enabled[0]?.value ?? null;
   const step = (from: T, key: string) => {
     const at = enabled.findIndex((option) => option.value === from);
     const next =
@@ -132,6 +137,7 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
             testID={testID ? `${testID}-${option.value}` : undefined}
             role="radio"
             label={option.label}
+            hint={option.hint}
             checked={selected}
             disabled={option.disabled}
             focusable={option.value === current}

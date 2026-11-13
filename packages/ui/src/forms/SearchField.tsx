@@ -1,4 +1,4 @@
-import { forwardRef, type ComponentRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, View, type TextInputProps } from "react-native";
 
 import { IconButton } from "../actions/IconButton.tsx";
@@ -22,6 +22,8 @@ export const SearchField = forwardRef<InputHandle, SearchFieldProps>(function Se
   const t = useTheme();
   const tLabel = useUiTranslate();
   const [focused, setFocused] = useState(false);
+  const field = useRef<InputHandle | null>(null);
+  useImperativeHandle(ref, () => field.current as InputHandle, []);
   const web = Platform.OS === "web";
   return (
     <View
@@ -40,7 +42,7 @@ export const SearchField = forwardRef<InputHandle, SearchFieldProps>(function Se
     >
       <Icon name="magnifying-glass" size={18} color={t.neutral[700]} />
       <TextInput
-        ref={ref}
+        ref={field}
         testID={testID}
         accessibilityLabel={label}
         placeholder={label}
@@ -59,7 +61,8 @@ export const SearchField = forwardRef<InputHandle, SearchFieldProps>(function Se
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        keyboardType={web ? "web-search" : "default"}
+        inputMode="search"
+        {...(web ? ({ role: "searchbox" } as object) : null)}
         placeholderTextColor={t.neutral[700]}
         style={{
           flex: 1,
@@ -77,7 +80,10 @@ export const SearchField = forwardRef<InputHandle, SearchFieldProps>(function Se
           size={16}
           label={tLabel("ui.clearSearch")}
           testID={testID ? `${testID}-clear` : undefined}
-          onPress={() => onChangeText("")}
+          onPress={() => {
+            onChangeText("");
+            field.current?.focus();
+          }}
         />
       ) : null}
     </View>

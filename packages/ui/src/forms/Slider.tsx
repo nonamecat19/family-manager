@@ -49,6 +49,7 @@ export function Slider({
   };
 
   const emit = (next: number) => {
+    if (latest.current.disabled) return;
     if (next !== latest.current.value) latest.current.onChange(next);
   };
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
-import { AmountField, cleanAmount, parseAmount } from "./AmountField.tsx";
+import { AmountField, cleanAmountText, parseAmountText } from "./AmountField.tsx";
 
 const meta = {
   title: "Forms/AmountField",
@@ -51,9 +51,12 @@ export const DecimalComma: Story = {
   render: (args) => <Controlled {...args} />,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const input = canvas.getByRole("textbox", { name: "Amount" });
+    const input = canvas.getByRole("textbox", { name: "Amount, ₴" });
     await expect(input).toHaveAttribute("inputmode", "decimal");
     await userEvent.type(input, "1 234,567");
+    await expect(input).toHaveValue("1234,56");
+    await userEvent.clear(input);
+    await userEvent.paste("1.234,56");
     await expect(input).toHaveValue("1234,56");
     await expect(args.onChangeAmount).toHaveBeenLastCalledWith("1234,56", 1234.56);
     await expect(canvas.getByTestId("parsed")).toHaveTextContent("1234.56");
@@ -63,9 +66,12 @@ export const DecimalComma: Story = {
 export const DecimalPoint: Story = {
   render: (args) => <Controlled {...args} />,
   play: async ({ canvasElement }) => {
-    const input = within(canvasElement).getByRole("textbox", { name: "Amount" });
+    const input = within(canvasElement).getByRole("textbox", { name: "Amount, ₴" });
     await userEvent.type(input, "12.5.9");
     await expect(input).toHaveValue("12.59");
+    await userEvent.clear(input);
+    await userEvent.paste("1,234.56");
+    await expect(input).toHaveValue("1234.56");
   },
 };
 
@@ -79,10 +85,16 @@ export const WholeUnits: Story = {
 
 export const ParsingRules: Story = {
   play: async () => {
-    await expect(cleanAmount("12,345")).toBe("12,34");
-    await expect(cleanAmount("abc7")).toBe("7");
-    await expect(parseAmount(",5")).toBe(0.5);
-    await expect(parseAmount("")).toBeNull();
-    await expect(parseAmount("1.234,5")).toBe(1.2345);
+    await expect(cleanAmountText("12,345")).toBeNull();
+    await expect(cleanAmountText("abc7")).toBe("7");
+    await expect(cleanAmountText("1,234.56")).toBe("1234.56");
+    await expect(cleanAmountText("1.234,56")).toBe("1234,56");
+    await expect(cleanAmountText("1 234 567,8")).toBe("1234567,8");
+    await expect(cleanAmountText("1,2,")).toBeNull();
+    await expect(cleanAmountText("1,234", 0)).toBe("1234");
+    await expect(cleanAmountText("12,5", 0)).toBeNull();
+    await expect(parseAmountText(",5")).toBe(0.5);
+    await expect(parseAmountText("")).toBeNull();
+    await expect(parseAmountText("1.234,5")).toBe(1234.5);
   },
 };

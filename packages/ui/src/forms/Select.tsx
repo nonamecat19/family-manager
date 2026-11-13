@@ -27,6 +27,7 @@ export interface SelectProps<T extends string> {
 
 interface Anchor {
   top: number;
+  above: number;
   left: number;
   width: number;
 }
@@ -47,12 +48,14 @@ export function Select<T extends string>({
   const trigger = useRef<HostNode | null>(null);
   const rows = useRef(new Map<T, HostNode | null>());
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [listHeight, setListHeight] = useState(0);
   const chosen = options.find((option) => option.value === value);
   const enabled = options.filter((option) => !option.disabled);
 
   const open = () => {
     trigger.current?.measureInWindow?.((x, y, width, height) => {
-      setAnchor({ top: y + height + 4, left: x, width });
+      setListHeight(0);
+      setAnchor({ top: y + height + 4, above: y - 4, left: x, width });
     });
   };
 
@@ -86,7 +89,10 @@ export function Select<T extends string>({
     return true;
   };
 
-  const room = anchor ? Math.max(160, window.height - anchor.top - 16) : 0;
+  const below = anchor ? window.height - anchor.top - 16 : 0;
+  const upward = anchor !== null && listHeight > below && anchor.above - 16 > below;
+  const room = anchor ? Math.max(120, upward ? anchor.above - 16 : below) : 0;
+  const top = anchor ? (upward ? anchor.above - Math.min(listHeight, room) : anchor.top) : 0;
 
   return (
     <FormField label={label} hint={hint} error={error}>
@@ -99,6 +105,8 @@ export function Select<T extends string>({
             testID={testID}
             label={chosen ? `${label}: ${chosen.label}` : placeholder ? `${label}: ${placeholder}` : label}
             expanded={anchor !== null}
+            hint={a11y.accessibilityHint}
+            popup="listbox"
             disabled={disabled}
             onPress={open}
             radius={t.radius.sm}
@@ -127,10 +135,12 @@ export function Select<T extends string>({
               <View
                 testID={testID ? `${testID}-options` : undefined}
                 {...(Platform.OS === "web" ? ({ role: "listbox" } as object) : null)}
+                onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
                 accessibilityLabel={label}
                 style={{
                   position: "absolute",
-                  top: anchor.top,
+                  top,
+                  opacity: listHeight === 0 ? 0 : 1,
                   left: anchor.left,
                   width: anchor.width,
                   maxHeight: room,
