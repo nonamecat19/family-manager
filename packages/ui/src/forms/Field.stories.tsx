@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { Field } from "./primitives.tsx";
+import { Field } from "./TextField.tsx";
 
 const meta = {
   title: "Components/Field",
@@ -25,6 +25,8 @@ export const Typed: Story = {
 export const Filled: Story = { args: { defaultValue: "Weekly shopping" } };
 
 export const Invalid: Story = { args: { error: "Enter a name" } };
+
+export const HintAndRequired: Story = { args: { hint: "Shown to everyone in the family", required: true } };
 
 export const Multiline: Story = { args: { label: "Notes", multiline: true, placeholder: "Anything to remember" } };
 

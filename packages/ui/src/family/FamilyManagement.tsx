@@ -3,13 +3,13 @@ import { Text, View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
 import { InlineAction } from "../actions/deprecated.tsx";
+import { Field } from "../forms/TextField.tsx";
 import { Divider } from "../layout/Divider.tsx";
 import {
   Avatar,
   Badge,
   Card,
   CardHeader,
-  Field,
   Row,
 } from "../primitives.tsx";
 import { Muted, Title } from "../text/deprecated.tsx";

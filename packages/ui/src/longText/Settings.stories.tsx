@@ -52,12 +52,6 @@ export const UkrainianNarrowPhone: Story = narrowUkrainian;
 
 export const PseudoNarrowPhone: Story = narrowPseudo;
 
-export const UkrainianLargeText: Story = {
-  ...largeUkrainian,
-  play: fits({
-    memberJoined:
-      "At 200% text the word «приєднується» plus the 16 px indent is wider than the space beside the Switch, which moves 9 px past the edge. Reported to the design lane (0011 d18).",
-  }),
-};
+export const UkrainianLargeText: Story = largeUkrainian;
 
 export const EnglishLargeText: Story = largeEnglish;

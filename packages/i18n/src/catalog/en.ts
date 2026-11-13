@@ -117,6 +117,7 @@ export const en = {
   "notifications.topic.notes.comment.added": "Someone comments on your note",
   "ui.decrease": "Decrease {label}",
   "ui.increase": "Increase {label}",
+  "ui.clearSearch": "Clear search",
   "ui.stars": { one: "{count} star", few: "{count} stars", many: "{count} stars", other: "{count} stars" },
   "ui.ratedOutOf5": "Rated {rating} out of 5",
   "ui.errorBoundary": "The app hit an unexpected problem.",
