@@ -4,6 +4,7 @@ import type { MealSlot, RecipeSort } from "@fm/sdk/recipes/v1/recipes_pb";
 
 import { useClients } from "./provider.tsx";
 import { queryKeys } from "./queryKeys.ts";
+import "./services/recipes.ts";
 
 
 export function useRecipeCategories() {

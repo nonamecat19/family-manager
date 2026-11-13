@@ -1,14 +1,10 @@
 import { create } from "@bufbuild/protobuf";
-import { type Money as WireMoney, MoneySchema } from "@fm/sdk/finance/v1/finance_pb";
+import { MoneySchema } from "@fm/sdk/finance/v1/finance_pb";
 
-import { money, type Money } from "./money.ts";
+import type { Money } from "./money.ts";
+import type { WireMoney } from "./moneyWire.ts";
 
-export type { WireMoney };
-
-export function fromWire(m: WireMoney | undefined, fallbackCurrency = "EUR"): Money {
-  if (!m) return money(0, fallbackCurrency);
-  return money(Number(m.amountMinor), m.currencyCode || fallbackCurrency);
-}
+export { fromWire, type WireMoney } from "./moneyWire.ts";
 
 export function toWire(m: Money): WireMoney {
   return create(MoneySchema, {

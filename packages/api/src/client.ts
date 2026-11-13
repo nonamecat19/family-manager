@@ -1,16 +1,16 @@
 import { createClient, type Client, type Interceptor } from "@connectrpc/connect";
+import type { DescService } from "@bufbuild/protobuf";
 import { createConnectTransport } from "@connectrpc/connect-web";
 
-import { idempotencyInterceptor } from "./idempotency.ts";
 import { requestIdInterceptor } from "./requestId.ts";
 
 import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
-import { CaptureService } from "@fm/sdk/capture/v1/capture_pb";
+import type { CaptureService } from "@fm/sdk/capture/v1/capture_pb";
 import { FamilyService } from "@fm/sdk/family/v1/family_pb";
-import { FinanceService } from "@fm/sdk/finance/v1/finance_pb";
+import type { FinanceService } from "@fm/sdk/finance/v1/finance_pb";
 import { NotesService } from "@fm/sdk/notes/v1/notes_pb";
 import { NotificationsService } from "@fm/sdk/notifications/v1/notifications_pb";
-import { RecipesService } from "@fm/sdk/recipes/v1/recipes_pb";
+import type { RecipesService } from "@fm/sdk/recipes/v1/recipes_pb";
 import { TasksService } from "@fm/sdk/tasks/v1/tasks_pb";
 
 const PUBLIC_PROCEDURES = new Set([
@@ -22,6 +22,8 @@ const PUBLIC_PROCEDURES = new Set([
 ]);
 
 export type ServiceName = "auth" | "capture" | "family" | "finance" | "recipes" | "notes" | "notifications" | "tasks";
+
+export type OptionalServiceName = "capture" | "finance" | "recipes";
 
 export interface ClientsOptions {
   baseUrl: string;
@@ -60,21 +62,65 @@ export interface Clients {
   tasks: Client<typeof TasksService>;
 }
 
+interface OptionalService {
+  service: DescService;
+  interceptors: () => Interceptor[];
+}
+
+const optionalServices = new Map<OptionalServiceName, OptionalService>();
+
+export function registerService(
+  name: OptionalServiceName,
+  service: DescService,
+  interceptors: () => Interceptor[] = () => [],
+): void {
+  optionalServices.set(name, { service, interceptors });
+}
+
+export function isServiceRegistered(name: OptionalServiceName): boolean {
+  return optionalServices.has(name);
+}
+
+const OPTIONAL_SERVICES: readonly OptionalServiceName[] = ["capture", "finance", "recipes"];
+
 export function createClients(opts: ClientsOptions): Clients {
   const urlFor = (service: ServiceName) =>
     opts.serviceUrls?.[service] ?? opts.baseUrl;
 
-  return {
+  const optionalClient = (name: OptionalServiceName) => {
+    const entry = optionalServices.get(name);
+    if (!entry) {
+      throw new Error(`@fm/api: the ${name} client is not registered; import "@fm/api/services" or "@fm/api/${name}" first`);
+    }
+    return createClient(entry.service, createTransport(urlFor(name), opts.getAccessToken, entry.interceptors()));
+  };
+
+  const clients = {
     auth: createClient(AuthService, createTransport(urlFor("auth"), opts.getAccessToken)),
-    capture: createClient(CaptureService, createTransport(urlFor("capture"), opts.getAccessToken)),
     family: createClient(FamilyService, createTransport(urlFor("family"), opts.getAccessToken)),
-    finance: createClient(FinanceService, createTransport(urlFor("finance"), opts.getAccessToken, [idempotencyInterceptor()])),
-    recipes: createClient(RecipesService, createTransport(urlFor("recipes"), opts.getAccessToken)),
     notes: createClient(NotesService, createTransport(urlFor("notes"), opts.getAccessToken)),
     notifications: createClient(
       NotificationsService,
       createTransport(urlFor("notifications"), opts.getAccessToken),
     ),
     tasks: createClient(TasksService, createTransport(urlFor("tasks"), opts.getAccessToken)),
-  };
+  } as Clients;
+
+  for (const name of OPTIONAL_SERVICES) {
+    if (optionalServices.has(name)) {
+      Object.defineProperty(clients, name, { value: optionalClient(name), enumerable: true, writable: true, configurable: true });
+      continue;
+    }
+    let cached: Client<DescService> | undefined;
+    Object.defineProperty(clients, name, {
+      enumerable: true,
+      configurable: true,
+      get: () => (cached ??= optionalClient(name)),
+      set: (value: Client<DescService>) => {
+        cached = value;
+      },
+    });
+  }
+
+  return clients;
 }

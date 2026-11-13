@@ -1,3 +1,4 @@
+require("@fm/api/services");
 const { AppRegistry, Platform } = require("react-native");
 const { runHeadlessCaptureUpload } = require("./components/capture/headless");
 
