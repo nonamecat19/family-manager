@@ -114,6 +114,8 @@ export interface TouchableProps {
   checked?: boolean;
   expanded?: boolean;
   describedBy?: string;
+  hint?: string;
+  popup?: "listbox" | "menu";
   invalid?: boolean;
   radius: number;
   className?: string;
@@ -140,6 +142,8 @@ export function Touchable({
   checked,
   expanded,
   describedBy,
+  hint,
+  popup,
   invalid,
   radius,
   className,
@@ -174,6 +178,7 @@ export function Touchable({
   if (expanded !== undefined) state.expanded = expanded;
   const keyDown = (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
     if (event.nativeEvent.key === " " && SPACE_ROLES.has(String(role)) && !disabled && onPress) {
+      if ((event.nativeEvent as { repeat?: boolean }).repeat) return;
       event.preventDefault?.();
       onPress();
       return;
@@ -190,6 +195,7 @@ export function Touchable({
         "aria-checked": checked,
         "aria-expanded": expanded,
         "aria-describedby": describedBy,
+        "aria-haspopup": popup,
         "aria-invalid": invalid || undefined,
       }
     : {};
@@ -200,6 +206,7 @@ export function Touchable({
       nativeID={nativeID}
       accessibilityRole={role}
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={state}
       disabled={disabled}
       onPress={onPress}
