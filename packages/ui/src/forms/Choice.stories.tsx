@@ -105,4 +105,9 @@ export const AllControls: Story = {
       />
     </Stack>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("checkbox", { name: "Bought" })).toHaveAccessibleDescription(words.remindHint);
+    await expect(canvas.getByRole("radio", { name: words.weekly })).toHaveAccessibleDescription(words.yearlyHint);
+  },
 };

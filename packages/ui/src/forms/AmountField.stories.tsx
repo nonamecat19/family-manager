@@ -91,6 +91,10 @@ export const ParsingRules: Story = {
     await expect(cleanAmountText("1.234,56")).toBe("1234,56");
     await expect(cleanAmountText("1 234 567,8")).toBe("1234567,8");
     await expect(cleanAmountText("1,2,")).toBeNull();
+    await expect(cleanAmountText("1,234,56")).toBeNull();
+    await expect(cleanAmountText("1.234.56")).toBeNull();
+    await expect(cleanAmountText("1,234,567")).toBe("1234567");
+    await expect(cleanAmountText("1.234.567,5")).toBe("1234567,5");
     await expect(cleanAmountText("1,234", 0)).toBe("1234");
     await expect(cleanAmountText("12,5", 0)).toBeNull();
     await expect(parseAmountText(",5")).toBe(0.5);

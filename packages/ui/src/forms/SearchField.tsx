@@ -61,7 +61,7 @@ export const SearchField = forwardRef<InputHandle, SearchFieldProps>(function Se
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        inputMode="search"
+        inputMode="text"
         {...(web ? ({ role: "searchbox" } as object) : null)}
         placeholderTextColor={t.neutral[700]}
         style={{

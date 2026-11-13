@@ -178,8 +178,8 @@ export function Touchable({
   if (expanded !== undefined) state.expanded = expanded;
   const keyDown = (event: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
     if (event.nativeEvent.key === " " && SPACE_ROLES.has(String(role)) && !disabled && onPress) {
-      if ((event.nativeEvent as { repeat?: boolean }).repeat) return;
       event.preventDefault?.();
+      if ((event.nativeEvent as { repeat?: boolean }).repeat) return;
       onPress();
       return;
     }
