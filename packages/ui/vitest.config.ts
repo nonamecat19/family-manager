@@ -20,7 +20,22 @@ if (!Number.isInteger(workers) || workers < 1) throw new Error(`UI_TEST_WORKERS:
 export default defineConfig({
   test: {
     maxWorkers: workers,
-    projects: schemes.map((scheme) => ({
+    projects: [
+      { test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" } },
+      {
+        resolve: { alias: { "react-native": "react-native-web" } },
+        test: {
+          name: "editor",
+          include: ["src/**/*.browser.test.tsx"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: browsers.map((browser) => ({ browser })),
+          },
+        },
+      },
+      ...schemes.map((scheme) => ({
       optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
       plugins: [storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme } })],
       test: {
@@ -33,5 +48,6 @@ export default defineConfig({
         },
       },
     })),
+    ],
   },
 });
