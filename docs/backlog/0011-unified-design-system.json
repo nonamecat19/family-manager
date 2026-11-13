@@ -281,9 +281,9 @@
         "d13"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e5ff56c4",
       "blocked_reason": null,
       "id": "d14",
       "title": "Unify buttons, chips and menus",
@@ -887,5 +887,5 @@
       "notes": "ESCALATIONS E43. Light screenshots stay byte for byte."
     }
   ],
-  "updated_at": "2026-12-09T06:22:30.361Z"
+  "updated_at": "2026-12-09T07:52:48.263Z"
 }
