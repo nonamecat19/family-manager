@@ -79,6 +79,7 @@ module.exports = {
       "//": "Endpoints come from EXPO_PUBLIC_API_ENV (default: production). See the top of this file.",
       apiEnv: env,
       telegramBot: process.env.EXPO_PUBLIC_TELEGRAM_BOT ?? "",
+      nativeRichText: process.env.EXPO_PUBLIC_NOTES_NATIVE_RICH_TEXT === "1",
       apiBaseUrl,
       serviceUrls: {
         auth: authUrl,
