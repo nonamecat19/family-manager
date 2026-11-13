@@ -3,8 +3,9 @@ import { View } from "react-native";
 import { fn } from "storybook/test";
 
 import { ScreenHeader } from "../chrome.tsx";
-import { IconButton, Stepper } from "../controls.tsx";
-import { Field } from "../primitives.tsx";
+import { IconButton } from "../actions/IconButton.tsx";
+import { Stepper } from "../forms/Stepper.tsx";
+import { Field } from "../forms/TextField.tsx";
 import {
   fits,
   KnownLowContrast,

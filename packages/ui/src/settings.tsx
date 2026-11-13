@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Platform, Pressable, Switch, Text, View } from "react-native";
 
 import { Icon, type IconName } from "./icons.tsx";
 import { Kicker } from "./text/deprecated.tsx";
@@ -133,6 +133,8 @@ function CheckMark() {
   return <Icon name="check" size={12} color={t.accentFg} width={3.4} />;
 }
 
+const WRAP_ANYWHERE = (Platform.OS === "web" ? { overflowWrap: "anywhere" } : {}) as object;
+
 export function SettingsToggleRow({
   label,
   value,
@@ -151,12 +153,12 @@ export function SettingsToggleRow({
   const t = useTheme();
   return (
     <View
-      className={`flex-row items-center justify-between py-3.5 ${divider ? "border-b" : ""}`}
+      className={`flex-row items-center justify-between gap-3 py-3.5 ${divider ? "border-b" : ""}`}
       style={{ borderColor: t.divider, paddingLeft: indent }}
     >
       <Text
         className="flex-1 text-15"
-        style={{ color: t.text, fontFamily: t.fonts?.bold }}
+        style={{ minWidth: 0, color: t.text, fontFamily: t.fonts?.bold, ...WRAP_ANYWHERE }}
       >
         {label}
       </Text>

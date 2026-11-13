@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { ReactNode } from "react";
 
 import type { Theme } from "@fm/theme";
@@ -162,83 +162,12 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: Badge
   );
 }
 
-export interface FieldProps extends Omit<TextInputProps, "style"> {
-  label?: string;
-  error?: string | null;
-  className?: string;
-}
-
-export function Field({ label, error, className = "", ...input }: FieldProps) {
-  const t = useTheme();
-  const invalid = error != null && error !== "";
-  const multiline = input.multiline === true;
-  return (
-    <View className={className} style={{ gap: 6 }}>
-      {label ? (
-        <Text
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ color: t.muted, fontSize: 12, fontFamily: t.fonts?.medium, ...labelCase(t, 0.6) }}
-        >
-          {label}
-        </Text>
-      ) : null}
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={invalid ? error ?? undefined : undefined}
-        {...input}
-        placeholderTextColor={t.neutral[600]}
-        style={{
-          color: t.text,
-          fontSize: 15,
-          fontFamily: t.fonts?.body,
-          ...inputTreatment(t, invalid),
-          ...(multiline
-            ? { minHeight: 86, borderRadius: t.radius.lg, textAlignVertical: "top" as const }
-            : null),
-        }}
-      />
-      {error ? <Text style={{ color: t.danger, fontSize: 12, fontFamily: t.fonts?.body }}>{error}</Text> : null}
-    </View>
-  );
-}
-
 function labelCase(t: Theme, tracking: number) {
   return (t.labelCase ?? "uppercase") === "sentence"
     ? ({ textTransform: "none", letterSpacing: 0 } as const)
     : ({ textTransform: "uppercase", letterSpacing: tracking } as const);
 }
 
-function inputTreatment(t: Theme, invalid: boolean) {
-  const edge = invalid ? t.danger : t.divider;
-  switch (t.fieldStyle ?? "outline") {
-    case "underline":
-      return {
-        borderBottomWidth: 1,
-        borderColor: edge,
-        paddingHorizontal: 0,
-        paddingVertical: 10,
-      } as const;
-    case "filled":
-      return {
-        backgroundColor: t.neutral[100],
-        borderRadius: t.radius.sm,
-        borderWidth: 1,
-        borderColor: invalid ? t.danger : t.neutral[300],
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-      } as const;
-    default:
-      return {
-        backgroundColor: t.surface,
-        borderRadius: t.radius.sm,
-        borderWidth: 1,
-        borderColor: invalid ? t.danger : t.neutral[800],
-        paddingHorizontal: 14,
-        paddingVertical: 11,
-      } as const;
-  }
-}
 
 export function TextLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const t = useTheme();

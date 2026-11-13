@@ -21,61 +21,6 @@ export function Tag({ label, tone = "accent" }: { label: string; tone?: "accent"
   );
 }
 
-export function Stepper({
-  value,
-  onChange,
-  label,
-  min = 1,
-  max = 20,
-  compact = false,
-}: {
-  value: number;
-  onChange: (value: number) => void;
-  label: string;
-  min?: number;
-  max?: number;
-  compact?: boolean;
-}) {
-  const t = useTheme();
-  const tLabel = useUiTranslate();
-  const size = compact ? "h-[26px] w-[26px]" : "h-[28px] w-[28px]";
-  return (
-    <View
-      className={`flex-none flex-row items-center rounded-full ${compact ? "gap-2.75 p-1.25" : "gap-3.5 px-sm py-1.5"}`}
-      style={{ backgroundColor: compact ? t.bg : t.neutral[100] }}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tLabel("ui.decrease", { label })}
-        onPress={() => onChange(Math.max(min, value - 1))}
-        className={`${size} items-center justify-center rounded-full`}
-        style={{ backgroundColor: t.neutral[200] }}
-      >
-        <Text style={{ color: t.text, fontFamily: t.fonts?.heavy }}>
-          −
-        </Text>
-      </Pressable>
-      <Text
-        className="min-w-[22px] text-center text-15"
-        style={{ color: t.text, fontFamily: t.fonts?.heavy }}
-      >
-        ×{value}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tLabel("ui.increase", { label })}
-        onPress={() => onChange(Math.min(max, value + 1))}
-        className={`${size} items-center justify-center rounded-full`}
-        style={{ backgroundColor: t.accent.DEFAULT }}
-      >
-        <Text style={{ color: t.accentFg, fontFamily: t.fonts?.heavy }}>
-          +
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
 export function RatingMark({ rating, size = 13 }: { rating: number; size?: number }) {
   const t = useTheme();
   const tLabel = useUiTranslate();

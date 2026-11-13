@@ -5,7 +5,7 @@ import { ErrorText } from "./base.tsx";
 import { useUiTranslate } from "./labels.tsx";
 import { LanguageChips, LANGUAGES, type LanguageValue } from "./languages.tsx";
 import { OutlineButton, PrimaryButton } from "./actions/deprecated.tsx";
-import { Field } from "./primitives.tsx";
+import { Field } from "./forms/TextField.tsx";
 import {
   SettingsChoiceRow,
   SettingsGroup,

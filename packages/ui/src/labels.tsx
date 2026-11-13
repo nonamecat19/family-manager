@@ -11,6 +11,7 @@ const DEFAULT_LABELS: Record<string, string> = {
   "settings.ukrainian": "Українська",
   "ui.decrease": "Decrease {label}",
   "ui.increase": "Increase {label}",
+  "ui.clearSearch": "Clear search",
   "ui.stars": "{count} stars",
   "ui.ratedOutOf5": "Rated {rating} out of 5",
   "ui.errorBoundary": "The app hit an unexpected problem.",
