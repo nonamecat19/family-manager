@@ -10,6 +10,6 @@ for package in playwright @playwright/test; do
     exit 1; }
 done
 exec docker run --rm --init --ipc=host --user "$(id -u):$(id -g)" \
-  -e HOME=/tmp -e CI -e UI_TEST_BROWSERS -e STORYBOOK_DISABLE_TELEMETRY=1 \
+  -e HOME=/tmp -e CI -e UI_TEST_BROWSERS -e UI_TEST_WORKERS -e STORYBOOK_DISABLE_TELEMETRY=1 \
   -v "$root":/work -w /work/packages/ui \
   "mcr.microsoft.com/playwright:v$image_version-noble@$image_digest" "$@"

@@ -14,8 +14,12 @@ if (unknown.length > 0) throw new Error(`UI_TEST_BROWSERS: unknown browser ${unk
 const browsers = requested as Browser[];
 const schemes = ["light", "dark"] as const;
 
+const workers = Number(process.env.UI_TEST_WORKERS ?? 2);
+if (!Number.isInteger(workers) || workers < 1) throw new Error(`UI_TEST_WORKERS: expected a positive integer, got ${process.env.UI_TEST_WORKERS}`);
+
 export default defineConfig({
   test: {
+    maxWorkers: workers,
     projects: schemes.map((scheme) => ({
       optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
       plugins: [storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme } })],
