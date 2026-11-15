@@ -5,7 +5,6 @@ import { Box, Stack } from "../layout/Box.tsx";
 import { Heading, Label } from "./Heading.tsx";
 import { Highlight } from "./Highlight.tsx";
 import { Link } from "./Link.tsx";
-import { Body, Muted, Title } from "./deprecated.tsx";
 import { Text } from "./Text.tsx";
 
 const LONG = "Щомісячний бюджет на продукти, господарські товари та непередбачувані витрати всієї родини";
@@ -20,7 +19,7 @@ const words = {
 const meta = {
   title: "Text/Text",
   component: Text,
-  subcomponents: { Heading, Label, Link, Highlight, Body, Muted, Title },
+  subcomponents: { Heading, Label, Link, Highlight },
   args: { children: LONG, testID: "text" },
 } satisfies Meta<typeof Text>;
 
@@ -113,12 +112,15 @@ export const Highlighted: Story = {
   },
 };
 
-export const Aliases: Story = {
+export const Kicker: Story = {
+  tags: ["visual-only-light", "visual-only-phone"],
   render: () => (
-    <Stack gap="sm">
-      <Title>{LONG}</Title>
-      <Body>{LONG}</Body>
-      <Muted>{LONG}</Muted>
-    </Stack>
+    <Text variant="kicker" tone="muted" testID="kicker">
+      {words.label}
+    </Text>
   ),
+  play: async ({ canvasElement }) => {
+    const kicker = getComputedStyle(within(canvasElement).getByTestId("kicker"));
+    await expect([kicker.textTransform, kicker.letterSpacing, kicker.fontSize]).toEqual(["uppercase", "1.2px", "12px"]);
+  },
 };

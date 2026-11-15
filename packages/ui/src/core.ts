@@ -12,7 +12,7 @@ export { Badge } from "./data/Badge.tsx";
 export { Card } from "./data/Card.tsx";
 export { Loading } from "./data/Loading.tsx";
 export { Display } from "./primitives.tsx";
-export { Body, Title } from "./text/deprecated.tsx";
+export { Text } from "./text/Text.tsx";
 export { defaultUiTranslate, UiLabelsProvider } from "./labels.tsx";
 export { ThemeProvider, useTheme } from "./theme.tsx";
 export { organic } from "./tokens.ts";

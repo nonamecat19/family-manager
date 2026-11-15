@@ -9,12 +9,12 @@ import {
   ErrorText,
   Inline,
   KeyboardArea,
-  Kicker,
   PrimaryButton,
   RoundButton,
   Screen,
   ScrollBody,
   Stack,
+  Text,
   TextArea,
   TextField,
 } from "@fm/ui";
@@ -73,7 +73,7 @@ export default function RecipeEditScreen() {
 
           {categories.data && categories.data.length > 0 && (
             <Stack gap="sm">
-              <Kicker>{t("recipeEdit.category")}</Kicker>
+              <Text variant="kicker" tone="muted">{t("recipeEdit.category")}</Text>
               <Inline wrap gap="sm">
                 <Chip label={t("common.none")} active={fields.categoryId === ""} onPress={() => update({ categoryId: "", subcategoryId: "" })} />
                 {categories.data.map((c) => (
@@ -85,7 +85,7 @@ export default function RecipeEditScreen() {
 
           {fields.categoryId !== "" && subcategories.data && subcategories.data.length > 0 && (
             <Stack gap="sm">
-              <Kicker>{t("recipeEdit.subcategory")}</Kicker>
+              <Text variant="kicker" tone="muted">{t("recipeEdit.subcategory")}</Text>
               <Inline wrap gap="sm">
                 <Chip label={t("common.none")} active={fields.subcategoryId === ""} onPress={() => update({ subcategoryId: "" })} tone="accent2" />
                 {subcategories.data.map((s) => (
@@ -114,7 +114,7 @@ export default function RecipeEditScreen() {
           </Inline>
 
           <Stack gap="sm">
-            <Kicker>{t("recipeEdit.perServing")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipeEdit.perServing")}</Text>
             <Inline gap="md" align="start">
               <Box grow>
                 <TextField label={t("recipeEdit.kcal")} value={fields.kcal} onChangeText={(kcal) => update({ kcal })} keyboardType="numeric" />
@@ -132,7 +132,7 @@ export default function RecipeEditScreen() {
           </Stack>
 
           <Stack gap="sm">
-            <Kicker>{t("recipeEdit.rating")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipeEdit.rating")}</Text>
             <StarPicker rating={fields.rating} onChange={(rating) => update({ rating })} />
           </Stack>
 

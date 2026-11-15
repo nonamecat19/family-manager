@@ -3,7 +3,6 @@ import { PhotoBlock } from "@fm/ui/notes";
 import {
   Box,
   Button,
-  Caption,
   Chip,
   EmptyState,
   ErrorText,
@@ -12,6 +11,7 @@ import {
   ScreenHeader,
   ScrollBody,
   SettingsSection,
+  Text,
 } from "@fm/ui/notes-app";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -126,12 +126,12 @@ export default function ShareScreen() {
           <Box>
             {current.shortened ? (
               <Box testID="share-shortened">
-                <Caption>{t("incoming.shortened")}</Caption>
+                <Text variant="caption" tone="muted">{t("incoming.shortened")}</Text>
               </Box>
             ) : null}
             {current.refused.map((reason, index) => (
               <Box key={`${reason}-${index}`} testID={`share-reason-${reason}`}>
-                <Caption>{t(reasonKey(reason))}</Caption>
+                <Text variant="caption" tone="muted">{t(reasonKey(reason))}</Text>
               </Box>
             ))}
             {photos.map((photo, index) => (

@@ -1,4 +1,3 @@
-export { Body, Caption, Kicker, Muted, Title } from "./deprecated.tsx";
 export { Heading, Label, type HeadingProps, type LabelProps } from "./Heading.tsx";
 export { Highlight, type HighlightProps } from "./Highlight.tsx";
 export { Link, type LinkProps } from "./Link.tsx";
