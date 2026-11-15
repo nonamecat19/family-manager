@@ -98,16 +98,134 @@ tags:
       id: ".*widget_resize_bottom_handle"
     timeout: 10000
 - swipe:
-    start: "27%,30%"
-    end: "27%,44%"
+    start: "27%,32%"
+    end: "27%,45%"
     duration: 2000
 - pressKey: home
 - extendedWaitUntil:
     visible: "List overdue chore, .*${output.labels.tasksList.rowOverdue}.*${output.labels.tasksList.urgent}.*"
     timeout: 60000
 - assertVisible: "List today chore, ${output.labels.tasksList.today}.*${output.labels.tasksList.hard}.*"
-- assertVisible: "List someday chore, .*"
+- assertNotVisible: ${output.labels.tasks.done}
 - takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-2x2'}
+- longPressOn: "${output.labels.tasksList.title}, .*${output.labels.updated}.*"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_resize_right_handle"
+    timeout: 10000
+- swipe:
+    from:
+      id: ".*widget_resize_right_handle"
+    direction: RIGHT
+    duration: 2000
+- pressKey: home
+- extendedWaitUntil:
+    visible: ${output.labels.tasks.done}
+    timeout: 60000
+- assertVisible: "List overdue chore, .*${output.labels.tasksList.urgent}.*"
+- assertVisible: "List today chore, .*${output.labels.tasksList.hard}.*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-4x2'}
+- longPressOn: "List overdue chore, .*"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_resize_bottom_handle"
+    timeout: 10000
+- swipe:
+    from:
+      id: ".*widget_resize_bottom_handle"
+    direction: UP
+    duration: 2000
+- pressKey: home
+- extendedWaitUntil:
+    notVisible: "List today chore, .*"
+    timeout: 60000
+- assertVisible: "List overdue chore, .*${output.labels.tasksList.urgent}.*"
+- assertVisible: ${output.labels.tasks.done}
+- assertNotVisible: "List someday chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-4x1'}
+- longPressOn: "List overdue chore, .*"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_resize_bottom_handle"
+    timeout: 10000
+- swipe:
+    from:
+      id: ".*widget_resize_bottom_handle"
+    direction: DOWN
+    duration: 2500
+- pressKey: home
+- extendedWaitUntil:
+    visible: "List someday chore, .*"
+    timeout: 60000
+- assertVisible: "List overdue chore, .*"
+- assertVisible: "List today chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-4x3'}
+- longPressOn:
+    point: "15%,66%"
+- extendedWaitUntil:
+    visible: ${output.labels.widgets}
+    timeout: 10000
+- tapOn: ${output.labels.widgets}
+- scrollUntilVisible:
+    element: ${output.labels.tasks.app}
+    timeout: 60000
+- tapOn: ${output.labels.tasks.app}
+- scrollUntilVisible:
+    element: ${output.labels.tasksList.picker}
+- tapOn: ${output.labels.tasksList.picker}
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_add_button"
+    timeout: 10000
+- tapOn:
+    id: ".*widget_add_button"
+- extendedWaitUntil:
+    visible:
+      id: ".*widget_resize_right_handle"
+    timeout: 20000
+- swipe:
+    from:
+      id: ".*widget_resize_right_handle"
+    direction: RIGHT
+    duration: 2000
+- swipe:
+    start: "27%,16%"
+    end: "27%,55%"
+    duration: 3000
+- extendedWaitUntil:
+    visible: "List someday chore, .*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "List someday chore, .*"
+    commands:
+      - pressKey: back
+      - longPressOn: "List overdue chore, .*"
+      - extendedWaitUntil:
+          visible:
+            id: ".*widget_resize_bottom_handle"
+          timeout: 10000
+      - swipe:
+          start: "27%,21%"
+          end: "27%,60%"
+          duration: 3000
+- pressKey: home
+- extendedWaitUntil:
+    visible: "List someday chore, .*"
+    timeout: 60000
+- assertVisible: "List overdue chore, .*"
+- assertVisible: "List today chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-4x4'}
+- tapOn:
+    text: ${output.labels.tasks.done}
+    index: 0
+- extendedWaitUntil:
+    notVisible: "List overdue chore, .*"
+    timeout: 60000
+- assertVisible: "List today chore, .*"
+- assertVisible: "List someday chore, .*"
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-4x4-done'}
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
@@ -131,6 +249,5 @@ tags:
 - extendedWaitUntil:
     notVisible: "List today chore, .*"
     timeout: 60000
-- assertVisible: "List overdue chore, .*"
 - assertVisible: "List someday chore, .*"
-- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-2x2-done'}
+- takeScreenshot: ${'tasks-list-' + (APP_LANG || 'en') + '-' + (THEME || 'light') + '-app-done'}
