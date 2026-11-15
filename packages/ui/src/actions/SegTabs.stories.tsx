@@ -17,7 +17,7 @@ const words = { after: "Apply" } as const;
 
 const meta = {
   title: "Components/SegTabs",
-  component: SegTabs<Period>,
+  component: SegTabs,
   args: {
     options: periods,
     value: "month",

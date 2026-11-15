@@ -6,7 +6,7 @@ import { Field } from "./TextField.tsx";
 const meta = {
   title: "Components/Field",
   component: Field,
-  args: { label: "Name", placeholder: "Groceries", onChangeText: fn() },
+  args: { label: "Name", placeholder: "Groceries", onChangeText: fn(), className: "" },
 } satisfies Meta<typeof Field>;
 
 export default meta;
