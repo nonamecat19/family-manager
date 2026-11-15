@@ -1393,3 +1393,25 @@ only; nothing is pushed. Cites E31, E58 and E62.
   `content` keeps `packages/ui`. Acceptance adds `just verify`, every bundle equal or smaller, and
   a fresh reviewer of the final rule set.
 - **Stays the owner's:** any push, unblocking 0008/v19, and any later relaxing or re-baselining.
+
+## E65 — 0011 d40: two visual deviations
+
+AGENT DECISION, not the owner's (the owner told this run to decide on its own). Local master only
+(ec909910..b8cf9b4a); nothing is pushed, and nothing here permits a push, a deploy or a relaxed
+gate rule. Cites E31, E58, E62 and E64. d40 asked for "identical visual output"; two deviations
+were checked against the code and both are ACCEPTED.
+
+- **Caption and Kicker now use `tone="muted"` (30e5a2fc): ACCEPT.** In ec909910 both drew
+  `t.neutral[600]` (#82796a), 3.61:1 on cream at 12px, which fails the Text story's accessibility
+  check. Keeping it would need a failing tone or an a11y exemption, which E64 forbids. `muted` is
+  neutral 700 (#645c50, 5.53:1). Dark mode is unchanged: the inverted ramp makes the old
+  `neutral[600]` equal `mutedDark`. Touches 16 recipes kickers and 2 notes share captions. Body,
+  Muted and Title map exactly; the new `kicker` variant keeps 12px, bold, upper case, 1.2 tracking.
+- **Recipes adaptive icon background `#C4643C` → `organic.launcher` #c67139 (af743d9e): ACCEPT.**
+  E64 asked for this colour to come from `@fm/theme`. No theme token equals `#C4643C`;
+  `colors.launcher` is pinned in `packages/theme/src/tailwind.test.ts` as the icon artwork's
+  terracotta, and the other four apps already use it. A recipes-only token would be a new theme
+  surface d40 did not authorize.
+- **Owner follow-ups:** look at the recipes launcher icon on a device; if #C4643C must stay exactly,
+  that is a new theme-token unit, not a revert. Check the slightly darker light-mode kickers on
+  recipes screens by eye. Any push of this range stays the owner's.
