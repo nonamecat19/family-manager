@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { compare, components, count, readStory } from "./lib.mjs";
+import { components, readStory } from "./lib.mjs";
 import { optimize } from "./optimize-screenshots.mjs";
 import { decode, encode, samePixels } from "./png.mjs";
 import { audit, EACH_BYTES, expectedNames } from "./screenshot-budget.mjs";
@@ -12,13 +12,9 @@ import { run } from "./ui-stories-check.mjs";
 
 const finding = (key, rule, detail = "") => ({ key, rule, detail });
 
-function setup(initial) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ui-stories-"));
-  const baseline = path.join(dir, "baseline.json");
-  if (initial) fs.writeFileSync(baseline, JSON.stringify(initial));
+function io() {
   const lines = { out: [], err: [] };
-  const io = { root: dir, baseline, out: (m) => lines.out.push(m), err: (m) => lines.err.push(m) };
-  return { dir, baseline, lines, io };
+  return { lines, io: { root: "/nowhere", out: (m) => lines.out.push(m), err: (m) => lines.err.push(m) } };
 }
 
 test("a story covers only the component named in its meta, and only when it exports a story", () => {
@@ -71,44 +67,31 @@ test("the real library resolves its components", () => {
   assert.ok(!names.includes("ThemeProvider"));
 });
 
-test("a new finding fails and lists it", () => {
-  const { io, lines } = setup({ Chip: { "no-story": 1 } });
-  const code = run([], { ...io, findings: [finding("Chip", "no-story"), finding("Tag", "no-story", "src/controls.tsx")] });
+test("any finding fails and lists it; there is no baseline to allow one", () => {
+  const { io: options, lines } = io();
+  const code = run([], { ...options, findings: [finding("Chip", "no-story", "src/controls.tsx"), finding("Tag", "undocumented-prop:tone", "tone")] });
   assert.equal(code, 1);
-  assert.ok(lines.err.some((m) => m.includes("Tag: no-story went from 0 to 1")));
+  assert.deepEqual(lines.err, ["Chip: no-story src/controls.tsx", "Tag: undocumented-prop:tone tone"]);
+  assert.deepEqual(lines.out, ["2 finding(s)"]);
 });
 
-test("a finding the baseline allows passes", () => {
-  const { io } = setup({ Chip: { "no-story": 1 } });
-  assert.equal(run([], { ...io, findings: [finding("Chip", "no-story")] }), 0);
+test("no finding passes", () => {
+  const { io: options, lines } = io();
+  assert.equal(run([], { ...options, findings: [] }), 0);
+  assert.deepEqual(lines.out, ["0 finding(s)"]);
 });
 
-test("a fixed finding fails until the baseline shrinks, and --update shrinks it", () => {
-  const { io, baseline } = setup({ Chip: { "no-story": 1 }, Tag: { "no-story": 1 } });
-  assert.equal(run([], { ...io, findings: [finding("Chip", "no-story")] }), 1);
-  assert.equal(run(["--update"], { ...io, findings: [finding("Chip", "no-story")] }), 0);
-  assert.deepEqual(JSON.parse(fs.readFileSync(baseline, "utf8")), { Chip: { "no-story": 1 } });
-  assert.equal(run(["--update"], { ...io, findings: [] }), 0);
-  assert.equal(fs.existsSync(baseline), false);
+test("the old baseline flags are refused", () => {
+  for (const flag of ["--update", "--init"]) {
+    const { io: options, lines } = io();
+    assert.equal(run([flag], { ...options, findings: [finding("Chip", "no-story")] }), 2);
+    assert.deepEqual(lines.err, ["usage: ui-stories-check"]);
+  }
 });
 
-test("--update never grows the baseline", () => {
-  const { io, baseline } = setup({ Chip: { "no-story": 1 } });
-  assert.equal(run(["--update"], { ...io, findings: [finding("Chip", "no-story"), finding("Tag", "no-story")] }), 1);
-  assert.deepEqual(JSON.parse(fs.readFileSync(baseline, "utf8")), { Chip: { "no-story": 1 } });
-});
-
-test("--init refuses to overwrite a baseline", () => {
-  const { io } = setup({ Chip: { "no-story": 1 } });
-  assert.equal(run(["--init"], { ...io, findings: [] }), 1);
-});
-
-test("counts and comparison are per component and rule", () => {
-  const current = count([finding("A", "undocumented-prop:x"), finding("A", "undocumented-prop:y")]);
-  assert.deepEqual(current, { A: { "undocumented-prop:x": 1, "undocumented-prop:y": 1 } });
-  assert.deepEqual(compare({ A: { "undocumented-prop:x": 1 } }, current).grown, [
-    { key: "A", rule: "undocumented-prop:y", was: 0, is: 1 },
-  ]);
+test("the real library has no finding", () => {
+  const { io: options } = io();
+  assert.equal(run([], { ...options, root: path.resolve(import.meta.dirname, "../..") }), 0);
 });
 
 test("screenshots over 300 KB or a missing directory fail the budget", () => {

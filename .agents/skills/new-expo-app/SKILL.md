@@ -71,10 +71,9 @@ needed. Run `pnpm install` from the repo root, never from inside the app.
 
 ### Start at zero violations
 
-Add the app name to `APPS` in `tools/ui-boundary/lib.mjs`, and never
-create `tools/ui-boundary/baseline/<name>.json`: a new app has no legacy code to count. Run
-`just ui-boundary <name>` after every screen; it must print `0 violation(s)`. If it does not, the
-fix is in `@fm/ui`, not a baseline.
+Add the app name to `APPS` in `tools/ui-boundary/lib.mjs`. There is no baseline: any violation
+fails. Run `just ui-boundary <name>` after every screen; it must print `0 violation(s)`. If it does
+not, the fix is in `@fm/ui`, never an exemption.
 
 ## New shared package instead
 
@@ -87,7 +86,7 @@ transpiles), a single public entry point, no deep imports from consumers.
 pnpm install
 just graph          # app:<name> node + DEPENDS_ON edges to each @fm/* package must appear
 just check-ts       # turbo lint + typecheck + test
-just ui-boundary    # 0 violations for the new app, no baseline file
+just ui-boundary    # 0 violations, every app
 just i18n-check     # catalogs in step, no literal text
 just impact pkg:@fm/ui    # sanity: the new app shows up as a dependent
 ```

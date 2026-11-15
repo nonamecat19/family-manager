@@ -38,7 +38,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | Telegram bots | one Go service, one bot per app, inline-keyboard panels edited in place, hand-written Bot API client, polling in dev and webhook in prod | `services/telegram` | [0010](adr/0010-telegram-bots.md) |
 | app framework | Expo (managed) + expo-router | `apps/*/package.json` | — |
 | app styling | NativeWind (Tailwind for RN) | `packages/theme`, `packages/config` | [0002](adr/0002-nativewind.md) |
-| components | `@fm/ui` only: primitives, components, domain blocks; no app-local UI | `packages/ui`, `tools/ui-boundary` | [0021](adr/0021-design-system.md) |
+| components | `@fm/ui` only: primitives, components, domain blocks; no app-local UI; `just ui-boundary` and `just ui-stories-check` fail on any finding, with no baseline | `packages/ui`, `tools/ui-boundary`, `tools/ui-stories` | [0021](adr/0021-design-system.md) |
 | app data layer | TanStack Query over `packages/api` | `packages/api` | — |
 | app secrets | expo-secure-store | `packages/auth` | — |
 | terminal client | Go + Bubble Tea v2 / lipgloss v2, device-code sign-in, credentials file `0600` | `apps/tui/go.mod` | [0017](adr/0017-terminal-client.md) |
