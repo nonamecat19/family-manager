@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { APPS, checkApp, checkLibrary, compare } from "./lib.mjs";
+import { APPS, checkApp, checkLibrary } from "./lib.mjs";
 import { run } from "./ui-boundary.mjs";
 
 const rules = (code, relative = "components/x.tsx") =>
@@ -92,12 +92,6 @@ test("a file that does not parse is an error, not a pass", () => {
   assert.throws(() => rules("const = <"), /cannot parse/);
 });
 
-test("compare separates growth from shrinkage", () => {
-  const { grown, shrunk } = compare({ a: { style: 2 } }, { a: { style: 1 }, b: { component: 1 } });
-  assert.deepEqual(grown, [{ file: "b", rule: "component", was: 0, is: 1 }]);
-  assert.deepEqual(shrunk, [{ file: "a", rule: "style", was: 2, is: 1 }]);
-});
-
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ui-boundary-"));
   const write = (file, text) => {
@@ -106,43 +100,49 @@ function fixture() {
   };
   for (const app of APPS) write(`apps/${app}/app/index.tsx`, "export default function S() { return <Page />; }");
   write("packages/ui/src/index.ts", "export const a = 1;");
-  const baselines = path.join(root, "baseline");
   const log = [];
-  const go = (...args) => run(args, { root, baselines, out: (m) => log.push(m), err: (m) => log.push(m) });
-  return { root, write, baselines, go, log };
+  const go = (...args) => run(args, { root, out: (m) => log.push(m), err: (m) => log.push(m) });
+  return { root, write, go, log };
 }
 
-test("the baseline only goes down", (t) => {
+test("any violation fails; there is no baseline and no flag to record one", (t) => {
   const f = fixture();
   t.after(() => fs.rmSync(f.root, { recursive: true, force: true }));
-  const file = path.join(f.baselines, "finance.json");
-  f.write("apps/finance/components/a.tsx", 'const c = ["#fff", "#000"];');
-
-  assert.equal(f.go(), 1);
-  assert.equal(f.go("--init"), 0);
   assert.equal(f.go(), 0);
-
-  f.write("apps/finance/components/a.tsx", 'const c = ["#fff", "#000", "#111"];');
-  assert.equal(f.go(), 1);
-  assert.equal(f.go("--update"), 1);
-  assert.equal(f.go("--init"), 0);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), { "components/a.tsx": { "colour-literal": 2 } });
-
-  f.write("apps/finance/components/a.tsx", 'const c = ["#fff"];');
-  assert.equal(f.go("finance"), 1);
-  assert.equal(f.go("--update", "finance"), 0);
   assert.equal(f.go("finance"), 0);
 
+  f.write("apps/finance/components/a.tsx", 'const c = ["#fff"];');
+  f.log.length = 0;
+  assert.equal(f.go(), 1);
+  assert.ok(f.log.includes("apps/finance/components/a.tsx:1 colour-literal #fff"));
+  assert.ok(f.log.includes("finance: 1 violation(s) in 2 file(s)"));
+  assert.equal(f.go("finance"), 1);
+  assert.equal(f.go("notes"), 0);
+
+  for (const flag of ["--update", "--init"]) {
+    f.log.length = 0;
+    assert.equal(f.go(flag), 2);
+    assert.deepEqual(f.log, ["usage: ui-boundary [app] [path]"]);
+  }
+
   f.write("apps/finance/components/a.tsx", "const c = [];");
-  assert.equal(f.go("--update"), 0);
-  assert.equal(fs.existsSync(file), false);
+  assert.equal(f.go(), 0);
+});
+
+test("every app with a package.json is checked", () => {
+  const apps = path.resolve(import.meta.dirname, "../../apps");
+  const found = fs.readdirSync(apps).filter((name) => fs.existsSync(path.join(apps, name, "package.json")));
+  assert.deepEqual([...APPS].sort(), found.sort());
+});
+
+test("the repository has no violation", () => {
+  assert.equal(run([], { root: path.resolve(import.meta.dirname, "../.."), out: () => {}, err: () => {} }), 0);
 });
 
 test("a path argument requires zero violations", (t) => {
   const f = fixture();
   t.after(() => fs.rmSync(f.root, { recursive: true, force: true }));
   f.write("apps/finance/components/a.tsx", 'const c = "#fff";');
-  f.go("--init");
 
   assert.equal(f.go("finance", "components"), 1);
   assert.equal(f.go("finance", "apps/finance/components/a.tsx"), 1);

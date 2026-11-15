@@ -228,8 +228,9 @@ module, never a hex or `rgba()` typed into a screen, a component or `app.config.
 **An app defines no UI of its own** ([ADR 0021](docs/adr/0021-design-system.md)): no component
 beyond route default exports and renderless providers, no `className`, no `style`, no visual
 React Native imports. Arbitrary-value utilities (`px-[18px]`) are written only inside
-`packages/ui`. Code that predates this is counted by the `just ui-boundary` baseline, which only
-goes down. Cross-package imports use `workspace:*`.
+`packages/ui`. `just ui-boundary` fails on any violation, and `just ui-stories-check` on any
+exported `@fm/ui` component without a story or with an undocumented prop; neither has a baseline,
+and neither takes a new exemption without the owner. Cross-package imports use `workspace:*`.
 
 **App plumbing** ([ADR 0027](docs/adr/0027-shared-libraries.md)) comes from packages, not from
 another app: the session bootstrap from `@fm/api/session` (`createSessionRefresher`,

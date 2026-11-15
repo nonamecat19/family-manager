@@ -419,33 +419,3 @@ export function scan(root, target, only) {
   }
   return { files: files.length, violations };
 }
-
-export function count(violations) {
-  const out = {};
-  for (const v of violations) {
-    out[v.key] ??= {};
-    out[v.key][v.rule] = (out[v.key][v.rule] ?? 0) + 1;
-  }
-  return Object.fromEntries(
-    Object.keys(out)
-      .sort()
-      .map((file) => [file, Object.fromEntries(Object.entries(out[file]).sort())]),
-  );
-}
-
-export function compare(baseline, current) {
-  const grown = [];
-  const shrunk = [];
-  const files = new Set([...Object.keys(baseline), ...Object.keys(current)]);
-  for (const file of [...files].sort()) {
-    const before = baseline[file] ?? {};
-    const after = current[file] ?? {};
-    for (const rule of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
-      const was = before[rule] ?? 0;
-      const is = after[rule] ?? 0;
-      if (is > was) grown.push({ file, rule, was, is });
-      if (is < was) shrunk.push({ file, rule, was, is });
-    }
-  }
-  return { grown, shrunk };
-}

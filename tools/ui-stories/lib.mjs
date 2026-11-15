@@ -154,32 +154,3 @@ export function check(root) {
   }
   return findings;
 }
-
-export function count(findings) {
-  const out = {};
-  for (const finding of findings) {
-    out[finding.key] ??= {};
-    out[finding.key][finding.rule] = (out[finding.key][finding.rule] ?? 0) + 1;
-  }
-  return Object.fromEntries(
-    Object.keys(out)
-      .sort()
-      .map((key) => [key, Object.fromEntries(Object.entries(out[key]).sort())]),
-  );
-}
-
-export function compare(baseline, current) {
-  const grown = [];
-  const shrunk = [];
-  for (const key of [...new Set([...Object.keys(baseline), ...Object.keys(current)])].sort()) {
-    const before = baseline[key] ?? {};
-    const after = current[key] ?? {};
-    for (const rule of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
-      const was = before[rule] ?? 0;
-      const is = after[rule] ?? 0;
-      if (is > was) grown.push({ key, rule, was, is });
-      if (is < was) shrunk.push({ key, rule, was, is });
-    }
-  }
-  return { grown, shrunk };
-}
