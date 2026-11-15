@@ -95,7 +95,7 @@ export function useHomeFeed({ title, notebookId = "", enabled = true, sort, acti
 
   return {
     title,
-    countLabel: t("list.noteCount", { count: shown }),
+    countLabel: hasNextPage ? "" : t("list.noteCount", { count: shown }),
     actions,
     filtersLabel: t("home.filters"),
     filters: offered.map((key) => ({
@@ -112,7 +112,7 @@ export function useHomeFeed({ title, notebookId = "", enabled = true, sort, acti
       return { key, title: name, preview, progress, access, accessLabel, onPress: onPress ?? (() => open(note.id)) };
     }),
     sections,
-    loading: (listed.isPending || (thin && shown === 0 && Boolean(hasNextPage))) && queuedRows.length === 0,
+    loading: (listed.isPending || (thin && shown === 0 && hasNextPage)) && queuedRows.length === 0,
     loadingLabel: t("home.loading"),
     loadingMore: listed.isFetchingNextPage,
     onEndReached: () => {

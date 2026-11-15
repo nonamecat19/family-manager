@@ -65,7 +65,7 @@ export function useListPane(): ListPane {
   return {
     panel: {
       title,
-      countLabel: t("list.noteCount", { count: rows.length }),
+      countLabel: notes.hasNextPage ? "" : t("list.noteCount", { count: rows.length }),
       sortLabel: t("list.sort"),
       densityLabel: t("list.density"),
       filterLabel: t("list.filter"),
