@@ -1,5 +1,7 @@
 const { apiEnv, resolveEndpoints } = require("@fm/config/endpoints.cjs");
 
+const organic = require("@fm/config/organic.preset.cjs").theme.extend.colors;
+
 const widgets = require("./components/widgets/widgets.json").widgets.map(
   ({ id, label, description, sizes }) => ({ name: id, label, description, sizes }),
 );
@@ -51,7 +53,7 @@ module.exports = {
       package: "dev.familymanager.recipes",
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#C4643C",
+        backgroundColor: organic.launcher,
       },
     },
     web: {
