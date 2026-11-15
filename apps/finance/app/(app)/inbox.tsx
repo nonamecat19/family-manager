@@ -15,6 +15,7 @@ import { Box, Button, EmptyState, Inline, List, Loading, Screen, ScreenHeader, S
 import { useI18n } from "@/i18n";
 import { suggestionConfirmationStore } from "@/providers/capture/confirmationStore.ts";
 import { formatMoney } from "@/lib/money.ts";
+import { pendingCountLabel } from "@/lib/pendingCount.ts";
 import { useConfirmForm, type ConfirmInput } from "@/hooks/capture.ts";
 import { accountSections, categorySections } from "@/hooks/pickers.ts";
 
@@ -105,7 +106,7 @@ export default function CaptureInboxScreen() {
   return (
     <Screen>
       <Stack gap="md" paddingX="xl" paddingY="sm">
-        <ScreenHeader title={t("capture.title")} kicker={t("capture.subtitle", { count: pendingCount.data ?? rows.length })} />
+        <ScreenHeader title={t("capture.title")} kicker={pendingCountLabel(t, pendingCount.data, rows.length, suggestions.hasNextPage)} />
         <Box background="sunken" radius="md" paddingX="md" paddingY="sm">
           <Text variant="note" tone="muted">
             {t("capture.iosAndroidNote")}

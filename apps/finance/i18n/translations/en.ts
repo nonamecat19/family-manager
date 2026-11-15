@@ -314,6 +314,7 @@ export const en = {
 
   "capture.title": "Inbox",
   "capture.subtitle": { one: "{count} pending", other: "{count} pending" },
+  "capture.subtitleAtLeast": { one: "{count}+ pending", other: "{count}+ pending" },
   "capture.merchant": "Merchant",
   "capture.dateFormat": "YYYY-MM-DD",
   "capture.deletePrefillRuleBody": "The app will stop suggesting the saved details for {value}.",

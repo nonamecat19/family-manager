@@ -376,6 +376,7 @@ export const uk: { [K in keyof typeof en]: (typeof en)[K] extends string ? strin
 
   "capture.title": "Вхідні",
   "capture.subtitle": { one: "{count} очікує", few: "{count} очікують", many: "{count} очікують", other: "{count} очікують" },
+  "capture.subtitleAtLeast": { one: "{count}+ очікують", few: "{count}+ очікують", many: "{count}+ очікують", other: "{count}+ очікують" },
   "capture.merchant": "Продавець",
   "capture.dateFormat": "РРРР-ММ-ДД",
   "capture.deletePrefillRuleBody": "Застосунок більше не пропонуватиме збережені дані для {value}.",
