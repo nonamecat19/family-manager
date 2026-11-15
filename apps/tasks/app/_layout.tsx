@@ -1,19 +1,17 @@
 import "../global.css";
 
-import { ApiProvider, isRefreshRejection, usePushRegistration } from "@fm/api";
+import { isRefreshRejection } from "@fm/api";
 import { appExtra, authUrlOf } from "@fm/api/app-extra";
-import { createSessionRefresher, sessionRedirect } from "@fm/api/session";
-import { AuthProvider, secureTokenStore, useAuth } from "@fm/auth";
-import { useWidgetSync, type WidgetSessionStatus } from "@fm/widgets";
+import { createSessionRefresher } from "@fm/api/session";
+import { AuthProvider, secureTokenStore } from "@fm/auth";
 import { appTheme, BootSplash, ErrorBoundary, ThemeProvider } from "@fm/ui";
 import { useAppFonts } from "@fm/ui/fonts";
 import Constants from "expo-constants";
-import { Slot, useRouter, useSegments } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect } from "react";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useEffect } from "react";
 
 import { useBootT } from "../components/i18n/index.tsx";
-import { tasksWidgetController } from "../components/widgets/runtime.ts";
+import { SessionGate } from "../providers/session.tsx";
 
 const extra = appExtra(Constants.expoConfig?.extra, "http://localhost:8088");
 const { refresh, revoke } = createSessionRefresher({ authUrl: authUrlOf(extra) });
@@ -23,6 +21,10 @@ const theme = { ...appTheme, fieldStyle: "underline" as const };
 export default function RootLayout() {
   const fontsLoaded = useAppFonts();
   const bootT = useBootT();
+
+  useEffect(() => {
+    setStatusBarStyle("dark");
+  }, []);
 
   if (!fontsLoaded) {
     return (
@@ -45,48 +47,9 @@ export default function RootLayout() {
           revoke={revoke}
           isRefreshRejection={isRefreshRejection}
         >
-          <ApiGate />
-          <StatusBar style="dark" />
+          <SessionGate baseUrl={extra.apiBaseUrl} serviceUrls={extra.serviceUrls} />
         </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
-}
-
-function ApiGate() {
-  const bootT = useBootT();
-  const { status, getAccessToken, sessionGeneration, claims } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
-
-  const getToken = useCallback(() => getAccessToken(), [getAccessToken]);
-  const familyId = claims?.familyId ?? "";
-  const memberId = claims?.userId ?? "";
-
-  useEffect(() => {
-    const target = sessionRedirect(status, segments[0]);
-    if (target) router.replace(target);
-  }, [status, segments, router]);
-
-  if (status === "loading") {
-    return <BootSplash title={bootT("gate.appName")} label={bootT("gate.restoringSession")} />;
-  }
-
-  return (
-    <ApiProvider baseUrl={extra.apiBaseUrl} serviceUrls={extra.serviceUrls} getAccessToken={getToken} sessionGeneration={sessionGeneration} familyId={familyId} memberId={memberId}>
-      <PushRegistration />
-      <WidgetSync status={status} identity={`${familyId}:${memberId}`} />
-      <Slot />
-    </ApiProvider>
-  );
-}
-
-function PushRegistration() {
-  usePushRegistration({ app: "tasks" });
-  return null;
-}
-
-function WidgetSync({ status, identity }: { status: WidgetSessionStatus; identity: string }) {
-  useWidgetSync(tasksWidgetController, status, identity);
-  return null;
 }
