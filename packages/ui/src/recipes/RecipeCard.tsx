@@ -1,4 +1,4 @@
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Platform, Pressable, Text, View } from "react-native";
 
 import { alpha } from "@fm/theme";
 
@@ -20,7 +20,7 @@ export interface RecipeCardProps {
   testID?: string;
 }
 
-export function RecipeCard({ title, imageUrl, tintKey, index = 0, meta, rating = 0, width = "fixed", onPress, testID }: RecipeCardProps) {
+export function RecipeCard({ title, imageUrl, tintKey, index, meta, rating = 0, width = "fixed", onPress, testID }: RecipeCardProps) {
   const t = useTheme();
   const tint = recipeTint(t, tintKey, index);
   const fixed = width === "fixed";
@@ -72,10 +72,10 @@ export interface RecipeRowProps {
   testID?: string;
 }
 
-export function RecipeRow({ title, imageUrl, tintKey, index = 0, meta = [], rating = 0, variant = "list", onPress, testID }: RecipeRowProps) {
+export function RecipeRow({ title, imageUrl, tintKey, index, meta = [], rating = 0, variant = "list", onPress, testID }: RecipeRowProps) {
   const t = useTheme();
   const tint = recipeTint(t, tintKey, index);
-  const parts = meta.filter((part) => part !== "");
+  const parts = meta.filter(Boolean);
   const list = variant === "list";
   const size = list ? 62 : 52;
   return (
@@ -83,7 +83,7 @@ export function RecipeRow({ title, imageUrl, tintKey, index = 0, meta = [], rati
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      className={`flex-row items-center gap-3.5 rounded-2xl py-3 pl-3 pr-lg ${list ? "shadow-card" : ""}`}
+      className={`flex-row items-center gap-3.5 rounded-2xl py-3 pl-3 pr-lg ${list && Platform.OS !== "android" ? "shadow-card" : ""}`}
       style={{ backgroundColor: t.neutral[100] }}
     >
       {list && imageUrl ? (
@@ -110,7 +110,7 @@ export function RecipeRow({ title, imageUrl, tintKey, index = 0, meta = [], rati
           list ? (
             <View className="mt-1.5 flex-row flex-wrap items-center gap-1.75">
               {parts.map((part, i) => (
-                <Text key={`${i}:${part}`} style={{ color: t.neutral[700], fontFamily: t.fonts?.bold, fontSize: 12.5 }}>
+                <Text key={i} style={{ color: t.neutral[700], fontFamily: t.fonts?.bold, fontSize: 12.5 }}>
                   {part}
                 </Text>
               ))}
@@ -135,7 +135,7 @@ export interface CategoryCardProps {
   testID?: string;
 }
 
-export function CategoryCard({ name, count, index = 0, onPress, testID }: CategoryCardProps) {
+export function CategoryCard({ name, count, index, onPress, testID }: CategoryCardProps) {
   const t = useTheme();
   const tint = recipeTint(t, name, index);
   return (

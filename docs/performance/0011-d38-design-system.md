@@ -99,3 +99,28 @@ Recipes is the only list whose median frame time is above 16 ms in every run, an
 `list_fps` if the emulator numbers held on a device. With a software GPU these numbers only rank
 the lists against each other; the budget check itself still needs a physical device.
 `list_mounted_rows` stays open.
+
+### Recipes list scrolling (0011/d44)
+
+A frame breakdown (`dumpsys gfxinfo framestats`) of the recipes list put the UI thread at about
+3 ms per frame and the swap/GPU stage at 16-24 ms. With `debug.hwui.overdraw` on, every list row
+drew an extra layer for its `shadow-card` box shadow. `RecipeRow` in `@fm/ui/recipes` now drops
+that shadow on Android; iOS and web keep it. The row's background against the screen background
+still marks the card, and the list looks the same otherwise.
+
+Same method as above (release APK of the local variant, 150 seeded recipes, `gfxinfo` reset,
+16 swipes, three runs per set). The two builds were measured alternately in one session, host
+load 3-10:
+
+| build | set | janky frames | frame time p50 / p95 / p99 |
+|---|---|---|---|
+| before | 1 | 0.35-0.71% | 24-25 / 29-32 / 30-36 ms |
+| after | 1 | 0.12-0.24% | 9-20 / 16-25 / 23-26 ms |
+| before | 2 | 0.00-0.36% | 20-25 / 29 / 31-32 ms |
+| after | 2 | 0.12-0.24% | 9-19 / 16-24 / 16-27 ms |
+
+The median frame drops below 16 ms in four of six runs, against none before. The p95 frame time
+improves from 29-32 ms to 16-25 ms, or from about 31-34 to 40-62 fps at p05. Software rendering
+still keeps that under `list_fps` min 55 in some runs, so the budget check still needs a device.
+`perf-check app-recipes` against the parent commit: android hbc 5,481,194 -> 5,481,081 bytes
+(-113), web js 2,253,554 -> 2,253,554 bytes (0). Only recipes imports `@fm/ui/recipes`.
