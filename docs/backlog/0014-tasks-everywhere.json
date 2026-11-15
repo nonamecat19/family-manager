@@ -468,9 +468,9 @@
         "k09"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "22b3d4a9",
       "blocked_reason": null,
       "id": "k22",
       "title": "Let size-dependent widgets resize to four columns and count rows right (regression A6, A7)",
@@ -479,5 +479,5 @@
       "notes": "A6: maxResizeWidth for widgets declaring 4-column sizes must allow 4 cells. A7: a two-row widget must get the 4x2 layout, not grouped. Existing widgets keep their output. Emulator flows cover all six TasksList shapes and the widget Mark done button."
     }
   ],
-  "updated_at": "2026-12-11T14:08:30.985Z"
+  "updated_at": "2026-12-11T16:45:58.424Z"
 }

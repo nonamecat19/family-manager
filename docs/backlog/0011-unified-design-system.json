@@ -899,9 +899,9 @@
         "d38"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "78fa2523",
       "blocked_reason": null,
       "id": "d44",
       "title": "Bring recipes list scrolling up to the list_fps budget",
@@ -933,5 +933,5 @@
       "notes": "Header says 30 recipes / 50 notes with 150 of each. No contract change: show the count only when every page is loaded, otherwise wording that does not claim a total (en+uk)."
     }
   ],
-  "updated_at": "2026-12-11T14:27:19.958Z"
+  "updated_at": "2026-12-11T16:45:58.457Z"
 }
