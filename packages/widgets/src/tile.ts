@@ -144,8 +144,12 @@ export function rowsForHeight(heightDp: number): number {
 
 export type TileLayout = "count" | "compact" | "row" | "list" | "grouped";
 
+const ROW_DP = 118;
+const ROW_INSET_DP = 16;
+
 export function layoutFor(widthDp: number, heightDp: number): TileLayout {
-  const { cols, rows } = cellsForSize(widthDp, heightDp);
+  const { cols } = cellsForSize(widthDp, heightDp);
+  const rows = Number.isFinite(heightDp) ? Math.round((heightDp + ROW_INSET_DP) / ROW_DP) : 1;
   if (cols < 3) return rows < 2 ? "count" : "compact";
   if (rows < 2) return "row";
   return rows < 3 ? "list" : "grouped";

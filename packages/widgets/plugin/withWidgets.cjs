@@ -1,5 +1,6 @@
 const CELL_DP = 70;
 const CELL_INSET_DP = 30;
+const FULL_GRID_CELLS = 4;
 
 const SIZE_PATTERN = /^([1-9])x([1-9])$/;
 
@@ -11,6 +12,10 @@ function parseSize(size) {
 
 function cellsToDp(cells) {
   return `${cells * CELL_DP - CELL_INSET_DP}dp`;
+}
+
+function maxResize(attribute, cells) {
+  return cells >= FULL_GRID_CELLS ? {} : { [attribute]: cellsToDp(cells) };
 }
 
 const DEFAULT_LANGUAGE = "uk";
@@ -59,8 +64,8 @@ function androidWidget(widget) {
     minHeight: cellsToDp(minRows),
     targetCellWidth: minCols,
     targetCellHeight: minRows,
-    maxResizeWidth: cellsToDp(maxCols),
-    maxResizeHeight: cellsToDp(maxRows),
+    ...maxResize("maxResizeWidth", maxCols),
+    ...maxResize("maxResizeHeight", maxRows),
     resizeMode,
     updatePeriodMillis: 0,
   };
