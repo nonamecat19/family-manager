@@ -10,7 +10,6 @@ import {
   DashedButton,
   Display,
   Inline,
-  Kicker,
   ListRow,
   PillButton,
   PrimaryButton,
@@ -101,7 +100,7 @@ export default function ProfileScreen() {
       <Sheet visible={inviteOpen} onClose={() => setInviteOpen(false)} title={t("profile.inviteACook")}>
         <Stack gap="lg">
           <Stack gap="sm">
-            <Kicker>{t("profile.theirEmail")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("profile.theirEmail")}</Text>
             <TextField
               accessibilityLabel={t("profile.email")}
               value={email}

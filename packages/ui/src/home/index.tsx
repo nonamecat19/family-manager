@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Pressable, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Pressable, Text as NativeText, View } from "react-native";
 
 import { Button } from "../actions/Button.tsx";
 import { InlineAction } from "../actions/deprecated.tsx";
@@ -12,7 +12,7 @@ import { Field } from "../forms/TextField.tsx";
 import { ColorPicker } from "../pickers/ColorPicker.tsx";
 import { LanguageChips, type LanguageValue } from "../preferences/LanguageChips.tsx";
 import { Display } from "../primitives.tsx";
-import { Body, Title } from "../text/deprecated.tsx";
+import { Text } from "../text/Text.tsx";
 import { useTheme } from "../theme.tsx";
 
 export type ControllerTextKey =
@@ -87,7 +87,7 @@ function ColorChoice({ name, color, selected, disabled, onPress, label }: { name
       style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingVertical: 8, borderRadius: theme.radius.md, borderWidth: selected ? 2 : 1, borderColor: selected ? theme.accent.DEFAULT : theme.divider, backgroundColor: theme.surface, opacity: disabled ? 0.5 : 1 }}
     >
       <View style={{ width: 18, height: 18, borderRadius: theme.radius.md, backgroundColor: color, borderWidth: 1, borderColor: theme.divider }} />
-      <Text style={{ color: theme.text, fontFamily: theme.fonts?.medium, fontSize: 13 }}>{name}</Text>
+      <NativeText style={{ color: theme.text, fontFamily: theme.fonts?.medium, fontSize: 13 }}>{name}</NativeText>
     </Pressable>
   );
 }
@@ -173,7 +173,7 @@ export function ControllerCard<K extends string = string>({
               editable={!connected && !busy}
               returnKeyType="done"
             />
-            {connected ? <Body>{text("controller.addressLocked")}</Body> : null}
+            {connected ? <Text variant="small" tone="muted">{text("controller.addressLocked")}</Text> : null}
             <Button title={text("controller.save")} onPress={() => void saveEdit()} disabled={busy} busy={saving} />
           </View>
         ) : (
@@ -196,11 +196,11 @@ export function ControllerCard<K extends string = string>({
                   </View>
                 </View>
                 <View className="gap-3">
-                  <Title>{text("color.heading")}</Title>
+                  <Text variant="title">{text("color.heading")}</Text>
                   <View className="flex-row flex-wrap gap-2">{presets.map((preset) => choice(text(preset.key), preset.hex, preset.key))}</View>
                   {settings.customColors.length > 0 ? (
                     <View className="gap-2">
-                      <Body>{text("color.saved")}</Body>
+                      <Text variant="small" tone="muted">{text("color.saved")}</Text>
                       <View className="flex-row flex-wrap gap-2">{settings.customColors.map((color) => choice(color, color, color))}</View>
                     </View>
                   ) : null}
@@ -208,7 +208,7 @@ export function ControllerCard<K extends string = string>({
                   {pickerOpen ? (
                     <View className="gap-3">
                       <ColorPicker color={selectedColor} onChange={setSelectedColor} hueLabel={text("color.hue")} shadeLabel={text("color.shade")} />
-                      <Body>{text("color.selected", { color: selectedColor })}</Body>
+                      <Text variant="small" tone="muted">{text("color.selected", { color: selectedColor })}</Text>
                       <View className="flex-row gap-3">
                         <View className="flex-1">
                           <Button title={text("color.apply")} onPress={() => onCommand({ kind: "set", color: selectedColor })} disabled={busy} />
@@ -217,7 +217,7 @@ export function ControllerCard<K extends string = string>({
                           <Button title={text("color.save")} tone="quiet" onPress={() => void addColor()} disabled={busy || savedColor || full} busy={saving} />
                         </View>
                       </View>
-                      {full ? <Body>{text("color.limit")}</Body> : null}
+                      {full ? <Text variant="small" tone="muted">{text("color.limit")}</Text> : null}
                     </View>
                   ) : null}
                   {settings.customColors.length > 0 ? (
@@ -266,7 +266,7 @@ export function HomeLayout({ title, intro, language, onLanguage, children }: Hom
       <ScrollBody>
         <View className="gap-2">
           <Display>{title}</Display>
-          <Body>{intro}</Body>
+          <Text variant="small" tone="muted">{intro}</Text>
           <LanguageChips value={language} onChange={onLanguage} />
         </View>
         {children}

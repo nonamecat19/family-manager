@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, within } from "storybook/test";
 
-import { Title } from "../text/deprecated.tsx";
+import { Text } from "../text/Text.tsx";
 import { Box } from "./Box.tsx";
 import { Grid } from "./Grid.tsx";
 
 const tiles = ["Оренда", "Продукти", "Комунальні послуги", "Транспорт", "Здоров’я"].map((name) => (
   <Box key={name} testID="tile" padding="md" background="surface" radius="sm">
-    <Title>{name}</Title>
+    <Text variant="title">{name}</Text>
   </Box>
 ));
 

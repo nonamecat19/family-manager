@@ -5,7 +5,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { Button } from "../actions/Button.tsx";
 import { Field } from "../forms/TextField.tsx";
-import { Title } from "../text/deprecated.tsx";
+import { Text } from "../text/Text.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Screen } from "./Screen.tsx";
 import { KeyboardArea, ScrollArea } from "./ScrollArea.tsx";
@@ -43,7 +43,7 @@ export const Scrolling: Story = {
       <ScrollArea testID="scroll" centered padding={{ base: "lg", desktop: "2xl" }} gap="sm">
         {DAYS.map((day) => (
           <Box key={day} padding="md" background="surface" radius="sm">
-            <Title>{day}</Title>
+            <Text variant="title">{day}</Text>
           </Box>
         ))}
       </ScrollArea>
@@ -66,7 +66,7 @@ export const Horizontal: Story = {
       <ScrollArea horizontal gap="sm">
         {DAYS.map((day) => (
           <Box key={day} padding="md" background="accentSoft" radius="full">
-            <Title>{day}</Title>
+            <Text variant="title">{day}</Text>
           </Box>
         ))}
       </ScrollArea>
@@ -80,14 +80,14 @@ export const StripAboveList: Story = {
       <ScrollArea testID="strip" horizontal gap="sm">
         {DAYS.map((day) => (
           <Box key={day} testID={day} padding="md" background="accentSoft" radius="full">
-            <Title>{day}</Title>
+            <Text variant="title">{day}</Text>
           </Box>
         ))}
       </ScrollArea>
       <ScrollArea gap="sm">
         {DAYS.map((day) => (
           <Box key={day} padding="lg" background="surface" radius="sm">
-            <Title>{day}</Title>
+            <Text variant="title">{day}</Text>
           </Box>
         ))}
       </ScrollArea>
@@ -107,7 +107,7 @@ export const StripBesideButton: Story = {
         <ScrollArea testID="strip" horizontal grow gap="sm">
           {DAYS.map((day) => (
             <Box key={day} padding="md" background="accentSoft" radius="full">
-              <Title>{day}</Title>
+              <Text variant="title">{day}</Text>
             </Box>
           ))}
         </ScrollArea>

@@ -18,7 +18,7 @@ import {
   type LedConnection,
   type Slot,
 } from "../lib/index.ts";
-import { Body, Loading, Screen } from "@fm/ui/core";
+import { Loading, Screen, Text } from "@fm/ui/core";
 import { ControllerCard, HomeLayout } from "@fm/ui/home";
 import { useEffect, useState } from "react";
 
@@ -157,8 +157,8 @@ export default function HomeScreen() {
             onCommand={(value) => void command(slot, value)}
           />
         ))}
-        {loadError === null ? null : <Body>{t("screen.loadFailed")}</Body>}
-        {savedSlot === null ? null : <Body>{t("screen.saved", { name: nameOf(savedSlot) })}</Body>}
+        {loadError === null ? null : <Text variant="small" tone="muted">{t("screen.loadFailed")}</Text>}
+        {savedSlot === null ? null : <Text variant="small" tone="muted">{t("screen.saved", { name: nameOf(savedSlot) })}</Text>}
       </HomeLayout>
     </Screen>
   );

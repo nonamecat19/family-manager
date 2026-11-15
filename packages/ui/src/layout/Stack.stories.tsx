@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { breakpoint } from "@fm/theme";
 import { expect, waitFor, within } from "storybook/test";
 
-import { Title } from "../text/deprecated.tsx";
+import { Text } from "../text/Text.tsx";
 import { Box, Inline, Stack } from "./Box.tsx";
 import { Spacer } from "./Divider.tsx";
 
@@ -38,9 +38,9 @@ export const Column: Story = {
     radius: "md",
     border: true,
     children: [
-      <Title key="milk">{words.milk}</Title>,
-      <Title key="bread">{words.bread}</Title>,
-      <Title key="apples">{words.apples}</Title>,
+      <Text variant="title" key="milk">{words.milk}</Text>,
+      <Text variant="title" key="bread">{words.bread}</Text>,
+      <Text variant="title" key="apples">{words.apples}</Text>,
     ],
   },
   play: async ({ canvasElement }) => {
@@ -63,11 +63,11 @@ export const RowOnDesktop: Story = {
     <Stack {...args} paddingX="sm" paddingY="none">
       {(["bg", "surface", "sunken", "accentSoft"] as const).map((background) => (
         <Box key={background} testID={background} border radius="sm" paddingX="lg" paddingY="md" background={background}>
-          <Title>{background}</Title>
+          <Text variant="title">{background}</Text>
         </Box>
       ))}
       <Box grow padding="md">
-        <Title>{words.grow}</Title>
+        <Text variant="title">{words.grow}</Text>
       </Box>
     </Stack>
   ),
@@ -88,21 +88,21 @@ export const InlineWithSpacer: Story = {
   render: () => (
     <Stack gap="lg">
       <Inline testID="inline" gap="sm" padding="md" background="sunken" radius="full" align="center" justify="start">
-        <Title>{words.total}</Title>
+        <Text variant="title">{words.total}</Text>
         <Spacer />
-        <Title>240</Title>
+        <Text variant="title">240</Text>
       </Inline>
       <Inline wrap gap="sm" align="baseline" justify="center" paddingX="xs" paddingY="none" border radius="lg" grow={false}>
         {["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"].map((day) => (
           <Box key={day} padding="sm">
-            <Title>{day}</Title>
+            <Text variant="title">{day}</Text>
           </Box>
         ))}
       </Inline>
       <Stack>
-        <Title>{words.before}</Title>
+        <Text variant="title">{words.before}</Text>
         <Spacer size="2xl" />
-        <Title>{words.after}</Title>
+        <Text variant="title">{words.after}</Text>
       </Stack>
     </Stack>
   ),
@@ -117,14 +117,14 @@ export const SizedSpacer: Story = {
   render: () => (
     <Stack gap="lg">
       <Stack>
-        <Title>{words.above}</Title>
+        <Text variant="title">{words.above}</Text>
         <Spacer size="2xl" />
-        <Title>{words.below}</Title>
+        <Text variant="title">{words.below}</Text>
       </Stack>
       <Inline>
-        <Title>{words.left}</Title>
+        <Text variant="title">{words.left}</Text>
         <Spacer horizontal size="2xl" />
-        <Title>{words.right}</Title>
+        <Text variant="title">{words.right}</Text>
       </Inline>
     </Stack>
   ),

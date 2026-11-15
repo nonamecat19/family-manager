@@ -4,7 +4,6 @@ import { Button } from "../actions/Button.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { useUiTranslate } from "../labels.tsx";
 import { Text } from "../text/Text.tsx";
-import { Body, Title } from "../text/deprecated.tsx";
 import { useTheme } from "../theme.tsx";
 
 export interface EmptyStateProps {
@@ -20,8 +19,8 @@ export function EmptyState({ title, body, icon, action, testID }: EmptyStateProp
   return (
     <View testID={testID} style={{ alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 24 }}>
       {icon ? <Icon name={icon} size={28} color={t.muted} /> : null}
-      <Title>{title}</Title>
-      {body ? <Body>{body}</Body> : null}
+      <Text variant="title">{title}</Text>
+      {body ? <Text variant="small" tone="muted">{body}</Text> : null}
       {action ? <Button title={action.label} tone="quiet" onPress={action.onPress} /> : null}
     </View>
   );

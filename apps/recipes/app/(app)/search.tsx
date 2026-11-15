@@ -1,7 +1,7 @@
 import { useRecipes } from "@fm/api/recipes";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Box, Chip, Inline, Kicker, RoundButton, Screen, ScrollBody, SearchField, Stack, Text } from "@fm/ui";
+import { Box, Chip, Inline, RoundButton, Screen, ScrollBody, SearchField, Stack, Text } from "@fm/ui";
 import { RecipeRow } from "@fm/ui/recipes";
 
 import { useI18n } from "../../components/i18n/index.tsx";
@@ -46,7 +46,7 @@ export default function SearchScreen() {
 
         {recent.length > 0 && (
           <Stack gap="sm">
-            <Kicker>{t("search.recent")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("search.recent")}</Text>
             <Inline wrap gap="sm">
               {recent.map((term) => (
                 <Chip key={term} label={term} active={false} onPress={() => setQuery(term)} />
@@ -57,7 +57,7 @@ export default function SearchScreen() {
 
         {debounced !== "" && (
           <Stack gap="sm">
-            <Kicker>{results.isPending ? t("search.searching") : t("plurals.resultsCount", { count: recipes.length })}</Kicker>
+            <Text variant="kicker" tone="muted">{results.isPending ? t("search.searching") : t("plurals.resultsCount", { count: recipes.length })}</Text>
             {recipes.map((recipe, index) => (
               <RecipeRow
                 key={recipe.id}

@@ -11,6 +11,7 @@ const VARIANTS = {
   note: { fontSize: 13, face: "body" },
   caption: { fontSize: 12, face: "body" },
   title: { fontSize: 15, fontWeight: "600", face: "semibold" },
+  kicker: { fontSize: 12, textTransform: "uppercase", letterSpacing: 1.2, face: "bold" },
 } as const;
 
 export type TextVariant = keyof typeof VARIANTS;

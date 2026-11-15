@@ -8,7 +8,6 @@ import {
   Display,
   Fab,
   Inline,
-  Kicker,
   List,
   OutlineButton,
   PrimaryButton,
@@ -193,7 +192,7 @@ export default function RecipeListScreen() {
       <Sheet visible={filterOpen} onClose={() => setFilterOpen(false)} title={t("recipesList.filterSheetTitle")}>
         <Stack gap="xl">
           <Stack gap="sm">
-            <Kicker>{t("recipesList.category")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipesList.category")}</Text>
             <Inline wrap gap="sm">
               <Chip
                 label={t("common.all")}
@@ -218,7 +217,7 @@ export default function RecipeListScreen() {
           </Stack>
 
           <Stack gap="sm">
-            <Kicker>{t("recipesList.maxTime")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipesList.maxTime")}</Text>
             <Inline wrap gap="sm">
               {TIME_PRESETS.map((preset) => (
                 <Chip
@@ -233,7 +232,7 @@ export default function RecipeListScreen() {
           </Stack>
 
           <Stack gap="sm">
-            <Kicker>{t("recipesList.minimumRating")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipesList.minimumRating")}</Text>
             <Inline wrap gap="sm">
               {RATING_PRESETS.map((preset) => (
                 <Chip
@@ -249,7 +248,7 @@ export default function RecipeListScreen() {
           </Stack>
 
           <Stack gap="sm">
-            <Kicker>{t("recipesList.whatCanICookWith")}</Kicker>
+            <Text variant="kicker" tone="muted">{t("recipesList.whatCanICookWith")}</Text>
             <TextField
               testID="filter-ingredient"
               accessibilityLabel={t("recipesList.ingredient")}

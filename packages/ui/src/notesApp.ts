@@ -29,7 +29,6 @@ export { SettingsGroup } from "./settings/deprecated.tsx";
 export { SettingsLinkRow, SettingsList, SettingsSection, SettingsToggleRow } from "./settings/Settings.tsx";
 export { Sheet } from "./overlays/Sheet.tsx";
 export { Heading } from "./text/Heading.tsx";
-export { Body, Caption } from "./text/deprecated.tsx";
 export { ThemeProvider } from "./theme.tsx";
 export { organic } from "./tokens.ts";
 export { pageTitle, titleKeyFor, type TitleRoute } from "./documentTitle.ts";

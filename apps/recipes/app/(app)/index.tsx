@@ -2,7 +2,7 @@ import { useMembers } from "@fm/api";
 import { useMealPlan, useRecipeCategories, useRecipes, useTotalIngredients } from "@fm/api/recipes";
 import { useAuth } from "@fm/auth";
 import { useRouter } from "expo-router";
-import { Box, Button, Display, Inline, Kicker, Screen, ScrollArea, ScrollBody, Stack } from "@fm/ui";
+import { Box, Button, Display, Inline, Screen, ScrollArea, ScrollBody, Stack, Text } from "@fm/ui";
 import { CategoryCard, LinkCard, ProfileButton, RecipeCard, SearchLauncher, WeekPlanCard } from "@fm/ui/recipes";
 
 import { useI18n } from "../../components/i18n/index.tsx";
@@ -31,7 +31,7 @@ export default function HomeScreen() {
       <ScrollBody>
         <Inline justify="between" align="start" gap="md">
           <Stack grow gap="xs">
-            <Kicker>{format.weekdayDate(Date.now())}</Kicker>
+            <Text variant="kicker" tone="muted">{format.weekdayDate(Date.now())}</Text>
             <Display size={33}>{t("home.title")}</Display>
           </Stack>
           <ProfileButton name={myName} label={t("home.yourProfile")} onPress={() => router.push("/(app)/settings")} />

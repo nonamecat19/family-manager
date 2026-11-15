@@ -2,7 +2,7 @@ import { useMealPlan, usePlanMeal, useRecipes, useRemoveMealPlanEntry, useSumIng
 import { MealSlot } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Chip, DashedButton, Display, Inline, Kicker, Screen, ScrollBody, SegTabs, Sheet, Stack, showAlert } from "@fm/ui";
+import { Chip, DashedButton, Display, Inline, Screen, ScrollBody, SegTabs, Sheet, Stack, Text, showAlert } from "@fm/ui";
 import { BasketRow, PlanDay, PlanSummary, RecipePicker } from "@fm/ui/recipes";
 
 import { useI18n, type TranslationKey } from "../../components/i18n/index.tsx";
@@ -138,7 +138,7 @@ export default function PlanScreen() {
             <Sheet visible={addingTo !== null} onClose={() => setAddingTo(null)} title={t("mealPlan.planAMeal")}>
               <Stack gap="xl">
                 <Stack gap="sm">
-                  <Kicker>{t("mealPlan.slot")}</Kicker>
+                  <Text variant="kicker" tone="muted">{t("mealPlan.slot")}</Text>
                   <Inline wrap gap="sm">
                     {SLOTS.map((s) => (
                       <Chip key={s.labelKey} testID={`slot-${s.value}`} label={t(s.labelKey)} active={s.value === slot} onPress={() => setSlot(s.value)} />
@@ -146,7 +146,7 @@ export default function PlanScreen() {
                   </Inline>
                 </Stack>
                 <Stack gap="sm">
-                  <Kicker>{t("mealPlan.recipe")}</Kicker>
+                  <Text variant="kicker" tone="muted">{t("mealPlan.recipe")}</Text>
                   <RecipePicker
                     recipes={recipes.map((r) => ({ id: r.id, title: r.title, tintKey: r.categoryId }))}
                     itemTestID="plan-recipe"

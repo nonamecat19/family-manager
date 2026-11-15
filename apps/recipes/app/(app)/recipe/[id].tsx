@@ -17,7 +17,6 @@ import {
   ErrorState,
   Inline,
   KeyboardArea,
-  Kicker,
   Loading,
   OutlineButton,
   Panel,
@@ -194,7 +193,7 @@ export default function RecipeDetailScreen() {
 
                 <Panel padding="lg">
                   <Stack gap="sm">
-                    <Kicker>{t("recipeDetail.addANote")}</Kicker>
+                    <Text variant="kicker" tone="muted">{t("recipeDetail.addANote")}</Text>
                     <TextArea
                       testID="recipe-comment"
                       accessibilityLabel={t("recipeDetail.addAComment")}
@@ -213,7 +212,7 @@ export default function RecipeDetailScreen() {
                 </Panel>
 
                 <Stack gap="sm">
-                  <Kicker>{t("recipeDetail.yourRating")}</Kicker>
+                  <Text variant="kicker" tone="muted">{t("recipeDetail.yourRating")}</Text>
                   <StarPicker rating={r.rating} onChange={(n) => rateRecipe.mutate({ recipeId: r.id, rating: n })} />
                 </Stack>
               </Stack>
