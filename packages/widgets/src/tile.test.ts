@@ -179,7 +179,22 @@ test("existing widgets keep the five-row cap", () => {
   assert.equal(rowsForHeight(1000), 5);
 });
 
-test("the layout follows the real width and height at every brief size", () => {
+const LAUNCHER_SIZES: Record<string, readonly (readonly [number, number])[]> = {
+  "2x1": [[130, 102], [172, 109]],
+  "2x2": [[130, 220], [172, 234]],
+  "4x1": [[276, 102], [360, 109]],
+  "4x2": [[276, 220], [360, 234]],
+  "4x3": [[276, 338], [360, 359]],
+  "4x4": [[276, 456], [360, 484]],
+};
+
+function launcherDp(size: string, index = 1): { width: number; height: number } {
+  const sample = LAUNCHER_SIZES[size]?.[index];
+  assert.ok(sample, size);
+  return { width: sample[0], height: sample[1] };
+}
+
+test("the layout follows the launcher's real width and height at every brief size", () => {
   const expected: Record<string, string> = {
     "2x1": "count",
     "2x2": "compact",
@@ -189,12 +204,20 @@ test("the layout follows the real width and height at every brief size", () => {
     "4x4": "grouped",
   };
   for (const [size, layout] of Object.entries(expected)) {
-    for (const extra of [0, 35, 69]) {
-      const { width, height } = sizeDp(size, extra);
-      assert.equal(layoutFor(width, height), layout, `${size} +${extra}dp`);
+    for (const [width, height] of LAUNCHER_SIZES[size] ?? []) {
+      assert.equal(layoutFor(width, height), layout, `${size} ${width}x${height}dp`);
     }
   }
   assert.equal(layoutFor(0, 0), "count");
+  assert.equal(layoutFor(Number.NaN, Number.NaN), "count");
+});
+
+test("a two-row tile on a launcher with tall cells is a list, not grouped", () => {
+  assert.equal(layoutFor(360, 234), "list");
+  assert.equal(layoutFor(360, 278), "list");
+  assert.equal(layoutFor(360, 279), "grouped");
+  assert.equal(layoutFor(360, 160), "row");
+  assert.equal(layoutFor(360, 161), "list");
 });
 
 const GROUPS = ["Overdue", "Today", "Later", "No deadline"];
@@ -228,8 +251,8 @@ const COUNTS = [
   { key: "overdue", label: "overdue", value: 2 },
 ];
 
-function rowKeys(model: TileModel, size: string, extra = 0): string[] {
-  const { width, height } = sizeDp(size, extra);
+function rowKeys(model: TileModel, size: string, index = 1): string[] {
+  const { width, height } = launcherDp(size, index);
   return tileView(model, width, height).items.map((item) =>
     item.type === "row" ? item.row.key : item.key,
   );
@@ -237,7 +260,7 @@ function rowKeys(model: TileModel, size: string, extra = 0): string[] {
 
 test("2x1 shows only the counts", () => {
   const model = adaptiveModel({ rows: adaptiveRows(6), counts: COUNTS });
-  const { width, height } = sizeDp("2x1");
+  const { width, height } = launcherDp("2x1");
   const view = tileView(model, width, height);
   assert.equal(view.layout, "count");
   assert.deepEqual(view.counts, COUNTS);
@@ -247,24 +270,26 @@ test("2x1 shows only the counts", () => {
 
 test("2x2 shows the counts and the next titles without buttons or badges", () => {
   const model = adaptiveModel({ rows: adaptiveRows(6), counts: COUNTS });
-  const { width, height } = sizeDp("2x2", 60);
-  const view = tileView(model, width, height);
-  assert.equal(view.layout, "compact");
-  assert.deepEqual(view.counts, COUNTS);
-  assert.ok(view.items.length >= 1);
-  assert.ok(view.items.every((item) => item.type === "row"));
-  assert.equal(view.rowButtons, false);
-  assert.equal(view.badges, false);
-  assert.equal(view.assignees, false);
+  for (const index of [0, 1]) {
+    const { width, height } = launcherDp("2x2", index);
+    const view = tileView(model, width, height);
+    assert.equal(view.layout, "compact");
+    assert.deepEqual(view.counts, COUNTS);
+    assert.ok(view.items.length >= 1);
+    assert.ok(view.items.every((item) => item.type === "row"));
+    assert.equal(view.rowButtons, false);
+    assert.equal(view.badges, false);
+    assert.equal(view.assignees, false);
+  }
 });
 
 test("4x1 shows the next task with its badges and done button", () => {
   const model = adaptiveModel({ rows: adaptiveRows(6), counts: COUNTS });
-  const { width, height } = sizeDp("4x1", 40);
+  const { width, height } = launcherDp("4x1");
   const view = tileView(model, width, height);
   assert.equal(view.layout, "row");
   assert.deepEqual(view.counts, []);
-  assert.deepEqual(rowKeys(model, "4x1", 40), ["0"]);
+  assert.deepEqual(rowKeys(model, "4x1"), ["0"]);
   assert.equal(view.rowButtons, true);
   assert.equal(view.badges, true);
   assert.equal(view.footer, false);
@@ -272,37 +297,45 @@ test("4x1 shows the next task with its badges and done button", () => {
 
 test("4x2 lists rows with badges and buttons but no assignees or groups", () => {
   const model = adaptiveModel({ rows: adaptiveRows(6) });
-  const { width, height } = sizeDp("4x2", 69);
-  const view = tileView(model, width, height);
-  assert.equal(view.layout, "list");
-  assert.deepEqual(rowKeys(model, "4x2", 69), ["0", "1"]);
-  assert.deepEqual(rowKeys(model, "4x2"), ["0"]);
-  assert.equal(view.assignees, false);
-  assert.equal(view.badges, true);
-  assert.equal(view.rowButtons, true);
+  for (const index of [0, 1]) {
+    const { width, height } = launcherDp("4x2", index);
+    const view = tileView(model, width, height);
+    assert.equal(view.layout, "list");
+    assert.deepEqual(rowKeys(model, "4x2", index), ["0", "1", "2"]);
+    assert.equal(view.assignees, false);
+    assert.equal(view.badges, true);
+    assert.equal(view.rowButtons, true);
+  }
 });
 
 test("4x3 and 4x4 group the rows and show assignees", () => {
   const model = adaptiveModel({ rows: adaptiveRows(12) });
-  const view = tileView(model, sizeDp("4x3").width, sizeDp("4x3").height);
+  const { width, height } = launcherDp("4x3", 0);
+  const view = tileView(model, width, height);
   assert.equal(view.layout, "grouped");
   assert.equal(view.assignees, true);
-  assert.deepEqual(rowKeys(model, "4x3"), ["group:Overdue", "0", "1"]);
-  assert.deepEqual(rowKeys(model, "4x4", 60), [
+  assert.deepEqual(rowKeys(model, "4x3", 0), ["group:Overdue", "0", "1", "2", "group:Today", "3", "4"]);
+  assert.deepEqual(rowKeys(model, "4x4"), [
     "group:Overdue",
     "0",
     "1",
     "2",
     "group:Today",
     "3",
+    "4",
+    "5",
+    "group:Later",
+    "6",
+    "7",
   ]);
 });
 
 test("tall sizes are not capped at five rows", () => {
   const model = adaptiveModel({ rows: adaptiveRows(20).map((row) => ({ ...row, group: undefined })) });
-  const keys = rowKeys(model, "4x4", 300);
+  const { width, height } = launcherDp("4x4");
+  const keys = tileView(model, width, height + 300).items.map((item) => (item.type === "row" ? item.row.key : item.key));
   assert.ok(keys.length > 5, `${keys.length} rows`);
-  assert.equal(keys.length, Math.floor((dpForCells(4) + 300 - 64) / 45));
+  assert.equal(keys.length, Math.floor((height + 300 - 64) / 45));
 });
 
 test("a narrow tile without counts still shows the first row", () => {
@@ -315,7 +348,7 @@ test("counts alone are content, and a status keeps the retry button at every siz
   assert.equal(counted.status, null);
   const failed = buildTile({ ...options(errorSnapshot("w")), adaptive: true });
   for (const size of ["2x1", "4x1"]) {
-    const { width, height } = sizeDp(size);
+    const { width, height } = launcherDp(size);
     assert.equal(tileView(failed, width, height).footer, true, size);
   }
 });

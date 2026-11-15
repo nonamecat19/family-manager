@@ -34,7 +34,7 @@ test("android widget sizes become picker dimensions and resize mode", () => {
   });
   assert.equal(widget.minWidth, "110dp");
   assert.equal(widget.minHeight, "110dp");
-  assert.equal(widget.maxResizeWidth, "250dp");
+  assert.equal("maxResizeWidth" in widget, false);
   assert.equal(widget.maxResizeHeight, "110dp");
   assert.equal(widget.targetCellWidth, 2);
   assert.equal(widget.targetCellHeight, 2);
@@ -42,16 +42,68 @@ test("android widget sizes become picker dimensions and resize mode", () => {
   assert.equal(widget.updatePeriodMillis, 0);
 });
 
-test("a widget resizable up to 4x4 reaches four rows", () => {
+test("a widget resizable up to 4x4 is capped by the launcher grid, not by 70dp cells", () => {
   const widget = withWidgets.androidWidget({
     name: "TasksList",
     sizes: ["2x1", "2x2", "4x1", "4x2", "4x3", "4x4"],
   });
   assert.equal(widget.minWidth, "110dp");
   assert.equal(widget.minHeight, "40dp");
-  assert.equal(widget.maxResizeWidth, "250dp");
-  assert.equal(widget.maxResizeHeight, "250dp");
+  assert.equal(widget.targetCellWidth, 2);
+  assert.equal(widget.targetCellHeight, 1);
+  assert.equal("maxResizeWidth" in widget, false);
+  assert.equal("maxResizeHeight" in widget, false);
   assert.equal(widget.resizeMode, "horizontal|vertical");
+});
+
+test("a widget narrower than the grid keeps its resize cap", () => {
+  const widget = withWidgets.androidWidget({ name: "Small", sizes: ["2x1", "3x2"] });
+  assert.equal(widget.maxResizeWidth, "180dp");
+  assert.equal(widget.maxResizeHeight, "110dp");
+});
+
+const DECLARED_WIDGETS: Record<string, readonly string[]> = {
+  FinanceQuickAdd: ["4x1", "4x2"],
+  FinanceMonth: ["2x2", "4x2"],
+  FinanceCategory: ["2x1", "2x2"],
+  FinanceBudgets: ["4x2", "4x3"],
+  FinanceRecent: ["4x2", "4x3"],
+  FinanceAccounts: ["2x2", "4x2"],
+  NotesRecent: ["4x2", "4x3"],
+  NotesStarred: ["4x2", "4x3"],
+  NotesChecklist: ["4x2", "4x3"],
+  NotesNew: ["2x1", "4x1"],
+  RecipesToday: ["4x2", "4x3", "2x2"],
+  RecipesBasket: ["4x2", "4x3", "2x2"],
+  TasksToday: ["4x2", "4x3", "2x2"],
+  TasksBirthdays: ["4x2", "2x2"],
+};
+
+test("declared widgets keep their picker size and drop only the width cap at four columns", () => {
+  const picker: Record<string, [string, string, string]> = {
+    FinanceQuickAdd: ["250dp", "40dp", "110dp"],
+    FinanceMonth: ["110dp", "110dp", "110dp"],
+    FinanceCategory: ["110dp", "40dp", "110dp"],
+    FinanceBudgets: ["250dp", "110dp", "180dp"],
+    FinanceRecent: ["250dp", "110dp", "180dp"],
+    FinanceAccounts: ["110dp", "110dp", "110dp"],
+    NotesRecent: ["250dp", "110dp", "180dp"],
+    NotesStarred: ["250dp", "110dp", "180dp"],
+    NotesChecklist: ["250dp", "110dp", "180dp"],
+    NotesNew: ["110dp", "40dp", "40dp"],
+    RecipesToday: ["110dp", "110dp", "180dp"],
+    RecipesBasket: ["110dp", "110dp", "180dp"],
+    TasksToday: ["110dp", "110dp", "180dp"],
+    TasksBirthdays: ["110dp", "110dp", "110dp"],
+  };
+  for (const [name, sizes] of Object.entries(DECLARED_WIDGETS)) {
+    const widget = withWidgets.androidWidget({ name, sizes });
+    const [minWidth, minHeight, maxResizeHeight] = picker[name] ?? [];
+    assert.equal(widget.minWidth, minWidth, name);
+    assert.equal(widget.minHeight, minHeight, name);
+    assert.equal(widget.maxResizeHeight, maxResizeHeight, name);
+    assert.equal("maxResizeWidth" in widget, sizes.every((size) => !size.startsWith("4")), name);
+  }
 });
 
 test("a fixed-size widget is not resizable and bad sizes throw", () => {
