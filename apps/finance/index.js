@@ -1,7 +1,9 @@
-const { AppRegistry } = require("react-native");
+const { AppRegistry, Platform } = require("react-native");
 const { runHeadlessCaptureUpload } = require("./components/capture/headless");
 
-AppRegistry.registerHeadlessTask("CaptureUpload", () => runHeadlessCaptureUpload);
+if (Platform.OS !== "web") {
+  AppRegistry.registerHeadlessTask("CaptureUpload", () => runHeadlessCaptureUpload);
+}
 
 require("./components/widgets/register");
 require("expo-router/entry");
