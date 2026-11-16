@@ -13,5 +13,5 @@ export {
 } from "./session.ts";
 
 export { decodeAccessClaims, type AccessClaims } from "./claims.ts";
-export { secureTokenStore, getInstallId } from "./store.ts";
+export { secureTokenStore, getInstallId } from "./store";
 export { AuthProvider, useAuth, type AuthContextValue, type AuthProviderProps } from "./provider.tsx";
