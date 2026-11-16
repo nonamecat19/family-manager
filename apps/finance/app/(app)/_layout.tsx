@@ -114,7 +114,6 @@ function Gate() {
       <Tabs.Screen name="connected-accounts" options={hiddenTabOptions} />
       <Tabs.Screen name="approve-device" options={hiddenTabOptions} />
       <Tabs.Screen name="members/spending" options={hiddenTabOptions} />
-      <Tabs.Screen name="capture/index" options={hiddenTabOptions} />
       <Tabs.Screen name="capture/settings" options={hiddenTabOptions} />
       <Tabs.Screen name="captured" options={hiddenTabOptions} />
       <Tabs.Screen name="onboarding" options={{ ...hiddenTabOptions, tabBarStyle: { display: "none" } }} />
