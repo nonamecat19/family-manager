@@ -4,8 +4,8 @@
     "surface": "#f9f4ed",
     "title": "#8c491a",
     "text": "#201e1d",
-    "muted": "#82796a",
-    "buttonBackground": "#c67139",
+    "muted": "#645c50",
+    "buttonBackground": "#8c491a",
     "buttonText": "#ffffff"
   },
   "dark": {

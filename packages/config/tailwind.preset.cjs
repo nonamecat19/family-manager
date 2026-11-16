@@ -3,7 +3,7 @@ module.exports = {
     "extend": {
       "colors": {
         "primary": {
-          "DEFAULT": "#c67139",
+          "DEFAULT": "#8c491a",
           "fg": "#ffffff",
           "muted": "#ffe1d0"
         },
@@ -14,7 +14,7 @@ module.exports = {
         "surface": "#f9f4ed",
         "border": "#dcd3c4",
         "fg": "#201e1d",
-        "muted": "#82796a",
+        "muted": "#645c50",
         "bg-dark": "#402310",
         "surface-dark": "#2e2b25",
         "border-dark": "#474238",

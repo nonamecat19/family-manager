@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { AA_TEXT_CONTRAST, contrastRatio, textPairs } from "./contrast.ts";
 import { organicDarkTheme } from "./dark.ts";
+import { chartSeries } from "./roles.ts";
+import { darkScheme, lightScheme } from "./scheme.ts";
 import type { Theme } from "./theme.ts";
 import { organicTheme } from "./themes.ts";
 
@@ -18,14 +20,33 @@ test("contrast ratio runs from 1 to 21 whichever colour comes first", () => {
   assert.equal(contrastRatio("#ffffff", "#000000"), 21);
 });
 
-test("light theme: only the recorded pairs are below AA", () => {
-  assert.deepEqual(failing(organicTheme), [
-    "muted on bg",
-    "muted on surface",
-    "accent on bg",
-    "accent on surface",
-    "accentFg on accent",
-  ]);
+test("light theme: every pair meets AA", () => {
+  assert.deepEqual(failing(organicTheme), []);
+});
+
+test("light scheme roles used by the tailwind presets meet AA", () => {
+  const { bg, surface, muted, primary, primaryFg } = lightScheme;
+  const pairs = [
+    [muted, bg],
+    [muted, surface],
+    [primary, bg],
+    [primary, surface],
+    [primaryFg, primary],
+  ] as const;
+  for (const [fg, ground] of pairs) {
+    assert.ok(contrastRatio(fg, ground) >= AA_TEXT_CONTRAST, `${fg} on ${ground}`);
+  }
+});
+
+test("the light accent and the primary role are the same colour", () => {
+  assert.equal(organicTheme.accent.DEFAULT, lightScheme.primary);
+});
+
+test("raising the light tokens leaves dark and the chart series as they were", () => {
+  const { muted, accent } = organicDarkTheme;
+  assert.deepEqual([muted, accent.DEFAULT, darkScheme.primary], ["#c0b6a5", "#f6a06b", "#c67139"]);
+  assert.equal(chartSeries[0], "#c67139");
+  assert.equal(new Set(chartSeries).size, chartSeries.length);
 });
 
 test("dark theme: every pair meets AA", () => {

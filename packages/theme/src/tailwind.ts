@@ -90,7 +90,7 @@ export function organicPreset() {
       extend: {
         colors: {
           neutral: { ...neutral },
-          accent: { ...accent },
+          accent: { ...accent, DEFAULT: colors.primary },
           accent2: { ...accent2 },
           primary: primary(),
           ...grounds(),
