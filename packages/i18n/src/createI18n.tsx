@@ -6,13 +6,14 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { AppState, View } from "react-native";
 
 import { acceptsPendingChoice, accountLocale, type AccountSettings } from "./account.ts";
 import { createFormatters, type Formatters } from "./format.ts";
-import type { Locale } from "./languages.ts";
+import { DEFAULT_LOCALE, type Locale } from "./languages.ts";
 import { deviceLocale, deviceTimeZone } from "./locale.ts";
 import { lookup } from "./lookup.ts";
 import { pendingChoice, savedLocale, saveLocale } from "./savedLocale.ts";
@@ -21,6 +22,9 @@ import { withShared, type WithShared } from "./shared.ts";
 import { translate } from "./translate.ts";
 
 export type TranslateParams = Record<string, string | number>;
+
+const subscribeNever = () => () => {};
+const defaultLocale = (): Locale => DEFAULT_LOCALE;
 
 export interface AppI18nConfig<D extends Translations> {
   app: string;
@@ -52,7 +56,7 @@ export interface AppI18nConfig<D extends Translations> {
 export interface AppI18n<D extends Translations> {
   I18nProvider: (props: { children: ReactNode }) => ReactNode;
   useI18n: () => I18nContextValue<D>;
-  bootT: (key: StaticKey<D>) => string;
+  useBootT: () => (key: StaticKey<D>) => string;
   deviceLocale: () => Locale;
   headlessI18n: () => Promise<HeadlessI18n<D>>;
 }
@@ -208,9 +212,15 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     return ctx;
   }
 
-  function bootT(key: StaticKey<M>): string {
-    const leaf = dictionaries[deviceLocale()][key];
-    return typeof leaf === "string" ? leaf : String(key);
+  function useBootT(): (key: StaticKey<M>) => string {
+    const locale = useSyncExternalStore(subscribeNever, deviceLocale, defaultLocale);
+    return useCallback(
+      (key: StaticKey<M>): string => {
+        const leaf = dictionaries[locale][key];
+        return typeof leaf === "string" ? leaf : String(key);
+      },
+      [locale],
+    );
   }
 
   async function headlessI18n(): Promise<HeadlessI18n<M>> {
@@ -222,5 +232,5 @@ export function createAppI18n<D extends Translations>(config: AppI18nConfig<D>):
     };
   }
 
-  return { I18nProvider, useI18n, bootT, deviceLocale, headlessI18n };
+  return { I18nProvider, useI18n, useBootT, deviceLocale, headlessI18n };
 }
