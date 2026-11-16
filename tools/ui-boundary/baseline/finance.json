@@ -11,13 +11,6 @@
     "class-name": 14,
     "visual-import": 4
   },
-  "app/(app)/capture/index.tsx": {
-    "class-name": 15,
-    "colour-literal": 1,
-    "component": 1,
-    "style": 1,
-    "visual-import": 5
-  },
   "app/(app)/capture/settings.tsx": {
     "class-name": 27,
     "style": 2,
