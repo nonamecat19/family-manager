@@ -124,7 +124,7 @@ function BarButton({
       <Icon
         name={icon}
         size={size}
-        color={active ? organic.accent.DEFAULT : organic.neutral[800]}
+        color={active ? organic.accent[600] : organic.neutral[800]}
         weight={active && icon === "check-square" ? "fill" : "regular"}
       />
     </Pressable>
