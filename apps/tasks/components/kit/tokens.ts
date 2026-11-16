@@ -1,3 +1,4 @@
+import { chartSeries } from "@fm/theme";
 import { initialOf, organic, type Tint } from "@fm/ui";
 
 export { initialOf, organic, type Tint };
@@ -6,7 +7,7 @@ export { initialOf, organic, type Tint };
  * Categorical chart palette for tasks. Uses the organic ramps.
  */
 export const SERIES = [
-  organic.accent.DEFAULT, // 0 terracotta
+  chartSeries[0], // 0 terracotta
   organic.accent2.DEFAULT, // 1 olive
   organic.accent[700], // 2 burnt umber
   organic.accent2[700], // 3 dark olive
