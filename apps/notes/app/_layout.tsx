@@ -26,7 +26,7 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { bootT } from "../components/i18n/index.ts";
+import { useBootT } from "../components/i18n/index.ts";
 import { resetCaptureQueue } from "../components/offline/index.ts";
 import { localNoteStore } from "../components/offline/localStore";
 import { notesWidgetController } from "../components/widgets/runtime.ts";
@@ -64,6 +64,7 @@ export default function RootLayout() {
     NunitoSans_700Bold,
     NunitoSans_800ExtraBold,
   });
+  const bootT = useBootT();
 
   if (!fontsLoaded) {
     return (
@@ -95,6 +96,7 @@ export default function RootLayout() {
 }
 
 function ApiGate() {
+  const bootT = useBootT();
   const { status, getAccessToken, sessionGeneration, claims } = useAuth();
   const segments = useSegments();
   const router = useRouter();

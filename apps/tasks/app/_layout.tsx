@@ -19,7 +19,7 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect } from "react";
 
-import { bootT } from "../components/i18n/index.tsx";
+import { useBootT } from "../components/i18n/index.tsx";
 import { tasksWidgetController } from "../components/widgets/runtime.ts";
 
 const extra = Constants.expoConfig?.extra as
@@ -57,6 +57,7 @@ export default function RootLayout() {
     NunitoSans_700Bold,
     NunitoSans_800ExtraBold,
   });
+  const bootT = useBootT();
 
   if (!fontsLoaded) {
     return (
@@ -88,6 +89,7 @@ export default function RootLayout() {
 }
 
 function ApiGate() {
+  const bootT = useBootT();
   const { status, getAccessToken, sessionGeneration, claims } = useAuth();
   const segments = useSegments();
   const router = useRouter();

@@ -12,7 +12,7 @@ import { NunitoSans_700Bold } from "@expo-google-fonts/nunito-sans/700Bold";
 import { NunitoSans_800ExtraBold } from "@expo-google-fonts/nunito-sans/800ExtraBold";
 import { useFonts } from "expo-font";
 
-import { bootT } from "../components/i18n/index.tsx";
+import { useBootT } from "../components/i18n/index.tsx";
 import { createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { AuthService } from "@fm/sdk/auth/v1/auth_pb";
@@ -58,6 +58,7 @@ export default function RootLayout() {
     NunitoSans_700Bold,
     NunitoSans_800ExtraBold,
   });
+  const bootT = useBootT();
 
   if (!fontsLoaded) {
     return (
@@ -89,6 +90,7 @@ export default function RootLayout() {
 }
 
 function ApiGate() {
+  const bootT = useBootT();
   const { status, getAccessToken, sessionGeneration, claims } = useAuth();
   const segments = useSegments();
   const router = useRouter();
