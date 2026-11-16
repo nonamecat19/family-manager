@@ -23,7 +23,7 @@ module.exports = {
           "700": "#8c491a",
           "800": "#643312",
           "900": "#402310",
-          "DEFAULT": "#c67139"
+          "DEFAULT": "#8c491a"
         },
         "accent2": {
           "100": "#f0fae1",
@@ -38,7 +38,7 @@ module.exports = {
           "DEFAULT": "#7a8a5e"
         },
         "primary": {
-          "DEFAULT": "#c67139",
+          "DEFAULT": "#8c491a",
           "fg": "#ffffff",
           "muted": "#ffe1d0"
         },
@@ -48,7 +48,7 @@ module.exports = {
         "divider": "rgba(32,30,29,0.16)",
         "scrim": "rgba(32,30,29,0.4)",
         "fg": "#201e1d",
-        "muted": "#82796a",
+        "muted": "#645c50",
         "bg-dark": "#402310",
         "surface-dark": "#2e2b25",
         "border-dark": "#474238",

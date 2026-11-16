@@ -1,7 +1,7 @@
 import { accent, accent2, alpha, brick, charcoal, cream, graphite, ink, neutral, ochre, paper, slate, white } from "./palette.ts";
 
 export const colors = {
-  primary: accent.DEFAULT,
+  primary: accent[700],
   primaryFg: white,
   primaryMuted: accent[200],
 
@@ -17,7 +17,7 @@ export const colors = {
   divider: alpha(ink, 0.16),
   scrim: alpha(ink, 0.4),
   fg: ink,
-  muted: neutral[600],
+  muted: neutral[700],
 
   bgDark: accent[900],
   surfaceDark: neutral[900],

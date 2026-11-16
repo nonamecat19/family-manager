@@ -10,17 +10,19 @@ test('the widget palette file is up to date with the tokens (run "just theme-pre
   assert.equal(onDisk, renderWidgetPalettes());
 });
 
-test("dark widget text meets AA on its backgrounds", () => {
-  const { background, surface, title, text, muted, buttonBackground, buttonText } = widgetPalettes.dark;
-  const pairs = [
-    [title, background],
-    [text, background],
-    [text, surface],
-    [muted, background],
-    [muted, surface],
-    [buttonText, buttonBackground],
-  ] as const;
-  for (const [fg, bg] of pairs) {
-    assert.ok(contrastRatio(fg, bg) >= AA_TEXT_CONTRAST, `${fg} on ${bg}`);
-  }
-});
+for (const [scheme, palette] of Object.entries(widgetPalettes)) {
+  test(`${scheme} widget text meets AA on its backgrounds`, () => {
+    const { background, surface, title, text, muted, buttonBackground, buttonText } = palette;
+    const pairs = [
+      [title, background],
+      [text, background],
+      [text, surface],
+      [muted, background],
+      [muted, surface],
+      [buttonText, buttonBackground],
+    ] as const;
+    for (const [fg, bg] of pairs) {
+      assert.ok(contrastRatio(fg, bg) >= AA_TEXT_CONTRAST, `${fg} on ${bg}`);
+    }
+  });
+}

@@ -1,3 +1,4 @@
+import { accent } from "./palette.ts";
 import { colors } from "./tokens.ts";
 
 export interface Scheme {
@@ -32,7 +33,7 @@ export const darkScheme: Scheme = {
   border: colors.borderDark,
   fg: colors.fgDark,
   muted: colors.mutedDark,
-  primary: colors.primary,
+  primary: accent.DEFAULT,
   primaryFg: colors.primaryFg,
   income: colors.income,
   expense: colors.expense,

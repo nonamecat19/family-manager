@@ -13,7 +13,7 @@ export const organicTheme: Theme = {
   divider: colors.divider,
 
   neutral,
-  accent,
+  accent: { ...accent, DEFAULT: colors.primary },
   accent2,
 
   danger: colors.danger,
