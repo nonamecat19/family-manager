@@ -42,7 +42,7 @@ export default function CookScreen() {
               <View
                 key={i}
                 className={`h-[4px] flex-1 rounded-full ${
-                  i <= index ? "bg-accent" : "bg-white/[0.22]"
+                  i <= index ? "bg-accent-500" : "bg-white/[0.22]"
                 }`}
               />
             ))}
