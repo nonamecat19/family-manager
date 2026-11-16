@@ -63,7 +63,6 @@ Values live in `@fm/theme` and nowhere else. This section names roles, not numbe
 | `userInterfaceStyle` is `light` | finance, home, notes, tasks | d05 and the app migrations |
 | `userInterfaceStyle` is `automatic` with no dark screens | recipes | d05 and d31 |
 | dark colours declared and unused | all apps | d05 |
-| muted text on the page background fails AA (3.61) | all apps | d42, waiting for the owner ([E33](../../ESCALATIONS.md)) |
 | fallback screen of `ErrorBoundary` is dark and outside the look | all apps | d21 |
 
 A change of look is made in the library and the tokens, so that it reaches every app at once. A
