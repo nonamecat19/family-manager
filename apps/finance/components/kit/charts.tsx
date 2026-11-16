@@ -1,6 +1,8 @@
 import { Text, View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 
+import { chartSeries } from "@fm/theme";
+
 import { budgetState, organic, seriesColor } from "./tokens.ts";
 
 
@@ -279,7 +281,7 @@ export function BudgetBar({
             width: `${fraction * 100}%`,
             height: "100%",
             borderRadius: height / 2,
-            backgroundColor: over ? organic.danger : (color ?? organic.accent.DEFAULT),
+            backgroundColor: over ? organic.danger : (color ?? chartSeries[0]),
           }}
         />
       </View>
