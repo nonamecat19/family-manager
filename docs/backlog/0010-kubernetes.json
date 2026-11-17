@@ -360,9 +360,9 @@
         "k16"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "397f8c58",
       "blocked_reason": null,
       "id": "k18",
       "title": "Write and rehearse the cutover and rollback runbooks",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-08T10:16:02.325Z"
+  "updated_at": "2026-12-08T10:16:02.377Z"
 }
