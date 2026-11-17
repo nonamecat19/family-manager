@@ -219,9 +219,9 @@
         "k10"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "837d215c",
       "blocked_reason": null,
       "id": "k11",
       "title": "Add local and prod overlays with just k8s-up",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-08T10:16:02.080Z"
+  "updated_at": "2026-12-08T10:16:02.128Z"
 }
