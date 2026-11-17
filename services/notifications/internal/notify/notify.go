@@ -145,6 +145,7 @@ type notice struct {
 	userID   string
 	userIDs  []string
 	except   string
+	burst    *burst
 }
 
 type claim struct {
@@ -215,7 +216,7 @@ func (n *Notifier) Handle(ctx context.Context, subject events.Subject, payload [
 
 	nt, err := n.interpret(ctx, subject, payload)
 	if err == nil && nt != nil {
-		err = n.deliver(ctx, nt, c)
+		err = n.send(ctx, subject, nt, c)
 	}
 	if err != nil {
 		if !c.accepted {
