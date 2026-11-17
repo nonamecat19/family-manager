@@ -321,9 +321,9 @@
         "k13"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6443c239",
       "blocked_reason": null,
       "id": "k16",
       "title": "Add a manual Kubernetes deploy workflow with rollback",
@@ -394,5 +394,5 @@
       "notes": "Keep the stopped VPS for two weeks, then decide about Compose. Disable the automatic Compose deploy first."
     }
   ],
-  "updated_at": "2026-12-08T10:16:02.276Z"
+  "updated_at": "2026-12-08T10:16:02.325Z"
 }
