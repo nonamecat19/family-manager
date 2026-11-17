@@ -44,6 +44,8 @@ const (
 	SubjectNotesNoteCreated  Subject = "notes.note.created"
 	SubjectNotesNoteUpdated  Subject = "notes.note.updated"
 	SubjectNotesShareGranted Subject = "notes.share.granted"
+	SubjectNotesNoteShared   Subject = "notes.note.shared"
+	SubjectNotesCommentAdded Subject = "notes.comment.added"
 
 	SubjectTasksTaskAssigned     Subject = "tasks.task.assigned"
 	SubjectTasksTaskDue          Subject = "tasks.task.due"
