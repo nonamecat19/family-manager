@@ -15,6 +15,7 @@ One concept, one word in each language.
 | invitation | invitation | запрошення | |
 | notebook (notes) | notebook | блокнот | folder · записник, нотатник |
 | note | note | нотатка | |
+| comment on a note | comment | коментар | |
 | shopping basket | basket | кошик | cart · корзина |
 | shopping list | shopping list | список покупок | |
 | deleted items (notes) | trash | смітник | кошик |
