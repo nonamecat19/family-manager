@@ -15,6 +15,8 @@ const (
 	TasksTaskAssigned     = "tasks.task.assigned"
 	TasksTaskDue          = "tasks.task.due"
 	TasksBirthdayUpcoming = "tasks.birthday.upcoming"
+	NotesNoteShared       = "notes.note.shared"
+	NotesCommentAdded     = "notes.comment.added"
 )
 
 var All = []Topic{
@@ -25,6 +27,8 @@ var All = []Topic{
 	{Key: TasksTaskAssigned, Domain: "tasks"},
 	{Key: TasksTaskDue, Domain: "tasks"},
 	{Key: TasksBirthdayUpcoming, Domain: "tasks"},
+	{Key: NotesNoteShared, Domain: "notes"},
+	{Key: NotesCommentAdded, Domain: "notes"},
 }
 
 func Valid(s string) bool {

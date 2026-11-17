@@ -8,7 +8,7 @@ func TestValidAcceptsKeysAndDomains(t *testing.T) {
 			t.Errorf("Valid(%q) = false", s)
 		}
 	}
-	for _, s := range []string{"", "notes", "finance.budget", "finance.budget.created", "FINANCE"} {
+	for _, s := range []string{"", "shopping", "finance.budget", "finance.budget.created", "FINANCE"} {
 		if Valid(s) {
 			t.Errorf("Valid(%q) = true", s)
 		}
@@ -38,5 +38,13 @@ func TestTasksTopicsAreInTheCatalog(t *testing.T) {
 	}
 	if !Valid("tasks") {
 		t.Error("the tasks domain must be mutable as a whole")
+	}
+}
+
+func TestNotesTopicsCanBeSwitchedOff(t *testing.T) {
+	for _, key := range []string{NotesNoteShared, NotesCommentAdded} {
+		if !Valid(key) || !Muted(map[string]bool{key: true}, key) || !Muted(map[string]bool{"notes": true}, key) {
+			t.Errorf("%s cannot be switched off", key)
+		}
 	}
 }
