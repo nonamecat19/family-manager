@@ -6,7 +6,6 @@ import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.SetBucketPolicyArgs;
 
-import java.io.ByteArrayInputStream;
 import java.util.Locale;
 
 public class S3ImageStore implements ImageStore {
@@ -57,7 +56,7 @@ public class S3ImageStore implements ImageStore {
             client.putObject(PutObjectArgs.builder()
                     .bucket(bucket)
                     .object(key)
-                    .stream(new ByteArrayInputStream(data), data.length, -1)
+                    .data(data, data.length)
                     .contentType(contentType)
                     .build());
         } catch (Exception ex) {
