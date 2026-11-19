@@ -2,9 +2,9 @@
 // produced by `just proto` and are never hand-edited; this manifest is.
 module github.com/nnc/family-manager/sdk/go
 
-go 1.25.0
+go 1.26.0
 
 require (
-	connectrpc.com/connect v1.20.0
+	connectrpc.com/connect v1.21.1
 	google.golang.org/protobuf v1.36.12
 )

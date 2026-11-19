@@ -1,10 +1,10 @@
 module github.com/nnc/family-manager/libs/go/auth
 
-go 1.25.0
+go 1.26.0
 
 require (
-	connectrpc.com/connect v1.20.0
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	connectrpc.com/connect v1.21.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 )
 
 require (
