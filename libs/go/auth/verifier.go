@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"math/big"
 	"net/http"
 	"sync"
 	"time"
@@ -172,11 +171,14 @@ func (s jwks) ecdsaKeys() (map[string]*ecdsa.PublicKey, error) {
 		if err != nil {
 			return nil, fmt.Errorf("auth: jwk %q bad y: %w", k.Kid, err)
 		}
-		out[k.Kid] = &ecdsa.PublicKey{
-			Curve: elliptic.P256(),
-			X:     new(big.Int).SetBytes(x),
-			Y:     new(big.Int).SetBytes(y),
+		if len(x) != 32 || len(y) != 32 {
+			return nil, fmt.Errorf("auth: jwk %q bad coordinate length", k.Kid)
 		}
+		pub, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), append(append([]byte{0x04}, x...), y...))
+		if err != nil {
+			return nil, fmt.Errorf("auth: jwk %q invalid point: %w", k.Kid, err)
+		}
+		out[k.Kid] = pub
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("auth: jwks contained no P-256 keys")

@@ -29,6 +29,8 @@ type Claims struct {
 type Signer struct {
 	key      *ecdsa.PrivateKey
 	kid      string
+	x        string
+	y        string
 	issuer   string
 	audience string
 	ttl      time.Duration
@@ -50,6 +52,10 @@ func NewSigner(cfg Config) (*Signer, error) {
 	if err != nil {
 		return nil, err
 	}
+	pub, err := key.PublicKey.Bytes()
+	if err != nil {
+		return nil, fmt.Errorf("token: encode public key: %w", err)
+	}
 	if cfg.TTL <= 0 {
 		cfg.TTL = 15 * time.Minute
 	}
@@ -59,7 +65,9 @@ func NewSigner(cfg Config) (*Signer, error) {
 
 	return &Signer{
 		key:      key,
-		kid:      keyID(&key.PublicKey),
+		kid:      keyID(pub),
+		x:        base64.RawURLEncoding.EncodeToString(pub[1:33]),
+		y:        base64.RawURLEncoding.EncodeToString(pub[33:65]),
 		issuer:   cfg.Issuer,
 		audience: cfg.Audience,
 		ttl:      cfg.TTL,
@@ -119,20 +127,19 @@ type JWK struct {
 }
 
 func (s *Signer) JWKS() JWKS {
-	pub := s.key.PublicKey
 	return JWKS{Keys: []JWK{{
 		Kty: "EC",
 		Crv: "P-256",
 		Kid: s.kid,
 		Alg: "ES256",
 		Use: "sig",
-		X:   base64.RawURLEncoding.EncodeToString(pub.X.FillBytes(make([]byte, 32))),
-		Y:   base64.RawURLEncoding.EncodeToString(pub.Y.FillBytes(make([]byte, 32))),
+		X:   s.x,
+		Y:   s.y,
 	}}}
 }
 
-func keyID(pub *ecdsa.PublicKey) string {
-	sum := sha256.Sum256(elliptic.MarshalCompressed(elliptic.P256(), pub.X, pub.Y))
+func keyID(pub []byte) string {
+	sum := sha256.Sum256(append([]byte{0x02 | pub[64]&1}, pub[1:33]...))
 	return base64.RawURLEncoding.EncodeToString(sum[:8])
 }
 
