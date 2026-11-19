@@ -124,7 +124,7 @@ jobs:
           fi
       - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6
         with:
-          version: 1.72.0
+          version: 1.76.0
           input: libs/proto
           breaking_against: "https://github.com/${{ github.repository }}.git#ref=${{ steps.base.outputs.ref }},subdir=libs/proto"
           pr_comment: false
@@ -141,7 +141,7 @@ jobs:
       - run: just --version || (curl -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin)
       - name: Pinned generators
         run: |
-          go install github.com/bufbuild/buf/cmd/buf@v1.72.0
+          go install github.com/bufbuild/buf/cmd/buf@v1.76.0
           go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
       - run: just proto-clean
       - run: just sqlc-clean

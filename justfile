@@ -1,6 +1,6 @@
 set dotenv-load := true
 
-buf_version := "1.72.0"
+buf_version := "1.76.0"
 sqlc_version := "v1.31.1"
 
 default:
