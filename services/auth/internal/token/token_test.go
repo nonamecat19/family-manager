@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 )
 
@@ -257,5 +259,93 @@ func TestChainOfReadsTheSessionClaim(t *testing.T) {
 
 	if _, err := signer.ChainOf(context.Background(), bare+"x"); err == nil {
 		t.Fatal("ChainOf accepted a tampered token")
+	}
+}
+
+const leadingZeroXKeyPEM = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgg392Ic0GBGrm0eaq
+OohiCMF7EyEwx1XZeHz9b+6n962hRANCAAQA4ZYX4ADXKtiXvlhVZrHmF/YW1hZC
+GpyCZx4bOo+KA667K2HL6dWB/ZcxRwuSC7bzggJKbJhkOa1DmeoQLJtt
+-----END PRIVATE KEY-----
+`
+
+const oddYKeyPEM = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgqbWBNykTqqexlQzH
+fwR7ZMpzH3DbtCJH2crAAMvbMDOhRANCAASFJrSyptfjlz4eDLgqqfoavZ0rpQOW
+OvljtIgke8nzeYcF3RwbqyQQGE8pSviUFeQnLoMjA4+0RXc/j9bruqhL
+-----END PRIVATE KEY-----
+`
+
+const evenYKeyPEM = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgWQJM4ZKd2tOjL8w1
+b3Hp3cOiHnVYZuWsEKXRuh7nWgGhRANCAAQ4T9yqOlOSNL80bRp/ogD5ZYPH32Os
+/MFwI2G74p0PbaIxU6nU2IOm6POhUeGNuFhBCyxCj3oDC/ndLLFWkZio
+-----END PRIVATE KEY-----
+`
+
+var goldenKeys = []struct {
+	name, pem, kid, x, y string
+}{
+	{"leading zero x", leadingZeroXKeyPEM, "pyB1sWDmApQ", "AOGWF-AA1yrYl75YVWax5hf2FtYWQhqcgmceGzqPigM", "rrsrYcvp1YH9lzFHC5ILtvOCAkpsmGQ5rUOZ6hAsm20"},
+	{"odd y", oddYKeyPEM, "fuxiN2pibJY", "hSa0sqbX45c-Hgy4Kqn6Gr2dK6UDljr5Y7SIJHvJ83k", "hwXdHBurJBAYTylK-JQV5CcugyMDj7RFdz-P1uu6qEs"},
+	{"even y", evenYKeyPEM, "Tq9JhBKd8Kg", "OE_cqjpTkjS_NG0af6IA-WWDx99jrPzBcCNhu-KdD20", "ojFTqdTYg6bo86FR4Y24WEELLEKPegML-d0ssVaRmKg"},
+}
+
+func TestJWKSGolden(t *testing.T) {
+	for _, g := range goldenKeys {
+		t.Run(g.name, func(t *testing.T) {
+			s, err := NewSigner(Config{PrivateKeyPEM: g.pem})
+			if err != nil {
+				t.Fatalf("NewSigner: %v", err)
+			}
+			raw, err := json.Marshal(s.JWKS())
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			want := `{"keys":[{"kty":"EC","crv":"P-256","kid":"` + g.kid + `","alg":"ES256","use":"sig","x":"` + g.x + `","y":"` + g.y + `"}]}`
+			if string(raw) != want {
+				t.Errorf("JWKS =\n%s\nwant\n%s", raw, want)
+			}
+		})
+	}
+}
+
+func TestFixedKeyTokenRoundTrips(t *testing.T) {
+	for _, g := range goldenKeys {
+		t.Run(g.name, func(t *testing.T) {
+			signer, err := NewSigner(Config{PrivateKeyPEM: g.pem, Issuer: "family-manager", Audience: "family-manager"})
+			if err != nil {
+				t.Fatalf("NewSigner: %v", err)
+			}
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_ = json.NewEncoder(w).Encode(signer.JWKS())
+			}))
+			defer srv.Close()
+			verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{JWKSURL: srv.URL, Issuer: "family-manager", Audience: "family-manager"})
+			if err != nil {
+				t.Fatalf("NewVerifier: %v", err)
+			}
+			signed, err := signer.Sign(Claims{UserID: "u1", FamilyID: "f1", MembershipGeneration: 3})
+			if err != nil {
+				t.Fatalf("Sign: %v", err)
+			}
+			header, _, err := jwt.NewParser().ParseUnverified(signed, jwt.MapClaims{})
+			if err != nil {
+				t.Fatalf("parse header: %v", err)
+			}
+			if kid, _ := header.Header["kid"].(string); kid != g.kid {
+				t.Errorf("token kid = %q, want %q", kid, g.kid)
+			}
+			claims, err := verifier.Verify(context.Background(), signed)
+			if err != nil {
+				t.Fatalf("Verify: %v", err)
+			}
+			if claims.UserID != "u1" || claims.FamilyID != "f1" || claims.MembershipGeneration != 3 {
+				t.Errorf("claims = %+v", claims)
+			}
+			if _, err := signer.Verify(context.Background(), signed); err != nil {
+				t.Fatalf("Signer.Verify: %v", err)
+			}
+		})
 	}
 }

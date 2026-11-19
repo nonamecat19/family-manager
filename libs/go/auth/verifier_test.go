@@ -5,8 +5,10 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +18,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type verifierTransport func(*http.Request) (*http.Response, error)
@@ -37,11 +41,102 @@ func testJWKS(t *testing.T, kid string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := json.Marshal(jwks{Keys: []jwk{{Kty: "EC", Crv: "P-256", Kid: kid, X: base64.RawURLEncoding.EncodeToString(key.X.Bytes()), Y: base64.RawURLEncoding.EncodeToString(key.Y.Bytes())}}})
+	return jwksFor(t, kid, &key.PublicKey)
+}
+
+func jwksFor(t *testing.T, kid string, pub *ecdsa.PublicKey) string {
+	t.Helper()
+	b, err := pub.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return jwksBody(t, kid, b[1:33], b[33:65])
+}
+
+func jwksBody(t *testing.T, kid string, x, y []byte) string {
+	t.Helper()
+	raw, err := json.Marshal(jwks{Keys: []jwk{{Kty: "EC", Crv: "P-256", Kid: kid, X: base64.RawURLEncoding.EncodeToString(x), Y: base64.RawURLEncoding.EncodeToString(y)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(raw)
+}
+
+const leadingZeroXKeyPEM = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgg392Ic0GBGrm0eaq
+OohiCMF7EyEwx1XZeHz9b+6n962hRANCAAQA4ZYX4ADXKtiXvlhVZrHmF/YW1hZC
+GpyCZx4bOo+KA667K2HL6dWB/ZcxRwuSC7bzggJKbJhkOa1DmeoQLJtt
+-----END PRIVATE KEY-----
+`
+
+func leadingZeroXKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	block, _ := pem.Decode([]byte(leadingZeroXKeyPEM))
+	if block == nil {
+		t.Fatal("fixture is not PEM")
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, ok := parsed.(*ecdsa.PrivateKey)
+	if !ok {
+		t.Fatalf("fixture is %T", parsed)
+	}
+	b, err := key.PublicKey.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b[1] != 0 {
+		t.Fatal("fixture x has no leading zero byte")
+	}
+	return key
+}
+
+func staticVerifier(t *testing.T, body string) *Verifier {
+	t.Helper()
+	return verifierFixture(t, verifierTransport(func(*http.Request) (*http.Response, error) { return jwksResponse(body), nil }))
+}
+
+func TestVerifierAcceptsPaddedLeadingZeroKey(t *testing.T) {
+	key := leadingZeroXKey(t)
+	v := staticVerifier(t, jwksFor(t, "lz", &key.PublicKey))
+	tok := jwt.NewWithClaims(jwt.SigningMethodES256, jwt.MapClaims{"sub": "u1", "exp": time.Now().Add(time.Minute).Unix()})
+	tok.Header["kid"] = "lz"
+	signed, err := tok.SignedString(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claims, err := v.Verify(context.Background(), signed)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if claims.UserID != "u1" {
+		t.Fatalf("UserID = %q", claims.UserID)
+	}
+}
+
+func TestVerifierRejectsShortCoordinate(t *testing.T) {
+	key := leadingZeroXKey(t)
+	b, err := key.PublicKey.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := staticVerifier(t, jwksBody(t, "short", b[2:33], b[33:65]))
+	_, err = v.keyForKID(context.Background(), "short")
+	if err == nil || !strings.Contains(err.Error(), "bad coordinate length") {
+		t.Fatalf("error = %v, want bad coordinate length", err)
+	}
+}
+
+func TestVerifierRejectsOffCurvePoint(t *testing.T) {
+	x, y := make([]byte, 32), make([]byte, 32)
+	x[31], y[31] = 1, 1
+	v := staticVerifier(t, jwksBody(t, "off", x, y))
+	_, err := v.keyForKID(context.Background(), "off")
+	if err == nil || !strings.Contains(err.Error(), "invalid point") {
+		t.Fatalf("error = %v, want invalid point", err)
+	}
 }
 
 func jwksResponse(body string) *http.Response {
