@@ -45,7 +45,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | desktop shell | Tauri v2 wrapping the Expo web export, gated by `just check-desktop` (CI only; skips without cargo) | `apps/notes/desktop/src-tauri/tauri.conf.json`, `just check-desktop` | [0009](adr/0009-tauri-desktop.md) |
 | deployment | Docker Compose on a VPS + Caddy | `infra/` | [0004](adr/0004-compose-vps.md) |
 | second deployment target | Kubernetes: Kustomize base with k3d and k3s overlays, Caddy ingress, SOPS + age secrets (decided, not built) | `infra/` | [0020](adr/0020-kubernetes.md) |
-| language versions | Go 1.26.9 · Node ≥22 · pnpm 11 | `go.work`, `package.json` | — |
+| language versions | Go 1.27.4 · Node ≥22 · pnpm 11 | `go.work`, `package.json` | — |
 | Go module paths | `github.com/nnc/family-manager/{services,libs/go,sdk/go}/<name>` | each `go.mod` | — |
 | TS package names | `@fm/<name>` | each `package.json` | — |
 
