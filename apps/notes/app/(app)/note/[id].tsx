@@ -428,14 +428,14 @@ export default function NoteScreen() {
             {note.title || t("common.untitled")}
           </Text>
 
-          <View className="ml-auto flex-row items-center gap-3.5">
+          <View className="ml-auto min-w-0 shrink flex-row items-center gap-3.5">
             {shareNames.length > 0 ? (
               <View
-                className="flex-row items-center gap-1.75 rounded-2xl py-xs pl-1.25 pr-2.5"
+                className="min-w-0 shrink flex-row items-center gap-1.75 rounded-2xl py-xs pl-1.25 pr-2.5"
                 style={{ backgroundColor: organic.accent[100] }}
               >
                 <AvatarStack names={shareNames} size={24} max={3} />
-                <Text className="font-fig text-11.5 text-accent-800">
+                <Text numberOfLines={1} className="shrink font-fig text-11.5 text-accent-800">
                   {editorName !== ""
                     ? t("note.editedBy", { who: firstName(editorName), when: relative(note.updatedAt) })
                     : t("note.updated", { when: relative(note.updatedAt) })}
@@ -458,7 +458,7 @@ export default function NoteScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("note.share")}
               onPress={() => setShareOpen(true)}
-              className="h-[30px] flex-row items-center gap-1.5 rounded-xl border border-accent px-3"
+              className="h-[30px] shrink-0 flex-row items-center gap-1.5 rounded-xl border border-accent px-3"
             >
               <Icon name="user-plus" size={14} color={organic.accent.DEFAULT} />
               <Text className="font-fig-med text-13 text-accent-700">{t("note.share")}</Text>

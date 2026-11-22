@@ -6,9 +6,9 @@ import { useTheme } from "../theme.tsx";
 export function SyncState({ label, failed = false, testID }: { label: string; failed?: boolean; testID?: string }) {
   const t = useTheme();
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" className="flex-row items-center gap-1.5">
+    <View testID={testID} accessibilityLiveRegion="polite" className="min-w-0 shrink flex-row items-center gap-1.5">
       <Icon name={failed ? "cloud-slash" : "cloud-check"} size={14} color={failed ? t.neutral[700] : t.accent[600]} />
-      <Text className="text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
+      <Text numberOfLines={1} className="shrink text-11.5" style={{ color: t.neutral[700], fontFamily: t.fonts?.body }}>
         {label}
       </Text>
     </View>
