@@ -46,6 +46,8 @@ export {
 
 export * from "./actions/index.ts";
 
+export { showAlert } from "./alert";
+
 export { RatingMark, StarPicker, Tag } from "./controls.tsx";
 
 export * from "./forms/index.ts";
