@@ -1,12 +1,12 @@
 import { useCapturedNotifications, useDeleteCapturedNotification } from "@fm/api/capture";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { CapturedRow } from "@/components/capture/CapturedRow";
 import type { StoredNotification } from "@fm/sdk/capture/v1/capture_pb";
-import { Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
+import { Button, EmptyState, Screen, ScreenHeader, showAlert } from "@fm/ui";
 
 export default function CapturedNotificationsScreen() {
   const { t } = useI18n();
@@ -19,7 +19,7 @@ export default function CapturedNotificationsScreen() {
   );
 
   const handleDelete = (notification: StoredNotification) => {
-    Alert.alert(t("capture.deleteNotificationTitle"), t("capture.deleteNotificationBody"), [
+    showAlert(t("capture.deleteNotificationTitle"), t("capture.deleteNotificationBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("capture.deleteNotification"),
@@ -27,9 +27,9 @@ export default function CapturedNotificationsScreen() {
         onPress: async () => {
           try {
             await deleteNotification.mutateAsync(notification.id);
-            Alert.alert(t("capture.notificationDeleted"));
+            showAlert(t("capture.notificationDeleted"));
           } catch {
-            Alert.alert(t("common.loadFailed"));
+            showAlert(t("common.loadFailed"));
           }
         },
       },

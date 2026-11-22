@@ -22,14 +22,14 @@ import {
 } from "@fm/api/finance";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, FlatList, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { AmountChip, dayHeading, Fab, formatMoney, MoneyText, PERIOD_TABS, PeriodTabs, SegmentedTabs, type PeriodTab } from "@/components/kit";
 import { FilterSheet } from "@/components/screens/transactions/FilterSheet.tsx";
 import { periodLabel } from "@/components/screens/transactions/periodLabel.ts";
 import { TransactionRow } from "@/components/screens/transactions/TransactionRow.tsx";
-import { Button, Field, IconButton, Kicker, organic, Screen, ScreenHeader, EmptyState } from "@fm/ui";
+import { Button, Field, IconButton, Kicker, organic, Screen, ScreenHeader, EmptyState, showAlert } from "@fm/ui";
 
 type Kind = "expense" | "income";
 
@@ -181,7 +181,7 @@ export default function TransactionsScreen() {
     values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
 
   const confirmDelete = (transactionId: string, title: string) => {
-    Alert.alert(t("transactions.deleteConfirm"), title, [
+    showAlert(t("transactions.deleteConfirm"), title, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),

@@ -9,12 +9,12 @@ import {
   type GroupNode,
 } from "@fm/api/finance";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { amountInput, IconCircle, ScrollSheet, tintFor } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { Button, Chip, Field, Kicker, type IconName } from "@fm/ui";
+import { Button, Chip, Field, Kicker, type IconName, showAlert } from "@fm/ui";
 
 export const GROUP_ICONS: readonly IconName[] = [
   "fork-knife",
@@ -122,7 +122,7 @@ export function GroupEditSheet({ node, otherGroups, currency, onClose }: GroupEd
       setError(t("categories.chooseTargetGroup"));
       return;
     }
-    Alert.alert(t("categories.deleteGroupTitle"), t("categories.deleteGroupBody", { name: group.name }), [
+    showAlert(t("categories.deleteGroupTitle"), t("categories.deleteGroupBody", { name: group.name }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),

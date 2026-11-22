@@ -8,11 +8,11 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { Fab, IconCircle, ListSection, Row, ScrollSheet, SegmentedTabs } from "@/components/kit";
-import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, IconName } from "@fm/ui";
+import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, IconName, showAlert } from "@fm/ui";
 
 export default function RemindersScreen() {
   const { t } = useI18n();
@@ -27,7 +27,7 @@ export default function RemindersScreen() {
   const list = reminders.data ?? [];
 
   const confirmRemove = (reminder: Reminder) => {
-    Alert.alert(t("reminders.deleteTitle"), t("reminders.deleteBody", { title: reminder.title }), [
+    showAlert(t("reminders.deleteTitle"), t("reminders.deleteBody", { title: reminder.title }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => remove.mutate(reminder.id) },
     ]);

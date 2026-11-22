@@ -13,7 +13,7 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { amountInput, Fab, formatMoney, IconCircle, ListSection, MoneyText, Row, ScrollSheet, SegmentedTabs } from "@/components/kit";
@@ -22,7 +22,7 @@ import {
   AccountSheet,
   CategorySheet,
 } from "@/components/screens/add-transaction/pickers";
-import { Button, EmptyState, Field, iconOr, Screen, ScreenHeader, ScrollBody } from "@fm/ui";
+import { Button, EmptyState, Field, iconOr, Screen, ScreenHeader, ScrollBody, showAlert } from "@fm/ui";
 
 type Kind = "expense" | "income";
 
@@ -41,7 +41,7 @@ export default function TemplatesScreen() {
 
   const remove = useDeleteTemplate();
   const confirmRemove = (template: QuickTemplate) => {
-    Alert.alert(t("templates.deleteTitle"), t("templates.deleteBody", { label: template.label }), [
+    showAlert(t("templates.deleteTitle"), t("templates.deleteBody", { label: template.label }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),

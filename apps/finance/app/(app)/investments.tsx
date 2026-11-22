@@ -11,7 +11,7 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useI18n, type TranslationKey } from "@/components/i18n";
 import {
@@ -30,7 +30,7 @@ import {
   amountInput,
 } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
-import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow } from "@fm/ui";
+import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
 
 const KINDS: readonly { kind: InvestmentKind; icon: string; key: TranslationKey }[] = [
   { kind: InvestmentKind.DEPOSIT, icon: "piggy-bank", key: "investments.kindDeposit" },
@@ -293,7 +293,7 @@ function InvestmentSheet({
   };
 
   const confirmDelete = () => {
-    Alert.alert(t("investments.deleteTitle"), t("investments.deleteBody", { name: investment.name }), [
+    showAlert(t("investments.deleteTitle"), t("investments.deleteBody", { name: investment.name }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
