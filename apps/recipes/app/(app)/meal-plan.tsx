@@ -9,8 +9,8 @@ import {
 import { MealSlot } from "@fm/sdk/recipes/v1/recipes_pb";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
-import { Icon, initialOf, organic, tintFor, Avatar, Chip, DashedButton, Display, Kicker, PrimaryButton, Screen, SegTabs, Sheet, Stepper } from "@fm/ui";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { Icon, initialOf, organic, tintFor, Avatar, Chip, DashedButton, Display, Kicker, PrimaryButton, Screen, SegTabs, Sheet, Stepper, showAlert } from "@fm/ui";
 
 import { useBasket } from "../../components/basket.tsx";
 import { useI18n, type TranslationKey } from "../../components/i18n/index.tsx";
@@ -191,7 +191,7 @@ function WeekTab() {
                       day: day.name,
                     })}
                     onPress={() =>
-                      Alert.alert(t("mealPlan.removeFromWeekTitle"), recipe?.title ?? t("mealPlan.thisMeal"), [
+                      showAlert(t("mealPlan.removeFromWeekTitle"), recipe?.title ?? t("mealPlan.thisMeal"), [
                         { text: t("common.keep"), style: "cancel" },
                         {
                           text: t("common.remove"),
