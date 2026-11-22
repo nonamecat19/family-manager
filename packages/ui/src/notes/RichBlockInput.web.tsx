@@ -209,14 +209,20 @@ export function RichBlockInput({
     commit(next, { start: place, end: place }, kind, inserted);
   };
 
+  const liveSelection = (): Selection => {
+    const read = currentSelection();
+    caret.current = read;
+    return read;
+  };
+
   const toggle = (kind: ToggleKind) => {
-    const range = ordered(caret.current);
+    const range = ordered(liveSelection());
     if (collapsed(range)) return;
     commit(toggleMark(model.current, range, kind), range, "format");
   };
 
   const openLink = () => {
-    const range = ordered(caret.current);
+    const range = ordered(liveSelection());
     const existing = linkAt(model.current, range);
     const target = collapsed(range) && existing ? { start: existing.start, end: existing.end } : range;
     if (collapsed(target)) return;
