@@ -12,7 +12,7 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import {
@@ -31,7 +31,7 @@ import {
 } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { AccountSheet } from "@/components/screens/add-transaction/pickers";
-import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow } from "@fm/ui";
+import { Button, Chip, EmptyState, Field, Kicker, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
 
 const MONTH_PRESETS = [3, 4, 6, 10, 12, 24] as const;
 
@@ -396,7 +396,7 @@ function InstallmentSheet({
   };
 
   const confirm = (title: string, body: string, action: () => void) =>
-    Alert.alert(title, body, [
+    showAlert(title, body, [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.confirm"), style: "destructive", onPress: action },
     ]);

@@ -17,13 +17,13 @@ import {
 } from "@fm/api/finance";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { Fab, IconCircle, ListSection, MoneyText, Row, ScrollSheet, SegmentedTabs, shortDate, type Translate } from "@/components/kit";
 import { AmountRow } from "@/components/screens/add-transaction/AmountRow";
 import { AccountSheet, CategorySheet } from "@/components/screens/add-transaction/pickers";
-import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, SettingsToggleRow } from "@fm/ui";
+import { Button, EmptyState, Field, Screen, ScreenHeader, ScrollBody, SettingsToggleRow, showAlert } from "@fm/ui";
 
 export default function RecurringScreen() {
   const { t } = useI18n();
@@ -46,7 +46,7 @@ export default function RecurringScreen() {
   const upcoming = list.filter((status) => !status.overdue);
 
   const confirmRemove = (payment: RecurringPayment) => {
-    Alert.alert(t("recurring.deleteTitle"), t("recurring.deleteBody", { name: payment.name }), [
+    showAlert(t("recurring.deleteTitle"), t("recurring.deleteBody", { name: payment.name }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.delete"), style: "destructive", onPress: () => remove.mutate(payment.id) },
     ]);

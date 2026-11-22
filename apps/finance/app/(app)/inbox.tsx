@@ -8,12 +8,12 @@ import {
   type Suggestion,
 } from "@fm/api/capture";
 import { useMemo, useState } from "react";
-import { Alert, FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { ConfirmSheet } from "@/components/capture/ConfirmSheet";
 import { SuggestionRow } from "@/components/capture/SuggestionRow";
-import { Button, EmptyState, Screen, ScreenHeader } from "@fm/ui";
+import { Button, EmptyState, Screen, ScreenHeader, showAlert } from "@fm/ui";
 import { suggestionConfirmationStore } from "../../components/capture/confirmationStore.ts";
 
 export default function CaptureInboxScreen() {
@@ -58,13 +58,13 @@ export default function CaptureInboxScreen() {
   };
 
   const handleDismiss = (suggestion: Suggestion) => {
-    Alert.alert(t("capture.dismissTitle"), t("capture.dismissBody"), [
+    showAlert(t("capture.dismissTitle"), t("capture.dismissBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("capture.dismiss"),
         style: "destructive",
         onPress: () => void dismiss.mutateAsync(suggestion.id).catch(() =>
-          Alert.alert(t("common.loadFailed")),
+          showAlert(t("common.loadFailed")),
         ),
       },
     ]);
@@ -79,7 +79,7 @@ export default function CaptureInboxScreen() {
       await confirm.mutateAsync(input);
       setSelectedSuggestion(null);
     } catch {
-      Alert.alert(t("common.saveError"));
+      showAlert(t("common.saveError"));
     }
   };
 

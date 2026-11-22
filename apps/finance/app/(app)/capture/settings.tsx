@@ -7,7 +7,7 @@ import {
 } from "@fm/api/capture";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import {
@@ -25,6 +25,7 @@ import {
   SettingsGroup,
   SettingsSection,
   SettingsToggleRow,
+  showAlert,
 } from "@fm/ui";
 
 const BANK_PRESETS = [
@@ -116,7 +117,7 @@ export default function CaptureSettingsScreen() {
     try {
       await openNotificationAccessSettings();
     } catch {
-      Alert.alert(t("common.saveError"), t("capture.settingsSaveError"));
+      showAlert(t("common.saveError"), t("capture.settingsSaveError"));
     }
   };
 
@@ -131,7 +132,7 @@ export default function CaptureSettingsScreen() {
       }
       router.back();
     } catch {
-      Alert.alert(t("common.saveError"), t("capture.settingsSaveError"));
+      showAlert(t("common.saveError"), t("capture.settingsSaveError"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -141,7 +142,7 @@ export default function CaptureSettingsScreen() {
   const settingsSaving = saving || updateSettings.isPending;
 
   const confirmDeletePrefillRule = (rule: NonNullable<typeof prefillRules.data>[number]) => {
-    Alert.alert(
+    showAlert(
       t("capture.deletePrefillRule"),
       t("capture.deletePrefillRuleBody", { value: rule.matchValue }),
       [
@@ -155,9 +156,9 @@ export default function CaptureSettingsScreen() {
                 matchKind: rule.matchKind,
                 matchValue: rule.matchValue,
               });
-              Alert.alert(t("capture.prefillRuleDeleted"));
+              showAlert(t("capture.prefillRuleDeleted"));
             } catch {
-              Alert.alert(t("common.saveError"), t("common.loadFailed"));
+              showAlert(t("common.saveError"), t("common.loadFailed"));
             }
           },
         },
@@ -166,7 +167,7 @@ export default function CaptureSettingsScreen() {
   };
 
   const confirmClearPrefillRules = () => {
-    Alert.alert(
+    showAlert(
       t("capture.clearPrefillRulesTitle"),
       t("capture.clearPrefillRulesBody"),
       [
@@ -177,9 +178,9 @@ export default function CaptureSettingsScreen() {
           onPress: async () => {
             try {
               await clearPrefillRules.mutateAsync();
-              Alert.alert(t("capture.prefillRulesCleared"));
+              showAlert(t("capture.prefillRulesCleared"));
             } catch {
-              Alert.alert(t("common.saveError"), t("common.loadFailed"));
+              showAlert(t("common.saveError"), t("common.loadFailed"));
             }
           },
         },

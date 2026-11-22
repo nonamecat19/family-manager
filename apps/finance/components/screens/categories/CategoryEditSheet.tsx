@@ -7,11 +7,11 @@ import {
   type GroupNode,
 } from "@fm/api/finance";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
 import { IconCircle, ScrollSheet, tintFor } from "@/components/kit";
-import { Button, Chip, Field, Kicker } from "@fm/ui";
+import { Button, Chip, Field, Kicker, showAlert } from "@fm/ui";
 
 import { GROUP_ICONS } from "./GroupEditSheet.tsx";
 
@@ -67,7 +67,7 @@ export function CategoryEditSheet({ category, groups, onClose }: CategoryEditShe
 
   const confirmDelete = () => {
     if (!category) return;
-    Alert.alert(t("categories.deleteCategoryTitle"), t("categories.deleteCategoryBody", { name: category.name }), [
+    showAlert(t("categories.deleteCategoryTitle"), t("categories.deleteCategoryBody", { name: category.name }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
