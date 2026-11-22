@@ -51,7 +51,7 @@ function Gate() {
 
   return (
     <BasketProvider>
-      <Tabs screenOptions={tabScreenOptions}>
+      <Tabs screenOptions={tabScreenOptions} backBehavior="history">
         <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.home"), tabBarIcon: tabIcon("home") }} />
         <Tabs.Screen name="recipes" options={{ tabBarButtonTestID: "tab-recipes", title: t("tabs.recipes"), tabBarIcon: tabIcon("book") }} />
         <Tabs.Screen name="meal-plan" options={{ tabBarButtonTestID: "tab-meal-plan", title: t("tabs.plan"), tabBarIcon: tabIcon("plan") }} />
