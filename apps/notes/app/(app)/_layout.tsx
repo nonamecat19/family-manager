@@ -1199,7 +1199,7 @@ function MobileTabs() {
   const { t } = useI18n();
   const tabScreenOptions = useTabScreenOptions();
   return (
-    <Tabs screenOptions={tabScreenOptions}>
+    <Tabs screenOptions={tabScreenOptions} backBehavior="history">
       <Tabs.Screen name="index" options={{ tabBarButtonTestID: "tab-home", title: t("tabs.notes"), tabBarIcon: tabIcon("notebook") }} />
       <Tabs.Screen
         name="search"
