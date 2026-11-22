@@ -6,6 +6,7 @@ import { Display } from "./primitives.tsx";
 import { PrimaryButton } from "./actions/deprecated.tsx";
 import { RoundButton } from "./actions/IconButton.tsx";
 import { useUiTranslate } from "./labels.tsx";
+import { TAB_BAR } from "./tabBar.ts";
 import { useTheme } from "./theme.tsx";
 
 export function useTabScreenOptions() {
@@ -17,15 +18,16 @@ export function useTabScreenOptions() {
     tabBarStyle: {
       backgroundColor: t.neutral[100],
       borderTopColor: t.neutral[300],
-      borderTopWidth: 1,
-      height: 78,
-      paddingTop: 10,
-      paddingBottom: 22,
+      borderTopWidth: TAB_BAR.borderTopWidth,
+      height: TAB_BAR.height,
+      paddingTop: TAB_BAR.paddingTop,
+      paddingBottom: TAB_BAR.paddingBottom,
       elevation: 0,
     },
     tabBarLabelStyle: {
       fontFamily: t.fonts?.heavy,
-      fontSize: 11,
+      fontSize: TAB_BAR.labelFontSize,
+      lineHeight: TAB_BAR.labelLineHeight,
       letterSpacing: 0.2,
     },
   };
