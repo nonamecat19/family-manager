@@ -139,6 +139,23 @@ describe(`RichBlockInput on ${server.browser}`, () => {
     expect(harness.value().marks).toEqual([italic(5, 8)]);
   });
 
+  it("formats the selection made just before the shortcut, before selectionchange arrives", async () => {
+    const harness = mount({ text: "один два три", marks: [] });
+    await select(harness, 0, 4);
+    writeSelection(harness.editor, { start: 5, end: 8 });
+    harness.editor.dispatchEvent(new KeyboardEvent("keydown", { key: "b", code: "KeyB", ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(harness.value().marks).toEqual([bold(5, 8)]);
+    writeSelection(harness.editor, { start: 9, end: 12 });
+    harness.editor.dispatchEvent(new KeyboardEvent("keydown", { key: "k", code: "KeyK", ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    const address = document.querySelector<HTMLInputElement>('input[aria-label="Link address"]')!;
+    address.focus();
+    await userEvent.keyboard("https://example.org{Enter}");
+    await settle();
+    expect(harness.value().marks).toEqual([bold(5, 8), link(9, 12, "https://example.org")]);
+  });
+
   it("moves marks when text is typed before, inside and after them", async () => {
     const harness = mount({ text: "ab bold cd", marks: [bold(3, 7)] });
     await select(harness, 0, 0);
