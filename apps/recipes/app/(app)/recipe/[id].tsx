@@ -12,7 +12,6 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Pressable,
@@ -21,7 +20,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { ClockIcon, HeartIcon, Icon, StarIcon, initialOf, organic, tintFor, Display, Kicker, NutritionStrip, OutlineButton, PrimaryButton, RoundButton, Screen, SegTabs, StarPicker, Stepper, Tag, Loading } from "@fm/ui";
+import { ClockIcon, HeartIcon, Icon, StarIcon, initialOf, organic, tintFor, Display, Kicker, NutritionStrip, OutlineButton, PrimaryButton, RoundButton, Screen, SegTabs, StarPicker, Stepper, Tag, Loading, showAlert } from "@fm/ui";
 
 import { useBasket } from "../../../components/basket.tsx";
 import { useI18n } from "../../../components/i18n/index.tsx";
@@ -78,7 +77,7 @@ export default function RecipeDetailScreen() {
   const inBasket = basket.items.some((i) => i.recipeId === r.id);
 
   const handleDelete = () => {
-    Alert.alert(t("recipeDetail.deleteRecipeTitle"), t("recipeDetail.deleteRecipeBody"), [
+    showAlert(t("recipeDetail.deleteRecipeTitle"), t("recipeDetail.deleteRecipeBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
