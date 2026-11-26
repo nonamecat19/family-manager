@@ -254,9 +254,14 @@ func connect(ctx context.Context, t *testing.T, dsn string) *pgx.Conn {
 
 func scratchDatabase(ctx context.Context, t *testing.T) string {
 	t.Helper()
+	return scratchDatabaseFrom(ctx, t, "")
+}
+
+func scratchDatabaseFrom(ctx context.Context, t *testing.T, template string) string {
+	t.Helper()
 	admin := os.Getenv("NOTES_TEST_DATABASE_URL")
 	if admin == "" {
-		t.Skip("NOTES_TEST_DATABASE_URL (a role that may create databases) is not set")
+		requireIntegration(t, "NOTES_TEST_DATABASE_URL (a role that may create databases) is not set")
 	}
 	conn := connect(ctx, t, admin)
 	var suffix [6]byte
@@ -264,7 +269,11 @@ func scratchDatabase(ctx context.Context, t *testing.T) string {
 		t.Fatal(err)
 	}
 	name := "notes_schema_" + hex.EncodeToString(suffix[:])
-	if _, err := conn.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+	create := "CREATE DATABASE " + name
+	if template != "" {
+		create += " TEMPLATE " + pgx.Identifier{template}.Sanitize()
+	}
+	if _, err := conn.Exec(ctx, create); err != nil {
 		t.Fatalf("create scratch database: %v", err)
 	}
 	t.Cleanup(func() {
@@ -280,7 +289,24 @@ func scratchDatabase(ctx context.Context, t *testing.T) string {
 	return u.String()
 }
 
+func requireIntegration(t *testing.T, reason string) {
+	t.Helper()
+	if os.Getenv("REQUIRE_INTEGRATION") != "" {
+		t.Fatalf("%s, and REQUIRE_INTEGRATION is set", reason)
+	}
+	t.Skip(reason)
+}
+
 func normalizedDump(ctx context.Context, t *testing.T, conn *pgx.Conn, dsn string) []byte {
+	t.Helper()
+	dump, reason := pgDump(ctx, t, conn, dsn)
+	if reason != "" {
+		t.Skip(reason)
+	}
+	return dump
+}
+
+func pgDump(ctx context.Context, t *testing.T, conn *pgx.Conn, dsn string, extra ...string) ([]byte, string) {
 	t.Helper()
 	bin := os.Getenv("NOTES_PG_DUMP")
 	if bin == "" {
@@ -288,7 +314,7 @@ func normalizedDump(ctx context.Context, t *testing.T, conn *pgx.Conn, dsn strin
 	}
 	path, err := exec.LookPath(bin)
 	if err != nil {
-		t.Skipf("%s is not installed", bin)
+		return nil, fmt.Sprintf("%s is not installed", bin)
 	}
 	version, err := exec.CommandContext(ctx, path, "--version").Output()
 	if err != nil {
@@ -299,9 +325,10 @@ func normalizedDump(ctx context.Context, t *testing.T, conn *pgx.Conn, dsn strin
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(version), fmt.Sprintf(" %d.", server)) {
-		t.Skipf("pg_dump (%s) is not the server's major version %d", strings.TrimSpace(string(version)), server)
+		return nil, fmt.Sprintf("pg_dump (%s) is not the server's major version %d", strings.TrimSpace(string(version)), server)
 	}
-	args := append(strings.Fields(SchemaDumpArguments), "--dbname", dsn)
+	args := append(strings.Fields(SchemaDumpArguments), extra...)
+	args = append(args, "--dbname", dsn)
 	out, err := exec.CommandContext(ctx, path, args...).Output()
 	if err != nil {
 		var exit *exec.ExitError
@@ -310,7 +337,7 @@ func normalizedDump(ctx context.Context, t *testing.T, conn *pgx.Conn, dsn strin
 		}
 		t.Fatalf("pg_dump: %v", err)
 	}
-	return NormalizeDump(out)
+	return NormalizeDump(out), ""
 }
 
 func compare(t *testing.T, what string, got, want []byte) {
@@ -328,7 +355,7 @@ func compare(t *testing.T, what string, got, want []byte) {
 			w = wantLines[i]
 		}
 		if g != w {
-			t.Fatalf("%s differs from schema.sql at line %d:\n got: %q\nwant: %q", what, i+1, g, w)
+			t.Fatalf("%s differs at line %d:\n got: %q\nwant: %q", what, i+1, g, w)
 		}
 	}
 }
