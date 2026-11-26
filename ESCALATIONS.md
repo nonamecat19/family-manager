@@ -1106,3 +1106,13 @@ deploys), a deploy, a non-local DB, a credential or a relaxed gate rule. Cites E
   emulator is available. g44 runs only against a local copy the owner restores. g45 (cutover), g48
   (delete Java) and g53 (drop `flyway_schema_history`) are the owner's. g46 and g50 (removals) may
   be done locally only after the owner records `Status: held`.
+
+Landed locally (g34, g37, g40): `gate-check-range f4887966..HEAD` STOPs on
+`.github/workflows/verify.yml` (g37, covered by the E54 g37 bullet), and on
+`docker-compose.services.yml` and `infra/docker-compose.prod.yml` (g40, covered by the E54 g40
+bullet). g34 raised no STOP. Nothing was pushed. Owner review before any push: the verify.yml
+hunk (one env line, `notes_it` in the loop) and the one prod line
+`NOTES_LOG_LEVEL: ${LOG_LEVEL:-info}`. No new prod key was needed: Go reads the existing JDBC
+`NOTES_DB_URL`, `NOTES_DB_USER` and `NOTES_DB_PASSWORD`. Left for g41: k8s `notes-config`
+(ports, a notes migrate Job before any `NOTES_MIGRATE_MODE=verify`), the `:9090` container
+port, probes and the scrape target.
