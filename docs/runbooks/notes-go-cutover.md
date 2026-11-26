@@ -35,6 +35,13 @@ now, `<go-sha>` the first commit whose notes image is the Go one.
 5. **Schema check.** On the server, Flyway is at V17 and nothing is pending:
    `psql-notes -Atc "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1"`
    prints `17|t`. If the Java service gained a V18, stop: the baseline must follow it first.
+   `psql-notes -Atc "SELECT to_regclass('schema_migrations') IS NULL"` prints `t`: the migrator
+   skips a version already recorded there, so a leftover `schema_migrations` with a version 1 row
+   would bypass the baseline's Flyway check. If it prints `f`, stop and find out who created it.
+   `psql-notes -Atc "SELECT type, count(*) FROM flyway_schema_history GROUP BY type"` prints only
+   `SQL|17` (and possibly a `SCHEMA` row): the baseline pins the 17 scripts and their checksums and
+   refuses any other row, such as `BASELINE` or `DELETE` left by a manual `flyway baseline` or
+   `repair`.
 6. **Outbox drained.** `psql-notes -Atc "SELECT count(*) FROM note_event_outbox WHERE published_at IS NULL"`
    is small and falling. A growing number means NATS or the relay is unhealthy; fix that first.
 7. Note `<java-sha>` and the notes image digest the server runs now:
