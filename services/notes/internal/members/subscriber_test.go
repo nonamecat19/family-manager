@@ -381,6 +381,22 @@ func TestALateRemovalComparesTheRoundedMicrosecond(t *testing.T) {
 	}
 }
 
+func TestALateRemovalBeyondThePostgresRangeIsRetriedAndDeletesNothing(t *testing.T) {
+	ctx, pool, p := setup(t)
+	handle(ctx, t, p, events.SubjectFamilyMemberJoined, joinedPayload(family, member, 4))
+	note := insertNote(ctx, t, pool)
+	share(ctx, t, pool, &note, nil, member, time.Now())
+	far := time.Unix(20_000_000_000_000, 0)
+	if err := p.Handle(ctx, events.SubjectFamilyMemberRemoved, removedAt(family, member, 3, far)); err == nil {
+		t.Fatal("Java failed this write, which naks the message")
+	}
+	if n := memberShares(ctx, t, pool, member); n != 1 {
+		t.Fatalf("%d shares left", n)
+	}
+	assertEnded(ctx, t, pool, member, 4, false)
+	handle(ctx, t, p, events.SubjectFamilyMemberJoined, joinedPayload(family, member, 5))
+}
+
 func TestAJoinWaitsForTheMemberLock(t *testing.T) {
 	ctx, pool, p := setup(t)
 	holder, err := pool.Begin(ctx)

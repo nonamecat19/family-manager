@@ -316,6 +316,9 @@ func (p *Projection) Removed(ctx context.Context, family, user pgtype.UUID, revi
 				return fmt.Errorf("drop member shares: %w", err)
 			}
 		} else if occurredAt != nil {
+			if occurredAt.Unix() < postgresMinSecond || occurredAt.Unix() >= postgresMaxSecond {
+				return errTimestampRange
+			}
 			if _, err := q.DeleteMemberSharesBefore(ctx, db.DeleteMemberSharesBeforeParams{
 				FamilyID: family, UserID: user, OccurredAt: pgconv.TimestampFrom(jdbcMicros(*occurredAt)),
 			}); err != nil {
@@ -326,6 +329,13 @@ func (p *Projection) Removed(ctx context.Context, family, user pgtype.UUID, revi
 	})
 	return applied, err
 }
+
+const (
+	postgresMinSecond int64 = -210866803200
+	postgresMaxSecond int64 = 9224318016000
+)
+
+var errTimestampRange = errors.New("members: occurred_at is outside the Postgres timestamptz range")
 
 func jdbcMicros(at time.Time) time.Time {
 	if at.Nanosecond()%1000 > 499 {
