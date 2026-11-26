@@ -271,6 +271,7 @@ services:
       NOTES_DB_MAX_CONNS: "10"
       NOTES_LOG_JSON: "true"
       NOTES_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      NOTES_LOG_LEVEL: ${LOG_LEVEL:-info}
       # No NOTES_STORAGE_* yet, so attachments are off. They are private and use their own bucket;
       # see "Provision R2" in infra/README.md before enabling them.
       # The JVM sizes its heap against the cgroup, but MaxRAMPercentage counts only the heap:
