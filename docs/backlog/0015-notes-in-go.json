@@ -362,9 +362,9 @@
         "g14"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f7504650",
       "blocked_reason": null,
       "id": "g15",
       "title": "Port access rules",
@@ -412,9 +412,9 @@
         "g15"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a83209cf",
       "blocked_reason": null,
       "id": "g17",
       "title": "Port change-feed and activity writers",
@@ -437,9 +437,9 @@
         "g15"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9f9fcab6",
       "blocked_reason": null,
       "id": "g18",
       "title": "Port version-snapshot and search-index writers",
@@ -814,9 +814,9 @@
         "g15"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2f3f07f2",
       "blocked_reason": null,
       "id": "g31",
       "title": "Consume family member joined/removed events",
@@ -1344,5 +1344,5 @@
       "notes": "Destructive DROP on a production DB; only after the cutover held and the Java tree is gone (a redeployed Java image would re-run Flyway from V1). Baseline must still be a no-op and an empty DB still builds."
     }
   ],
-  "updated_at": "2026-12-09T17:52:45.035Z"
+  "updated_at": "2026-12-09T18:09:17.344Z"
 }
