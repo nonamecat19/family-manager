@@ -125,14 +125,14 @@ tool-versions:
 check-integration:
     #!/usr/bin/env bash
     set -euo pipefail
-    for name in CAPTURE FAMILY FINANCE TASKS; do
+    for name in CAPTURE FAMILY FINANCE NOTES TASKS; do
       var="${name}_TEST_DATABASE_URL"
       [ -n "${!var:-}" ] || { echo "$var is required" >&2; exit 1; }
     done
     export REQUIRE_INTEGRATION=1
     log="$(mktemp)"
     trap 'rm -f "$log"' EXIT
-    for suite in capture:store:. family:handler:AgainstPostgres tasks:store:. finance:handler:AgainstPostgres; do
+    for suite in capture:store:. family:handler:AgainstPostgres tasks:store:. finance:handler:AgainstPostgres notes:db:Baseline; do
       IFS=: read -r service package pattern <<<"$suite"
       (cd "services/$service" && go test -race -count=1 -v -run "$pattern" "./internal/$package") | tee "$log"
       passed="$(grep -c -- '--- PASS' "$log" || true)"
