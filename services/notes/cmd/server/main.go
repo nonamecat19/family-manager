@@ -21,11 +21,14 @@ import (
 	"github.com/nnc/family-manager/sdk/go/notes/v1/notesv1connect"
 	"github.com/nnc/family-manager/services/notes/db"
 	"github.com/nnc/family-manager/services/notes/internal/config"
+	dbfs "github.com/nnc/family-manager/services/notes/internal/db"
 	"github.com/nnc/family-manager/services/notes/internal/handler"
 )
 
 var healthcheck = flag.Bool("healthcheck", false,
 	"probe this container's own /healthz over loopback and exit")
+
+var migrateOnly = flag.Bool("migrate", false, "apply database migrations and exit")
 
 func main() {
 	flag.Parse()
@@ -71,6 +74,17 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+
+	applied, err := database.RunMigrations(ctx, pool, cfg.MigrateMode, *migrateOnly, dbfs.Migrations, dbfs.MigrationsDir)
+	if err != nil {
+		return err
+	}
+	if len(applied) > 0 {
+		log.Info("migrations applied", slog.Any("versions", applied))
+	}
+	if *migrateOnly {
+		return nil
+	}
 	health := database.NewHealth(pool)
 
 	verifier, err := fmauth.NewVerifier(fmauth.VerifierConfig{
