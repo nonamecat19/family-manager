@@ -1,6 +1,7 @@
 package com.example.notesjava.note.service;
 
 import com.example.notesjava.attachment.Attachments;
+import com.example.notesjava.events.NoteEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
@@ -23,13 +24,16 @@ public class NoteMaintenance {
 
     private final Attachments attachments;
 
+    private final NoteEvents events;
+
     public NoteMaintenance(NoteTrash trash, NoteVersions versions, NoteDocuments documents, NoteChanges changes,
-                           Attachments attachments) {
+                           Attachments attachments, NoteEvents events) {
         this.trash = trash;
         this.versions = versions;
         this.documents = documents;
         this.changes = changes;
         this.attachments = attachments;
+        this.events = events;
     }
 
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
@@ -57,6 +61,10 @@ public class NoteMaintenance {
         int removals = changes.forgetOldRemovals();
         if (removals > 0) {
             log.info("forgot {} old removal records", removals);
+        }
+        int delivered = events.prune();
+        if (delivered > 0) {
+            log.info("pruned {} outbox events", delivered);
         }
     }
 }
