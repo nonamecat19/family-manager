@@ -5,6 +5,7 @@ import com.example.notesjava.common.error.ErrorReasons;
 import com.example.notesjava.common.connect.ConnectService;
 import com.example.notesjava.common.security.Caller;
 import com.example.notesjava.common.security.CallerContext;
+import com.example.notesjava.events.NoteEvents;
 import com.example.notesjava.group.domain.Group;
 import com.example.notesjava.group.repository.GroupRepository;
 import com.example.notesjava.group.service.HomeNotebook;
@@ -157,6 +158,7 @@ public class NotesRpcService extends ConnectService {
     private final NoteDocuments documents;
     private final NoteChanges changes;
     private final NoteSearch searching;
+    private final NoteEvents events;
     private final Attachments attachments;
     private final CallerContext callers;
     private final TransactionTemplate write;
@@ -164,7 +166,7 @@ public class NotesRpcService extends ConnectService {
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
                            NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home, NoteDocuments documents,
-                           NoteChanges changes, NoteSearch searching,
+                           NoteChanges changes, NoteSearch searching, NoteEvents events,
                            Attachments attachments, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -180,6 +182,7 @@ public class NotesRpcService extends ConnectService {
         this.documents = documents;
         this.changes = changes;
         this.searching = searching;
+        this.events = events;
         this.attachments = attachments;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -890,6 +893,7 @@ public class NotesRpcService extends ConnectService {
 
         Share share = sharing.shareNote(caller.familyId(), note.getId(), member, permission, me);
         record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_SHARED, member == null ? "" : member.toString());
+        announce(share);
         return ShareNoteResponse.newBuilder().setShare(NotesMapper.toProto(share)).build();
     }
 
@@ -905,6 +909,7 @@ public class NotesRpcService extends ConnectService {
         }
 
         Share share = sharing.shareNotebook(caller.familyId(), group.getId(), member, permission, me);
+        announce(share);
         String detail = member == null ? "" : member.toString();
         for (Note note : notes.findByFamilyIdAndGroup_IdAndOwnerUserIdAndDeletedAtIsNull(caller.familyId(), group.getId(), me)) {
             record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_SHARED, detail);
@@ -984,6 +989,7 @@ public class NotesRpcService extends ConnectService {
         NoteComment comment = comments.save(
                 NoteComment.of(caller.familyId(), note.getId(), requireUserId(caller), body));
         record(caller, note.getId(), ActivityKind.ACTIVITY_KIND_COMMENTED, BlockCodec.preview(body));
+        events.commented(note, comment.getId(), comment.getAuthorUserId());
 
         return AddCommentResponse.newBuilder().setComment(NotesMapper.toProto(comment)).build();
     }
@@ -1036,6 +1042,12 @@ public class NotesRpcService extends ConnectService {
         activity.findForNote(viewer.familyId(), noteId, PageRequest.of(0, limit))
                 .forEach(entry -> response.addActivity(NotesMapper.toProto(entry)));
         return response.build();
+    }
+
+    private void announce(Share share) {
+        if (share.getVersion() != null && share.getVersion() == 0) {
+            events.shared(share);
+        }
     }
 
     private void record(Caller caller, Long noteId, ActivityKind kind, String detail) {
