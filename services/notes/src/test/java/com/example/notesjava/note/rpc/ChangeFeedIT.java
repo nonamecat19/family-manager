@@ -14,6 +14,7 @@ import com.nnc.familymanager.notes.v1.Note;
 import com.nnc.familymanager.notes.v1.Notebook;
 import com.nnc.familymanager.notes.v1.PurgeNoteRequest;
 import com.nnc.familymanager.notes.v1.RestoreNoteRequest;
+import com.nnc.familymanager.notes.v1.ShareNoteRequest;
 import com.nnc.familymanager.notes.v1.ShareNotebookRequest;
 import com.nnc.familymanager.notes.v1.SharePermission;
 import com.nnc.familymanager.notes.v1.ShareSubject;
@@ -125,6 +126,22 @@ class ChangeFeedIT extends RpcIntegrationTest {
         assertThat(other.notebooks()).doesNotContain(drawer);
         assertThat(other.removedNotebooks()).isEmpty();
         assertThat(secret.getId()).isNotEmpty();
+    }
+
+    @Test
+    void aFirstSyncDoesNotNameWhatWasWithdrawnBeforeIt() {
+        Note once = createNote("shared with everyone for a while");
+        call("ShareNote", ShareNoteRequest.newBuilder()
+                .setNoteId(once.getId())
+                .setSubject(ShareSubject.SHARE_SUBJECT_FAMILY)
+                .setPermission(SharePermission.SHARE_PERMISSION_VIEW));
+        unshare(once.getId(), "");
+
+        actAs(THIRD);
+        Sync newcomer = sync("");
+
+        assertThat(newcomer.notes()).isEmpty();
+        assertThat(newcomer.removedNotes()).isEmpty();
     }
 
     @Test

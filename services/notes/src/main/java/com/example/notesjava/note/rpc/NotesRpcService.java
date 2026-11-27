@@ -369,7 +369,7 @@ public class NotesRpcService extends ConnectService {
         UUID userId = requireUserId(caller);
         Instant now = Instant.now();
         ChangeCursor cursor = request.getCursor().isEmpty()
-                ? ChangeCursor.start(viewer.familyId(), userId, now)
+                ? ChangeCursor.start(viewer.familyId(), userId, changes.latest(viewer.familyId()), now)
                 : resumed(request.getCursor(), viewer.familyId(), userId, now);
 
         int limit = request.getPageSize() > 0 ? Math.min(request.getPageSize(), MAX_PAGE_SIZE) : DEFAULT_CHANGES;
