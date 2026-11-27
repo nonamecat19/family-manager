@@ -7,8 +7,8 @@ import java.util.UUID;
 
 record ChangeCursor(UUID familyId, UUID userId, long after, long caughtUp, Instant caughtUpAt) {
 
-    static ChangeCursor start(UUID familyId, UUID userId, Instant now) {
-        return new ChangeCursor(familyId, userId, 0, 0, now);
+    static ChangeCursor start(UUID familyId, UUID userId, long latest, Instant now) {
+        return new ChangeCursor(familyId, userId, 0, latest, now);
     }
 
     String encode() {
