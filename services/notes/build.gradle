@@ -39,6 +39,7 @@ dependencies {
 	implementation 'com.google.protobuf:protobuf-java:4.36.2'
 	implementation 'com.google.protobuf:protobuf-java-util:4.36.2'
 	implementation 'io.minio:minio:9.0.4'
+	implementation 'io.nats:jnats:2.27.0'
 	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 	runtimeOnly 'org.postgresql:postgresql'

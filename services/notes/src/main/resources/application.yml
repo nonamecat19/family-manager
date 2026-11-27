@@ -43,6 +43,8 @@ notes:
     use-ssl: ${NOTES_STORAGE_USE_SSL:false}
     bucket: ${NOTES_STORAGE_BUCKET:notes}
     public-url: ${NOTES_STORAGE_PUBLIC_URL:}
+  events:
+    nats-url: ${NOTES_NATS_URL:}
 
 management:
   endpoints:
