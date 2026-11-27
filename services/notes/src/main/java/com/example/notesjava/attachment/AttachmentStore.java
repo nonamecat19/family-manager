@@ -38,6 +38,10 @@ public class AttachmentStore {
             throw new IllegalStateException("storage: unknown provider \"" + provider + "\" (want minio or r2)");
         }
         this.r2 = StorageProperties.R2.equals(provider);
+        if (r2 && !isBlank(properties.publicUrl())) {
+            throw new IllegalStateException("storage: attachments need a private bucket, so an r2 public URL"
+                    + " must not be set");
+        }
         this.bucket = properties.bucketOrDefault();
         this.client = client(properties, endpointUrl(properties.endpoint(), properties.useSsl()));
         this.signer = client(properties, signingUrl(properties));

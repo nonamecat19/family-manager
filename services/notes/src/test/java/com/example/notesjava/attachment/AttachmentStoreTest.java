@@ -19,8 +19,7 @@ class AttachmentStoreTest {
         assertThat(AttachmentStore.signingUrl(props("minio", "http://localhost:9000/", false)))
                 .isEqualTo("http://localhost:9000");
         assertThat(AttachmentStore.signingUrl(props("minio", null, true))).isEqualTo("https://minio:9000");
-        assertThat(AttachmentStore.signingUrl(props("r2", "https://images.example.test", true)))
-                .isEqualTo("https://minio:9000");
+        assertThat(AttachmentStore.signingUrl(props("r2", "", true))).isEqualTo("https://minio:9000");
     }
 
     @Test
@@ -40,6 +39,13 @@ class AttachmentStoreTest {
         assertThatThrownBy(() -> new AttachmentStore(
                 new StorageProperties("minio", "minio:9000", "", "secret", false, "notes", "")))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void refusesAnR2BucketThatIsServedPublicly() {
+        assertThatThrownBy(() -> new AttachmentStore(props("r2", "https://images.example.test", true)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("private bucket");
     }
 
     @Test
