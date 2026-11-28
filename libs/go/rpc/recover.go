@@ -39,8 +39,7 @@ func recovered(ctx context.Context, log *slog.Logger, r any, procedure string) e
 		slog.String("stack", stack()),
 		slog.String("ref", ref),
 	)
-	return connect.NewError(connect.CodeInternal,
-		errors.New(opaque+" (ref "+ref+")"))
+	return internalError(ref)
 }
 
 func stack() string {
