@@ -1,6 +1,6 @@
 prometheus.scrape "services" {
   targets = [
-    {"__address__" = "auth:8080", "job" = "auth"},
+    {"__address__" = "auth:9090", "job" = "auth"},
     {"__address__" = "family:9090", "job" = "family"},
     {"__address__" = "finance:9090", "job" = "finance"},
     {"__address__" = "recipes:9090", "job" = "recipes"},

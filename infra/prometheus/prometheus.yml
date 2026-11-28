@@ -5,7 +5,7 @@ global:
 scrape_configs:
   - job_name: auth
     static_configs:
-      - targets: ["auth:8080"]
+      - targets: ["auth:9090"]
 
   - job_name: family
     static_configs:
