@@ -274,9 +274,9 @@
         "l01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d5b1ef1",
       "blocked_reason": null,
       "id": "l14",
       "title": "Add a shared error reason contract",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-07T15:48:42.050Z"
+  "updated_at": "2026-12-08T08:38:19.788Z"
 }
