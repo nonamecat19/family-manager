@@ -52,9 +52,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c951518",
       "blocked_reason": null,
       "id": "o03",
       "title": "Add just infra-check",
@@ -176,9 +176,9 @@
         "o03"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2a8a21e",
       "blocked_reason": null,
       "id": "o09",
       "title": "Add the monitoring stack as a separate compose file",
@@ -197,9 +197,9 @@
         "o09"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "defdd75",
       "blocked_reason": null,
       "id": "o10",
       "title": "Collect host, container, Postgres, NATS and Caddy signals",
@@ -217,9 +217,9 @@
         "o10"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1c3795c",
       "blocked_reason": null,
       "id": "o11",
       "title": "Provision Grafana dashboards from git",
@@ -240,9 +240,9 @@
         "o10"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "22a41f6",
       "blocked_reason": null,
       "id": "o12",
       "title": "Turn README alerts into tested rules with runbooks",
@@ -260,9 +260,9 @@
         "o12"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1a0715d",
       "blocked_reason": null,
       "id": "o13",
       "title": "Send alerts to Telegram",
@@ -302,9 +302,9 @@
         "o03"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e2de26e",
       "blocked_reason": null,
       "id": "o15",
       "title": "Make off-site backups work with R2 and report their age",
@@ -339,9 +339,9 @@
       ],
       "depends_on": [],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2673cea",
       "blocked_reason": null,
       "id": "o17",
       "title": "Scan images and publish an SBOM",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-07T17:48:19.453Z"
+  "updated_at": "2026-12-07T18:22:04.542Z"
 }

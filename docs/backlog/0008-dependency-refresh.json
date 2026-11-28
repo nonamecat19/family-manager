@@ -333,9 +333,9 @@
         "v03"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "e70c8d5",
       "blocked_reason": null,
       "id": "v16",
       "title": "Pin all container images by version and digest",
@@ -356,9 +356,9 @@
         "v16"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "156344a",
       "blocked_reason": null,
       "id": "v17",
       "title": "Upgrade NATS server from 2.10 to 2.15.3",
@@ -484,9 +484,9 @@
         "v21"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b2c6e59",
       "blocked_reason": null,
       "id": "v23",
       "title": "Cover every ecosystem in Dependabot with grouped updates",
@@ -519,5 +519,5 @@
       "notes": "Compare with the v01 baseline: test counts, APK size, image size. List the Dependabot PRs to close; closing them is an outward action for the owner."
     }
   ],
-  "updated_at": "2026-12-07T17:14:38.722Z"
+  "updated_at": "2026-12-07T18:22:03.997Z"
 }
