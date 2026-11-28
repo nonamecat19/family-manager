@@ -43,3 +43,7 @@ require (
 )
 
 replace github.com/nnc/family-manager/libs/go/logger => ../logger
+
+require github.com/nnc/family-manager/sdk/go v0.0.0
+
+replace github.com/nnc/family-manager/sdk/go => ../../../sdk/go
