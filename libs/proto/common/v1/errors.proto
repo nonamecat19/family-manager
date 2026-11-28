@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package common.v1;
+
+message ErrorReason {
+  string reason = 1;
+  map<string, string> params = 2;
+}
