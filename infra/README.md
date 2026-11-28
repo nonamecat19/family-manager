@@ -640,24 +640,25 @@ Measured on the production VPS (1 vCPU, 1.6 GiB RAM, 20 GB disk) under typical l
 
 ### Connection pool budgets
 
-| service | pgx pool size | max_connections (global=50) | notes |
-|---|---|---|---|
-| auth | 10 | 10 | single-threaded token verification |
-| family | 10 | 10 | membership reads dominate |
-| finance | 15 | 15 | highest query volume (transactions, budgets) |
-| recipes | 10 | 10 | image uploads don't use DB pool |
-| notes | 20 | 20 | JVM HikariCP, larger pool for concurrent reads |
-| notifications | 8 | 8 | event processing is bursty |
-| telegram | 5 | 5 | polling is low-frequency |
-| **total** | **78** | **50** | **oversubscribed by design** |
+Postgres runs with `max_connections=50`, of which 10 are kept for migrations, backups, monitoring and
+a shell, so the services share 40. Each Go service reads `<SERVICE>_DB_MAX_CONNS`. Unset means
+`max(4, CPU count)`, which is 4 on this 1 vCPU host.
 
-The global `max_connections=50` is intentionally lower than the sum of pool sizes because:
-1. Not all services hit peak simultaneously
-2. pgx pools are lazy-initialized (connections created on demand)
-3. Idle connections are closed after 5 min (`idle_timeout`)
-4. Under sustained load, we've observed <35 concurrent connections
+| service | pool size | set by |
+|---|---|---|
+| auth | 4 | default |
+| family | 4 | default |
+| finance | 4 | default |
+| recipes | 4 | default |
+| notifications | 4 | default |
+| tasks | 4 | default |
+| telegram | 3 | `TELEGRAM_DB_MAX_CONNS` in `docker-compose.prod.yml` |
+| capture | 3 | `CAPTURE_DB_MAX_CONNS` in `docker-compose.prod.yml` |
+| notes | 10 | HikariCP default |
+| **total** | **40** | |
 
-**Action if connections saturate**: Increase `max_connections` to 100 and resize pools proportionally, OR add PgBouncer.
+A host with more than 4 CPUs raises the Go default and breaks this sum, so set every pool then. The
+`PostgresConnectionsHigh` and `PoolSaturated` alerts report pressure.
 
 ### Alerts
 
