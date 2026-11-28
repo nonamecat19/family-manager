@@ -50,7 +50,7 @@ groups:
           summary: "Requests to a service are slow"
           runbook: docs/runbooks/alerts.md#highlatency
       - alert: OutboxStale
-        expr: "worker_oldest_pending_age_seconds{worker=~\".*_outbox\"} > 300"
+        expr: "worker_oldest_unpublished_age_seconds{worker=~\".*_outbox\"} > 300"
         for: 5m
         labels:
           severity: warning
@@ -193,3 +193,11 @@ groups:
         annotations:
           summary: "Backups are not being copied off the host"
           runbook: docs/runbooks/alerts.md#backupnotoffsite
+      - alert: DeliveriesExhausted
+        expr: "sum by (job, subject) (increase(events_deliveries_exhausted_total[1h])) > 0"
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "An event used its last delivery attempt and will not be redelivered"
+          runbook: docs/runbooks/alerts.md#deliveriesexhausted

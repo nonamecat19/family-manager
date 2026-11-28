@@ -202,7 +202,7 @@ tests:
   - interval: 1m
     name: OutboxStale fires
     input_series:
-      - series: "worker_oldest_pending_age_seconds{job=\"family\",worker=\"family_outbox\"}"
+      - series: "worker_oldest_unpublished_age_seconds{job=\"family\",worker=\"family_outbox\"}"
         values: "600x30"
     alert_rule_test:
       - eval_time: 20m
@@ -218,7 +218,7 @@ tests:
   - interval: 1m
     name: OutboxStale stays quiet
     input_series:
-      - series: "worker_oldest_pending_age_seconds{job=\"family\",worker=\"family_outbox\"}"
+      - series: "worker_oldest_unpublished_age_seconds{job=\"family\",worker=\"family_outbox\"}"
         values: "20x30"
     alert_rule_test:
       - eval_time: 20m
@@ -661,4 +661,29 @@ tests:
     alert_rule_test:
       - eval_time: 75m
         alertname: BackupNotOffsite
+        exp_alerts: []
+  - interval: 1m
+    name: DeliveriesExhausted fires
+    input_series:
+      - series: "events_deliveries_exhausted_total{job=\"finance\",subject=\"family.member.joined\"}"
+        values: "0x10 1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DeliveriesExhausted
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              job: "finance"
+              subject: "family.member.joined"
+            exp_annotations:
+              summary: "An event used its last delivery attempt and will not be redelivered"
+              runbook: docs/runbooks/alerts.md#deliveriesexhausted
+  - interval: 1m
+    name: DeliveriesExhausted stays quiet
+    input_series:
+      - series: "events_deliveries_exhausted_total{job=\"finance\",subject=\"family.member.joined\"}"
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DeliveriesExhausted
         exp_alerts: []

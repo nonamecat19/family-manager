@@ -197,3 +197,12 @@ Check: `systemctl cat family-manager-backup.service` for the `EnvironmentFile` d
 `BACKUP_OFFSITE` in `/etc/family-manager/backup.env`.
 
 Fix: follow Off-site copy in `infra/README.md`, then run the backup by hand.
+
+## DeliveriesExhausted
+
+Critical. An event used its last delivery attempt and will not be redelivered.
+
+Check: the consuming service log for the subject.
+
+Fix: repair the handler or its dependency, then replay the event from the stream. Nothing redelivers
+it on its own.
