@@ -87,7 +87,7 @@ vuln:
 
 proto:
     cd libs/proto && buf generate
-    cd libs/proto && buf generate --template buf.gen.java.yaml --path notes
+    cd libs/proto && buf generate --template buf.gen.java.yaml --path notes --path common
 
 proto-check:
     #!/usr/bin/env bash
