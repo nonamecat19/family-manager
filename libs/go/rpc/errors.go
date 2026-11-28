@@ -21,7 +21,12 @@ func Internal(ctx context.Context, log *slog.Logger, err error, what string) err
 		slog.String("error", err.Error()),
 		slog.String("ref", ref),
 	)
-	return connect.NewError(connect.CodeInternal, errors.New(opaque+" (ref "+ref+")"))
+	return internalError(ref)
+}
+
+func internalError(ref string) *connect.Error {
+	return NewError(connect.CodeInternal, ReasonInternal,
+		errors.New(opaque+" (ref "+ref+")"), map[string]string{"ref": ref})
 }
 
 func refFrom(ctx context.Context) string {
