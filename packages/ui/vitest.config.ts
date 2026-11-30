@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,14 @@ const unknown = requested.filter((name) => !known.includes(name as Browser));
 if (unknown.length > 0) throw new Error(`UI_TEST_BROWSERS: unknown browser ${unknown.join(", ")}`);
 const browsers = requested as Browser[];
 const schemes = ["light", "dark"] as const;
+const cssComponents = path.join(path.dirname(require.resolve("react-native-css/package.json")), "dist/module/components");
+const cssRuntime = [
+  "react-native-css",
+  "react-native-css/components",
+  ...readdirSync(cssComponents)
+    .filter((file) => /^[A-Z]\w*\.js$/.test(file))
+    .map((file) => `react-native-css/components/${file.slice(0, -3)}`),
+];
 
 function withoutPlay(): Plugin {
   return {
@@ -58,7 +67,7 @@ export default defineConfig({
         },
       },
       ...schemes.map((scheme) => ({
-      optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
+      optimizeDeps: { include: cssRuntime, exclude: ["react-native-safe-area-context"] },
       plugins: [storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme } })],
       test: {
         name: scheme,
@@ -71,7 +80,7 @@ export default defineConfig({
       },
     })),
       {
-        optimizeDeps: { include: ["react-native-css-interop/jsx-runtime", "react-native-css-interop/dist/runtime/components"] },
+        optimizeDeps: { include: cssRuntime, exclude: ["react-native-safe-area-context"] },
         plugins: [withoutPlay(), storybookTest({ configDir: path.join(dirname, ".storybook"), initialGlobals: { scheme: "light", locale: "pseudo" } })],
         test: {
           name: "pseudo",

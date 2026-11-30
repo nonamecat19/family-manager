@@ -1,4 +1,4 @@
-import { cssInterop } from "nativewind";
+import { styled } from "nativewind";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { EnrichedTextInput, type EnrichedTextInputInstance } from "react-native-enriched-html";
@@ -23,7 +23,7 @@ import {
 import { RichHistory, type EditKind } from "./richHistory.ts";
 import type { RichBlockInputProps } from "./richTypes.ts";
 
-cssInterop(EnrichedTextInput, { className: "style" });
+const StyledEnrichedTextInput = styled(EnrichedTextInput, { className: "style" });
 
 function sameRich(left: RichText, right: RichText): boolean {
   return left.text === right.text && sameMarks(left.marks, right.marks);
@@ -278,7 +278,7 @@ function EnrichedBlockInput({
           )}
         </View>
       ) : null}
-      <EnrichedTextInput
+      <StyledEnrichedTextInput
         ref={input}
         defaultValue={initial}
         editable={editable}

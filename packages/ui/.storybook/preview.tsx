@@ -1,4 +1,3 @@
-import "react-native-css-interop/dist/runtime/components";
 import "./preview.css";
 
 import type { Preview } from "@storybook/react-native-web-vite";

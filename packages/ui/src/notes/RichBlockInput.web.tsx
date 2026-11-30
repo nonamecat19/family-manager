@@ -454,7 +454,7 @@ export function RichBlockInput({
         <div
           role="toolbar"
           aria-label={labels.toolbar}
-          className="absolute bottom-full left-0 z-10 mb-1 flex flex-row items-center gap-0.5 rounded-xl border p-0.5 shadow-sm"
+          className="absolute bottom-full left-0 z-10 mb-1 flex flex-row items-center gap-0.5 rounded-xl border p-0.5 shadow-xs"
           style={{ borderColor: theme.divider, backgroundColor: theme.surface }}
           onMouseDown={(event) => {
             if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
@@ -468,7 +468,7 @@ export function RichBlockInput({
                 value={linkDraft.url}
                 aria-label={labels.linkAddress}
                 aria-invalid={linkDraft.invalid}
-                className="w-[220px] rounded-lg px-2 py-1 font-fig text-13 outline-none"
+                className="w-[220px] rounded-lg px-2 py-1 font-fig text-13 outline-hidden"
                 style={{ backgroundColor: theme.bg, color: theme.text, borderStyle: "solid", borderWidth: linkDraft.invalid ? 1 : 0, borderColor: theme.danger }}
                 onChange={(event) => setLinkDraft({ ...linkDraft, url: event.target.value, invalid: false })}
                 onKeyDown={(event) => {
@@ -536,7 +536,7 @@ export function RichBlockInput({
         contentEditable={editable}
         suppressContentEditableWarning
         data-testid={testID}
-        className={`min-h-[1em] whitespace-pre-wrap break-words outline-none ${className}`}
+        className={`min-h-[1em] whitespace-pre-wrap break-words outline-hidden ${className}`}
         style={textStyle}
         onKeyDown={onKeyDown}
         onFocus={() => callbacks.current.onFocus?.()}

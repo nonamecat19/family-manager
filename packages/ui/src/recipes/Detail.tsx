@@ -152,7 +152,7 @@ export function IngredientList({ items, empty, testID }: IngredientListProps) {
           className="flex-row items-baseline justify-between gap-3 border-b py-2.75"
           style={{ borderColor: t.divider }}
         >
-          <Text className="flex-shrink" style={{ color: t.text, fontFamily: t.fonts?.semibold, fontSize: 15.5 }}>
+          <Text className="shrink" style={{ color: t.text, fontFamily: t.fonts?.semibold, fontSize: 15.5 }}>
             {item.name}
           </Text>
           <Text style={{ color: t.accent[700], fontFamily: t.fonts?.heavy, fontSize: 14 }}>{item.amount}</Text>
