@@ -221,8 +221,8 @@ through the human gate.
 **TypeScript**: apps hold screens (expo-router) only. Every visible component lives in
 `@fm/ui`; other reusable code goes to `packages/*`;
 anything talking to a service goes through `sdk/typescript` (generated) wrapped by `packages/api`
-(TanStack Query). Styling is NativeWind against the `packages/theme` preset plus the shared
-organic preset (`@fm/config/organic.preset.cjs`) that every app composes, and screens are built
+(TanStack Query). Styling is NativeWind 5 on Tailwind 4: every app's `global.css` imports
+`@fm/config/theme.css`, the `@theme` generated from `packages/theme` plus the organic theme, and screens are built
 from `@fm/ui` so all apps share one design — **no colour literals in an app**: every colour, radius and font face comes from a config or token
 module, never a hex or `rgba()` typed into a screen, a component or `app.config.js`.
 **An app defines no UI of its own** ([ADR 0021](docs/adr/0021-design-system.md)): no component

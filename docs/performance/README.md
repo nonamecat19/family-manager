@@ -94,7 +94,7 @@ Turborepo inputs, before and after:
 | `libs/proto` without regeneration | every task misses | every task hits; generated `sdk/typescript` is what invalidates |
 | root `.env` | every task misses | every task hits |
 | `@fm/config` or another workspace dependency | `lint` served stale results | dependents miss |
-| an app's `tailwind.config.js` | `@fm/theme` test served a stale result | it misses |
+| an app's `global.css` | `@fm/theme` test served a stale result | it misses |
 | an app's `.env*` file | `build` served a stale result | that app's `build` misses |
 
 The median hit rate across the nine scenarios rose from 0.57 to 0.89. `EXPO_PUBLIC_*` variables still invalidate every task of the Expo apps through Turborepo framework inference.

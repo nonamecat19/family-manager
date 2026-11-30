@@ -95,9 +95,9 @@ it reaches the human gate.
 ## Expo apps
 
 - **expo-router** file-based navigation; screens live only in `apps/*`.
-- **NativeWind**: Tailwind classes on React Native. The token source is a Tailwind preset in
-  `packages/theme`, imported by every app's `tailwind.config.js` via `packages/config` together
-  with the shared organic preset, so every app renders the same design. No colour literals anywhere in an app — colours, radii and font faces are read from
+- **NativeWind**: Tailwind classes on React Native. NativeWind 5 on Tailwind 4, CSS-first. The token source is
+  `packages/theme`, rendered into the `@theme` files that every app's `global.css` imports via
+  `@fm/config/theme.css` together with the shared organic theme, so every app renders the same design. No colour literals anywhere in an app — colours, radii and font faces are read from
   the config or the app's token module, never typed as a hex into a screen or `app.config.js`.
   Visible components come from `@fm/ui`; apps pass no `className` or `style`, and arbitrary-value
   utilities are written only inside `packages/ui` ([ADR 0021](adr/0021-design-system.md)).

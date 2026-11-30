@@ -29,10 +29,11 @@ Then make it a workspace citizen:
     "devDependencies": { "@fm/config": "workspace:*" }
   }
   ```
-- extend presets from `@fm/config`: `tsconfig.json`, eslint, babel (NativeWind plugin),
-  `metro.config.js` calling `createMetroConfig` from `@fm/config/metro.config.cjs`, and
-  `tailwind.config.js` composing `nativewind/preset`, `@fm/config/tailwind.preset.cjs` and
-  `@fm/config/organic.preset.cjs`. `app.config.js` takes service URLs from
+- extend presets from `@fm/config`: `tsconfig.json`, eslint, babel (`babel-preset-expo` only),
+  `metro.config.js` calling `createMetroConfig` from `@fm/config/metro.config.cjs`,
+  `postcss.config.mjs` re-exporting `@fm/config/postcss.config.mjs`, and a `global.css` copied
+  from `apps/finance/global.css` (Tailwind layers, `nativewind/theme`, `@fm/config/theme.css`,
+  `@source` for the app's own folders). There is no `tailwind.config.js`. `app.config.js` takes service URLs from
   `resolveEndpoints` in `@fm/config/endpoints.cjs`. Do not fork configs into the app —
   a diverging metro/babel config is the usual cause of "works in one app only".
 - navigation is **expo-router** (file-based, `app/` directory); no react-navigation config by
