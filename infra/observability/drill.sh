@@ -40,7 +40,8 @@ container() {
 
 firing() {
 	local alerts
-	alerts="$(docker exec "$alertmanager" amtool --alertmanager.url=http://localhost:9093 -o json alert query "$@")"
+	alerts="$(docker exec "$alertmanager" amtool --alertmanager.url=http://localhost:9093 -o json alert query "$@")" ||
+		fail "could not query Alertmanager"
 	[[ "$alerts" == *'"labels"'* ]]
 }
 
@@ -79,6 +80,7 @@ for failure in "${failures[@]}"; do
 
 	printf '==> stopping %s, waiting for %s\n' "$name" "${matchers[*]}"
 	start=$SECONDS
+	trap 'docker start "$name" >/dev/null' EXIT
 	docker stop "$name" >/dev/null
 	if elapsed="$(wait_alert "$start" "${matchers[@]}")"; then
 		results+=("$failure: ${matchers[0]#alertname=} after ${elapsed}s")
@@ -89,6 +91,7 @@ for failure in "${failures[@]}"; do
 
 	printf '==> starting %s again\n' "$name"
 	docker start "$name" >/dev/null
+	trap - EXIT
 	wait_clear "${matchers[@]}" || {
 		results+=("$failure: ${matchers[0]#alertname=} still firing ${timeout}s after the undo")
 		status=1

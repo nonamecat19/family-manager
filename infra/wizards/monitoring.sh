@@ -493,7 +493,8 @@ unpack="install -d -m 0750 ${OBS_DIR} && tar -xzf - -C ${OBS_DIR}"
 here "tar --exclude=infra/observability/secrets -czf - docker-compose.observability.yml infra/observability infra/prometheus/rules |
   ssh $(target) '${unpack}'" \
   "o20: copy the monitoring files"
-on_host "cd ${OBS_DIR}
+on_host "for key in ALERT_TELEGRAM_BOT_TOKEN ALERT_TELEGRAM_CHAT_ID ALERT_HEARTBEAT_URL; do grep -q \"^\$key=\" ${BOX_ENV} || echo \"\$key=\" >> ${BOX_ENV}; done
+cd ${OBS_DIR}
 OBS_ENV_FILE=${BOX_ENV} OBS_OVERLAY=infra/observability/compose.vps.yml bash infra/observability/up.sh
 bash infra/observability/monitoring-role.sh family-manager-postgres-1
 bash infra/observability/smoke.sh
