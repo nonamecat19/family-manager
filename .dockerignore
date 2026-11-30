@@ -22,7 +22,8 @@ services/telegram/server
 tools/release/release
 **/build
 .claude
-.idea
+**/.idea
+**/.gradle
 .vscode
 **/.DS_Store
 **/coverage

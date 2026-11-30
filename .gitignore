@@ -42,3 +42,5 @@ infra/observability/secrets/
 infra/migrations.txt
 packages/ui/storybook-static/
 packages/ui/test-results/
+**/.idea/
+**/.gradle/
