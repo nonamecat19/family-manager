@@ -1450,3 +1450,11 @@ pushes. Approvals here cover the gate-check STOPs that each item needs.
 - **0012/l24: agent review** of the Ukrainian text, applied directly; the owner reads the diff.
 - **0005/hr2: keep synthetic fixtures** for now.
 - **Push: the owner pushes.** Nothing is pushed by an agent.
+
+## E67 — 0008/v19 blocked on the notes Android budget; owner chose to shrink notes first
+
+OWNER DECISION. NativeWind 5.0.0-rc.2 / Tailwind 4.3.5 (branch worktree-agent-a18cf5b175e820bf1)
+passes every check except perf: notes Android Hermes bytecode reaches +7.23% (limit +5%); the new
+runtime adds about 150 KB to every Android app. Budgets and the baseline stay unchanged. A lane
+first cuts at least 140 KB from notes Android without behaviour changes; v19 lands only when every
+app is within +5%. If that is not reachable, the owner decides again.
