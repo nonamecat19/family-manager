@@ -51,6 +51,13 @@ fi
 if [[ -n "$overlay" ]]; then
 	[[ -r "$overlay" ]] || { printf 'OBS_OVERLAY %s is not readable\n' "$overlay" >&2; exit 1; }
 	files+=(-f "$overlay")
+	mapfile -t keys < <(sed -n 's/^[[:space:]]*environment: \([A-Z_]*\)$/\1/p' "$overlay")
+	for key in "${keys[@]}"; do
+		[[ -n "${!key+set}" ]] && continue
+		[[ -n "$env_file" ]] && grep -q "^$key=" "$env_file" && continue
+		printf '%s needs %s, empty if unused; add %s= to %s\n' "$overlay" "$key" "$key" "${env_file:-.env}" >&2
+		exit 1
+	done
 fi
 
 "${compose[@]}" "${files[@]}" up -d --remove-orphans

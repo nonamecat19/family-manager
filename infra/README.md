@@ -590,8 +590,9 @@ bash infra/observability/smoke.sh
 `infra/observability/compose.vps.yml` sets the memory limits and `GOMEMLIMIT`, caps Prometheus at
 4 GB, probes the production certificates, and gives Alertmanager its Telegram token, chat id and
 heartbeat URL from `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID` and `ALERT_HEARTBEAT_URL`
-in the box's `.env`, as Compose secrets instead of files. An empty value means that receiver
-fails and Alertmanager logs it. `infra-check` fails if the overlay publishes any port beyond
+in the box's `.env`, as Compose secrets instead of files. The three keys must be present: Compose
+refuses to start when one is missing, and `up.sh` stops first and names it. An empty value means
+that receiver fails and Alertmanager logs it. `infra-check` fails if the overlay publishes any port beyond
 `127.0.0.1`.
 
 **What is reachable.** Nothing new from the internet. Prometheus, Loki, Tempo and Alertmanager
