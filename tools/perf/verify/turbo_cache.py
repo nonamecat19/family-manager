@@ -43,8 +43,8 @@ SCENARIOS = [
         "unchanged": ["@fm/theme#test", "@fm/ui#typecheck", "@fm/auth#lint"],
     },
     {
-        "name": "app tailwind config read by the theme test",
-        "append": "apps/finance/tailwind.config.js",
+        "name": "app stylesheet read by the theme test",
+        "append": "apps/finance/global.css",
         "changed": ["@fm/theme#test"],
         "unchanged": ["@fm/theme#typecheck", "@fm/app-tasks#typecheck"],
     },

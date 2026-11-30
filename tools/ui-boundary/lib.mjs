@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 
@@ -61,9 +60,10 @@ const SOURCE = /\.[cm]?[jt]sx?$/;
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const EMBEDDED_COLOUR = /\[#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\]|\b(?:rgba?|hsla?)\(\s*[\d.]/i;
 
-const require = createRequire(import.meta.url);
-const presetColours = ["tailwind.preset.cjs", "organic.preset.cjs"].flatMap((name) =>
-  Object.keys(require(`../../packages/config/${name}`).theme.extend.colors),
+const presetColours = ["tailwind.theme.css", "organic.theme.css"].flatMap((name) =>
+  [...fs.readFileSync(new URL(`../../packages/config/${name}`, import.meta.url), "utf8").matchAll(/^\s*--color-([\w-]+?)(?:-(?:\d{2,3}|fg|muted))?:/gm)].map(
+    ([, colour]) => colour,
+  ),
 );
 const STOCK_COLOURS =
   "white black transparent current inherit slate gray zinc stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose";

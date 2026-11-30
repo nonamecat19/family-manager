@@ -123,11 +123,42 @@ export function organicPreset() {
   };
 }
 
-export const presetFiles = {
-  "tailwind.preset.cjs": tailwindPreset,
-  "organic.preset.cjs": organicPreset,
-} as const;
+const namespaces: Record<string, string> = {
+  colors: "color",
+  spacing: "spacing",
+  borderRadius: "radius",
+  fontSize: "text",
+  fontFamily: "font",
+  boxShadow: "shadow",
+};
 
-export function renderPreset(preset: unknown): string {
-  return `module.exports = ${JSON.stringify(preset, null, 2)};\n`;
+const themeKey = (key: string) => key.replaceAll(".", "_");
+
+function themeVariables(prefix: string, value: unknown): string[] {
+  if (typeof value === "string") return [`${prefix}: ${value};`];
+  if (Array.isArray(value)) {
+    const [size, options] = value as [unknown, unknown];
+    if (typeof options === "object" && options !== null && "lineHeight" in options) {
+      return [`${prefix}: ${String(size)};`, `${prefix}--line-height: ${String(options.lineHeight)};`];
+    }
+    return [`${prefix}: ${value.map(String).join(", ")};`];
+  }
+  if (typeof value !== "object" || value === null) throw new Error(`unsupported theme value at ${prefix}`);
+  return Object.entries(value).flatMap(([key, nested]) =>
+    themeVariables(key === "DEFAULT" ? prefix : `${prefix}-${themeKey(key)}`, nested),
+  );
 }
+
+export function renderTheme(preset: { theme: { extend: Record<string, unknown> } }): string {
+  const lines = Object.entries(preset.theme.extend).flatMap(([group, values]) => {
+    const namespace = namespaces[group];
+    if (namespace === undefined) throw new Error(`no Tailwind 4 theme namespace for ${group}`);
+    return themeVariables(`--${namespace}`, values);
+  });
+  return `@theme {\n${lines.map((line) => `  ${line}`).join("\n")}\n}\n`;
+}
+
+export const presetFiles = {
+  "tailwind.theme.css": tailwindPreset,
+  "organic.theme.css": organicPreset,
+} as const;

@@ -9,8 +9,11 @@
     "./eslint.config.mjs": "./eslint.config.mjs",
     "./babel.config.cjs": "./babel.config.cjs",
     "./metro.config.cjs": "./metro.config.cjs",
-    "./tailwind.preset.cjs": "./tailwind.preset.cjs",
-    "./organic.preset.cjs": "./organic.preset.cjs",
+    "./theme.css": "./theme.css",
+    "./tailwind.theme.css": "./tailwind.theme.css",
+    "./organic.theme.css": "./organic.theme.css",
+    "./postcss.config.mjs": "./postcss.config.mjs",
+    "./theme-colors.cjs": "./theme-colors.cjs",
     "./cleartext.plugin.cjs": "./cleartext.plugin.cjs",
     "./endpoints.cjs": "./endpoints.cjs"
   },
