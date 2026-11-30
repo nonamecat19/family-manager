@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { organicTheme, themes } from "./themes.ts";
 import type { Theme } from "./theme.ts";
-
-const require = createRequire(import.meta.url);
+import { readThemeVariables } from "./themeCss.ts";
 
 const RAMP_STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 const COLOR_ROLES = ["bg", "surface", "text", "muted", "divider", "scrim", "accentSoft", "income", "expense", "transfer", "danger", "accentFg", "dangerFg"] as const;
@@ -41,41 +40,42 @@ for (const [name, theme] of Object.entries(themes) as [string, Theme][]) {
   });
 }
 
-test("the organic theme matches the organic tailwind preset", () => {
-  const preset = require("../../../packages/config/organic.preset.cjs") as {
-    theme: { extend: { colors: Record<string, string | Record<string, string>>; borderRadius: Record<string, string> } };
-  };
-  const colors = preset.theme.extend.colors;
+test("the organic theme matches the organic tailwind theme", () => {
+  const theme = readThemeVariables("organic.theme.css");
+  const ramp = (name: string) =>
+    Object.fromEntries(
+      Object.entries(theme)
+        .filter(([key]) => key.startsWith(`--color-${name}-`) && /-\d+$/.test(key))
+        .map(([key, value]) => [key.slice(`--color-${name}-`.length), value]),
+    );
 
-  assert.deepEqual(colors.neutral, { ...organicTheme.neutral });
-  assert.deepEqual(colors.accent, { ...organicTheme.accent });
-  assert.deepEqual(colors.accent2, { ...organicTheme.accent2 });
-  assert.equal(colors.bg, organicTheme.bg);
-  assert.equal(colors.surface, organicTheme.surface);
-  assert.equal(colors.fg, organicTheme.text);
-  assert.equal(colors.muted, organicTheme.muted);
-  assert.equal(colors.divider, organicTheme.divider);
-  assert.equal(colors.primary && (colors.primary as Record<string, string>).fg, organicTheme.accentFg);
-  assert.equal(colors.error, organicTheme.danger);
-  assert.equal(colors.expense, organicTheme.danger);
+  assert.deepEqual(ramp("neutral"), { ...organicTheme.neutral });
+  assert.deepEqual({ ...ramp("accent"), DEFAULT: theme["--color-accent"] }, { ...organicTheme.accent });
+  assert.deepEqual({ ...ramp("accent2"), DEFAULT: theme["--color-accent2"] }, { ...organicTheme.accent2 });
+  assert.equal(theme["--color-bg"], organicTheme.bg);
+  assert.equal(theme["--color-surface"], organicTheme.surface);
+  assert.equal(theme["--color-fg"], organicTheme.text);
+  assert.equal(theme["--color-muted"], organicTheme.muted);
+  assert.equal(theme["--color-divider"], organicTheme.divider);
+  assert.equal(theme["--color-primary-fg"], organicTheme.accentFg);
+  assert.equal(theme["--color-error"], organicTheme.danger);
+  assert.equal(theme["--color-expense"], organicTheme.danger);
 
-  assert.deepEqual(preset.theme.extend.borderRadius, {
-    xl: `${organicTheme.radius.sm}px`,
-    "2xl": `${organicTheme.radius.md}px`,
-    "3xl": `${organicTheme.radius.lg}px`,
-  });
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(theme).filter(([key]) => key.startsWith("--radius-"))),
+    {
+      "--radius-xl": `${organicTheme.radius.sm}px`,
+      "--radius-2xl": `${organicTheme.radius.md}px`,
+      "--radius-3xl": `${organicTheme.radius.lg}px`,
+    },
+  );
 });
 
-for (const app of ["finance", "notes", "recipes"]) test(`the ${app} app composes the organic preset instead of restating the palette`, () => {
-  const cfg = require(`../../../apps/${app}/tailwind.config.js`) as {
-    presets: { theme?: { extend?: { colors?: Record<string, string> } } }[];
-    theme?: { extend?: { colors?: unknown } };
-  };
-  const composed = cfg.presets.some(
-    (p) => p.theme?.extend?.colors?.bg === organicTheme.bg,
-  );
-  assert.ok(composed, `${app} must pull the organic palette in through a preset`);
-  assert.equal(cfg.theme?.extend?.colors, undefined, "the palette must not be restated in the app config");
+for (const app of ["finance", "notes", "recipes"]) test(`the ${app} app composes the organic theme instead of restating the palette`, () => {
+  const css = readFileSync(new URL(`../../../apps/${app}/global.css`, import.meta.url), "utf8");
+  assert.match(css, /^@import "@fm\/config\/theme\.css";$/m, `${app} must pull the organic palette in through @fm/config/theme.css`);
+  assert.doesNotMatch(css, /--color-/, "the palette must not be restated in the app stylesheet");
+  assert.doesNotMatch(css, /@theme/, "the theme must not be restated in the app stylesheet");
 });
 
 test("the organic theme declares its input treatment", () => {

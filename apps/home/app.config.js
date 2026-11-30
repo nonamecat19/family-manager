@@ -1,4 +1,4 @@
-const organic = require("@fm/config/organic.preset.cjs").theme.extend.colors;
+const { organic } = require("@fm/config/theme-colors.cjs");
 
 module.exports = {
   expo: {

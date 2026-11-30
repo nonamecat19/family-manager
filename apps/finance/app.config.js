@@ -1,6 +1,6 @@
 const { apiEnv, resolveEndpoints } = require("@fm/config/endpoints.cjs");
 
-const organic = require("@fm/config/organic.preset.cjs").theme.extend.colors;
+const { organic } = require("@fm/config/theme-colors.cjs");
 
 const widgets = require("./components/widgets/widgets.json").widgets.map(
   ({ id, label, description, sizes }) => ({ name: id, label, description, sizes }),
