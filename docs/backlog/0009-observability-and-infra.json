@@ -405,7 +405,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_chooses_hosting_and_supplies_credentials",
+      "blocked_reason": "prepared under E66 (bdf8b72f..32d5c1c3); owner runs infra/wizards/monitoring.sh on the box",
       "id": "o20",
       "title": "Choose where monitoring runs and provision it",
       "kind": "infra",
@@ -422,7 +422,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "owner_creates_the_external_account",
+      "blocked_reason": "prepared under E66 (bdf8b72f..32d5c1c3); owner runs infra/wizards/monitoring.sh on the box",
       "id": "o21",
       "title": "Add an external uptime check",
       "kind": "infra",
@@ -448,7 +448,7 @@
       "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": "compose-drill-and-local-s3-restore-recorded-real-offsite-restore-needs-owner-run-or-acceptance-E40",
+      "blocked_reason": "prepared under E66 (bdf8b72f..32d5c1c3); owner runs infra/wizards/monitoring.sh on the box",
       "id": "o22",
       "title": "Prove it end to end with a failure drill",
       "kind": "test",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-11T19:48:02.054Z"
+  "updated_at": "2026-12-11T20:34:29.156Z"
 }
