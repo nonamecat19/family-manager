@@ -126,7 +126,7 @@ export function CaptureSheet({
           ) : null}
 
           <View className="flex-row items-center gap-2.5">
-            <Text className="flex-shrink font-fig text-12" style={{ color: t.neutral[700] }}>
+            <Text className="shrink font-fig text-12" style={{ color: t.neutral[700] }}>
               {status}
             </Text>
             <View className="ml-auto">
