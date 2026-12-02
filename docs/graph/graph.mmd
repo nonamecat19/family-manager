@@ -351,6 +351,7 @@ graph LR
   service_finance -->|DEPENDS_ON| golib_go
   service_finance -->|DEPENDS_ON| golib_logger
   service_finance -->|DEPENDS_ON| golib_rpc
+  service_finance -->|DEPENDS_ON| golib_service
   service_finance -->|IMPLEMENTS| proto_libs_proto_finance_v1_finance_proto
   service_finance -->|PERSISTS_TO| table_accounts
   service_finance -->|PERSISTS_TO| table_budgets
@@ -507,6 +508,7 @@ graph LR
   service_telegram -->|DEPENDS_ON| golib_go
   service_telegram -->|DEPENDS_ON| golib_logger
   service_telegram -->|DEPENDS_ON| golib_rpc
+  service_telegram -->|DEPENDS_ON| golib_service
   service_telegram -->|PERSISTS_TO| table_bot_offsets
   service_telegram -->|PERSISTS_TO| table_chat_states
   service_telegram -->|PERSISTS_TO| table_telegram_links
