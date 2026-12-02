@@ -3,20 +3,23 @@ module github.com/nnc/family-manager/services/telegram
 go 1.26.0
 
 replace (
+	github.com/nnc/family-manager/libs/go/auth => ../../libs/go/auth
 	github.com/nnc/family-manager/libs/go/database => ../../libs/go/database
+	github.com/nnc/family-manager/libs/go/events => ../../libs/go/events
 	github.com/nnc/family-manager/libs/go/logger => ../../libs/go/logger
 	github.com/nnc/family-manager/libs/go/rpc => ../../libs/go/rpc
+	github.com/nnc/family-manager/libs/go/service => ../../libs/go/service
 	github.com/nnc/family-manager/sdk/go => ../../sdk/go
 )
 
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/nnc/family-manager/libs/go/database v0.0.0-00010101000000-000000000000
+	github.com/nnc/family-manager/libs/go/database v0.0.0
 	github.com/nnc/family-manager/libs/go/logger v0.0.0
-	github.com/nnc/family-manager/libs/go/rpc v0.0.0-00010101000000-000000000000
+	github.com/nnc/family-manager/libs/go/rpc v0.0.0
+	github.com/nnc/family-manager/libs/go/service v0.0.0
 	github.com/nnc/family-manager/sdk/go v0.0.0
-	github.com/spf13/viper v1.21.0
 	google.golang.org/protobuf v1.36.12
 )
 
@@ -45,6 +48,7 @@ require (
 	github.com/spf13/afero v1.15.0 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
+	github.com/spf13/viper v1.21.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
