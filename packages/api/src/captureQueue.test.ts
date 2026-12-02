@@ -318,6 +318,7 @@ test("drops and counts an item the server refuses as invalid_argument without bl
   assert.deepEqual(scheduled, []);
   assert.equal(store.snapshot().length, 0);
   assert.equal(outcome.dropped, 1);
+  assert.deepEqual(outcome.droppedIds, ["client-7"]);
   assert.equal(sent.length, 59);
   assert.equal(sent.some((item) => item.notificationKey === refused), false);
 });
