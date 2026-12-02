@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { test } from "node:test";
 
@@ -348,4 +349,22 @@ test("counts every permanent refusal and keeps retrying a batch refused with a r
   const rejected = await flushCaptureQueue(store, "member", rejecting, () => undefined);
   assert.equal(rejected.dropped, 2);
   assert.equal(store.snapshot().length, 0);
+});
+
+test("persists and reloads an item with a posted-at timestamp", async () => {
+  const storage = memoryStorage();
+  const postedAt = timestampFromDate(new Date(1_791_695_040_123));
+  const store = createCaptureQueueStore(storage, ["ua.privatbank.ap24"]);
+  await store.hydrate("member");
+  await store.enqueue("member", { ...queued(1), notification: { ...notification(1), postedAt } });
+  assert.equal(store.snapshot().length, 1);
+
+  const reloaded = createCaptureQueueStore(storage, ["ua.privatbank.ap24"]);
+  await reloaded.hydrate("member");
+  const sent: CapturedNotification[] = [];
+  await flushCaptureQueue(reloaded, "member", acceptingClient(sent) as never, () => undefined);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]?.postedAt?.seconds, postedAt.seconds);
+  assert.equal(sent[0]?.postedAt?.nanos, postedAt.nanos);
+  assert.equal(reloaded.snapshot().length, 0);
 });
