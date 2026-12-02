@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nnc/family-manager/services/telegram/internal/bot/bottest"
 	"github.com/nnc/family-manager/services/telegram/internal/i18n"
 
 	"github.com/nnc/family-manager/services/telegram/internal/session"
@@ -13,18 +14,18 @@ import (
 
 type fixture struct {
 	bot      *Bot
-	api      *fakeAPI
-	sessions *fakeSessions
-	states   *fakeStates
+	api      *bottest.API
+	sessions *bottest.Sessions
+	states   *bottest.States
 	prefs    *fakePrefs
 	ran      []string
 }
 
 func newFixture(t *testing.T, commands ...Command) *fixture {
 	t.Helper()
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
-	states := &fakeStates{}
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
+	states := &bottest.States{}
 	prefs := &fakePrefs{locale: "uk"}
 	f := &fixture{api: api, sessions: sessions, states: states, prefs: prefs}
 
@@ -42,7 +43,7 @@ func newFixture(t *testing.T, commands ...Command) *fixture {
 	f.bot = New(Options{
 		Name:     "finance",
 		Intro:    "test bot",
-		API:      api.client(t),
+		API:      api.Client(t),
 		Sessions: sessions,
 		States:   states,
 		Prefs:    prefs,
@@ -72,27 +73,27 @@ func TestConnectLearnsTheUsername(t *testing.T) {
 func TestUnknownCommandPointsAtHelp(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/nonsense"))
+	f.bot.Handle(context.Background(), bottest.Message("/nonsense"))
 
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.Unknown))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.Unknown))
 }
 
 func TestHelpListsTheMenuCommand(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/help"))
+	f.bot.Handle(context.Background(), bottest.Message("/help"))
 
-	contains(t, f.api.last(t), "/menu")
+	bottest.Contains(t, f.api.Last(t), "/menu")
 }
 
 func TestHelpListsEveryCommand(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/help"))
+	f.bot.Handle(context.Background(), bottest.Message("/help"))
 
-	reply := f.api.last(t)
+	reply := f.api.Last(t)
 	for _, want := range []string{"/ping", "/menu", "/unlink", "test bot"} {
-		contains(t, reply, want)
+		bottest.Contains(t, reply, want)
 	}
 	if strings.Contains(reply, "/start") {
 		t.Fatalf("help advertises /start, which only arrives through a deep link: %q", reply)
@@ -102,9 +103,9 @@ func TestHelpListsEveryCommand(t *testing.T) {
 func TestPrivateCommandRequiresALink(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/ping"))
+	f.bot.Handle(context.Background(), bottest.Message("/ping"))
 
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.LinkTitle))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.LinkTitle))
 	if len(f.ran) != 0 {
 		t.Fatal("the command ran without a session")
 	}
@@ -112,32 +113,32 @@ func TestPrivateCommandRequiresALink(t *testing.T) {
 
 func TestLinkedCommandSeesTheSession(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
-	f.bot.Handle(context.Background(), message("/ping"))
+	f.bot.Handle(context.Background(), bottest.Message("/ping"))
 
-	contains(t, f.api.last(t), "pong for user-1")
+	bottest.Contains(t, f.api.Last(t), "pong for user-1")
 }
 
 func TestStartWithAPayloadRedeemsIt(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/start link-token-abc"))
+	f.bot.Handle(context.Background(), bottest.Message("/start link-token-abc"))
 
-	if len(f.sessions.redeemed) != 1 || f.sessions.redeemed[0] != "link-token-abc" {
-		t.Fatalf("redeemed = %v", f.sessions.redeemed)
+	if len(f.sessions.Redeemed) != 1 || f.sessions.Redeemed[0] != "link-token-abc" {
+		t.Fatalf("redeemed = %v", f.sessions.Redeemed)
 	}
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.LinkedTitle))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.LinkedTitle))
 }
 
 func TestStartLeavesTheChatSignedInForTheHomePanel(t *testing.T) {
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
 	var sawToken string
 
 	b := New(Options{
-		Name: "finance", Intro: "test bot", API: api.client(t), Sessions: sessions,
-		States: &fakeStates{},
+		Name: "finance", Intro: "test bot", API: api.Client(t), Sessions: sessions,
+		States: &bottest.States{},
 		Home: func(ctx context.Context, c *Context) (string, Keyboard, error) {
 			if c.Session() == nil {
 				return "", nil, errBoom
@@ -147,11 +148,11 @@ func TestStartLeavesTheChatSignedInForTheHomePanel(t *testing.T) {
 		},
 	})
 
-	b.Handle(context.Background(), message("/start link-token-abc"))
+	b.Handle(context.Background(), bottest.Message("/start link-token-abc"))
 
-	reply := api.last(t)
-	contains(t, reply, i18n.T(i18n.Default, i18n.LinkedTitle))
-	contains(t, reply, "home panel")
+	reply := api.Last(t)
+	bottest.Contains(t, reply, i18n.T(i18n.Default, i18n.LinkedTitle))
+	bottest.Contains(t, reply, "home panel")
 	if sawToken != "access-1" {
 		t.Fatalf("home panel ran without the freshly redeemed session (token %q)", sawToken)
 	}
@@ -159,51 +160,51 @@ func TestStartLeavesTheChatSignedInForTheHomePanel(t *testing.T) {
 
 func TestStartWhenAlreadyLinkedShowsTheHomePanel(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 
-	f.bot.Handle(context.Background(), message("/start"))
+	f.bot.Handle(context.Background(), bottest.Message("/start"))
 
-	reply := f.api.last(t)
-	contains(t, reply, i18n.T(i18n.Default, i18n.LinkedAlready))
-	contains(t, reply, "home panel")
+	reply := f.api.Last(t)
+	bottest.Contains(t, reply, i18n.T(i18n.Default, i18n.LinkedAlready))
+	bottest.Contains(t, reply, "home panel")
 }
 
 func TestStartWithAStaleTokenAsksForAFreshOne(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.err = session.ErrLinkAgain
+	f.sessions.Err = session.ErrLinkAgain
 
-	f.bot.Handle(context.Background(), message("/start stale"))
+	f.bot.Handle(context.Background(), bottest.Message("/start stale"))
 
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.LinkSpentAgain))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.LinkSpentAgain))
 }
 
 func TestUnlinkRevokesTheSession(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), message("/unlink"))
+	f.bot.Handle(context.Background(), bottest.Message("/unlink"))
 
-	if len(f.sessions.unlinked) != 1 {
+	if len(f.sessions.Unlinked) != 1 {
 		t.Fatal("unlink did not reach the store")
 	}
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.Unlinked))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.Unlinked))
 }
 
 func TestUnlinkWithoutALinkIsHarmless(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), message("/unlink"))
+	f.bot.Handle(context.Background(), bottest.Message("/unlink"))
 
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.UnlinkNothing))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.UnlinkNothing))
 }
 
 func TestCommandNameIgnoresTheBotSuffix(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), message("/ping@fm_test_bot"))
+	f.bot.Handle(context.Background(), bottest.Message("/ping@fm_test_bot"))
 
-	contains(t, f.api.last(t), "pong")
+	bottest.Contains(t, f.api.Last(t), "pong")
 }
 
 func TestInputErrorsAreShownToTheUser(t *testing.T) {
@@ -216,9 +217,9 @@ func TestInputErrorsAreShownToTheUser(t *testing.T) {
 		},
 	})
 
-	f.bot.Handle(context.Background(), message("/boom"))
+	f.bot.Handle(context.Background(), bottest.Message("/boom"))
 
-	contains(t, f.api.last(t), "I need an amount")
+	bottest.Contains(t, f.api.Last(t), "I need an amount")
 }
 
 func TestInternalErrorsStayOpaque(t *testing.T) {
@@ -229,10 +230,10 @@ func TestInternalErrorsStayOpaque(t *testing.T) {
 		Run:    func(context.Context, *Context) error { return errBoom },
 	})
 
-	f.bot.Handle(context.Background(), message("/boom"))
+	f.bot.Handle(context.Background(), bottest.Message("/boom"))
 
-	reply := f.api.last(t)
-	contains(t, reply, i18n.T(i18n.Default, i18n.Failed))
+	reply := f.api.Last(t)
+	bottest.Contains(t, reply, i18n.T(i18n.Default, i18n.Failed))
 	if got := reply; got == errBoom.Error() {
 		t.Fatal("the raw error reached the user")
 	}
@@ -245,10 +246,10 @@ func TestConnectPublishesTheCommandMenu(t *testing.T) {
 		t.Fatalf("Connect: %v", err)
 	}
 
-	f.api.mu.Lock()
-	defer f.api.mu.Unlock()
+	f.api.Mu.Lock()
+	defer f.api.Mu.Unlock()
 	var names []string
-	for _, c := range f.api.commands {
+	for _, c := range f.api.Commands {
 		names = append(names, c.Command)
 	}
 	joined := strings.Join(names, ",")
@@ -264,34 +265,34 @@ func TestConnectPublishesTheCommandMenu(t *testing.T) {
 
 func TestMenuRendersTheHomePanel(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), message("/menu"))
+	f.bot.Handle(context.Background(), bottest.Message("/menu"))
 
-	msg := f.api.lastMessage(t)
-	contains(t, msg.Text, "home panel")
+	msg := f.api.LastMessage(t)
+	bottest.Contains(t, msg.Text, "home panel")
 	if msg.ParseMode != "HTML" {
 		t.Fatalf("parse mode = %q, want HTML", msg.ParseMode)
 	}
-	if got := f.api.buttons(t); len(got) != 1 || got[0] != "Ping=ping:1" {
+	if got := f.api.Buttons(t); len(got) != 1 || got[0] != "Ping=ping:1" {
 		t.Fatalf("buttons = %v", got)
 	}
 }
 
 func TestCallbackEditsTheMessageInPlace(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), callback("ping:7"))
+	f.bot.Handle(context.Background(), bottest.Callback("ping:7"))
 
-	msg := f.api.lastMessage(t)
-	if !msg.edited {
+	msg := f.api.LastMessage(t)
+	if !msg.Edited {
 		t.Fatal("the callback sent a new message instead of editing")
 	}
 	if msg.MessageID != 555 {
 		t.Fatalf("edited message id = %d, want 555", msg.MessageID)
 	}
-	contains(t, msg.Text, "pong panel")
+	bottest.Contains(t, msg.Text, "pong panel")
 	if len(f.ran) != 1 || f.ran[0] != "cb:7" {
 		t.Fatalf("handler saw %v, want the payload 7", f.ran)
 	}
@@ -299,24 +300,24 @@ func TestCallbackEditsTheMessageInPlace(t *testing.T) {
 
 func TestCallbackIsAlwaysAnswered(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), callback("ping:1"))
+	f.bot.Handle(context.Background(), bottest.Callback("ping:1"))
 
-	f.api.mu.Lock()
-	defer f.api.mu.Unlock()
-	if len(f.api.toasts) == 0 {
+	f.api.Mu.Lock()
+	defer f.api.Mu.Unlock()
+	if len(f.api.Toasts) == 0 {
 		t.Fatal("the spinner was left running: no answerCallbackQuery")
 	}
 }
 
 func TestStaleCallbackIsExplained(t *testing.T) {
 	f := newFixture(t)
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
 
-	f.bot.Handle(context.Background(), callback("gone:1"))
+	f.bot.Handle(context.Background(), bottest.Callback("gone:1"))
 
-	if got := f.api.lastToast(t); !strings.Contains(got, i18n.T(i18n.Default, i18n.StaleButton)) {
+	if got := f.api.LastToast(t); !strings.Contains(got, i18n.T(i18n.Default, i18n.StaleButton)) {
 		t.Fatalf("toast = %q", got)
 	}
 }
@@ -324,35 +325,35 @@ func TestStaleCallbackIsExplained(t *testing.T) {
 func TestCallbackFromAnUnlinkedChatIsRefused(t *testing.T) {
 	f := newFixture(t)
 
-	f.bot.Handle(context.Background(), callback("ping:1"))
+	f.bot.Handle(context.Background(), bottest.Callback("ping:1"))
 
-	contains(t, f.api.last(t), i18n.T(i18n.Default, i18n.LinkTitle))
+	bottest.Contains(t, f.api.Last(t), i18n.T(i18n.Default, i18n.LinkTitle))
 	if len(f.ran) != 0 {
 		t.Fatal("the callback ran without a session")
 	}
 }
 
 func TestFreeTextGoesToTheTextHandler(t *testing.T) {
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
-	sessions.linked[42] = &session.Session{UserID: "user-1"}
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
+	sessions.Linked[42] = &session.Session{UserID: "user-1"}
 	var seen string
 
 	b := New(Options{
-		Name: "finance", Intro: "test bot", API: api.client(t), Sessions: sessions,
-		States: &fakeStates{},
+		Name: "finance", Intro: "test bot", API: api.Client(t), Sessions: sessions,
+		States: &bottest.States{},
 		OnText: func(ctx context.Context, c *Context) error {
 			seen = c.Args
 			return c.Reply(ctx, "got it")
 		},
 	})
 
-	b.Handle(context.Background(), message("250 groceries"))
+	b.Handle(context.Background(), bottest.Message("250 groceries"))
 
 	if seen != "250 groceries" {
 		t.Fatalf("text handler saw %q", seen)
 	}
-	contains(t, api.last(t), "got it")
+	bottest.Contains(t, api.Last(t), "got it")
 }
 
 func TestStateIsStoredAndCleared(t *testing.T) {
@@ -366,45 +367,45 @@ func TestStateIsStoredAndCleared(t *testing.T) {
 		},
 	})
 
-	f.bot.Handle(context.Background(), message("/arm"))
-	if f.states.kind != "await" || f.states.payload["category"] != "Groceries" {
-		t.Fatalf("state = %q %v", f.states.kind, f.states.payload)
+	f.bot.Handle(context.Background(), bottest.Message("/arm"))
+	if f.states.Kind != "await" || f.states.Payload["category"] != "Groceries" {
+		t.Fatalf("state = %q %v", f.states.Kind, f.states.Payload)
 	}
 
-	f.sessions.linked[42] = &session.Session{UserID: "user-1"}
-	f.bot.Handle(context.Background(), message("/menu"))
-	if f.states.kind != "" {
+	f.sessions.Linked[42] = &session.Session{UserID: "user-1"}
+	f.bot.Handle(context.Background(), bottest.Message("/menu"))
+	if f.states.Kind != "" {
 		t.Fatal("running a command left the pending flow armed")
 	}
 }
 
 func TestHTMLIsEscapedInHelp(t *testing.T) {
-	api := newFakeAPI(t)
+	api := bottest.NewAPI(t)
 	b := New(Options{
-		Name: "finance", Intro: "bread & butter <budget>", API: api.client(t),
-		Sessions: newFakeSessions(), States: &fakeStates{},
+		Name: "finance", Intro: "bread & butter <budget>", API: api.Client(t),
+		Sessions: bottest.NewSessions(), States: &bottest.States{},
 	})
 
-	b.Handle(context.Background(), message("/help"))
+	b.Handle(context.Background(), bottest.Message("/help"))
 
-	text := api.last(t)
+	text := api.Last(t)
 	if strings.Contains(text, "<budget>") {
 		t.Fatalf("unescaped angle brackets reached telegram: %q", text)
 	}
-	contains(t, text, "&amp; butter &lt;budget&gt;")
+	bottest.Contains(t, text, "&amp; butter &lt;budget&gt;")
 }
 
 func TestBotsIgnoreOtherBotsAndEmptyText(t *testing.T) {
 	f := newFixture(t)
 
-	update := message("/ping")
+	update := bottest.Message("/ping")
 	update.Message.From.IsBot = true
 	f.bot.Handle(context.Background(), update)
 
-	f.bot.Handle(context.Background(), message("   "))
+	f.bot.Handle(context.Background(), bottest.Message("   "))
 	f.bot.Handle(context.Background(), telegram.Update{UpdateID: 7})
 
-	if texts := f.api.texts(); len(texts) != 0 {
+	if texts := f.api.Texts(); len(texts) != 0 {
 		t.Fatalf("sent %v, want nothing", texts)
 	}
 }
@@ -424,9 +425,9 @@ func TestLongRepliesAreSplit(t *testing.T) {
 		},
 	})
 
-	f.bot.Handle(context.Background(), message("/long"))
+	f.bot.Handle(context.Background(), bottest.Message("/long"))
 
-	if got := len(f.api.texts()); got < 2 {
+	if got := len(f.api.Texts()); got < 2 {
 		t.Fatalf("sent %d messages, want the text split", got)
 	}
 }
