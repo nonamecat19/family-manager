@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import type { Client } from "@connectrpc/connect";
-import type { CaptureQueueStore, QueueStorage } from "@fm/api/capture";
+import type { CaptureQueueStore, FlushOutcome, QueueStorage } from "@fm/api/capture";
 import {
   CapturedNotificationSchema,
   CaptureService,
@@ -32,7 +32,7 @@ export interface CaptureQueueFlow {
     owner: string,
     captureClient: Client<typeof CaptureService>,
     scheduleRetry: (delay: number) => void,
-  ): Promise<void>;
+  ): Promise<FlushOutcome | void>;
 }
 
 function createMemoryStorage(): QueueStorage {
@@ -101,7 +101,10 @@ export async function flushNativeCaptureQueue(
     },
   });
 
-  await flow.flushCaptureQueue(store, options.ownerId, acknowledgedClient, options.scheduleRetry ?? (() => {}));
+  const outcome = await flow.flushCaptureQueue(store, options.ownerId, acknowledgedClient, options.scheduleRetry ?? (() => {}));
+  for (const key of outcome?.droppedIds ?? []) {
+    if (nativeKeys.has(key)) acknowledged.add(key);
+  }
   if (acknowledged.size > 0) {
     await options.nativeQueue.acknowledgeNotifications([...acknowledged]);
   }

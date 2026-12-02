@@ -126,10 +126,51 @@ test("headless upload never writes notification contents to console output", asy
   }
 });
 
-test("headless upload acknowledges only accepted notifications", async () => {
+test("headless upload acknowledges accepted notifications through the client", async () => {
   assert.deepEqual((await runCase("success")).acknowledged, [[fixture.key]]);
   assert.deepEqual((await runCase("retry")).acknowledged, []);
   assert.deepEqual((await runCase("failure")).acknowledged, []);
+});
+
+test("headless upload acknowledges the notifications the queue dropped as permanently refused", async () => {
+  const native = ["accepted-key", "refused-key", "invalid-key", "retry-key"].map((key) => ({ ...fixture, key }));
+  const acknowledged: string[][] = [];
+  const client = {
+    getCaptureSettings: async () => ({
+      settings: create(CaptureSettingsSchema, { enabled: true, allowedPackages: [fixture.packageName] }),
+    }),
+    submitNotifications: async ({ notifications }: { notifications: Array<{ notificationKey: string }> }) =>
+      create(SubmitNotificationsResponseSchema, {
+        results: notifications.map((item) =>
+          create(SubmitItemResultSchema, { notificationKey: item.notificationKey, result: SubmitResult.ACCEPTED }),
+        ),
+      }),
+  } as unknown as Client<typeof CaptureService>;
+  const queueFlow: CaptureQueueFlow = {
+    createCaptureQueueStore: () => ({ hydrate: async () => {}, enqueue: async () => {} }) as unknown as CaptureQueueStore,
+    flushCaptureQueue: async (_store, _owner, captureClient) => {
+      await captureClient.submitNotifications({
+        notifications: [create(CapturedNotificationSchema, { notificationKey: "accepted-key" })],
+      });
+      return { dropped: 3, droppedIds: ["refused-key", "invalid-key", "not-native-key"] };
+    },
+  };
+
+  await flushNativeCaptureQueue({
+    nativeQueue: {
+      drainNotificationQueue: async () => native,
+      acknowledgeNotifications: async (keys) => {
+        acknowledged.push(keys);
+      },
+    },
+    ownerId: "fixture-user",
+    deviceId: "fixture-device",
+    getAccessToken: async () => "fixture-token",
+    getTokenSubject: () => "fixture-user",
+    createCaptureClient: () => client,
+  }, queueFlow);
+
+  assert.deepEqual(acknowledged, [["accepted-key", "refused-key", "invalid-key"]]);
 });
 
 test("headless upload binds the RPC client to the token whose subject was validated", async () => {

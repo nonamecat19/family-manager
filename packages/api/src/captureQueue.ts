@@ -256,7 +256,7 @@ export async function flushCaptureQueue(
   scheduleRetry: (delay: number) => void,
   now: () => number = Date.now,
 ): Promise<FlushOutcome> {
-  const outcome: FlushOutcome = { dropped: 0 };
+  const outcome: FlushOutcome = { dropped: 0, droppedIds: [] };
   await store.hydrate(owner);
   if (store.owner() !== owner) return outcome;
   const pending = store.snapshot().filter((item) => !item.rejection);
@@ -270,6 +270,7 @@ export async function flushCaptureQueue(
 
 export interface FlushOutcome {
   dropped: number;
+  droppedIds: string[];
 }
 
 interface FlushContext {
@@ -295,6 +296,7 @@ async function submitBatch(context: FlushContext, batch: QueuedNotification[]): 
       if (batch.length === 1 && only) {
         await store.dequeue(owner, only.clientId);
         outcome.dropped += 1;
+        outcome.droppedIds.push(only.clientId);
         return true;
       }
       const middle = Math.ceil(batch.length / 2);
@@ -313,6 +315,7 @@ async function submitBatch(context: FlushContext, batch: QueuedNotification[]): 
         if (result.rejectReason === SubmitRejectReason.NOT_ALLOWED || result.rejectReason === SubmitRejectReason.INVALID) {
           await store.dequeue(owner, item.clientId);
           outcome.dropped += 1;
+          outcome.droppedIds.push(item.clientId);
         } else {
           await store.reject(owner, item.clientId, {
             reason: result.rejectReason,
