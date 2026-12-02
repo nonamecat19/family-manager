@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { test } from "node:test";
 
 import {
@@ -217,4 +218,134 @@ test("caps network retry delay and never writes fixture text to console on succe
       captured.restore();
     }
   }
+});
+
+const NUL = "\u0000";
+
+function dirty(index: number): QueuedNotification {
+  return {
+    clientId: `client-${index}`,
+    capturedAt: 1,
+    attempts: 0,
+    notification: create(CapturedNotificationSchema, {
+      deviceId: `dev${NUL}ice`,
+      notificationKey: `key-${NUL}${index}`,
+      packageName: `ua.privatbank.ap24${NUL}`,
+      title: `fixture${NUL} title`,
+      text: `${NUL}${fixtureText}${NUL}`,
+    }),
+  };
+}
+
+function strings(notification: CapturedNotification) {
+  return {
+    deviceId: notification.deviceId,
+    notificationKey: notification.notificationKey,
+    packageName: notification.packageName,
+    title: notification.title,
+    text: notification.text,
+  };
+}
+
+function cleaned(index: number) {
+  return {
+    deviceId: "device",
+    notificationKey: `key-${index}`,
+    packageName: "ua.privatbank.ap24",
+    title: "fixture title",
+    text: fixtureText,
+  };
+}
+
+function acceptingClient(sent: CapturedNotification[]) {
+  return {
+    submitNotifications: async ({ notifications }: { notifications: CapturedNotification[] }) => {
+      sent.push(...notifications);
+      return create(SubmitNotificationsResponseSchema, {
+        results: notifications.map((item) => create(SubmitItemResultSchema, {
+          notificationKey: item.notificationKey,
+          result: SubmitResult.ACCEPTED,
+        })),
+      });
+    },
+  };
+}
+
+test("strips the NUL character from every string field on enqueue", async () => {
+  const store = createCaptureQueueStore(memoryStorage(), ["ua.privatbank.ap24"]);
+  await store.hydrate("member");
+  await store.enqueue("member", dirty(1));
+  assert.deepEqual(store.snapshot().map((item) => strings(item.notification)), [cleaned(1)]);
+
+  const sent: CapturedNotification[] = [];
+  await flushCaptureQueue(store, "member", acceptingClient(sent) as never, () => undefined);
+  assert.deepEqual(sent.map(strings), [cleaned(1)]);
+  assert.equal(store.snapshot().length, 0);
+});
+
+test("strips the NUL character from items already stored when the queue is loaded", async () => {
+  const storage = memoryStorage();
+  await storage.write("member", JSON.stringify({ version: 1, ownerId: "member", items: [dirty(2)] }));
+  const store = createCaptureQueueStore(storage, ["ua.privatbank.ap24"]);
+  await store.hydrate("member");
+  assert.deepEqual(store.snapshot().map((item) => strings(item.notification)), [cleaned(2)]);
+
+  const sent: CapturedNotification[] = [];
+  await flushCaptureQueue(store, "member", acceptingClient(sent) as never, () => undefined);
+  assert.deepEqual(sent.map(strings), [cleaned(2)]);
+  assert.equal(store.snapshot().length, 0);
+});
+
+test("drops and counts an item the server refuses as invalid_argument without blocking the items after it", async () => {
+  const store = createCaptureQueueStore(memoryStorage(), ["ua.privatbank.ap24"]);
+  await store.hydrate("member");
+  for (let index = 0; index < 60; index++) await store.enqueue("member", queued(index));
+  const refused = "key-7";
+  const sent: CapturedNotification[] = [];
+  const accepting = acceptingClient(sent);
+  const client = {
+    submitNotifications: async (request: { notifications: CapturedNotification[] }) => {
+      if (request.notifications.some((item) => item.notificationKey === refused)) {
+        throw new ConnectError("text must not contain the NUL character", Code.InvalidArgument);
+      }
+      return accepting.submitNotifications(request);
+    },
+  } as never;
+  const scheduled: number[] = [];
+
+  const outcome = await flushCaptureQueue(store, "member", client, (delay) => scheduled.push(delay));
+  assert.deepEqual(scheduled, []);
+  assert.equal(store.snapshot().length, 0);
+  assert.equal(outcome.dropped, 1);
+  assert.equal(sent.length, 59);
+  assert.equal(sent.some((item) => item.notificationKey === refused), false);
+});
+
+test("counts every permanent refusal and keeps retrying a batch refused with a retryable code", async () => {
+  const store = createCaptureQueueStore(memoryStorage(), ["ua.privatbank.ap24"]);
+  await store.hydrate("member");
+  await store.enqueue("member", queued(1));
+  await store.enqueue("member", queued(2));
+  const client = {
+    submitNotifications: async () => { throw new ConnectError("busy", Code.Unavailable); },
+  } as never;
+  const scheduled: number[] = [];
+
+  const outcome = await flushCaptureQueue(store, "member", client, (delay) => scheduled.push(delay));
+  assert.equal(outcome.dropped, 0);
+  assert.deepEqual(store.snapshot().map((item) => item.attempts), [1, 1]);
+  assert.deepEqual(scheduled, [2000]);
+
+  const rejecting = {
+    submitNotifications: async ({ notifications }: { notifications: CapturedNotification[] }) => create(SubmitNotificationsResponseSchema, {
+      results: notifications.map((item) => create(SubmitItemResultSchema, {
+        notificationKey: item.notificationKey,
+        result: SubmitResult.REJECTED,
+        rejectReason: item.notificationKey === "key-1" ? SubmitRejectReason.INVALID : SubmitRejectReason.NOT_ALLOWED,
+      })),
+    }),
+  } as never;
+  const rejected = await flushCaptureQueue(store, "member", rejecting, () => undefined);
+  assert.equal(rejected.dropped, 2);
+  assert.equal(store.snapshot().length, 0);
 });
