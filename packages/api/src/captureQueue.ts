@@ -1,6 +1,12 @@
-import { type Client } from "@connectrpc/connect";
-import { SubmitRejectReason, SubmitResult } from "@fm/sdk/capture/v1/capture_pb";
-import type { CaptureService, CapturedNotification, CaptureSettings } from "@fm/sdk/capture/v1/capture_pb";
+import { create, ScalarType } from "@bufbuild/protobuf";
+import { Code, ConnectError, type Client } from "@connectrpc/connect";
+import { CapturedNotificationSchema, SubmitRejectReason, SubmitResult } from "@fm/sdk/capture/v1/capture_pb";
+import type {
+  CaptureService,
+  CapturedNotification,
+  CaptureSettings,
+  SubmitNotificationsResponse,
+} from "@fm/sdk/capture/v1/capture_pb";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface QueuedNotification {
@@ -37,6 +43,26 @@ const MAX_RETRIES = 5;
 function retryDelay(items: QueuedNotification[]): number {
   const attempts = items.reduce((max, item) => Math.max(max, item.attempts), 0);
   return Math.min(BASE_RETRY_DELAY_MS * 2 ** Math.min(attempts, MAX_RETRIES), MAX_RETRY_DELAY_MS);
+}
+
+const STRING_FIELDS = CapturedNotificationSchema.fields
+  .filter((field) => field.fieldKind === "scalar" && field.scalar === ScalarType.STRING)
+  .map((field) => field.localName);
+
+export function withoutNUL(notification: CapturedNotification): CapturedNotification {
+  const source = notification as unknown as Record<string, unknown>;
+  const fields: Record<string, unknown> = Object.fromEntries(
+    Object.entries(source).filter(([name]) => name !== "$typeName"),
+  );
+  for (const name of STRING_FIELDS) {
+    const value = source[name];
+    fields[name] = typeof value === "string" ? value.replaceAll("\u0000", "") : "";
+  }
+  return create(CapturedNotificationSchema, fields);
+}
+
+function cleanItem(item: QueuedNotification): QueuedNotification {
+  return { ...item, notification: withoutNUL(item.notification) };
 }
 
 export class QueueOwnerError extends Error {
@@ -104,7 +130,7 @@ export function createCaptureQueueStore(
       const file = asQueueFile(parsed);
       if (!file) return;
       if (file.ownerId !== ownerId) return;
-      publish(filterAllowed(file.items));
+      publish(filterAllowed(file.items.map(cleanItem)));
     } catch {
       // ignore read/parse errors, queue will start fresh
     }
@@ -150,7 +176,7 @@ export function createCaptureQueueStore(
         publish([]);
       }),
     enqueue: (ownerId, item) =>
-      mutate(ownerId, (current) => [...current, item]),
+      mutate(ownerId, (current) => [...current, cleanItem(item)]),
     dequeue: (ownerId, clientId) =>
       mutate(ownerId, (current) => current.filter((item) => item.clientId !== clientId)),
     reject: (ownerId, clientId, rejection) =>
@@ -198,6 +224,7 @@ export interface CaptureQueue {
   rejected: QueuedNotification[];
   online: boolean;
   syncing: boolean;
+  dropped: number;
   ownerId: string | null;
   capture: (notification: CapturedNotification) => Promise<void>;
   flush: () => Promise<void>;
@@ -210,53 +237,89 @@ export async function flushCaptureQueue(
   captureClient: Client<typeof CaptureService>,
   scheduleRetry: (delay: number) => void,
   now: () => number = Date.now,
-): Promise<void> {
+): Promise<FlushOutcome> {
+  const outcome: FlushOutcome = { dropped: 0 };
   await store.hydrate(owner);
-  if (store.owner() !== owner) return;
+  if (store.owner() !== owner) return outcome;
   const pending = store.snapshot().filter((item) => !item.rejection);
   for (let offset = 0; offset < pending.length; offset += MAX_BATCH_SIZE) {
     const batch = pending.slice(offset, offset + MAX_BATCH_SIZE);
+    const delivered = await submitBatch({ store, owner, captureClient, scheduleRetry, now, outcome }, batch);
+    if (!delivered) return outcome;
+  }
+  return outcome;
+}
+
+export interface FlushOutcome {
+  dropped: number;
+}
+
+interface FlushContext {
+  store: CaptureQueueStore;
+  owner: string;
+  captureClient: Client<typeof CaptureService>;
+  scheduleRetry: (delay: number) => void;
+  now: () => number;
+  outcome: FlushOutcome;
+}
+
+async function submitBatch(context: FlushContext, batch: QueuedNotification[]): Promise<boolean> {
+  const { store, owner, captureClient, scheduleRetry, now, outcome } = context;
+  try {
+    let response: SubmitNotificationsResponse;
     try {
-      const response = await captureClient.submitNotifications({
+      response = await captureClient.submitNotifications({
         notifications: batch.map((item) => item.notification),
       });
-      const unresolved: QueuedNotification[] = [];
-      for (const item of batch) {
-        const result = response.results.find((candidate) => candidate.notificationKey === item.notification.notificationKey);
-        if (!result) {
-          unresolved.push(item);
-          continue;
-        }
-        if (result.result === SubmitResult.ACCEPTED || result.result === SubmitResult.DUPLICATE) {
+    } catch (error) {
+      if (ConnectError.from(error).code !== Code.InvalidArgument) throw error;
+      const [only] = batch;
+      if (batch.length === 1 && only) {
+        await store.dequeue(owner, only.clientId);
+        outcome.dropped += 1;
+        return true;
+      }
+      const middle = Math.ceil(batch.length / 2);
+      return (await submitBatch(context, batch.slice(0, middle))) && (await submitBatch(context, batch.slice(middle)));
+    }
+    const unresolved: QueuedNotification[] = [];
+    for (const item of batch) {
+      const result = response.results.find((candidate) => candidate.notificationKey === item.notification.notificationKey);
+      if (!result) {
+        unresolved.push(item);
+        continue;
+      }
+      if (result.result === SubmitResult.ACCEPTED || result.result === SubmitResult.DUPLICATE) {
+        await store.dequeue(owner, item.clientId);
+      } else if (result.result === SubmitResult.REJECTED) {
+        if (result.rejectReason === SubmitRejectReason.NOT_ALLOWED || result.rejectReason === SubmitRejectReason.INVALID) {
           await store.dequeue(owner, item.clientId);
-        } else if (result.result === SubmitResult.REJECTED) {
-          if (result.rejectReason === SubmitRejectReason.NOT_ALLOWED || result.rejectReason === SubmitRejectReason.INVALID) {
-            await store.dequeue(owner, item.clientId);
-          } else {
-            await store.reject(owner, item.clientId, {
-              reason: result.rejectReason,
-              message: "Rejected",
-              at: now(),
-            });
-          }
+          outcome.dropped += 1;
         } else {
-          unresolved.push(item);
+          await store.reject(owner, item.clientId, {
+            reason: result.rejectReason,
+            message: "Rejected",
+            at: now(),
+          });
         }
+      } else {
+        unresolved.push(item);
       }
-      if (unresolved.length > 0) {
-        for (const item of unresolved) {
-          await store.updateAttempts(owner, item.clientId, item.attempts + 1);
-        }
-        scheduleRetry(retryDelay(unresolved));
-        return;
-      }
-    } catch {
-      for (const item of batch) {
+    }
+    if (unresolved.length > 0) {
+      for (const item of unresolved) {
         await store.updateAttempts(owner, item.clientId, item.attempts + 1);
       }
-      scheduleRetry(retryDelay(batch));
-      return;
+      scheduleRetry(retryDelay(unresolved));
+      return false;
     }
+    return true;
+  } catch {
+    for (const item of batch) {
+      await store.updateAttempts(owner, item.clientId, item.attempts + 1);
+    }
+    scheduleRetry(retryDelay(batch));
+    return false;
   }
 }
 
@@ -269,6 +332,7 @@ export function useCaptureQueue(
   const [queued, setQueued] = useState<QueuedNotification[]>([]);
   const [online, setOnline] = useState<boolean>(true);
   const [syncing, setSyncing] = useState<boolean>(false);
+  const [dropped, setDropped] = useState<number>(0);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [allowedPackages, setAllowedPackages] = useState<string[]>([]);
   const storeRef = useRef<CaptureQueueStore | null>(null);
@@ -320,10 +384,11 @@ export function useCaptureQueue(
     if (syncing || Date.now() < retryAfterRef.current) return;
     setSyncing(true);
     try {
-      await flushCaptureQueue(store, owner, captureClient, (delay) => {
+      const outcome = await flushCaptureQueue(store, owner, captureClient, (delay) => {
         retryAfterRef.current = Date.now() + delay;
         setTimeout(() => void flushRef.current(), delay);
       });
+      if (outcome.dropped > 0) setDropped((count) => count + outcome.dropped);
     } catch {
       // ignore flush errors, retry will be scheduled
     } finally {
@@ -365,7 +430,7 @@ export function useCaptureQueue(
   const pending = useMemo(() => queued.filter((item) => !item.rejection), [queued]);
   const rejected = useMemo(() => queued.filter((item) => item.rejection), [queued]);
 
-  return { queued, pending, rejected, online, syncing, ownerId, capture, flush, clearRejected };
+  return { queued, pending, rejected, online, syncing, dropped, ownerId, capture, flush, clearRejected };
 }
 
 export type { CapturedNotification, SubmitItemResult, SubmitResult, SubmitRejectReason, CaptureSettings } from "@fm/sdk/capture/v1/capture_pb";
