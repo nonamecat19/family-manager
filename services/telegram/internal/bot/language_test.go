@@ -31,7 +31,7 @@ func TestCommandDescriptionsAreRegisteredInBothLanguages(t *testing.T) {
 	}
 
 	help := func(language string) string {
-		for _, c := range f.api.menus[language] {
+		for _, c := range f.api.Menus[language] {
 			if c.Command == "help" {
 				return c.Description
 			}

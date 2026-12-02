@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/services/telegram/internal/bot/bottest"
 	"github.com/nnc/family-manager/services/telegram/internal/i18n"
 	"github.com/nnc/family-manager/services/telegram/internal/session"
 )
@@ -39,12 +40,12 @@ func noFamily() error {
 }
 
 func TestNoFamilyRenewsTheTokenAndRetriesOnce(t *testing.T) {
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
-	sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
+	sessions.Linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 	calls := 0
 	b := New(Options{
-		Name: "finance", Intro: "test bot", API: api.client(t), Sessions: sessions, States: &fakeStates{},
+		Name: "finance", Intro: "test bot", API: api.Client(t), Sessions: sessions, States: &bottest.States{},
 		Commands: []Command{{Name: "balance", Help: "balance", Run: func(ctx context.Context, c *Context) error {
 			calls++
 			if calls == 1 {
@@ -54,45 +55,45 @@ func TestNoFamilyRenewsTheTokenAndRetriesOnce(t *testing.T) {
 		}}},
 	})
 
-	b.Handle(context.Background(), message("/balance"))
+	b.Handle(context.Background(), bottest.Message("/balance"))
 
-	if calls != 2 || len(sessions.expired) != 1 {
-		t.Fatalf("calls = %d, expired = %v; want one retry after expiring the token", calls, sessions.expired)
+	if calls != 2 || len(sessions.Expired) != 1 {
+		t.Fatalf("calls = %d, expired = %v; want one retry after expiring the token", calls, sessions.Expired)
 	}
-	contains(t, api.last(t), "balance ok")
+	bottest.Contains(t, api.Last(t), "balance ok")
 }
 
 func TestNoFamilyAfterRetryExplainsWhatToDo(t *testing.T) {
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
-	sessions.linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
+	sessions.Linked[42] = &session.Session{UserID: "user-1", AccessToken: "access-1"}
 	b := New(Options{
-		Name: "finance", Intro: "test bot", API: api.client(t), Sessions: sessions, States: &fakeStates{},
+		Name: "finance", Intro: "test bot", API: api.Client(t), Sessions: sessions, States: &bottest.States{},
 		Commands: []Command{{Name: "balance", Help: "balance", Run: func(context.Context, *Context) error {
 			return noFamily()
 		}}},
 	})
 
-	b.Handle(context.Background(), message("/balance"))
+	b.Handle(context.Background(), bottest.Message("/balance"))
 
-	contains(t, api.last(t), i18n.T(i18n.Default, i18n.NoFamily))
+	bottest.Contains(t, api.Last(t), i18n.T(i18n.Default, i18n.NoFamily))
 }
 
 func TestLinkingWithoutAFamilyConfirmsTheLinkAndExplains(t *testing.T) {
-	api := newFakeAPI(t)
-	sessions := newFakeSessions()
+	api := bottest.NewAPI(t)
+	sessions := bottest.NewSessions()
 	b := New(Options{
-		Name: "finance", Intro: "test bot", API: api.client(t), Sessions: sessions, States: &fakeStates{},
+		Name: "finance", Intro: "test bot", API: api.Client(t), Sessions: sessions, States: &bottest.States{},
 		Home: func(context.Context, *Context) (string, Keyboard, error) { return "", nil, noFamily() },
 	})
 
-	b.Handle(context.Background(), message("/start link-token-abc"))
+	b.Handle(context.Background(), bottest.Message("/start link-token-abc"))
 
-	reply := api.last(t)
-	contains(t, reply, i18n.T(i18n.Default, i18n.LinkedTitle))
-	contains(t, reply, Esc(i18n.T(i18n.Default, i18n.NoFamily)))
-	if len(sessions.redeemed) != 1 {
-		t.Fatalf("redeemed %v; the link token must be spent exactly once", sessions.redeemed)
+	reply := api.Last(t)
+	bottest.Contains(t, reply, i18n.T(i18n.Default, i18n.LinkedTitle))
+	bottest.Contains(t, reply, Esc(i18n.T(i18n.Default, i18n.NoFamily)))
+	if len(sessions.Redeemed) != 1 {
+		t.Fatalf("redeemed %v; the link token must be spent exactly once", sessions.Redeemed)
 	}
 }
 
