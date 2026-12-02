@@ -2,7 +2,7 @@
   "brief": "0016-shared-libraries",
   "base": null,
   "created_at": "2026-12-09T18:22:42.000Z",
-  "updated_at": "2026-12-09T20:57:07.937Z",
+  "updated_at": "2026-12-09T20:58:31.014Z",
   "units": [
     {
       "nodes": [
@@ -471,9 +471,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fba3b013",
       "blocked_reason": null,
       "id": "s20",
       "title": "Move finance onto service/serve, service/config and database.InTx",
@@ -498,9 +498,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8f00f5fc",
       "blocked_reason": null,
       "id": "s21",
       "title": "Move finance's caller and member projection onto service/caller and service/membership",
@@ -524,9 +524,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "3bcb16cb",
       "blocked_reason": null,
       "id": "s22",
       "title": "Move the finance outbox onto service/outbox",
@@ -869,9 +869,9 @@
         "s03"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d76acce7",
       "blocked_reason": null,
       "id": "s34",
       "title": "Move telegram onto service/config and share its Bot API test fake",
