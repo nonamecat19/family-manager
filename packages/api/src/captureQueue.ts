@@ -1,4 +1,5 @@
 import { create, ScalarType } from "@bufbuild/protobuf";
+import { TimestampSchema, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type Client } from "@connectrpc/connect";
 import { CapturedNotificationSchema, SubmitRejectReason, SubmitResult } from "@fm/sdk/capture/v1/capture_pb";
 import type {
@@ -58,7 +59,24 @@ export function withoutNUL(notification: CapturedNotification): CapturedNotifica
     const value = source[name];
     fields[name] = typeof value === "string" ? value.replaceAll("\u0000", "") : "";
   }
+  fields.postedAt = timestampOf(source.postedAt);
   return create(CapturedNotificationSchema, fields);
+}
+
+function timestampOf(value: unknown): Timestamp | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { seconds, nanos } = value as { seconds?: unknown; nanos?: unknown };
+  let whole: bigint;
+  if (typeof seconds === "bigint") whole = seconds;
+  else if (typeof seconds === "string" && /^-?\d+$/.test(seconds)) whole = BigInt(seconds);
+  else if (typeof seconds === "number" && Number.isSafeInteger(seconds)) whole = BigInt(seconds);
+  else return undefined;
+  const fraction = typeof nanos === "number" && Number.isInteger(nanos) && nanos >= 0 && nanos < 1e9 ? nanos : 0;
+  return create(TimestampSchema, { seconds: whole, nanos: fraction });
+}
+
+function encodeBigInt(_key: string, value: unknown): unknown {
+  return typeof value === "bigint" ? value.toString() : value;
 }
 
 function cleanItem(item: QueuedNotification): QueuedNotification {
@@ -116,7 +134,7 @@ export function createCaptureQueueStore(
   async function persist(ownerId: string, next: QueuedNotification[]): Promise<void> {
     requireOwner(ownerId);
     const file: QueueFile = { version: QUEUE_FILE_VERSION, ownerId, items: filterAllowed(next) };
-    await storage.write(ownerId, JSON.stringify(file));
+    await storage.write(ownerId, JSON.stringify(file, encodeBigInt));
     if (owner !== ownerId) return;
     publish(file.items);
   }
