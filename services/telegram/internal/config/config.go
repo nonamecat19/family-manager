@@ -4,13 +4,11 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
-	"github.com/spf13/viper"
-
 	"github.com/nnc/family-manager/libs/go/database"
+	svcconfig "github.com/nnc/family-manager/libs/go/service/config"
 )
 
 type Mode string
@@ -60,18 +58,18 @@ type Config struct {
 
 var botNames = []string{"finance", "recipes", "notes", "family", "tasks"}
 
-func Load() (*Config, error) {
-	v := viper.New()
-	v.SetEnvPrefix("TELEGRAM")
-	v.AutomaticEnv()
+const prefix = "TELEGRAM"
 
-	v.SetDefault("HTTP_PORT", "8080")
-	v.SetDefault("MODE", string(ModePolling))
-	v.SetDefault("POLL_TIMEOUT", 30*time.Second)
-	v.SetDefault("CALL_TIMEOUT", 10*time.Second)
-	v.SetDefault("TASKS_TICK", time.Minute)
-	v.SetDefault("LOG_LEVEL", "info")
-	v.SetDefault("LOG_JSON", false)
+func Load() (*Config, error) {
+	v := svcconfig.New(prefix, map[string]any{
+		"HTTP_PORT":    "8080",
+		"MODE":         string(ModePolling),
+		"POLL_TIMEOUT": 30 * time.Second,
+		"CALL_TIMEOUT": 10 * time.Second,
+		"TASKS_TICK":   time.Minute,
+		"LOG_LEVEL":    "info",
+		"LOG_JSON":     false,
+	})
 
 	cfg := &Config{
 		DatabaseURL:   v.GetString("DATABASE_URL"),
@@ -97,23 +95,23 @@ func Load() (*Config, error) {
 		LogJSON:     v.GetBool("LOG_JSON"),
 	}
 
-	if path := v.GetString("TOKEN_KEY_FILE"); path != "" {
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("config: read TELEGRAM_TOKEN_KEY_FILE: %w", err)
-		}
-		cfg.TokenKey = strings.TrimSpace(string(body))
+	key, ok, err := svcconfig.SecretFile(v, prefix, "TOKEN_KEY")
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		cfg.TokenKey = key
 	}
 
 	for _, name := range botNames {
-		token := strings.TrimSpace(v.GetString(strings.ToUpper(name) + "_TOKEN"))
-		if path := v.GetString(strings.ToUpper(name) + "_TOKEN_FILE"); path != "" {
-			body, err := os.ReadFile(path)
-			if err != nil {
-				return nil, fmt.Errorf("config: read TELEGRAM_%s_TOKEN_FILE: %w",
-					strings.ToUpper(name), err)
-			}
-			token = strings.TrimSpace(string(body))
+		tokenKey := strings.ToUpper(name) + "_TOKEN"
+		token := strings.TrimSpace(v.GetString(tokenKey))
+		fromFile, ok, err := svcconfig.SecretFile(v, prefix, tokenKey)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			token = fromFile
 		}
 		if token == "" {
 			continue
@@ -121,14 +119,14 @@ func Load() (*Config, error) {
 		cfg.Bots = append(cfg.Bots, Bot{Name: name, Token: token})
 	}
 
-	maxConns, err := database.ParseMaxConns(v.GetString("DB_MAX_CONNS"))
+	maxConns, err := svcconfig.MaxConns(v, prefix)
 	if err != nil {
-		return nil, fmt.Errorf("config: TELEGRAM_DB_MAX_CONNS: %w", err)
+		return nil, err
 	}
 	cfg.DBMaxConns = maxConns
-	migrateMode, err := database.ParseMigrationMode(v.GetString("MIGRATE_MODE"))
+	migrateMode, err := svcconfig.MigrateMode(v, prefix)
 	if err != nil {
-		return nil, fmt.Errorf("config: TELEGRAM_MIGRATE_MODE: %w", err)
+		return nil, err
 	}
 	cfg.MigrateMode = migrateMode
 
