@@ -90,6 +90,22 @@ test("a refresh that was in flight at sign-out cannot republish data", async () 
   assert.deepEqual(published.map((s) => s.state), ["signedOut", "signedOut"]);
 });
 
+test("invalidate redraws at once and survives a failing redraw", () => {
+  let redraws = 0;
+  const controller = createWidgetController({
+    widgetIds: ["a"],
+    getClients: async () => null,
+    load: async () => ({}),
+    publish: () => {},
+    redraw: async () => {
+      redraws++;
+      throw new Error("no widget host");
+    },
+  });
+  controller.invalidate();
+  assert.equal(redraws, 1);
+});
+
 test("invalidate drops publishes from runs that started before it", async () => {
   const { controller, published } = setup();
   const refreshing = controller.refreshAll();

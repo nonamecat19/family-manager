@@ -17,6 +17,7 @@ export interface WidgetControllerOptions {
   getClients: ClientsProvider;
   load: WidgetLoader;
   publish: (snapshot: WidgetSnapshot) => Promise<void> | void;
+  redraw?: () => Promise<void>;
   now?: () => Date;
 }
 
@@ -87,6 +88,7 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
 
     invalidate() {
       epoch++;
+      void options.redraw?.().catch(() => undefined);
     },
 
     async signOut() {
