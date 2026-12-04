@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -175,6 +176,46 @@ func (c *Client) SetMyCommands(ctx context.Context, commands []BotCommand, langu
 func IsNotModified(err error) bool {
 	var apiErr *apiError
 	return errors.As(err, &apiErr) && strings.Contains(apiErr.Description, "message is not modified")
+}
+
+var ErrFileTooLarge = errors.New("telegram: the file is too large")
+
+func (c *Client) Download(ctx context.Context, fileID string, limit int64) ([]byte, error) {
+	var file File
+	if err := c.call(ctx, "getFile", getFileParams{FileID: fileID}, &file); err != nil {
+		return nil, err
+	}
+	if file.FileSize > limit {
+		return nil, ErrFileTooLarge
+	}
+	if file.FilePath == "" || !filepath.IsLocal(file.FilePath) {
+		return nil, errors.New("telegram: getFile returned no usable path")
+	}
+
+	endpoint := c.base + "/file/bot" + url.PathEscape(c.token) + "/" + (&url.URL{Path: file.FilePath}).EscapedPath()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, c.sanitize(fmt.Errorf("telegram: new file request: %w", err))
+	}
+	client := *c.http
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, c.sanitize(fmt.Errorf("telegram: download file: %w", err))
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("telegram: download file: status %d", res.StatusCode)
+	}
+
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if err != nil {
+		return nil, c.sanitize(fmt.Errorf("telegram: read file: %w", err))
+	}
+	if int64(len(data)) > limit {
+		return nil, ErrFileTooLarge
+	}
+	return data, nil
 }
 
 func (c *Client) SetWebhook(ctx context.Context, hookURL, secret string) error {

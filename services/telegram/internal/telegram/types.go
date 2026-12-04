@@ -1,5 +1,7 @@
 package telegram
 
+import "encoding/json"
+
 type Update struct {
 	UpdateID      int64          `json:"update_id"`
 	Message       *Message       `json:"message,omitempty"`
@@ -14,6 +16,47 @@ type Message struct {
 	Date      int64           `json:"date"`
 	Text      string          `json:"text,omitempty"`
 	Entities  []MessageEntity `json:"entities,omitempty"`
+
+	Caption       string          `json:"caption,omitempty"`
+	Photo         []PhotoSize     `json:"photo,omitempty"`
+	Document      *Document       `json:"document,omitempty"`
+	MediaGroupID  string          `json:"media_group_id,omitempty"`
+	ForwardOrigin json.RawMessage `json:"forward_origin,omitempty"`
+	ForwardDate   int64           `json:"forward_date,omitempty"`
+}
+
+func (m *Message) Forwarded() bool {
+	return m.ForwardDate != 0 || (len(m.ForwardOrigin) > 0 && string(m.ForwardOrigin) != "null")
+}
+
+func (m *Message) Body() string {
+	if m.Text != "" {
+		return m.Text
+	}
+	return m.Caption
+}
+
+type PhotoSize struct {
+	FileID   string `json:"file_id"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	FileSize int64  `json:"file_size,omitempty"`
+}
+
+type Document struct {
+	FileID   string `json:"file_id"`
+	MimeType string `json:"mime_type,omitempty"`
+	FileSize int64  `json:"file_size,omitempty"`
+}
+
+type File struct {
+	FileID   string `json:"file_id"`
+	FileSize int64  `json:"file_size,omitempty"`
+	FilePath string `json:"file_path,omitempty"`
+}
+
+type getFileParams struct {
+	FileID string `json:"file_id"`
 }
 
 type MessageEntity struct {
