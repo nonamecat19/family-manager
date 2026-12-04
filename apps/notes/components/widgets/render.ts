@@ -1,57 +1,40 @@
-import { buildTile, readSnapshot, type SnapshotJson, type TileButton, type TileContent } from "@fm/widgets";
+import { buildTile, readSnapshot, type TileButton } from "@fm/widgets";
 import { renderTile } from "@fm/widgets/android";
 import type { WidgetInfo } from "react-native-android-widget";
 
 import { headlessI18n } from "../i18n/index.ts";
+import { tileContent, tileTitle } from "./content.ts";
 import { noteLink, notesWidgets } from "./declarations.ts";
-import type { NotesTileData } from "./snapshot.ts";
-
-type WidgetTranslate = Awaited<ReturnType<typeof headlessI18n>>["t"];
-type WidgetKey = Parameters<WidgetTranslate>[0];
+import { snapshotFor } from "./owned.ts";
+import { isContentHidden } from "./privacy.ts";
+import { currentOwner } from "./session.ts";
 
 export const NEW_NOTE_ACTION = "FM_NEW_NOTE";
 
-const TITLES: Record<string, WidgetKey> = {
-  NotesRecent: "widgets.recentNotesTitle",
-  NotesStarred: "widgets.starredNotesTitle",
-  NotesNew: "widgets.newNoteTitle",
-};
-
-function content(widgetId: string, data: NotesTileData, t: WidgetTranslate): TileContent | null {
-  if (widgetId === "NotesNew") {
-    return { rows: [{ key: "new", title: t("widgets.newNoteDescription") }] };
-  }
-  return {
-    rows: data.notes.map((note) => ({
-      key: note.id,
-      title: note.title || note.preview || t("widgets.newNoteTitle"),
-      detail: note.title ? note.preview || undefined : undefined,
-      uri: noteLink(note.id),
-    })),
-  };
-}
-
 export async function renderNotesWidget(widgetId: string, info: WidgetInfo) {
   const { t } = await headlessI18n();
-  const titleKey = TITLES[widgetId];
+  const owner = await currentOwner();
+  const hidden = isContentHidden();
+  const snapshot = snapshotFor(readSnapshot(widgetId), owner);
+  const checklist = widgetId === "NotesChecklist";
   const buttons: TileButton[] =
     widgetId === "NotesNew"
       ? [{ label: t("widgets.newNoteAction"), action: NEW_NOTE_ACTION }]
       : [];
   const model = buildTile({
-    title: titleKey ? t(titleKey) : widgetId,
+    title: tileTitle(widgetId, snapshot?.data ?? null, hidden, t),
     uri: `${notesWidgets.scheme}://`,
-    snapshot: readSnapshot(widgetId),
+    snapshot,
     labels: {
       signIn: t("widgets.signIn"),
       errorTitle: t("widgets.errorTitle"),
       retry: t("widgets.retry"),
-      emptyTitle: t("widgets.emptyTitle"),
-      emptyBody: t("widgets.emptyBody"),
+      emptyTitle: t(checklist ? "widgets.checklistEmptyTitle" : "widgets.emptyTitle"),
+      emptyBody: t(checklist ? "widgets.checklistEmptyBody" : "widgets.emptyBody"),
       updatedAt: (when) => t("widgets.updatedAt", { when }),
     },
     buttons,
-    content: (data: SnapshotJson) => content(widgetId, data as unknown as NotesTileData, t),
+    content: (data) => tileContent({ widgetId, data, owner, hidden, link: noteLink, t }),
   });
   return renderTile(model, info);
 }

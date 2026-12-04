@@ -1,0 +1,25 @@
+import type { SnapshotJson, WidgetSnapshot } from "@fm/widgets";
+
+type OwnerReader = () => Promise<string>;
+
+export function ownerOf(claims: { userId: string; familyId: string } | null): string {
+  return claims ? `${claims.familyId}:${claims.userId}` : "";
+}
+
+export async function loadOwned(
+  currentOwner: OwnerReader,
+  load: () => Promise<Record<string, SnapshotJson>>,
+): Promise<Record<string, SnapshotJson>> {
+  const owner = await currentOwner();
+  if (!owner) throw new Error("no signed-in owner for the widgets");
+  const loaded = await load();
+  if ((await currentOwner()) !== owner) throw new Error("the signed-in owner changed while widgets loaded");
+  return Object.fromEntries(Object.entries(loaded).map(([id, data]) => [id, { owner, data }]));
+}
+
+export function snapshotFor(snapshot: WidgetSnapshot | null, owner: string): WidgetSnapshot | null {
+  if (!owner) return snapshot ? { ...snapshot, state: "signedOut", data: null } : null;
+  if (snapshot?.state !== "ok") return snapshot;
+  const stored = snapshot.data as { owner?: string; data?: SnapshotJson } | null;
+  return stored?.owner === owner ? { ...snapshot, data: stored.data ?? null } : null;
+}

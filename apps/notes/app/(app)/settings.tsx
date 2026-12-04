@@ -12,6 +12,7 @@ import {
   SettingsGroup,
   SettingsLinkRow,
   SettingsSection,
+  SettingsToggleRow,
   TelegramSection,
 } from "@fm/ui";
 import Constants from "expo-constants";
@@ -22,6 +23,7 @@ import { Text, View } from "react-native";
 
 import { useI18n } from "../../components/i18n/index.ts";
 import { refusalText, useCaptureQueue } from "../../components/offline/index.ts";
+import { useHiddenContent } from "../../components/widgets/useHiddenContent";
 
 const SIGN_OUT_FLUSH_MS = 4_000;
 
@@ -34,6 +36,7 @@ export default function SettingsScreen() {
   const { signOut } = useAuth();
   const queue = useCaptureQueue();
   const [signingOut, setSigningOut] = useState(false);
+  const widgetContent = useHiddenContent();
   const telegram = useTelegramLink({ bot: telegramBot, open: Linking.openURL });
   const notifications = useNotificationPreferences();
   const setNotifications = useSetNotificationPreferences();
@@ -142,6 +145,18 @@ export default function SettingsScreen() {
           value={locale}
           onChange={setLocale}
         />
+
+        {widgetContent ? (
+          <SettingsSection title={t("settings.widgets")} hint={t("settings.widgetsHint")}>
+            <SettingsGroup>
+              <SettingsToggleRow
+                label={t("settings.widgetsHide")}
+                value={widgetContent.hidden}
+                onValueChange={widgetContent.setHidden}
+              />
+            </SettingsGroup>
+          </SettingsSection>
+        ) : null}
 
         <TelegramSection
           strings={{
