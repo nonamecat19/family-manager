@@ -557,9 +557,9 @@
         "n09"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a2a08989",
       "blocked_reason": null,
       "id": "n27",
       "title": "Turn a checklist item into a task",
@@ -692,5 +692,5 @@
       "notes": "Replace the section explaining why notes has no images. Document sync, retention and the order for releasing the server before the apps."
     }
   ],
-  "updated_at": "2026-12-08T13:44:16.479Z"
+  "updated_at": "2026-12-08T21:08:16.978Z"
 }
