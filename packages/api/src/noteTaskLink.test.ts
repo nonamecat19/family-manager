@@ -24,8 +24,9 @@ function creating(opts: { existed?: boolean; linkedTo?: string; linkError?: Code
       createTask: async (request: unknown) => {
         calls.push("create");
         sent.push(request);
-        return { task: { id: "t1" }, alreadyExisted: opts.existed ?? false };
+        return { task: { id: "t1", title: "first text" }, alreadyExisted: opts.existed ?? false };
       },
+      updateTask: async ({ title }: { title: string }) => void calls.push(`title ${title}`),
       deleteTask: async () => void calls.push("delete"),
     },
     notes: {
@@ -58,6 +59,12 @@ test("a task that lost the race or was refused is withdrawn, an older one is kep
   const refused = creating({ linkError: Code.PermissionDenied });
   await assert.rejects(createNoteTask(refused.clients, draft, "UTC"));
   assert.equal(refused.calls.at(-1), "delete");
+});
+
+test("a retry shows the family the text confirmed last", async () => {
+  const run = creating({ existed: true });
+  await createNoteTask(run.clients, draft, "UTC");
+  assert.deepEqual(run.calls, ["settings", "create", "link", "title milk"]);
 });
 
 test("a lost connection keeps the task so that a retry links the same one", async () => {
