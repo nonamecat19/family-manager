@@ -43,6 +43,24 @@ type Message struct {
 	Entities       []Entity `json:"entities,omitempty"`
 	ReplyMarkup    *Markup  `json:"reply_markup,omitempty"`
 	ReplyToMessage *Message `json:"reply_to_message,omitempty"`
+
+	Caption       string         `json:"caption,omitempty"`
+	Photo         []PhotoSize    `json:"photo,omitempty"`
+	MediaGroupID  string         `json:"media_group_id,omitempty"`
+	ForwardOrigin *ForwardOrigin `json:"forward_origin,omitempty"`
+}
+
+type PhotoSize struct {
+	FileID   string `json:"file_id"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	FileSize int64  `json:"file_size"`
+}
+
+type ForwardOrigin struct {
+	Type           string `json:"type"`
+	Date           int64  `json:"date"`
+	SenderUserName string `json:"sender_user_name,omitempty"`
 }
 
 type CallbackQuery struct {

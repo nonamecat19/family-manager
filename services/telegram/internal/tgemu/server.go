@@ -79,6 +79,7 @@ type bot struct {
 
 	events []Event
 	calls  []Call
+	files  map[string][]byte
 }
 
 func (b *bot) user() User {
@@ -154,6 +155,10 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	s.routes(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/file/bot") {
+			s.serveFile(w, r)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/bot") {
 			s.serveBotAPI(w, r)
 			return
@@ -349,6 +354,24 @@ func (s *Server) serveBotAPI(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "result": result})
 }
 
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
+	token, path, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/file/bot"), "/")
+	m := tokenPattern.FindStringSubmatch(token)
+	if m == nil {
+		http.NotFound(w, r)
+		return
+	}
+	s.mu.Lock()
+	data, ok := s.botLocked(strings.ToLower(m[2])).files[strings.TrimPrefix(path, "photos/")]
+	s.mu.Unlock()
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	_, _ = w.Write(data)
+}
+
 func (s *Server) takeFaultLocked(name, method string) *apiError {
 	for i, f := range s.faults {
 		if (f.Bot == "" || f.Bot == name) && (f.Method == "" || strings.EqualFold(f.Method, method)) {
@@ -424,6 +447,15 @@ func (s *Server) dispatch(ctx context.Context, b *bot, method string, p params) 
 			info["allowed_updates"] = b.allowed
 		}
 		return info, nil
+	case "getfile":
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		id := p.str("file_id")
+		data, ok := b.files[id]
+		if !ok {
+			return nil, badRequest("invalid file_id")
+		}
+		return map[string]any{"file_id": id, "file_size": len(data), "file_path": "photos/" + id}, nil
 	case "sendchataction":
 		return true, nil
 	case "close", "logout":
