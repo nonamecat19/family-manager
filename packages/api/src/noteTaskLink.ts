@@ -27,7 +27,7 @@ export interface NoteTaskDraft {
 }
 
 interface CreatingClients {
-  tasks: Pick<Clients["tasks"], "getFamilySettings" | "createTask" | "updateTask" | "deleteTask">;
+  tasks: Pick<Clients["tasks"], "getFamilySettings" | "createTask" | "deleteTask">;
   notes: Pick<Clients["notes"], "linkBlockTask">;
 }
 
@@ -88,9 +88,6 @@ export async function createNoteTask(
       replacesTaskId: draft.replacesTaskId,
     });
     if (linked.taskId !== taskId) await withdraw();
-    else if (created.alreadyExisted && created.task?.title !== draft.title) {
-      await tasks.updateTask({ taskId, title: draft.title });
-    }
     return linked.note;
   } catch (error) {
     if (LINK_REFUSED.has(ConnectError.from(error).code)) await withdraw();

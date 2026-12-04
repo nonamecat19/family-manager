@@ -61,10 +61,10 @@ test("a task that lost the race or was refused is withdrawn, an older one is kep
   assert.equal(refused.calls.at(-1), "delete");
 });
 
-test("a retry shows the family the text confirmed last", async () => {
+test("a retry keeps the title the family may have edited in Tasks", async () => {
   const run = creating({ existed: true });
   await createNoteTask(run.clients, draft, "UTC");
-  assert.deepEqual(run.calls, ["settings", "create", "link", "title milk"]);
+  assert.deepEqual(run.calls, ["settings", "create", "link"]);
 });
 
 test("a lost connection keeps the task so that a retry links the same one", async () => {
