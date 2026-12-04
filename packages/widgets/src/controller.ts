@@ -65,11 +65,31 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     };
   }
 
+  async function signOut(): Promise<void> {
+    epoch++;
+    const at = now?.() ?? new Date();
+    for (const widgetId of widgetIds) {
+      try {
+        await options.publish(signedOutSnapshot(widgetId, at));
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  async function signOutEverywhere(attempt: () => Promise<WidgetOutcome>): Promise<WidgetOutcome> {
+    const startedAt = epoch;
+    const outcome = await attempt();
+    if (outcome === "signedOut" && startedAt === epoch) await signOut();
+    return outcome;
+  }
+
   return {
     widgetIds,
+    signOut,
 
     refresh(widgetId) {
-      return refreshWidget(run(widgetId, options.getClients, options.load));
+      return signOutEverywhere(() => refreshWidget(run(widgetId, options.getClients, options.load)));
     },
 
     async refreshAll(getClients = options.getClients) {
@@ -83,24 +103,14 @@ export function createWidgetController(options: WidgetControllerOptions): Widget
     },
 
     act(widgetId, perform) {
-      return runWidgetAction({ ...run(widgetId, options.getClients, options.load), perform });
+      return signOutEverywhere(() =>
+        runWidgetAction({ ...run(widgetId, options.getClients, options.load), perform }),
+      );
     },
 
     invalidate() {
       epoch++;
       void options.redraw?.().catch(() => undefined);
-    },
-
-    async signOut() {
-      epoch++;
-      const at = now?.() ?? new Date();
-      for (const widgetId of widgetIds) {
-        try {
-          await options.publish(signedOutSnapshot(widgetId, at));
-        } catch {
-          continue;
-        }
-      }
     },
   };
 }
