@@ -245,7 +245,7 @@ func buildBots(
 			return nil, err
 		}
 
-		opts, err := optionsFor(spec.Name, calls, addr)
+		opts, err := optionsFor(spec.Name, calls, addr, cfg.TasksAddr)
 		if err != nil {
 			return nil, err
 		}
@@ -268,14 +268,14 @@ func buildBots(
 	return bots, nil
 }
 
-func optionsFor(name string, calls *http.Client, addr string) (bot.Options, error) {
+func optionsFor(name string, calls *http.Client, addr, tasksAddr string) (bot.Options, error) {
 	switch name {
 	case "finance":
 		return finance.Bot(calls, addr), nil
 	case "recipes":
 		return recipes.Bot(calls, addr), nil
 	case "notes":
-		return notes.Bot(calls, addr), nil
+		return notes.Bot(calls, addr, tasksAddr), nil
 	case "family":
 		return family.Bot(calls, addr), nil
 	case "tasks":

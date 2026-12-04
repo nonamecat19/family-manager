@@ -1,0 +1,211 @@
+package notes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"connectrpc.com/connect"
+
+	notesv1 "github.com/nnc/family-manager/sdk/go/notes/v1"
+	"github.com/nnc/family-manager/services/telegram/internal/bot"
+	"github.com/nnc/family-manager/services/telegram/internal/i18n"
+	"github.com/nnc/family-manager/services/telegram/internal/telegram"
+)
+
+const (
+	maxPhotoBytes = 8 << 20
+	maxBodyRunes  = 4096
+)
+
+var imageTypes = []string{"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+func (c *client) onContent(ctx context.Context, cc *bot.Context) error {
+	msg := cc.Message
+	body := strings.TrimSpace(msg.Body())
+	fileID, size := imageOf(msg)
+	messageID := fmt.Sprintf("telegram:%d:%d", msg.Chat.ID, msg.MessageID)
+
+	if fileID == "" {
+		if body == "" {
+			return bot.Invalid("%s", cc.T(i18n.NotesCannotSave))
+		}
+		note, err := c.saveText(ctx, cc, body, messageID)
+		if err != nil {
+			return err
+		}
+		return saved(ctx, cc, note, "")
+	}
+
+	if size > maxPhotoBytes {
+		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoTooLarge)
+	}
+	image, err := cc.Download(ctx, fileID, maxPhotoBytes)
+	if errors.Is(err, telegram.ErrFileTooLarge) {
+		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoTooLarge)
+	}
+	if err != nil {
+		return err
+	}
+	contentType := http.DetectContentType(image)
+	if !slices.Contains(imageTypes, contentType) {
+		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoType)
+	}
+	return c.savePhoto(ctx, cc, body, messageID, image, contentType)
+}
+
+func (c *client) savePhoto(
+	ctx context.Context, cc *bot.Context, body, messageID string, image []byte, contentType string,
+) error {
+	clientID := messageID
+	if group := cc.Message.MediaGroupID; group != "" {
+		clientID = fmt.Sprintf("telegram:%d:album:%s", cc.Message.Chat.ID, group)
+	}
+	note, err := c.saveText(ctx, cc, body, clientID)
+	if err != nil {
+		return err
+	}
+	if note.GetDeletedAt() != nil {
+		if body == "" {
+			return nil
+		}
+		return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoUnavailable)
+	}
+	first := !slices.ContainsFunc(note.GetBlocks(), func(b *notesv1.Block) bool {
+		return b.GetType() == notesv1.BlockType_BLOCK_TYPE_IMAGE
+	})
+
+	upload := connect.NewRequest(&notesv1.UploadNoteImageRequest{
+		NoteId: note.GetId(), Image: image, ContentType: contentType,
+	})
+	cc.Authorize(upload)
+	uploaded, err := c.rpc.UploadNoteImage(ctx, upload)
+	if err != nil {
+		return c.photoRefused(ctx, cc, note, body, messageID, err)
+	}
+
+	var ops []*notesv1.NoteOp
+	if body != "" && !holdsText(note, body) {
+		ops = append(ops, appended(note, messageID+":text", &notesv1.Block{
+			Type: notesv1.BlockType_BLOCK_TYPE_PARAGRAPH, Text: body,
+		}))
+	}
+	ops = append(ops, appended(note, messageID+":photo", &notesv1.Block{
+		Type: notesv1.BlockType_BLOCK_TYPE_IMAGE, ImageUrl: uploaded.Msg.GetImageUrl(),
+	}))
+	apply := connect.NewRequest(&notesv1.ApplyNoteOpsRequest{NoteId: note.GetId(), Ops: ops})
+	cc.Authorize(apply)
+	if _, err := c.rpc.ApplyNoteOps(ctx, apply); err != nil {
+		return err
+	}
+	if !first {
+		return nil
+	}
+	return saved(ctx, cc, note, "")
+}
+
+func (c *client) photoRefused(
+	ctx context.Context, cc *bot.Context, note *notesv1.Note, body, messageID string, cause error,
+) error {
+	if body != "" {
+		if !holdsText(note, body) {
+			return c.withoutPhoto(ctx, cc, body, messageID, i18n.NotesPhotoUnavailable)
+		}
+		return saved(ctx, cc, note, cc.T(i18n.NotesPhotoUnavailable))
+	}
+	if len(note.GetBlocks()) == 0 {
+		remove := connect.NewRequest(&notesv1.DeleteNoteRequest{NoteId: note.GetId()})
+		cc.Authorize(remove)
+		if _, err := c.rpc.DeleteNote(ctx, remove); err != nil {
+			return errors.Join(cause, err)
+		}
+	}
+	if connect.CodeOf(cause) == connect.CodeUnavailable {
+		if len(note.GetBlocks()) > 0 {
+			return nil
+		}
+		return bot.Invalid("%s", cc.T(i18n.NotesPhotoUnavailable))
+	}
+	return cause
+}
+
+func (c *client) withoutPhoto(
+	ctx context.Context, cc *bot.Context, body, messageID string, reason i18n.Key,
+) error {
+	if body == "" {
+		return bot.Invalid("%s", cc.T(reason))
+	}
+	note, err := c.saveText(ctx, cc, body, messageID)
+	if err != nil {
+		return err
+	}
+	return saved(ctx, cc, note, cc.T(reason))
+}
+
+func (c *client) saveText(ctx context.Context, cc *bot.Context, body, clientID string) (*notesv1.Note, error) {
+	msg := &notesv1.CreateNoteRequest{Title: cc.T(i18n.NotesPhoto), ClientId: clientID}
+	if body = clip(body, maxBodyRunes); body != "" {
+		head, _, _ := strings.Cut(body, "\n")
+		msg.Title = truncate(head, maxTitleRune)
+		msg.Blocks = []*notesv1.Block{{Type: notesv1.BlockType_BLOCK_TYPE_PARAGRAPH, Text: body}}
+	}
+	req := connect.NewRequest(msg)
+	cc.Authorize(req)
+	res, err := c.rpc.CreateNote(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg.GetNote(), nil
+}
+
+func saved(ctx context.Context, cc *bot.Context, note *notesv1.Note, hint string) error {
+	lines := []string{bot.Bold(cc.T(i18n.NotesSaved)), "", bot.Bold(title(cc, note))}
+	if hint != "" {
+		lines = append(lines, bot.Italic(hint))
+	}
+	return cc.Send(ctx, bot.Lines(lines...), bot.Keyboard{
+		bot.Row(bot.Data(cc.T(i18n.NotesAnother), "new"), bot.Data(cc.T(i18n.NotesRecent), "list")),
+		bot.Row(bot.Data(cc.T(i18n.Menu), "home")),
+	})
+}
+
+func imageOf(msg *telegram.Message) (string, int64) {
+	best := telegram.PhotoSize{}
+	for _, size := range msg.Photo {
+		fits := size.FileSize <= maxPhotoBytes
+		bestFits := best.FileID != "" && best.FileSize <= maxPhotoBytes
+		if best.FileID == "" || (fits && (!bestFits || size.Width*size.Height > best.Width*best.Height)) {
+			best = size
+		}
+	}
+	if best.FileID != "" {
+		return best.FileID, best.FileSize
+	}
+	if doc := msg.Document; doc != nil && strings.HasPrefix(doc.MimeType, "image/") {
+		return doc.FileID, doc.FileSize
+	}
+	return "", 0
+}
+
+func appended(note *notesv1.Note, opID string, block *notesv1.Block) *notesv1.NoteOp {
+	after := ""
+	if blocks := note.GetBlocks(); len(blocks) > 0 {
+		after = blocks[len(blocks)-1].GetId()
+	}
+	return &notesv1.NoteOp{OpId: opID, Op: &notesv1.NoteOp_InsertBlock{
+		InsertBlock: &notesv1.InsertBlockOp{Block: block, AfterBlockId: after},
+	}}
+}
+
+func holdsText(note *notesv1.Note, body string) bool {
+	body = clip(body, maxBodyRunes)
+	return slices.ContainsFunc(note.GetBlocks(), func(b *notesv1.Block) bool { return b.GetText() == body })
+}
+
+func clip(s string, limit int) string {
+	runes := []rune(strings.TrimSpace(s))
+	return strings.TrimSpace(string(runes[:min(len(runes), limit)]))
+}
