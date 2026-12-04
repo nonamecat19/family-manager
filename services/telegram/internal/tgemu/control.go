@@ -15,6 +15,9 @@ type sendRequest struct {
 	Chat             *Chat  `json:"chat,omitempty"`
 	Text             string `json:"text"`
 	ReplyToMessageID int64  `json:"reply_to_message_id,omitempty"`
+	Photo            []byte `json:"photo,omitempty"`
+	MediaGroupID     string `json:"media_group_id,omitempty"`
+	ForwardedFrom    string `json:"forwarded_from,omitempty"`
 }
 
 type pressRequest struct {
@@ -74,6 +77,7 @@ func (s *Server) Reset() {
 		b.answers = map[string]*Answer{}
 		b.events = nil
 		b.calls = nil
+		b.files = nil
 		b.allowed = nil
 		b.pollGen++
 	}
@@ -142,7 +146,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		controlError(w, http.StatusBadRequest, "from.id is required")
 		return
 	}
-	if req.Text == "" {
+	if req.Text == "" && len(req.Photo) == 0 && req.ForwardedFrom == "" {
 		controlError(w, http.StatusBadRequest, "text is required")
 		return
 	}
@@ -174,6 +178,19 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		Date:      s.now().Unix(),
 		Text:      req.Text,
 		Entities:  commandEntities(req.Text),
+	}
+	if req.ForwardedFrom != "" {
+		msg.ForwardOrigin = &ForwardOrigin{Type: "hidden_user", Date: msg.Date, SenderUserName: req.ForwardedFrom}
+	}
+	if len(req.Photo) > 0 {
+		id := fmt.Sprintf("photo-%d-%d", c.info.ID, c.nextID)
+		if b.files == nil {
+			b.files = map[string][]byte{}
+		}
+		b.files[id] = req.Photo
+		msg.Photo = []PhotoSize{{FileID: id, Width: 1, Height: 1, FileSize: int64(len(req.Photo))}}
+		msg.MediaGroupID = req.MediaGroupID
+		msg.Caption, msg.Text, msg.Entities = req.Text, "", nil
 	}
 	if req.ReplyToMessageID != 0 {
 		orig := c.find(req.ReplyToMessageID)
