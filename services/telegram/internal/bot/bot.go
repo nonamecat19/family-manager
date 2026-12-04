@@ -64,6 +64,7 @@ type Bot struct {
 	order     []*Command
 	callbacks map[string]*Callback
 	onText    Handler
+	onContent Handler
 	home      Home
 }
 
@@ -81,6 +82,7 @@ type Options struct {
 	Commands  []Command
 	Callbacks []Callback
 	OnText    Handler
+	OnContent Handler
 	Home      Home
 }
 
@@ -97,6 +99,7 @@ func New(opts Options) *Bot {
 		commands:  map[string]*Command{},
 		callbacks: map[string]*Callback{},
 		onText:    opts.OnText,
+		onContent: opts.OnContent,
 		home:      opts.Home,
 	}
 	if b.log == nil {
@@ -221,6 +224,11 @@ func (b *Bot) Handle(parent context.Context, update telegram.Update) {
 		return
 	}
 
+	if b.onContent != nil && update.Message != nil && hasContent(update.Message) {
+		b.handleContent(ctx, update.Message)
+		return
+	}
+
 	msg := update.Message
 	if msg == nil {
 		msg = update.EditedMessage
@@ -230,6 +238,28 @@ func (b *Bot) Handle(parent context.Context, update telegram.Update) {
 	}
 
 	b.handleMessage(ctx, msg)
+}
+
+func hasContent(msg *telegram.Message) bool {
+	return msg.Forwarded() || len(msg.Photo) > 0 ||
+		(msg.Document != nil && strings.HasPrefix(msg.Document.MimeType, "image/"))
+}
+
+func (b *Bot) handleContent(ctx context.Context, msg *telegram.Message) {
+	if msg.From == nil || msg.From.IsBot || msg.Chat.Type != "private" {
+		return
+	}
+	c := &Context{
+		Bot:      b,
+		Chat:     msg.Chat.ID,
+		ChatType: msg.Chat.Type,
+		From:     *msg.From,
+		Message:  msg,
+	}
+	log := b.log.With(slog.Int64("telegram_user_id", msg.From.ID))
+	if b.attachSession(ctx, log, c) {
+		b.run(ctx, log, c, b.onContent)
+	}
 }
 
 func (b *Bot) handleMessage(ctx context.Context, msg *telegram.Message) {
@@ -243,8 +273,12 @@ func (b *Bot) handleMessage(ctx context.Context, msg *telegram.Message) {
 		Args:     args,
 	}
 
+	known := ""
+	if _, ok := b.commands[name]; ok {
+		known = name
+	}
 	log := b.log.With(
-		slog.String("command", name),
+		slog.String("command", known),
 		slog.Int64("telegram_user_id", msg.From.ID),
 	)
 

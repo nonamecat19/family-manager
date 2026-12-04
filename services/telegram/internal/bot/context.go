@@ -22,6 +22,7 @@ type Context struct {
 	Command   string
 	Args      string
 	Query     string
+	Message   *telegram.Message
 
 	session    *session.Session
 	locale     i18n.Locale
@@ -127,6 +128,10 @@ func (c *Context) Show(ctx context.Context, text string, keyboard Keyboard) erro
 		DisableLinkPreview: true,
 		ReplyMarkup:        keyboard.markup(),
 	})
+}
+
+func (c *Context) Download(ctx context.Context, fileID string, limit int64) ([]byte, error) {
+	return c.Bot.api.Download(ctx, fileID, limit)
 }
 
 func (c *Context) Toast(ctx context.Context, text string) error {
