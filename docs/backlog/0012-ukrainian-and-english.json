@@ -129,9 +129,9 @@
         "l04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "cabbe14",
       "blocked_reason": null,
       "id": "l07",
       "title": "Finish tasks",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:57:55.397Z"
+  "updated_at": "2026-12-08T09:57:55.462Z"
 }
