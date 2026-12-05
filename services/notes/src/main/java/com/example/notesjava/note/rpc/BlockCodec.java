@@ -124,13 +124,13 @@ public final class BlockCodec {
                 .filter(block -> !block.getText().isBlank())
                 .findFirst()
                 .orElse(null);
-        if (expected != null && unused.contains(expected) && startsWith(lines, expected)) {
-            return expected;
-        }
-        return unused.stream()
+        Block longest = unused.stream()
                 .filter(block -> !block.getText().isBlank() && startsWith(lines, block))
                 .max(Comparator.comparingInt(block -> linesOf(block).size()))
                 .orElse(null);
+        boolean inOrder = longest != null && expected != null && unused.contains(expected)
+                && startsWith(lines, expected) && linesOf(expected).size() == linesOf(longest).size();
+        return inOrder ? expected : longest;
     }
 
     private static boolean startsWith(List<String> lines, Block block) {

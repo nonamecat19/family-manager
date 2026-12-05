@@ -93,6 +93,14 @@ class BlockCodecTest {
     }
 
     @Test
+    void aLegacyReorderDoesNotSplitAMultiLineBlock() {
+        Block single = block(BlockType.BLOCK_TYPE_PARAGRAPH, "x", false).toBuilder().setId("single").build();
+        Block pair = block(BlockType.BLOCK_TYPE_CODE, "x\ny", false).toBuilder().setId("pair").build();
+
+        assertThat(BlockCodec.rewrite(List.of(single, pair), "x\ny\nx")).containsExactly(pair, single);
+    }
+
+    @Test
     void previewIsTruncated() {
         List<Block> blocks = List.of(block(BlockType.BLOCK_TYPE_PARAGRAPH, "x".repeat(400), false));
 
