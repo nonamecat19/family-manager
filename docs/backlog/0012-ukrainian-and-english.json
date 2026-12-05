@@ -148,9 +148,9 @@
         "l04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a8fab7d",
       "blocked_reason": null,
       "id": "l08",
       "title": "Translate notes and connect it to the language setting",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:57:55.536Z"
+  "updated_at": "2026-12-08T09:57:55.602Z"
 }
