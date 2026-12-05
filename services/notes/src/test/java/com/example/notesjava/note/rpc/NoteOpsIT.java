@@ -137,6 +137,19 @@ class NoteOpsIT extends RpcIntegrationTest {
     }
 
     @Test
+    void aChainThatStartsFromAnExistingCopyKeepsUsingIt() {
+        Note note = list("dinner at 7");
+        Block dinner = note.getBlocks(0);
+        apply(note.getId(), edit(dinner, "dinner at 8"));
+        apply(note.getId(), edit(dinner, "dinner at 6"));
+
+        ApplyNoteOpsResponse merged = apply(note.getId(),
+                edit(dinner, "dinner at 6"), edit(dinner, "dinner at 6:30"));
+
+        assertThat(texts(merged.getNote())).containsExactly("dinner at 8", "dinner at 6:30");
+    }
+
+    @Test
     void aStaleTitleIsKeptAsACopyAtTheTop() {
         Note note = list("a");
         NoteOp rename = op().setSetTitle(SetTitleOp.newBuilder().setTitle("first")
