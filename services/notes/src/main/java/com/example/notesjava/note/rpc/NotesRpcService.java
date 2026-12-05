@@ -13,6 +13,7 @@ import com.example.notesjava.note.domain.NoteActivity;
 import com.example.notesjava.note.domain.NoteComment;
 import com.example.notesjava.note.merge.NoteDocument;
 import com.example.notesjava.note.merge.NoteMerge;
+import com.example.notesjava.note.service.NoteChanges;
 import com.example.notesjava.note.service.NoteDocuments;
 import com.example.notesjava.note.repository.NoteActivityRepository;
 import com.example.notesjava.note.repository.NoteCommentRepository;
@@ -59,6 +60,8 @@ import com.nnc.familymanager.notes.v1.ListNoteVersionsRequest;
 import com.nnc.familymanager.notes.v1.ListNoteVersionsResponse;
 import com.nnc.familymanager.notes.v1.RestoreNoteVersionRequest;
 import com.nnc.familymanager.notes.v1.RestoreNoteVersionResponse;
+import com.nnc.familymanager.notes.v1.ListNoteChangesRequest;
+import com.nnc.familymanager.notes.v1.ListNoteChangesResponse;
 import com.nnc.familymanager.notes.v1.ListNotebooksRequest;
 import com.nnc.familymanager.notes.v1.ListNotebooksResponse;
 import com.nnc.familymanager.notes.v1.ListNotesRequest;
@@ -104,6 +107,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -125,6 +129,7 @@ public class NotesRpcService extends ConnectService {
     private static final int MAX_OPERATION_ID_LENGTH = 100;
     private static final int MAX_TITLE_CODE_POINTS = 255;
     private static final int MAX_PAGE_SIZE = 200;
+    private static final int DEFAULT_CHANGES = 100;
     private static final int DEFAULT_SEARCH_LIMIT = 20;
     private static final int DEFAULT_ACTIVITY_LIMIT = 50;
     private static final int MAX_ACTIVITY_LIMIT = 200;
@@ -141,6 +146,7 @@ public class NotesRpcService extends ConnectService {
     private final NoteStars stars;
     private final HomeNotebook home;
     private final NoteDocuments documents;
+    private final NoteChanges changes;
     private final ObjectProvider<ImageStore> images;
     private final CallerContext callers;
     private final TransactionTemplate write;
@@ -148,6 +154,7 @@ public class NotesRpcService extends ConnectService {
 
     public NotesRpcService(NoteRepository notes, GroupRepository groups, NoteCommentRepository comments,
                            NoteActivityRepository activity, AccessService access, ShareService sharing, NoteTrash trash, NoteVersions versions, NoteStars stars, HomeNotebook home, NoteDocuments documents,
+                           NoteChanges changes,
                            ObjectProvider<ImageStore> images, CallerContext callers,
                            PlatformTransactionManager transactions) {
         this.notes = notes;
@@ -161,6 +168,7 @@ public class NotesRpcService extends ConnectService {
         this.stars = stars;
         this.home = home;
         this.documents = documents;
+        this.changes = changes;
         this.images = images;
         this.callers = callers;
         this.write = new TransactionTemplate(transactions);
@@ -178,6 +186,12 @@ public class NotesRpcService extends ConnectService {
         register("DeleteNotebook", DeleteNotebookRequest.getDefaultInstance(), inTransaction(write, this::deleteNotebook));
 
         register("ListNotes", ListNotesRequest.getDefaultInstance(), inTransaction(read, this::listNotes));
+        com.example.notesjava.common.connect.UnaryHandler<ListNoteChangesRequest, ListNoteChangesResponse> listChanges =
+                inTransaction(read, this::listNoteChanges);
+        register("ListNoteChanges", ListNoteChangesRequest.getDefaultInstance(), request -> {
+            ensureHome();
+            return listChanges.handle(request);
+        });
         register("GetNote", GetNoteRequest.getDefaultInstance(), inTransaction(read, this::getNote));
         register("CreateNote", CreateNoteRequest.getDefaultInstance(), inTransaction(write, this::createNote));
         register("UpdateNote", UpdateNoteRequest.getDefaultInstance(), inTransaction(write, this::updateNote));
@@ -325,6 +339,67 @@ public class NotesRpcService extends ConnectService {
             response.setNextPageToken(NoteCursor.after(request.getSort(), page.get(page.size() - 1)).encode());
         }
         return response.build();
+    }
+
+    ListNoteChangesResponse listNoteChanges(ListNoteChangesRequest request) {
+        Caller caller = callers.require();
+        Viewer viewer = viewer(caller);
+        UUID userId = requireUserId(caller);
+        Instant now = Instant.now();
+        ChangeCursor cursor = request.getCursor().isEmpty()
+                ? ChangeCursor.start(viewer.familyId(), userId, now)
+                : resumed(request.getCursor(), viewer.familyId(), userId, now);
+
+        int limit = request.getPageSize() > 0 ? Math.min(request.getPageSize(), MAX_PAGE_SIZE) : DEFAULT_CHANGES;
+        List<NoteChanges.Change> fetched = changes.since(
+                viewer.familyId(), userId, cursor.after(), cursor.caughtUp(), limit + 1);
+        boolean more = fetched.size() > limit;
+        List<NoteChanges.Change> page = more ? fetched.subList(0, limit) : fetched;
+
+        List<Long> noteIds = page.stream().filter(NoteChanges.Change::note).map(NoteChanges.Change::id).toList();
+        List<Long> notebookIds = page.stream().filter(change -> !change.note()).map(NoteChanges.Change::id).toList();
+        List<Note> visible = noteIds.isEmpty() ? List.of() : notes.findAll(
+                AccessSpecifications.visibleNotes(viewer.familyId(), userId)
+                        .and((root, query, builder) -> root.get("id").in(noteIds)),
+                Sort.by("id"));
+        List<Group> notebooks = notebookIds.isEmpty() ? List.of() : groups.findAll(
+                AccessSpecifications.visibleNotebooks(viewer.familyId(), userId)
+                        .and((root, query, builder) -> root.get("id").in(notebookIds)),
+                Sort.by("id"));
+
+        ListNoteChangesResponse.Builder response = ListNoteChangesResponse.newBuilder()
+                .addAllNotes(toProto(viewer, visible))
+                .setHasMore(more);
+        notebooks.forEach(group -> response.addNotebooks(NotesMapper.toProto(group, noteCount(viewer, group))));
+        Set<Long> seenNotes = new HashSet<>();
+        visible.forEach(note -> seenNotes.add(note.getId()));
+        noteIds.stream().filter(id -> !seenNotes.contains(id))
+                .forEach(id -> response.addRemovedNoteIds(String.valueOf(id)));
+        Set<Long> seenNotebooks = new HashSet<>();
+        notebooks.forEach(group -> seenNotebooks.add(group.getId()));
+        notebookIds.stream().filter(id -> !seenNotebooks.contains(id))
+                .forEach(id -> response.addRemovedNotebookIds(String.valueOf(id)));
+
+        long after = page.isEmpty() ? cursor.after() : page.get(page.size() - 1).position();
+        ChangeCursor next = more
+                ? new ChangeCursor(viewer.familyId(), userId, after, cursor.caughtUp(), cursor.caughtUpAt())
+                : new ChangeCursor(viewer.familyId(), userId, after, after, now);
+        return response.setNextCursor(next.encode()).build();
+    }
+
+    private ChangeCursor resumed(String token, UUID familyId, UUID userId, Instant now) {
+        ChangeCursor cursor;
+        try {
+            cursor = ChangeCursor.decode(token);
+        } catch (IllegalArgumentException | DateTimeException ex) {
+            throw ConnectException.invalidArgument("cursor is not valid");
+        }
+        if (!cursor.familyId().equals(familyId) || !cursor.userId().equals(userId)
+                || cursor.caughtUpAt().isBefore(now.minus(NoteChanges.REMOVALS_REMEMBERED))
+                || cursor.after() > changes.latest(familyId)) {
+            throw ConnectException.failedPrecondition("this cursor can no longer be used, sync from the start");
+        }
+        return cursor;
     }
 
     GetNoteResponse getNote(GetNoteRequest request) {
