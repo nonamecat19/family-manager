@@ -167,10 +167,10 @@
         "l04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "home-needs-fm-i18n-dependency-after-0008-v13",
       "id": "l09",
       "title": "Translate home",
       "kind": "app",
@@ -516,5 +516,5 @@
       "notes": "Remove the baseline. Document how to add a string and a language. New apps start translated."
     }
   ],
-  "updated_at": "2026-12-08T09:57:55.602Z"
+  "updated_at": "2026-12-08T09:57:55.668Z"
 }
