@@ -14,6 +14,7 @@ service NotesService {
   rpc CreateNote(CreateNoteRequest) returns (CreateNoteResponse);
   rpc GetNote(GetNoteRequest) returns (GetNoteResponse);
   rpc ListNotes(ListNotesRequest) returns (ListNotesResponse);
+  rpc ListNoteChanges(ListNoteChangesRequest) returns (ListNoteChangesResponse);
   rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
   rpc ApplyNoteOps(ApplyNoteOpsRequest) returns (ApplyNoteOpsResponse);
   rpc MoveNote(MoveNoteRequest) returns (MoveNoteResponse);
@@ -242,6 +243,19 @@ message ListNotesRequest {
 message ListNotesResponse {
   repeated Note notes = 1;
   string next_page_token = 2;
+}
+
+message ListNoteChangesRequest {
+  string cursor = 1;
+  int32 page_size = 2;
+}
+message ListNoteChangesResponse {
+  repeated Note notes = 1;
+  repeated Notebook notebooks = 2;
+  repeated string removed_note_ids = 3;
+  repeated string removed_notebook_ids = 4;
+  string next_cursor = 5;
+  bool has_more = 6;
 }
 
 message UpdateNoteRequest {

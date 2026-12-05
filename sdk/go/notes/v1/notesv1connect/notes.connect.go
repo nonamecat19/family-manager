@@ -51,6 +51,9 @@ const (
 	NotesServiceGetNoteProcedure = "/notes.v1.NotesService/GetNote"
 	// NotesServiceListNotesProcedure is the fully-qualified name of the NotesService's ListNotes RPC.
 	NotesServiceListNotesProcedure = "/notes.v1.NotesService/ListNotes"
+	// NotesServiceListNoteChangesProcedure is the fully-qualified name of the NotesService's
+	// ListNoteChanges RPC.
+	NotesServiceListNoteChangesProcedure = "/notes.v1.NotesService/ListNoteChanges"
 	// NotesServiceUpdateNoteProcedure is the fully-qualified name of the NotesService's UpdateNote RPC.
 	NotesServiceUpdateNoteProcedure = "/notes.v1.NotesService/UpdateNote"
 	// NotesServiceApplyNoteOpsProcedure is the fully-qualified name of the NotesService's ApplyNoteOps
@@ -118,6 +121,7 @@ type NotesServiceClient interface {
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
+	ListNoteChanges(context.Context, *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
 	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
@@ -193,6 +197,12 @@ func NewNotesServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+NotesServiceListNotesProcedure,
 			connect.WithSchema(notesServiceMethods.ByName("ListNotes")),
+			connect.WithClientOptions(opts...),
+		),
+		listNoteChanges: connect.NewClient[v1.ListNoteChangesRequest, v1.ListNoteChangesResponse](
+			httpClient,
+			baseURL+NotesServiceListNoteChangesProcedure,
+			connect.WithSchema(notesServiceMethods.ByName("ListNoteChanges")),
 			connect.WithClientOptions(opts...),
 		),
 		updateNote: connect.NewClient[v1.UpdateNoteRequest, v1.UpdateNoteResponse](
@@ -339,6 +349,7 @@ type notesServiceClient struct {
 	createNote         *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
 	getNote            *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
 	listNotes          *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
+	listNoteChanges    *connect.Client[v1.ListNoteChangesRequest, v1.ListNoteChangesResponse]
 	updateNote         *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
 	applyNoteOps       *connect.Client[v1.ApplyNoteOpsRequest, v1.ApplyNoteOpsResponse]
 	moveNote           *connect.Client[v1.MoveNoteRequest, v1.MoveNoteResponse]
@@ -396,6 +407,11 @@ func (c *notesServiceClient) GetNote(ctx context.Context, req *connect.Request[v
 // ListNotes calls notes.v1.NotesService.ListNotes.
 func (c *notesServiceClient) ListNotes(ctx context.Context, req *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error) {
 	return c.listNotes.CallUnary(ctx, req)
+}
+
+// ListNoteChanges calls notes.v1.NotesService.ListNoteChanges.
+func (c *notesServiceClient) ListNoteChanges(ctx context.Context, req *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error) {
+	return c.listNoteChanges.CallUnary(ctx, req)
 }
 
 // UpdateNote calls notes.v1.NotesService.UpdateNote.
@@ -517,6 +533,7 @@ type NotesServiceHandler interface {
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
+	ListNoteChanges(context.Context, *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
 	ApplyNoteOps(context.Context, *connect.Request[v1.ApplyNoteOpsRequest]) (*connect.Response[v1.ApplyNoteOpsResponse], error)
 	MoveNote(context.Context, *connect.Request[v1.MoveNoteRequest]) (*connect.Response[v1.MoveNoteResponse], error)
@@ -588,6 +605,12 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 		NotesServiceListNotesProcedure,
 		svc.ListNotes,
 		connect.WithSchema(notesServiceMethods.ByName("ListNotes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	notesServiceListNoteChangesHandler := connect.NewUnaryHandler(
+		NotesServiceListNoteChangesProcedure,
+		svc.ListNoteChanges,
+		connect.WithSchema(notesServiceMethods.ByName("ListNoteChanges")),
 		connect.WithHandlerOptions(opts...),
 	)
 	notesServiceUpdateNoteHandler := connect.NewUnaryHandler(
@@ -738,6 +761,8 @@ func NewNotesServiceHandler(svc NotesServiceHandler, opts ...connect.HandlerOpti
 			notesServiceGetNoteHandler.ServeHTTP(w, r)
 		case NotesServiceListNotesProcedure:
 			notesServiceListNotesHandler.ServeHTTP(w, r)
+		case NotesServiceListNoteChangesProcedure:
+			notesServiceListNoteChangesHandler.ServeHTTP(w, r)
 		case NotesServiceUpdateNoteProcedure:
 			notesServiceUpdateNoteHandler.ServeHTTP(w, r)
 		case NotesServiceApplyNoteOpsProcedure:
@@ -817,6 +842,10 @@ func (UnimplementedNotesServiceHandler) GetNote(context.Context, *connect.Reques
 
 func (UnimplementedNotesServiceHandler) ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ListNotes is not implemented"))
+}
+
+func (UnimplementedNotesServiceHandler) ListNoteChanges(context.Context, *connect.Request[v1.ListNoteChangesRequest]) (*connect.Response[v1.ListNoteChangesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("notes.v1.NotesService.ListNoteChanges is not implemented"))
 }
 
 func (UnimplementedNotesServiceHandler) UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error) {
