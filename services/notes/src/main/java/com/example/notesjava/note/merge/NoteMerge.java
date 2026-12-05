@@ -223,11 +223,13 @@ public final class NoteMerge {
                     .findFirst()
                     .orElse(null);
             if (same != null) {
-                return new Applied(key, null, null, kind, same.getId());
+                id = same.getId();
+                revision = same.getRevision();
+            } else {
+                id = newId();
+                revision = document.nextRevision();
+                document.insert(position, incoming.toBuilder().setId(id).setRevision(revision).build());
             }
-            id = newId();
-            revision = document.nextRevision();
-            document.insert(position, incoming.toBuilder().setId(id).setRevision(revision).build());
         }
         copies.put(key, new Copy(base, id, revision));
         return new Applied(key, base, revision, kind, id);
