@@ -13,7 +13,9 @@ read -ra smoke_curl_args <<<"${K8S_SMOKE_CURL_ARGS:-}"
 : "${KUBE_CONTEXT:?KUBE_CONTEXT must name the target cluster}"
 
 backup() {
-	if [[ -z "$(kn get statefulset postgres --ignore-not-found -o name)" ]]; then
+	local database
+	database="$(kn get statefulset postgres --ignore-not-found -o name)" || return 1
+	if [[ -z "$database" ]]; then
 		k8s_log "no database yet, so there is nothing to back up"
 		return 0
 	fi
@@ -69,8 +71,19 @@ backup || { k8s_log "backup failed; nothing was changed"; exit 1; }
 previous="$(revisions)"
 previous_backup="$(kn get cronjob backup --ignore-not-found -o jsonpath='{.spec.jobTemplate.spec.template.spec.containers[0].image}')"
 
-k8s_apply_data "$overlay" "$sha" || { k8s_log "the data layer did not apply; services were not changed"; exit 1; }
-k8s_migrate "$overlay" "$sha" || { k8s_log "migrations failed; services were not changed"; exit 1; }
+restore_backup_image() {
+	[[ -z "$previous_backup" ]] ||
+		kn set image cronjob/backup "backup=$previous_backup" || k8s_log "could not restore the backup image"
+}
+
+abort() {
+	restore_backup_image
+	k8s_log "$1; services were not changed"
+	exit 1
+}
+
+k8s_apply_data "$overlay" "$sha" || abort "the data layer did not apply"
+k8s_migrate "$overlay" "$sha" || abort "migrations failed"
 
 if k8s_apply_apps "$overlay" "$sha" && k8s_wait_apps "$rollout_timeout" && smoke; then
 	k8s_log "released $sha"
@@ -78,9 +91,7 @@ if k8s_apply_apps "$overlay" "$sha" && k8s_wait_apps "$rollout_timeout" && smoke
 fi
 
 k8s_log "release $sha failed, rolling back"
-if [[ -n "$previous_backup" ]]; then
-	kn set image cronjob/backup "backup=$previous_backup" || k8s_log "could not restore the backup image"
-fi
+restore_backup_image
 if rollback "$previous"; then
 	k8s_log "rolled back; migrations stay applied and the previous images run against them"
 else
