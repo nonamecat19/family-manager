@@ -232,6 +232,7 @@ jobs:
     needs: [build, release-manifest, config, migration-risk, approve-migrations]
     if: >-
       !cancelled() &&
+      vars.PRODUCTION_PLATFORM != 'kubernetes' &&
       needs.build.result == 'success' &&
       needs.release-manifest.result == 'success' &&
       (needs.config.result == 'success' || needs.config.result == 'skipped') &&
