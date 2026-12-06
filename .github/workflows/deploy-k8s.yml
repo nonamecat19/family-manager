@@ -70,6 +70,11 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
+      - name: Require that production still runs on Kubernetes
+        env:
+          PLATFORM: ${{ vars.PRODUCTION_PLATFORM }}
+        run: |
+          [ "$PLATFORM" = kubernetes ] || { echo "PRODUCTION_PLATFORM is no longer kubernetes" >&2; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.sha }}
