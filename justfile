@@ -369,3 +369,6 @@ k8s-down:
 
 k8s-smoke:
     node tools/k8s-smoke/smoke.mjs
+
+k8s-backup-drill:
+    bash infra/k8s/backup-drill.sh
