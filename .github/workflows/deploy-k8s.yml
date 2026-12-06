@@ -1,0 +1,99 @@
+name: deploy-k8s
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full commit SHA whose images are already published"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/nonamecat19/family-manager
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/master' && vars.PRODUCTION_PLATFORM == 'kubernetes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Validate the commit
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full 40-character commit" >&2; exit 1; }
+      - name: Require reviewers on the production environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/production-k8s" --jq '.protection_rules[].type')"
+          grep -qx required_reviewers <<<"$rules" || {
+            echo "environment production-k8s has no required reviewers" >&2
+            exit 1
+          }
+
+  backup-image:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Build and publish the backup image
+        env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f infra/k8s/backup/Dockerfile -t "$IMAGE_PREFIX/backup:$SHA" .
+          docker push "$IMAGE_PREFIX/backup:$SHA"
+
+  deploy:
+    needs: backup-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production-k8s
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Require every image of this release
+        env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for dockerfile in services/*/Dockerfile; do
+            service="$(basename "$(dirname "$dockerfile")")"
+            docker manifest inspect "$IMAGE_PREFIX/$service:$SHA" >/dev/null ||
+              { echo "no image for $service at $SHA" >&2; exit 1; }
+          done
+      - name: Install pinned tools
+        run: bash infra/k8s/tools.sh
+      - name: Release
+        env:
+          SHA: ${{ inputs.sha }}
+          KUBECONFIG_CONTENT: ${{ secrets.K8S_DEPLOY_KUBECONFIG }}
+          KUBE_CONTEXT: ${{ vars.K8S_CONTEXT }}
+        run: |
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          trap 'rm -f -- "$KUBECONFIG"' EXIT
+          (umask 077 && printf '%s' "$KUBECONFIG_CONTENT" >"$KUBECONFIG")
+          unset KUBECONFIG_CONTENT
+          bash infra/k8s/deploy.sh "$SHA"
