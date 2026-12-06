@@ -183,7 +183,7 @@ read -r confirm
 
 log "Restoring $DB from $RUN"
 pg_feed pg_restore -U "$PGUSER" -d "$DB" \
-  --clean --if-exists --no-owner --no-acl --single-transaction < "$DUMP" \
+  --clean --if-exists --no-acl --single-transaction < "$DUMP" \
   || die "restore failed — the database was rolled back to its previous contents"
 
 log "Restored. Start the services again and check the data before trusting it."
