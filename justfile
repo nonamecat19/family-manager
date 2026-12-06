@@ -372,3 +372,6 @@ k8s-smoke:
 
 k8s-backup-drill:
     bash infra/k8s/backup-drill.sh
+
+k8s-deploy-test:
+    bash infra/k8s/test-deploy.sh
