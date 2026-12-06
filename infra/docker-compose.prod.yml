@@ -262,6 +262,7 @@ services:
       NOTES_DB_USER: notes
       NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD}
       NOTES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
+      NOTES_NATS_URL: nats://nats:4222
       # No NOTES_STORAGE_* on purpose: a public bucket would make an image in a private note
       # fetchable by anyone with the URL, and un-sharing could not take it back. Reads must be
       # presigned first (docs/architecture.md); until then the store bean is not created.
