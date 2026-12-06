@@ -122,6 +122,7 @@ services:
       NOTES_DB_USER: ${POSTGRES_USER:-admin}
       NOTES_DB_PASSWORD: ${POSTGRES_PASSWORD:-root}
       NOTES_JWKS_URL: ${JWKS_URL:-http://auth:8080/.well-known/jwks.json}
+      NOTES_NATS_URL: nats://nats:4222
       NOTES_STORAGE_PROVIDER: minio
       NOTES_STORAGE_ENDPOINT: seaweedfs:9000
       NOTES_STORAGE_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
