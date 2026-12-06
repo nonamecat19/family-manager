@@ -62,6 +62,7 @@ pg_connect() {
 [[ "$BACKUP_ENCRYPTION_KEY" != AGE-SECRET-KEY-* ]] || die "BACKUP_ENCRYPTION_KEY holds a private age identity — set the public recipient (age1...) and keep the identity off this host"
 command -v age >/dev/null 2>&1 || die "age not installed — cannot encrypt"
 [[ "$PG_ACCESS" == direct || -r "$COMPOSE_FILE" ]] || die "no compose file at $COMPOSE_FILE"
+[[ "${BACKUP_REQUIRE_OFFSITE:-0}" != 1 || -n "$BACKUP_OFFSITE" ]] || die "BACKUP_REQUIRE_OFFSITE is set but BACKUP_OFFSITE is empty"
 [[ -z "$BACKUP_OFFSITE" || -n "$BACKUP_OFFSITE_DEST" ]] || die "BACKUP_OFFSITE is set but BACKUP_OFFSITE_DEST is empty"
 
 pg_connect

@@ -72,6 +72,8 @@ spec:
                   value: /backups/archives
                 - name: BACKUP_STAGING_DIR
                   value: /staging
+                - name: KEEP_RUNS
+                  value: "60"
                 - name: METRICS_DIR
                   value: /backups/metrics
                 - name: HOME

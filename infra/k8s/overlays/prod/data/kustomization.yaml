@@ -20,6 +20,15 @@ patches:
       - op: add
         path: /spec/storageClassName
         value: fm-retain
+  - target:
+      kind: CronJob
+      name: backup
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/env/-
+        value:
+          name: BACKUP_REQUIRE_OFFSITE
+          value: "1"
 images:
   - name: ghcr.io/nonamecat19/family-manager/backup
     newTag: RELEASE_TAG
