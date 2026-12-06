@@ -14,6 +14,8 @@ Compose host.
    copy, and encrypt it into `infra/k8s/secrets/prod.enc.yaml` with
    `sops --encrypt --filename-override infra/k8s/secrets/prod.enc.yaml <copy>`. Delete the copy.
    `just k8s-secrets-check` must pass.
+   `POSTGRES_USER` must be the same name as on the server, and `BACKUP_OFFSITE` must be set:
+   the cluster's backup job refuses to run without an off-site copy.
 3. Copy these three values from the server unchanged. A new value is not a fresh start, it is data
    loss:
 
@@ -48,7 +50,9 @@ Compose host.
 Record the clock time at steps 1 and 9: the difference is the measured downtime.
 
 1. **Stop writers on the server.** Disable the automatic deploy first by setting the repository
-   variable `PRODUCTION_PLATFORM=kubernetes`. Then stop Caddy and every application service, and
+   variable `PRODUCTION_PLATFORM=kubernetes`. Wait for, or cancel, every `deploy` run that
+   is queued or in progress: it was admitted before the variable changed and would restart the
+   writers. Then stop Caddy and every application service, and
    leave `postgres` and `nats` running:
    `docker compose -f docker-compose.prod.yml stop caddy auth family finance recipes notes notifications tasks capture telegram`.
 2. **Stop the Telegram poller for good.** Only one may run. Confirm `telegram` is stopped and will
