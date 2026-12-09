@@ -45,7 +45,7 @@ internal class CaptureQueue(context: Context) {
   }
 
   fun peek(limit: Int = maxItems): List<CaptureQueueItem> {
-    synchronized(queueLock) {
+    return synchronized(queueLock) {
       val valid = load()
       write(JSONArray(valid))
       valid.take(limit.coerceIn(0, maxItems)).mapNotNull { entry ->

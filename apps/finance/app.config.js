@@ -19,6 +19,12 @@ const ENDPOINTS = {
   },
 };
 
+const CAPTURE_ENDPOINTS = {
+  production: "https://capture.nonamecat.pp.ua",
+  local: "http://localhost:8089",
+  emulator: "http://10.0.2.2:8089",
+};
+
 const organic = require("@fm/config/organic.preset.cjs").theme.extend.colors;
 
 const env = process.env.EXPO_PUBLIC_API_ENV ?? "production";
@@ -34,6 +40,7 @@ const authUrl = process.env.EXPO_PUBLIC_AUTH_URL ?? endpoints.auth;
 const familyUrl = process.env.EXPO_PUBLIC_FAMILY_URL ?? endpoints.family;
 const notificationsUrl = process.env.EXPO_PUBLIC_NOTIFICATIONS_URL ?? endpoints.notifications;
 const financeUrl = process.env.EXPO_PUBLIC_FINANCE_URL ?? endpoints.finance;
+const captureUrl = process.env.EXPO_PUBLIC_CAPTURE_URL ?? CAPTURE_ENDPOINTS[env];
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? financeUrl;
 
 module.exports = {
@@ -53,7 +60,7 @@ module.exports = {
       "expo-secure-store",
       "expo-localization",
       "expo-notifications",
-      "./plugins/capture-notification-listener",
+      "./plugins/withNotificationListener.cjs",
     ],
     experiments: {
       typedRoutes: true,
@@ -68,6 +75,7 @@ module.exports = {
         family: familyUrl,
         notifications: notificationsUrl,
         finance: financeUrl,
+        capture: captureUrl,
       },
     },
     ios: {
