@@ -1,0 +1,15 @@
+CREATE UNLOGGED TABLE tx_write_base AS TABLE transactions;
+CREATE UNLOGGED TABLE tx_write_candidate AS TABLE transactions;
+CREATE UNIQUE INDEX tx_write_base_pk ON tx_write_base(id);
+CREATE INDEX tx_write_base_feed ON tx_write_base(family_id,occurred_on DESC,id DESC);
+CREATE INDEX tx_write_base_category ON tx_write_base(family_id,category_id,occurred_on);
+CREATE INDEX tx_write_base_member ON tx_write_base(family_id,member_id,occurred_on);
+CREATE INDEX tx_write_base_account ON tx_write_base(family_id,account_id,occurred_on);
+CREATE INDEX tx_write_base_counter ON tx_write_base(counter_account_id) WHERE counter_account_id IS NOT NULL;
+CREATE UNIQUE INDEX tx_write_candidate_pk ON tx_write_candidate(id);
+CREATE INDEX tx_write_candidate_feed ON tx_write_candidate(family_id,occurred_on DESC,id DESC);
+CREATE INDEX tx_write_candidate_category ON tx_write_candidate(family_id,category_id,occurred_on);
+CREATE INDEX tx_write_candidate_member ON tx_write_candidate(family_id,member_id,occurred_on);
+CREATE INDEX tx_write_candidate_account ON tx_write_candidate(family_id,account_id,occurred_on);
+CREATE INDEX tx_write_candidate_counter ON tx_write_candidate(counter_account_id) WHERE counter_account_id IS NOT NULL;
+CREATE INDEX tx_write_candidate_aggregate ON tx_write_candidate(family_id,occurred_on,currency_code) INCLUDE(amount_minor,category_id,account_id) WHERE type <> 'transfer';

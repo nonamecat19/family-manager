@@ -1,0 +1,76 @@
+CREATE TABLE accounts (
+    id uuid PRIMARY KEY,
+    family_id uuid NOT NULL,
+    visibility text NOT NULL CHECK (visibility IN ('shared','private')),
+    owner_member_id uuid,
+    CHECK ((visibility = 'private' AND owner_member_id IS NOT NULL) OR (visibility = 'shared' AND owner_member_id IS NULL))
+);
+CREATE TABLE category_groups (
+    id uuid PRIMARY KEY,
+    family_id uuid NOT NULL
+);
+CREATE TABLE categories (
+    id uuid PRIMARY KEY,
+    family_id uuid NOT NULL,
+    group_id uuid NOT NULL REFERENCES category_groups(id)
+);
+CREATE TABLE transactions (
+    id uuid PRIMARY KEY,
+    family_id uuid NOT NULL,
+    type text NOT NULL CHECK (type IN ('expense','income','transfer')),
+    account_id uuid NOT NULL REFERENCES accounts(id),
+    counter_account_id uuid REFERENCES accounts(id),
+    category_id uuid REFERENCES categories(id),
+    amount_minor bigint NOT NULL,
+    currency_code text NOT NULL,
+    occurred_on date NOT NULL,
+    member_id uuid NOT NULL,
+    CHECK ((type = 'transfer' AND counter_account_id IS NOT NULL AND category_id IS NULL) OR (type <> 'transfer' AND counter_account_id IS NULL))
+);
+CREATE INDEX idx_transactions_feed ON transactions (family_id, occurred_on DESC, id DESC);
+CREATE INDEX idx_transactions_category ON transactions (family_id, category_id, occurred_on);
+CREATE INDEX idx_transactions_member ON transactions (family_id, member_id, occurred_on);
+CREATE INDEX idx_transactions_account ON transactions (family_id, account_id, occurred_on);
+CREATE INDEX idx_transactions_counter_account ON transactions (counter_account_id) WHERE counter_account_id IS NOT NULL;
+INSERT INTO accounts (id, family_id, visibility, owner_member_id)
+SELECT md5('account-' || fam.family_no || '-' || acct.account_no)::uuid,
+       md5('family-' || fam.family_no)::uuid,
+       CASE WHEN acct.account_no <= 10 THEN 'shared' ELSE 'private' END,
+       CASE WHEN acct.account_no <= 10 THEN NULL
+            WHEN acct.account_no = 11 THEN md5('member-' || fam.family_no || '-1')::uuid
+            ELSE md5('member-' || fam.family_no || '-2')::uuid
+       END
+FROM generate_series(1, 3) AS fam(family_no)
+CROSS JOIN generate_series(1, 12) AS acct(account_no);
+INSERT INTO category_groups (id, family_id)
+SELECT md5('group-' || fam.family_no || '-' || grp.group_no)::uuid,
+       md5('family-' || fam.family_no)::uuid
+FROM generate_series(1, 3) AS fam(family_no)
+CROSS JOIN generate_series(1, 6) AS grp(group_no);
+INSERT INTO categories (id, family_id, group_id)
+SELECT md5('category-' || fam.family_no || '-' || category.category_no)::uuid,
+       md5('family-' || fam.family_no)::uuid,
+       md5('group-' || fam.family_no || '-' || ((category.category_no - 1) % 6 + 1))::uuid
+FROM generate_series(1, 3) AS fam(family_no)
+CROSS JOIN generate_series(1, 48) AS category(category_no);
+INSERT INTO transactions (id, family_id, type, account_id, counter_account_id, category_id, amount_minor, currency_code, occurred_on, member_id)
+SELECT md5('transaction-' || fam.family_no || '-' || tx.tx_no)::uuid,
+       md5('family-' || fam.family_no)::uuid,
+       CASE WHEN distribution.type_bucket < 13 THEN 'expense' WHEN distribution.type_bucket < 17 THEN 'income' ELSE 'transfer' END,
+       md5('account-' || fam.family_no || '-' || distribution.account_no)::uuid,
+       CASE WHEN distribution.type_bucket >= 17 THEN md5('account-' || fam.family_no || '-' || ((distribution.account_no + 4) % 12 + 1))::uuid ELSE NULL END,
+       CASE WHEN distribution.type_bucket >= 17 THEN NULL ELSE md5('category-' || fam.family_no || '-' || distribution.category_no)::uuid END,
+       100 + tx.tx_no % 100000,
+       CASE WHEN distribution.currency_bucket < 7 THEN 'UAH' WHEN distribution.currency_bucket < 9 THEN 'EUR' ELSE 'USD' END,
+       date '2021-01-01' + (tx.tx_no % 2100),
+       md5('member-' || fam.family_no || '-' || distribution.member_no)::uuid
+FROM generate_series(1, 3) AS fam(family_no)
+CROSS JOIN generate_series(1, 150000) AS tx(tx_no)
+CROSS JOIN LATERAL (
+    SELECT ((hashtextextended('type-' || tx.tx_no, 7001) & 9223372036854775807) % 20)::int AS type_bucket,
+           (((hashtextextended('account-' || tx.tx_no, 7001) & 9223372036854775807) % 12) + 1)::int AS account_no,
+           (((hashtextextended('category-' || tx.tx_no, 7001) & 9223372036854775807) % 48) + 1)::int AS category_no,
+           ((hashtextextended('currency-' || tx.tx_no, 7001) & 9223372036854775807) % 10)::int AS currency_bucket,
+           (((hashtextextended('member-' || tx.tx_no, 7001) & 9223372036854775807) % 5) + 1)::int AS member_no
+) AS distribution;
+ANALYZE;
