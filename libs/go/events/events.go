@@ -128,6 +128,17 @@ func (b *Bus) EnsureStream(ctx context.Context, domain string) error {
 }
 
 func (b *Bus) Publish(ctx context.Context, subject Subject, msg proto.Message) error {
+	return b.publish(ctx, subject, msg, "")
+}
+
+func (b *Bus) PublishWithID(ctx context.Context, subject Subject, messageID string, msg proto.Message) error {
+	if messageID == "" {
+		return fmt.Errorf("events: empty event ID")
+	}
+	return b.publish(ctx, subject, msg, messageID)
+}
+
+func (b *Bus) publish(ctx context.Context, subject Subject, msg proto.Message, eventID string) error {
 	if err := subject.Validate(); err != nil {
 		return err
 	}
@@ -135,14 +146,25 @@ func (b *Bus) Publish(ctx context.Context, subject Subject, msg proto.Message) e
 	if err != nil {
 		return fmt.Errorf("events: marshal %s: %w", subject, err)
 	}
-	m := &nats.Msg{Subject: string(subject), Data: payload}
-	if id := logger.RequestID(ctx); id != "" {
-		m.Header = nats.Header{RequestIDHeader: []string{id}}
-	}
+	m := message(ctx, subject, payload, eventID)
 	if _, err := b.js.PublishMsg(ctx, m); err != nil {
 		return fmt.Errorf("events: publish %s: %w", subject, err)
 	}
 	return nil
+}
+
+func message(ctx context.Context, subject Subject, payload []byte, eventID string) *nats.Msg {
+	m := &nats.Msg{Subject: string(subject), Data: payload}
+	if id := logger.RequestID(ctx); id != "" {
+		m.Header = nats.Header{RequestIDHeader: []string{id}}
+	}
+	if eventID != "" {
+		if m.Header == nil {
+			m.Header = nats.Header{}
+		}
+		m.Header.Set(jetstream.MsgIDHeader, eventID)
+	}
+	return m
 }
 
 const RequestIDHeader = "X-Request-Id"
