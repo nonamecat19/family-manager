@@ -36,7 +36,10 @@ export async function getNotificationListenerSettings(): Promise<NotificationLis
 export async function updateNotificationListenerSettings(
   settings: NotificationListenerSettings,
 ): Promise<void> {
-  await nativeModule?.updateSettings(settings.enabled, settings.allowedPackages);
+  if (!nativeModule) {
+    throw new Error("Notification listener module is unavailable");
+  }
+  await nativeModule.updateSettings(settings.enabled, settings.allowedPackages);
 }
 
 export async function drainNotificationQueue(limit = 100): Promise<QueuedNotification[]> {

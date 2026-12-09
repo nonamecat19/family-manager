@@ -107,7 +107,7 @@
         "s2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -129,7 +129,7 @@
         "s1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
@@ -151,9 +151,9 @@
         "s3"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "816e7bf51787347b45e60a44d66b00a4c25b31a1",
       "blocked_reason": null,
       "id": "s5",
       "title": "capture store InTx",
@@ -176,9 +176,9 @@
         "s1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0fa99f43610e4806468a7b696d779ea891e582cd",
       "blocked_reason": null,
       "id": "pr0",
       "title": "Parser core: types, amount/currency normalisation, generic amount+currency fallback (uk, en fixtures)",
@@ -199,9 +199,9 @@
         "pr0"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "122258b",
       "blocked_reason": null,
       "id": "pr1",
       "title": "Monobank parser with uk/en fixtures",
@@ -222,9 +222,9 @@
         "pr0"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "dad8785",
       "blocked_reason": null,
       "id": "pr2",
       "title": "PrivatBank (Privat24) parser with uk/en fixtures",
@@ -245,9 +245,9 @@
         "pr0"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "88c5025",
       "blocked_reason": null,
       "id": "pr3",
       "title": "PUMB parser with uk/en fixtures",
@@ -268,9 +268,9 @@
         "pr0"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6850e88",
       "blocked_reason": null,
       "id": "pr4",
       "title": "Sense (ex-Alfa-Bank) parser with uk/en fixtures",
@@ -293,15 +293,15 @@
         "pr4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "4ec0c84",
       "blocked_reason": null,
       "id": "pr5",
       "title": "Parser registry: dispatch by package id, generic fallback",
       "kind": "service",
       "acceptance": "cd services/capture && GOWORK=off go test -race ./internal/parser/...",
-      "notes": "Parse(pkg, title, text) Result: bank parser for a known package, generic fallback when the bank parser declines or the package is unknown (A-Bank, Raiffeisen, user-added apps). Test walks every testdata dir through Parse to prove dispatch."
+      "notes": "Parse(pkg, title, text) Result: bank parser for a known package, generic fallback when the bank parser declines or the package is unknown (A-Bank, Raiffeisen, user-added apps). Test walks every testdata dir through Parse to prove dispatch. Scope check: `just impact service:capture` reports 252 nodes; parser registry owns only parser package dispatch and tests. Bank package ids remain provisional pending hr2."
     },
     {
       "nodes": [
@@ -318,9 +318,9 @@
         "s5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "0cb4ee8",
       "blocked_reason": null,
       "id": "h1",
       "title": "Handler base (caller, member scoping, fake store) + Get/SetCaptureSettings",
@@ -342,9 +342,9 @@
         "pr5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "08b5ed4",
       "blocked_reason": null,
       "id": "h2",
       "title": "SubmitNotifications: batch, idempotent, sealed, parsed into suggestions",
@@ -357,45 +357,49 @@
         "service:capture"
       ],
       "files": [
-        "services/capture/internal/handler/suggestions.go",
+        "services/capture/internal/db/queries/suggestions.sql",
+        "services/capture/db/suggestions.sql.go",
+        "services/capture/db/querier.go",
+        "services/capture/internal/handler/handler.go",
         "services/capture/internal/handler/suggestions_test.go"
       ],
       "depends_on": [
         "h1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "fb2e9a6",
       "blocked_reason": null,
       "id": "h3",
       "title": "ListSuggestions, ConfirmSuggestion, DismissSuggestion with transitions and prefill learning",
       "kind": "service",
       "acceptance": "cd services/capture && GOWORK=off go test -race ./internal/handler/...",
-      "notes": "Transitions: pending->confirmed (stores finance_transaction_id, required, uuid), pending->dismissed; confirm/dismiss of a non-pending item is FailedPrecondition, except re-confirm with the same transaction id which is idempotent OK. Confirm upserts prefill_rules from account_id/category_id. Member scoping test: another member of the SAME family gets NotFound on list/confirm/dismiss. pending_count in the list response. Do not edit fake_test.go. Contract semantics (c1 verify): ListSuggestions with status UNSPECIFIED returns all statuses; pending_count always counts the caller's PENDING suggestions regardless of the filter; order is occurred_at desc, id desc; cursor/next_cursor are opaque. In ConfirmSuggestion an empty category_id or account_id leaves that field of the learned prefill rule unchanged. Confirm is idempotent for the same finance_transaction_id. From s2 verify: skip the prefill_rules upsert when both account_id and category_id are empty."
+      "notes": "Transitions: pending->confirmed (stores finance_transaction_id, required, uuid), pending->dismissed; confirm/dismiss of a non-pending item is FailedPrecondition, except re-confirm with the same transaction id which is idempotent OK. Confirm upserts prefill_rules from account_id/category_id. Member scoping test: another member of the SAME family gets NotFound on list/confirm/dismiss. pending_count in the list response. Do not edit fake_test.go. Contract semantics (c1 verify): ListSuggestions with status UNSPECIFIED returns all statuses; pending_count always counts the caller's PENDING suggestions regardless of the filter; order is occurred_at desc, id desc; cursor/next_cursor are opaque. In ConfirmSuggestion an empty category_id or account_id leaves that field of the learned prefill rule unchanged. Confirm is idempotent for the same finance_transaction_id. From s2 verify: skip the prefill_rules upsert when both account_id and category_id are empty. Scope check: `just impact service:capture` reports 252 nodes. This unit owns only suggestions.go and suggestions_test.go; keep the shared fake_test.go untouched. Scope corrected after source inspection: the existing methods already live in handler.go, so extend them there rather than creating duplicate methods; add focused suggestions_test.go. fake_test.go is shared and remains frozen; tests may use a dedicated wrapper embedding fakeQuerier. Fresh review identified two transition invariants: status writes must be conditional on pending to prevent concurrent terminal-state overwrite, and Dismiss must be retry-idempotent after a successful write. Scope now includes the SQL source and generated sqlc outputs; use sqlc, never hand-edit generated files."
     },
     {
       "nodes": [
         "service:capture"
       ],
       "files": [
-        "services/capture/internal/handler/captured.go",
+        "services/capture/internal/handler/handler.go",
         "services/capture/internal/handler/captured_test.go"
       ],
       "depends_on": [
         "h1",
-        "s4"
+        "s4",
+        "h3"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "d4e8619",
       "blocked_reason": null,
       "id": "h4",
       "title": "ListCapturedNotifications, DeleteCapturedNotification",
       "kind": "service",
       "acceptance": "cd services/capture && GOWORK=off go test -race ./internal/handler/...",
-      "notes": "Opens sealed text for the owner only; purged items list with empty text and a purged flag. Delete removes the notification and its suggestion (cascade), any status. Same-family other member: NotFound on list and delete (test). Do not edit fake_test.go. Contract semantics (c1 verify): StoredNotification.suggestion is filled whenever a suggestion exists (purged items still show the parsed summary). DeleteCapturedNotification keeps a tombstone of (member, device_id, notification_key) so a re-upload returns DUPLICATE and does not bring the item back. ADR 0018 (d1 verify): DeleteCapturedNotification inserts the tombstone in the same InTx as the delete."
+      "notes": "Opens sealed text for the owner only; purged items list with empty text and a purged flag. Delete removes the notification and its suggestion (cascade), any status. Same-family other member: NotFound on list and delete (test). Do not edit fake_test.go. Contract semantics (c1 verify): StoredNotification.suggestion is filled whenever a suggestion exists (purged items still show the parsed summary). DeleteCapturedNotification keeps a tombstone of (member, device_id, notification_key) so a re-upload returns DUPLICATE and does not bring the item back. ADR 0018 (d1 verify): DeleteCapturedNotification inserts the tombstone in the same InTx as the delete. Scope corrected after source inspection: these methods already live in handler.go; wait for h3 because it also owns handler.go, then extend in place. Keep fake_test.go frozen. Collection semantics corrected after review: ListCapturedNotifications has no resource ID, so a valid same-family member with no rows receives an empty member-scoped list; DeleteCapturedNotification on another member’s ID returns NotFound."
     },
     {
       "nodes": [
@@ -409,9 +413,9 @@
         "s3"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "da9b1387843f4ee07fc641a22cc7b1c747c8c90f",
       "blocked_reason": null,
       "id": "h5",
       "title": "Retention purge loop: decided 90 days, unparsed 90 days, pending 365 days, tombstones one year",
@@ -437,9 +441,9 @@
         "m1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "970366d",
       "blocked_reason": null,
       "id": "s6",
       "title": "Wire capture main: pool + migrations, seal box, handler, retention loop",
@@ -461,9 +465,9 @@
         "gw"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "a157d7b",
       "blocked_reason": null,
       "id": "s7",
       "title": "services/capture Dockerfile, .air.toml, .env.example",
@@ -543,9 +547,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 2,
-      "commit": null,
+      "commit": "7d32a25",
       "blocked_reason": null,
       "id": "d1",
       "title": "ADR 0018: capture data at rest (encryption, member privacy, retention), status proposed",
@@ -632,9 +636,9 @@
         "c2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "50bdb95",
       "blocked_reason": null,
       "id": "a1",
       "title": "@fm/api: optional capture client + capture query keys",
@@ -644,48 +648,52 @@
     },
     {
       "nodes": [
-        "pkg:@fm/api"
+        "pkg:@fm/api",
+        "app:finance"
       ],
       "files": [
-        "packages/api/src/capture.ts",
-        "packages/api/src/capture.test.ts"
+        "packages/api/src/capture/index.ts",
+        "packages/api/src/captureConfirmation.ts",
+        "packages/api/src/capture.test.ts",
+        "apps/finance/app/(app)/capture/index.tsx",
+        "apps/finance/app/(app)/capture/confirmationStore.ts"
       ],
       "depends_on": [
         "a1",
         "c4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "9cba5aa",
       "blocked_reason": null,
       "id": "a2",
       "title": "@fm/api: capture hooks (suggestions, pending count, confirm = CreateTransaction then ConfirmSuggestion, dismiss, captured list/delete, settings)",
       "kind": "package",
-      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
-      "notes": "Confirm: finance CreateTransaction with the edited fields, then ConfirmSuggestion(transaction id, account, category); if ConfirmSuggestion fails after the transaction exists, retry it (never create a second transaction). Invalidate finance transaction keys and capture keys. Tests on the ordering/retry logic with fake clients. Contract semantics (c1 verify): confirm persists the created finance transaction id locally (keyed by suggestion id) before calling ConfirmSuggestion and reuses it on retry, so an app crash between CreateTransaction and ConfirmSuggestion never creates a second transaction. occurred_at becomes finance occurred_on in the device timezone. Expose list/delete/clear prefill-rule hooks, invalidate prefill rules and suggestions after a rule change, and use the additive c3 contract."
+      "acceptance": "NODE_OPTIONS=--experimental-transform-types PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api test && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api lint && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api typecheck && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/app-finance typecheck",
+      "notes": "Confirm: finance CreateTransaction with the edited fields, then ConfirmSuggestion(transaction id, account, category); if ConfirmSuggestion fails after the transaction exists, retry it (never create a second transaction). Invalidate finance transaction keys and capture keys. Tests on the ordering/retry logic with fake clients. Contract semantics (c1 verify): confirm persists the created finance transaction id locally (keyed by suggestion id) before calling ConfirmSuggestion and reuses it on retry, so an app crash between CreateTransaction and ConfirmSuggestion never creates a second transaction. occurred_at becomes finance occurred_on in the device timezone. Expose list/delete/clear prefill-rule hooks, invalidate prefill rules and suggestions after a rule change, and use the additive c3 contract. Scope corrected after source inspection: existing hooks already live in capture/index.ts; add capture.test.ts. Keep this package platform-neutral by injecting a durable confirmation store. Persist the create request and stable idempotency key before CreateTransaction, then persist the returned transaction ID before ConfirmSuggestion; retry from those stored values so an app restart cannot create a duplicate. A later finance app unit supplies the platform store. Caller integration is part of this sequential unit because the hook signature must be wired before the API contract is complete. Added app:finance impact check and SecureStore adapter files."
     },
     {
       "nodes": [
         "pkg:@fm/api"
       ],
       "files": [
-        "packages/api/src/captureMatch.ts",
-        "packages/api/src/captureMatch.test.ts"
+        "packages/api/src/captureUtils.ts",
+        "packages/api/src/captureUtils.test.ts"
       ],
       "depends_on": [
         "c2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "dfa9094",
       "blocked_reason": null,
       "id": "a3",
       "title": "@fm/api: suggestion prefill fallback and possible-duplicate hint (same amount within +-1 day)",
       "kind": "package",
       "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
-      "notes": "Pure functions. Duplicate: an existing finance transaction with equal amount and currency within +-1 calendar day of occurred_at (timezone-aware tests). Prefill fallback when the server sent no suggested account: the only account with the suggestion's currency, else none. Services do not call each other, so this runs in the app."
+      "notes": "Existing utility is in e8a71e9 but has no tests and incorrectly treats the bank package id as a timezone. Fix the duplicate window to compare transaction dates within +/-1 calendar day in an explicit timezone; tests must cover UTC and a DST boundary. Prefill fallback: the only account matching suggestion currency, else none."
     },
     {
       "nodes": [
@@ -700,15 +708,15 @@
         "c2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "8406e03",
       "blocked_reason": null,
       "id": "a4",
       "title": "@fm/api: device capture queue (allow-list filter, batching, retry/backoff) + known bank package list",
       "kind": "package",
-      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/api",
-      "notes": "Storage injected (native module in the app). Items from packages not on the allow-list are dropped and never sent (test). Batches of <=50, ack only accepted/duplicate items, exponential backoff with cap on network errors, nothing lost across a failure (test). captureBanks: Monobank com.ftband.mono, Privat24 ua.privatbank.ap24, PUMB, Sense, A-Bank, Raiffeisen (unverified ids marked, hr2). Contract semantics (c1 verify): ack (remove from the queue) ACCEPTED, DUPLICATE, and REJECTED with reason NOT_ALLOWED or INVALID; keep REJECTED/DISABLED queued. Never console-log raw notification title, text or parsed fields, including upload and retry errors. Add a fixture-based test asserting captured console output excludes the fixture text."
+      "acceptance": "PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api test && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api lint && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api typecheck",
+      "notes": "Storage injected (native module in the app). Items from packages not on the allow-list are dropped and never sent (test). Batches of <=50, ack only accepted/duplicate items, exponential backoff with cap on network errors, nothing lost across a failure (test). captureBanks: Monobank com.ftband.mono, Privat24 ua.privatbank.ap24, PUMB, Sense, A-Bank, Raiffeisen (unverified ids marked, hr2). Contract semantics (c1 verify): ack (remove from the queue) ACCEPTED, DUPLICATE, and REJECTED with reason NOT_ALLOWED or INVALID; keep REJECTED/DISABLED queued. Never console-log raw notification title, text or parsed fields, including upload and retry errors. Add a fixture-based test asserting captured console output excludes the fixture text. Existing code is present; audit it against every invariant and add/fix focused regression tests rather than duplicating it. Acceptance command corrected to Node 24 package scripts."
     },
     {
       "nodes": [
@@ -723,9 +731,9 @@
         "a4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "de5b328",
       "blocked_reason": null,
       "id": "a5",
       "title": "@fm/api: export capture, captureMatch, captureQueue, captureBanks",
@@ -745,15 +753,15 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2667dd1",
       "blocked_reason": null,
       "id": "n1",
       "title": "Finance native module: Kotlin NotificationListenerService with on-device allow-list filter and persistent queue",
       "kind": "app",
       "acceptance": "cd apps/finance && EXPO_PUBLIC_API_ENV=emulator npx expo prebuild --platform android --no-install --clean && cd android && JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android} ./gradlew assembleDebug",
-      "notes": "Local Expo module (autolinked from apps/finance/modules), NO new npm dependency: a pnpm-lock.yaml change is STOP. Service declared with BIND_NOTIFICATION_LISTENER_SERVICE. onNotificationPosted: drop unless package is in the allow-list stored in SharedPreferences and capture is enabled; else enqueue {key=sbn.key+postTime, package, title, text, posted_at} to a bounded file-backed queue, then start the headless task (n3). apps/finance/android is gitignored, generated by prebuild. ADR 0018 (d1 verify): the on-device queue encrypts {title,text} with an AES-GCM key held in Android Keystore (non-exportable); queue is bounded (500 items) and items older than 30 days are dropped. From s2 verify: notification_key column is capped at 512 chars and package_name at 255; send notification_key as the SHA-256 hex of sbn.key+postTime (64 chars) so free-form tags never exceed it. Never log notification title, text or parsed fields in listener, queue or error paths."
+      "notes": "Local Expo module (autolinked from apps/finance/modules), NO new npm dependency: a pnpm-lock.yaml change is STOP. Service declared with BIND_NOTIFICATION_LISTENER_SERVICE. onNotificationPosted: drop unless package is in the allow-list stored in SharedPreferences and capture is enabled; else enqueue {key=sbn.key+postTime, package, title, text, posted_at} to a bounded file-backed queue, then start the headless task (n3). apps/finance/android is gitignored, generated by prebuild. ADR 0018 (d1 verify): the on-device queue encrypts {title,text} with an AES-GCM key held in Android Keystore (non-exportable); queue is bounded (500 items) and items older than 30 days are dropped. From s2 verify: notification_key column is capped at 512 chars and package_name at 255; send notification_key as the SHA-256 hex of sbn.key+postTime (64 chars) so free-form tags never exceed it. Never log notification title, text or parsed fields in listener, queue or error paths. Acceptance detail (2026-10-11): Android autolinking, static bounds/order checks, no-log scan, and independent review passed. The full Expo prebuild/Gradle command stops before module compilation because the pre-existing app config plugin in apps/finance/plugins/capture-notification-listener exports an object instead of a plugin function; n3 owns that repair and its build reruns integration for n1."
     },
     {
       "nodes": [
@@ -762,21 +770,22 @@
       "files": [
         "apps/finance/modules/notification-listener/android/src/main/java/dev/familymanager/capture/NotificationListenerModule.kt",
         "apps/finance/modules/notification-listener/index.ts",
-        "apps/finance/modules/notification-listener/src/NotificationListener.types.ts"
+        "apps/finance/modules/notification-listener/src/NotificationListener.types.ts",
+        "apps/finance/modules/notification-listener/expo-module.config.json"
       ],
       "depends_on": [
         "n1"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c498187",
       "blocked_reason": null,
       "id": "n2",
       "title": "Finance native module: JS bridge (access status, open settings, installed apps, allow-list, drain/ack queue)",
       "kind": "app",
       "acceptance": "cd apps/finance && EXPO_PUBLIC_API_ENV=emulator npx expo prebuild --platform android --no-install --clean && cd android && JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android} ./gradlew assembleDebug",
-      "notes": "Functions: isAccessGranted, openAccessSettings (ACTION_NOTIFICATION_LISTENER_SETTINGS), listInstalledApps (needs QUERY_ALL_PACKAGES, added in n3), setAllowList(enabled, packages), peekQueue(limit), ackQueue(keys). index.ts returns no-op stubs on iOS/web so typecheck and iOS builds pass. Never log notification title, text or parsed fields in the native bridge or queue inspection paths."
+      "notes": "Functions: isAccessGranted, openAccessSettings (ACTION_NOTIFICATION_LISTENER_SETTINGS), listInstalledApps (needs QUERY_ALL_PACKAGES, added in n3), setAllowList(enabled, packages), peekQueue(limit), ackQueue(keys). index.ts returns no-op stubs on iOS/web so typecheck and iOS builds pass. Never log notification title, text or parsed fields in the native bridge or queue inspection paths. Acceptance detail (2026-10-11): TypeScript module check, Android autolinking resolution, independent review, and Finance app lint/typecheck/test passed. The full native prebuild/Gradle run remains deferred until n3 fixes the existing Expo plugin export error; n3 acceptance will build this module."
     },
     {
       "nodes": [
@@ -787,21 +796,23 @@
         "apps/finance/app.config.js",
         "apps/finance/index.js",
         "apps/finance/package.json",
-        "apps/finance/modules/notification-listener/android/src/main/java/dev/familymanager/capture/CaptureHeadlessService.kt"
+        "apps/finance/modules/notification-listener/android/src/main/java/dev/familymanager/capture/CaptureHeadlessService.kt",
+        "apps/finance/modules/notification-listener/android/build.gradle",
+        "apps/finance/modules/notification-listener/android/src/main/java/dev/familymanager/capture/CaptureQueue.kt"
       ],
       "depends_on": [
         "n2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "725a505",
       "blocked_reason": null,
       "id": "n3",
       "title": "Expo config plugin + headless upload task registration",
       "kind": "app",
-      "acceptance": "cd apps/finance && EXPO_PUBLIC_API_ENV=emulator npx expo prebuild --platform android --no-install --clean && cd android && JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android} ./gradlew assembleDebug && grep -q QUERY_ALL_PACKAGES app/src/main/AndroidManifest.xml",
-      "notes": "Plugin adds QUERY_ALL_PACKAGES (sideloaded only, Play not used) and the HeadlessJsTaskService declaration. app.config.js: register the plugin, capture endpoints (production https://capture.nonamecat.pp.ua, local http://localhost:8089, emulator http://10.0.2.2:8089), EXPO_PUBLIC_CAPTURE_URL override, serviceUrls.capture. index.js registers AppRegistry.registerHeadlessTask('CaptureUpload') then imports expo-router/entry; package.json 'main' -> index.js only (no dependency edits, so no lockfile change). No colour literals."
+      "acceptance": "cd apps/finance && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH EXPO_PUBLIC_API_ENV=emulator npx expo prebuild --platform android --no-install --clean && cd android && JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk} ANDROID_HOME=${ANDROID_HOME:-$HOME/Android} ./gradlew assembleDebug && grep -q QUERY_ALL_PACKAGES app/src/main/AndroidManifest.xml && grep -q dev.familymanager.capture.CaptureHeadlessService app/src/main/AndroidManifest.xml",
+      "notes": "Plugin adds QUERY_ALL_PACKAGES (sideloaded only, Play not used) and the non-exported HeadlessJsTaskService declaration. app.config.js registers it, provides capture endpoints (production https://capture.nonamecat.pp.ua, local http://localhost:8089, emulator http://10.0.2.2:8089), EXPO_PUBLIC_CAPTURE_URL override, and serviceUrls.capture. index.js registers CaptureUpload before expo-router/entry; its temporary no-op handler is completed by f2, which owns queue draining/upload. package.json main points to index.js with no dependency edits. Module build.gradle supplies React Android classes; CaptureQueue.peek returns the synchronized result required by Kotlin compilation. Headless Gradle assembleDebug and manifest checks passed on 2026-10-11. No emulator UI was opened."
     },
     {
       "nodes": [
@@ -814,9 +825,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "73d7476",
       "blocked_reason": null,
       "id": "f1",
       "title": "Finance i18n: capture inbox, settings, captured history strings (en, uk)",
@@ -829,17 +840,20 @@
         "app:finance"
       ],
       "files": [
+        "apps/finance/index.js",
         "apps/finance/components/capture/uploader.ts",
-        "apps/finance/components/capture/headless.ts"
+        "apps/finance/components/capture/headless.ts",
+        "apps/finance/components/capture/headless.test.ts",
+        "apps/finance/app/(app)/_layout.tsx"
       ],
       "depends_on": [
         "n3",
         "a5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "ed1d53b",
       "blocked_reason": null,
       "id": "f2",
       "title": "Finance headless uploader: drain native queue through captureQueue to SubmitNotifications",
@@ -860,9 +874,9 @@
         "a5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c559d06",
       "blocked_reason": null,
       "id": "f3",
       "title": "Finance captured history screen (list, delete any item)",
@@ -872,12 +886,21 @@
     },
     {
       "nodes": [
+        "proto:libs/proto/capture/v1/capture.proto",
+        "service:capture",
+        "pkg:@fm/api",
         "app:finance"
       ],
       "files": [
-        "apps/finance/app/(app)/capture-settings.tsx",
-        "apps/finance/components/capture/BankAppList.tsx",
-        "apps/finance/app/(app)/settings.tsx"
+        "libs/proto/capture/v1/capture.proto",
+        "sdk/go/capture/v1/capture.pb.go",
+        "sdk/typescript/src/capture/v1/capture_pb.ts",
+        "services/capture/internal/handler/handler.go",
+        "services/capture/internal/handler/settings_test.go",
+        "apps/finance/app/(app)/capture/settings.tsx",
+        "docs/graph/graph.json",
+        "apps/finance/modules/notification-listener/index.ts",
+        "docs/graph/graph.mmd"
       ],
       "depends_on": [
         "f1",
@@ -887,15 +910,15 @@
         "c4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
       "id": "f4",
       "title": "Finance capture settings screen: notification access, installed bank apps with known ones preselected, allow-list",
       "kind": "app",
-      "acceptance": "pnpm turbo run lint typecheck test --filter=@fm/app-finance",
-      "notes": "Android only: the settings.tsx entry is hidden on iOS. On save: SetCaptureSettings, then native setAllowList (device filter mirrors server). Known banks from captureBanks preselected only when installed and no saved list exists. Links to captured history (f3). Add a prefill rules section that lists learned card/merchant matches and permits deleting one rule or clearing all with confirmation; do not show another member’s rules."
+      "acceptance": "cd libs/proto && buf lint && cd ../../services/capture && GOWORK=off go test ./internal/handler/... && cd ../.. && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH pnpm turbo run lint typecheck test --filter=@fm/app-finance && node tools/repo-graph/extract.mjs --check",
+      "notes": "Android only: the capture settings entry is hidden on iOS while the Inbox remains viewable and confirmable. On save: SetCaptureSettings, then native setAllowList (device filter mirrors server). Known banks from captureBanks are preselected only when installed and no backend settings have been configured. CaptureSettings.configured distinguishes an absent row from a saved empty allow-list; it is additive field 4. Links to captured history (f3). The prefill section lists learned card/merchant matches and permits deleting one rule or clearing all with confirmation; RPCs scope rules to the caller. Graph blast radius: proto and service each 255 nodes; pkg:@fm/api four consuming apps. `just proto-check` is blocked by the separate Notes E17 expected_version presence change; buf lint, capture handler tests, Finance lint/typecheck/test, and graph check pass. Android save mirrors the backend settings to the native listener; a missing bridge raises a retryable error."
     },
     {
       "nodes": [
@@ -911,9 +934,9 @@
         "a5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "b6557f0",
       "blocked_reason": null,
       "id": "f5",
       "title": "Finance inbox screen: suggestions, editable prefilled confirm, dismiss, duplicate hint",
@@ -932,9 +955,9 @@
         "f5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "7bcd5f6",
       "blocked_reason": null,
       "id": "f6",
       "title": "Finance navigation: inbox entry with pending-count label",
@@ -1005,15 +1028,15 @@
         "c2"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "3e1d637",
       "blocked_reason": null,
       "id": "c3",
       "title": "Additive capture.v1 prefill-rule management RPCs",
       "kind": "contract",
       "acceptance": "just proto-check",
-      "notes": "Add ListPrefillRules, DeletePrefillRule and ClearPrefillRules; represent match kind/value, account/category ids and timestamps. No removals or renumbering of c1 fields. Every RPC acts on the authenticated member only."
+      "notes": "Add ListPrefillRules, DeletePrefillRule and ClearPrefillRules; represent match kind/value, account/category ids and timestamps. No removals or renumbering of c1 fields. Every RPC acts on the authenticated member only. Scope check: capture proto/service path reports 252 graph nodes; @fm/api reports four app dependents. Keep c3 -> c4 proto/codegen sequential with one owner and commit each unit separately."
     },
     {
       "nodes": [
@@ -1028,9 +1051,9 @@
         "c3"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "6a3447d",
       "blocked_reason": null,
       "id": "c4",
       "title": "Regenerate capture SDKs for prefill-rule RPCs",
@@ -1051,9 +1074,9 @@
         "c4"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "456fb09c5e22d7a4b9d6d7c58dfc3025a1025ba9",
       "blocked_reason": null,
       "id": "h6",
       "title": "Prefill-rule management handlers with member-scoped list, delete and clear",
@@ -1070,12 +1093,13 @@
         "services/capture/internal/members/removed_test.go"
       ],
       "depends_on": [
-        "s3"
+        "s3",
+        "s5"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "293d038",
       "blocked_reason": null,
       "id": "m1",
       "title": "Consume family.member.removed and delete the former member’s capture data",
@@ -1105,5 +1129,5 @@
       "notes": "Human gate before first capture production deployment. Encrypt each completed backup archive containing database dumps and deployment configuration; no clear dump or staging archive may remain after success or failure. Keep CAPTURE_SEAL_KEY and the backup decryption key outside the archive and outside backup storage; document the separate secure restore location and operator procedure without committing key values. The deterministic acceptance script must create a fixture archive with a fake database dump and fake seal key, run the backup encryption and restore paths, prove the plaintext marker is absent from the stored archive and backup directory, prove neither key is in the archive, decrypt with a separately supplied key, and verify a captured raw-notification fixture opens only with its separately held seal key. It must also exercise failure cleanup and retention without a production database. A separate operator restore test with real local data is required before the human gate is cleared. Keep the existing 14-run retention; encrypted retained backups can still contain pre-purge text."
     }
   ],
-  "updated_at": "2026-10-09T22:04:12.194Z"
+  "updated_at": "2026-10-11T10:11:55.449Z"
 }

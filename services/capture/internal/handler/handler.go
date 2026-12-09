@@ -604,6 +604,7 @@ func (h *Handler) GetCaptureSettings(
 					Enabled:         false,
 					AllowedPackages: []string{},
 					UpdatedAt:       h.timestamp(),
+					Configured:      false,
 				},
 			}), nil
 		}
@@ -615,6 +616,7 @@ func (h *Handler) GetCaptureSettings(
 			Enabled:         settings.Enabled,
 			AllowedPackages: settings.AllowedPackages,
 			UpdatedAt:       h.timestampFromTime(settings.UpdatedAt.Time),
+			Configured:      true,
 		},
 	}), nil
 }
@@ -653,6 +655,7 @@ func (h *Handler) SetCaptureSettings(
 			Enabled:         settings.Enabled,
 			AllowedPackages: settings.AllowedPackages,
 			UpdatedAt:       h.timestampFromTime(settings.UpdatedAt.Time),
+			Configured:      true,
 		},
 	}), nil
 }

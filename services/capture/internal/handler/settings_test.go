@@ -66,6 +66,36 @@ func TestSetCaptureSettingsReplacesSettings(t *testing.T) {
 	}
 }
 
+func TestCaptureSettingsConfiguredDistinguishesUnsetFromSavedEmpty(t *testing.T) {
+	h := New(Options{Queries: newFakeQuerier()})
+
+	unconfigured, err := h.GetCaptureSettings(settingsContext(testMemberAID), connect.NewRequest(&capturev1.GetCaptureSettingsRequest{}))
+	if err != nil {
+		t.Fatalf("GetCaptureSettings before save: %v", err)
+	}
+	if unconfigured.Msg.Settings.GetConfigured() {
+		t.Fatal("settings should be unconfigured before the first save")
+	}
+
+	saved, err := h.SetCaptureSettings(settingsContext(testMemberAID), connect.NewRequest(&capturev1.SetCaptureSettingsRequest{
+		Enabled: false,
+	}))
+	if err != nil {
+		t.Fatalf("SetCaptureSettings with empty allow-list: %v", err)
+	}
+	if !saved.Msg.Settings.GetConfigured() || len(saved.Msg.Settings.GetAllowedPackages()) != 0 {
+		t.Fatalf("saved settings = %+v, want configured with an empty allow-list", saved.Msg.Settings)
+	}
+
+	configured, err := h.GetCaptureSettings(settingsContext(testMemberAID), connect.NewRequest(&capturev1.GetCaptureSettingsRequest{}))
+	if err != nil {
+		t.Fatalf("GetCaptureSettings after save: %v", err)
+	}
+	if !configured.Msg.Settings.GetConfigured() || len(configured.Msg.Settings.GetAllowedPackages()) != 0 {
+		t.Fatalf("persisted settings = %+v, want configured with an empty allow-list", configured.Msg.Settings)
+	}
+}
+
 func TestSetCaptureSettingsRejectsInvalidPackages(t *testing.T) {
 	h := New(Options{Queries: newFakeQuerier()})
 	tests := []struct {
