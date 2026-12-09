@@ -168,6 +168,7 @@ message CaptureSettings {
   bool enabled = 1;
   repeated string allowed_packages = 2;
   google.protobuf.Timestamp updated_at = 3;
+  bool configured = 4;
 }
 
 message GetCaptureSettingsRequest {}

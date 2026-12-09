@@ -250,6 +250,7 @@ graph LR
   service_capture -->|PERSISTS_TO| table_deleted_notification_keys
   service_capture -->|PERSISTS_TO| table_prefill_rules
   service_capture -->|PERSISTS_TO| table_suggestions
+  service_capture -->|RUNS_ON| infra_nats
   service_family -->|CONSUMES| proto_libs_proto_auth_v1_auth_proto
   service_family -->|CONSUMES| proto_libs_proto_capture_v1_capture_proto
   service_family -->|CONSUMES| proto_libs_proto_family_v1_family_proto

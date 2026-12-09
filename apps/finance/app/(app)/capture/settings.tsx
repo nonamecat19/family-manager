@@ -1,13 +1,22 @@
 import {
+  useClearPrefillRules,
   useCaptureSettings,
+  useDeletePrefillRule,
+  usePrefillRules,
   useUpdateCaptureSettings,
 } from "@fm/api";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Alert, ScrollView, TextInput, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Platform, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useI18n } from "@/components/i18n";
-import { Text } from "react-native";
+import {
+  getInstalledNotificationApps,
+  getNotificationAccessStatus,
+  openNotificationAccessSettings,
+  updateNotificationListenerSettings,
+  type InstalledNotificationApp,
+} from "@/modules/notification-listener";
 import {
   Button,
   IconButton,
@@ -19,10 +28,11 @@ import {
 } from "@fm/ui";
 
 const BANK_PRESETS = [
-  { packageName: "com.monobank", name: "MonoBank", verified: true },
-  { packageName: "com.privatbank.privat24", name: "Privat24", verified: true },
-  { packageName: "com.pumb.mobile", name: "PUMB", verified: false },
-  { packageName: "com.sensebank.app", name: "Sense Bank", verified: false },
+  { packageName: "com.ftband.mono", name: "Monobank", verified: true },
+  { packageName: "ua.privatbank.ap24", name: "Privat24", verified: true },
+  { packageName: "ua.com.pumb.mobile", name: "PUMB", verified: false },
+  { packageName: "ua.alfabank.mobile.android", name: "Sense Bank", verified: false },
+  { packageName: "ru.alfabank.mobile.ua.android", name: "Sense Bank", verified: false },
   { packageName: "com.abank.mobile", name: "A-Bank", verified: false },
   { packageName: "com.raiffeisenbank.mobile", name: "Raiffeisen Bank", verified: false },
 ];
@@ -30,48 +40,149 @@ const BANK_PRESETS = [
 export default function CaptureSettingsScreen() {
   const { t } = useI18n();
   const router = useRouter();
-
   const settings = useCaptureSettings();
   const updateSettings = useUpdateCaptureSettings();
-
+  const prefillRules = usePrefillRules();
+  const deletePrefillRule = useDeletePrefillRule();
+  const clearPrefillRules = useClearPrefillRules();
   const [enabled, setEnabled] = useState(false);
   const [allowedPackages, setAllowedPackages] = useState<string[]>([]);
   const [customPackage, setCustomPackage] = useState("");
+  const [installedApps, setInstalledApps] = useState<InstalledNotificationApp[]>([]);
+  const [notificationAccess, setNotificationAccess] = useState(false);
+  const [deviceAppsLoaded, setDeviceAppsLoaded] = useState(Platform.OS !== "android");
+  const [settingsInitialized, setSettingsInitialized] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (settings.isPending || !deviceAppsLoaded || settingsInitialized) return;
+    const savedPackages = settings.data?.allowedPackages ?? [];
+    setEnabled(settings.data?.enabled ?? false);
+    setAllowedPackages(
+      settings.data?.configured
+        ? savedPackages
+        : BANK_PRESETS.filter((bank) => installedApps.some((app) => app.packageName === bank.packageName))
+            .map((bank) => bank.packageName),
+    );
+    setSettingsInitialized(true);
+  }, [deviceAppsLoaded, installedApps, settings.data, settings.isPending, settingsInitialized]);
+
+  const refreshDeviceState = useCallback(async () => {
+    if (Platform.OS !== "android") return;
+    const [access, apps] = await Promise.all([
+      getNotificationAccessStatus(),
+      getInstalledNotificationApps(),
+    ]);
+    setNotificationAccess(access);
+    setInstalledApps(apps);
+    setDeviceAppsLoaded(true);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshDeviceState();
+    }, [refreshDeviceState]),
+  );
 
   const handleEnabledChange = (value: boolean) => {
     setEnabled(value);
-    if (!value) {
-      setAllowedPackages([]);
-    }
+    if (!value) setAllowedPackages([]);
   };
 
   const togglePackage = (packageName: string) => {
-    setAllowedPackages((prev) =>
-      prev.includes(packageName)
-        ? prev.filter((p) => p !== packageName)
-        : [...prev, packageName],
+    setAllowedPackages((previous) =>
+      previous.includes(packageName)
+        ? previous.filter((item) => item !== packageName)
+        : [...previous, packageName],
     );
   };
 
   const addCustomPackage = () => {
-    const pkg = customPackage.trim();
-    if (pkg && !allowedPackages.includes(pkg)) {
-      setAllowedPackages((prev) => [...prev, pkg]);
+    const packageName = customPackage.trim();
+    if (packageName && !allowedPackages.includes(packageName)) {
+      setAllowedPackages((previous) => [...previous, packageName]);
       setCustomPackage("");
     }
   };
 
   const removePackage = (packageName: string) => {
-    setAllowedPackages((prev) => prev.filter((p) => p !== packageName));
+    setAllowedPackages((previous) => previous.filter((item) => item !== packageName));
   };
 
-  const handleSave = async () => {
+  const handleOpenNotificationSettings = async () => {
     try {
-      await updateSettings.mutateAsync({ enabled, allowedPackages });
-      router.back();
+      await openNotificationAccessSettings();
     } catch {
       Alert.alert(t("common.saveError"), t("capture.settingsSaveError"));
     }
+  };
+
+  const handleSave = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await updateSettings.mutateAsync({ enabled, allowedPackages });
+      if (Platform.OS === "android") {
+        await updateNotificationListenerSettings({ enabled, allowedPackages });
+      }
+      router.back();
+    } catch {
+      Alert.alert(t("common.saveError"), t("capture.settingsSaveError"));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const settingsSaving = saving || updateSettings.isPending;
+
+  const confirmDeletePrefillRule = (rule: NonNullable<typeof prefillRules.data>[number]) => {
+    Alert.alert(
+      t("capture.deletePrefillRule"),
+      t("capture.prefillRuleDeleted"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("capture.deletePrefillRule"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deletePrefillRule.mutateAsync({
+                matchKind: rule.matchKind,
+                matchValue: rule.matchValue,
+              });
+              Alert.alert(t("capture.prefillRuleDeleted"));
+            } catch {
+              Alert.alert(t("common.saveError"), t("common.loadFailed"));
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const confirmClearPrefillRules = () => {
+    Alert.alert(
+      t("capture.clearPrefillRulesTitle"),
+      t("capture.clearPrefillRulesBody"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("capture.clearPrefillRules"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await clearPrefillRules.mutateAsync();
+              Alert.alert(t("capture.prefillRulesCleared"));
+            } catch {
+              Alert.alert(t("common.saveError"), t("common.loadFailed"));
+            }
+          },
+        },
+      ],
+    );
   };
 
   if (settings.isPending) {
@@ -95,11 +206,13 @@ export default function CaptureSettingsScreen() {
     );
   }
 
-  // Initialize from settings
-  if (settings.data && allowedPackages.length === 0 && !enabled) {
-    setEnabled(settings.data.enabled ?? false);
-    setAllowedPackages(settings.data.allowedPackages ?? []);
-  }
+  const installedBankApps = BANK_PRESETS.flatMap((bank) => {
+    const app = installedApps.find((installed) => installed.packageName === bank.packageName);
+    return app ? [{ ...bank, label: app.label }] : [];
+  });
+  const banksToRender = Platform.OS === "android"
+    ? installedBankApps.map((bank) => ({ ...bank, name: bank.label }))
+    : BANK_PRESETS;
 
   return (
     <Screen>
@@ -116,94 +229,165 @@ export default function CaptureSettingsScreen() {
         contentContainerStyle={{ padding: 11.2, paddingBottom: 96, gap: 12 }}
         showsVerticalScrollIndicator={false}
       >
+        <SettingsSection title={t("capture.notificationAccessTitle")}>
+          <SettingsGroup>
+            {Platform.OS === "android" ? (
+              <>
+                <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
+                  {notificationAccess
+                    ? t("capture.notificationAccessGranted")
+                    : t("capture.notificationAccessNotGranted")}
+                </Text>
+                <Text className="px-3.5 pb-2.1 text-12.5 text-neutral-600">
+                  {t("capture.notificationAccessDesc")}
+                </Text>
+                {!notificationAccess && (
+                  <Button
+                    title={t("capture.settingsOpenSystemSettings")}
+                    onPress={() => void handleOpenNotificationSettings()}
+                  />
+                )}
+              </>
+            ) : (
+              <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
+                {t("capture.iosAndroidNote")}
+              </Text>
+            )}
+          </SettingsGroup>
+        </SettingsSection>
+
         <SettingsSection title={t("capture.settingsGeneral")}>
           <SettingsToggleRow
             label={t("capture.settingsEnabled")}
             value={enabled}
             onValueChange={handleEnabledChange}
-            disabled={settings.isPending || updateSettings.isPending}
+            disabled={settingsSaving}
           />
         </SettingsSection>
 
         {enabled && (
           <>
-            <SettingsSection title={t("capture.settingsAllowedApps")}>
-              <Text className="text-12.5 text-neutral-600 mb-2.1">
+            <SettingsSection title={t("capture.installedBankApps")}>
+              <Text className="mb-2.1 text-12.5 text-neutral-600">
                 {t("capture.settingsAllowedAppsDesc")}
               </Text>
-
               <SettingsGroup>
-                {BANK_PRESETS.map((bank) => (
+                {Platform.OS === "android" && installedBankApps.length === 0 && (
+                  <Text className="px-3.5 py-2.1 text-12.5 text-neutral-600">
+                    {t("capture.allowListEmpty")}
+                  </Text>
+                )}
+                {banksToRender.map((bank) => (
                   <SettingsToggleRow
                     key={bank.packageName}
                     label={bank.name}
                     value={allowedPackages.includes(bank.packageName)}
                     onValueChange={() => togglePackage(bank.packageName)}
-                    disabled={!enabled || updateSettings.isPending}
+                    disabled={settingsSaving}
                   />
                 ))}
 
                 <View className="flex-row gap-1.4 pt-1.4">
                   <View className="flex-1">
-                    <Text className="text-12.5 text-neutral-600 mb-0.7">{t("capture.settingsCustomPackage")}</Text>
+                    <Text className="mb-0.7 text-12.5 text-neutral-600">
+                      {t("capture.settingsCustomPackage")}
+                    </Text>
                     <View className="flex-row gap-1.4">
                       <View className="flex-1">
                         <TextInput
-                          className="w-full px-2.8 py-1.4 text-13.5 border border-neutral-300 rounded-[12px] bg-white"
+                          className="w-full rounded-[12px] border border-neutral-300 bg-white px-2.8 py-1.4 text-13.5"
                           placeholder="com.example.app"
                           value={customPackage}
                           onChangeText={setCustomPackage}
-                          editable={enabled && !updateSettings.isPending}
+                          editable={!settingsSaving}
                         />
                       </View>
                       <Button
                         title={t("common.add")}
                         onPress={addCustomPackage}
-                        disabled={!enabled || !customPackage.trim() || updateSettings.isPending}
+                        disabled={!customPackage.trim() || settingsSaving}
                       />
                     </View>
                   </View>
                 </View>
 
-                {allowedPackages.length > 0 && (
-                  <View className="gap-1.4 pt-1.4">
-                    {allowedPackages
-                      .filter((pkg) => !BANK_PRESETS.some((b) => b.packageName === pkg))
-                      .map((pkg) => (
-                        <View
-                          key={pkg}
-                          className="flex-row items-center justify-between py-3.5 border-b border-divider"
-                        >
-                          <Text className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
-                            {pkg}
-                          </Text>
-                          <IconButton
-                            icon="trash"
-                            label={t("common.remove")}
-                            onPress={() => removePackage(pkg)}
-                            disabled={updateSettings.isPending}
-                          />
-                        </View>
-                      ))}
-                  </View>
-                )}
+                {allowedPackages
+                  .filter((packageName) => !BANK_PRESETS.some((bank) => bank.packageName === packageName))
+                  .map((packageName) => (
+                    <View
+                      key={packageName}
+                      className="flex-row items-center justify-between border-b border-divider py-3.5"
+                    >
+                      <Text className="text-15.5 text-fg" style={{ fontFamily: "NunitoSans_700Bold" }}>
+                        {packageName}
+                      </Text>
+                      <IconButton
+                        icon="trash"
+                        label={t("common.remove")}
+                        onPress={() => removePackage(packageName)}
+                        disabled={settingsSaving}
+                      />
+                    </View>
+                  ))}
               </SettingsGroup>
             </SettingsSection>
 
             <SettingsSection title={t("capture.settingsHowItWorks")}>
-              <Text className="text-12.5 text-neutral-600 leading-[20px]">
+              <Text className="text-12.5 leading-[20px] text-neutral-600">
                 {t("capture.settingsHowItWorksDesc")}
               </Text>
             </SettingsSection>
           </>
         )}
 
+        <SettingsSection title={t("capture.historyTitle")}>
+          <Button
+            title={t("capture.historyTitle")}
+            onPress={() => router.push("../../captured")}
+          />
+        </SettingsSection>
+
+        <SettingsSection title={t("capture.prefillRulesTitle")}>
+          {prefillRules.isPending ? (
+            <Text className="text-12.5 text-neutral-600">{t("common.loadingEllipsis")}</Text>
+          ) : prefillRules.isError ? (
+            <View className="gap-1.4">
+              <Text className="text-12.5 text-neutral-600">{t("common.loadFailed")}</Text>
+              <Button title={t("common.tryAgain")} onPress={() => void prefillRules.refetch()} />
+            </View>
+          ) : (prefillRules.data?.length ?? 0) === 0 ? (
+            <Text className="text-12.5 text-neutral-600">{t("capture.prefillRulesEmpty")}</Text>
+          ) : (
+            <SettingsGroup>
+              {prefillRules.data?.map((rule) => (
+                <View
+                  key={`${rule.matchKind}:${rule.matchValue}`}
+                  className="flex-row items-center justify-between border-b border-divider py-2.8"
+                >
+                  <Text className="flex-1 text-13.5 text-fg">{rule.matchValue}</Text>
+                  <IconButton
+                    icon="trash"
+                    label={t("capture.deletePrefillRule")}
+                    onPress={() => confirmDeletePrefillRule(rule)}
+                    disabled={deletePrefillRule.isPending || clearPrefillRules.isPending}
+                  />
+                </View>
+              ))}
+              <Button
+                title={t("capture.clearPrefillRules")}
+                onPress={confirmClearPrefillRules}
+                disabled={deletePrefillRule.isPending || clearPrefillRules.isPending}
+              />
+            </SettingsGroup>
+          )}
+        </SettingsSection>
+
         <View className="pt-2.1">
           <Button
             title={t("common.save")}
             onPress={handleSave}
-            disabled={updateSettings.isPending}
-            busy={updateSettings.isPending}
+            disabled={settingsSaving}
+            busy={settingsSaving}
           />
         </View>
       </ScrollView>

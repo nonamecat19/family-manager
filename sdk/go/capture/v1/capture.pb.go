@@ -1365,6 +1365,7 @@ type CaptureSettings struct {
 	Enabled         bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	AllowedPackages []string               `protobuf:"bytes,2,rep,name=allowed_packages,json=allowedPackages,proto3" json:"allowed_packages,omitempty"`
 	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Configured      bool                   `protobuf:"varint,4,opt,name=configured,proto3" json:"configured,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1418,6 +1419,13 @@ func (x *CaptureSettings) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *CaptureSettings) GetConfigured() bool {
+	if x != nil {
+		return x.Configured
+	}
+	return false
 }
 
 type GetCaptureSettingsRequest struct {
@@ -2021,12 +2029,15 @@ const file_capture_v1_capture_proto_rawDesc = "" +
 	"nextCursor\"L\n" +
 	"!DeleteCapturedNotificationRequest\x12'\n" +
 	"\x0fnotification_id\x18\x01 \x01(\tR\x0enotificationId\"$\n" +
-	"\"DeleteCapturedNotificationResponse\"\x91\x01\n" +
+	"\"DeleteCapturedNotificationResponse\"\xb1\x01\n" +
 	"\x0fCaptureSettings\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12)\n" +
 	"\x10allowed_packages\x18\x02 \x03(\tR\x0fallowedPackages\x129\n" +
 	"\n" +
-	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x1b\n" +
+	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1e\n" +
+	"\n" +
+	"configured\x18\x04 \x01(\bR\n" +
+	"configured\"\x1b\n" +
 	"\x19GetCaptureSettingsRequest\"U\n" +
 	"\x1aGetCaptureSettingsResponse\x127\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1b.capture.v1.CaptureSettingsR\bsettings\"`\n" +
