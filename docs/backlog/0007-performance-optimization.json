@@ -174,9 +174,9 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "doing",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "c28ae48",
       "blocked_reason": null,
       "id": "p07",
       "title": "Profile and tune finance transaction aggregates on representative histories",
@@ -250,15 +250,15 @@
         "p05"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "no_app_specific_perf_harness_or_android_device",
       "id": "p10",
       "title": "Meet tasks startup, interaction, and release-export budgets",
       "kind": "app",
       "acceptance": "pnpm --filter @fm/app-tasks typecheck && just perf-check app-tasks",
-      "notes": "Audit P14. Profile the release build after P05, including cold start, filter switches, task completion, long-list scroll, date picker loading, mounted-row count and export size. Optimize only profiled costs and preserve calendar, reminder and mutation behavior. App blast radius: zero inbound nodes."
+      "notes": "Audit P14. Profile the release build after P05, including cold start, filter switches, task completion, long-list scroll, date picker loading, mounted-row count and export size. Optimize only profiled costs and preserve calendar, reminder and mutation behavior. App blast radius: zero inbound nodes. Profile attempt on the current dirty Tasks tree: app typecheck passed and the Android Expo export produced a 5.3 MB HBC bundle in /tmp/fm-p10-android-export. These are single-build measurements without a Tasks baseline/module attribution. `just perf-check app-tasks` is unsupported because the shared CLI accepts only `baseline`; no Android device or emulator binary is available for cold-start, interaction, mounted-row, or scroll-FPS measurements. No Tasks source was changed."
     },
     {
       "nodes": [
@@ -274,15 +274,15 @@
         "p07"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "no_app_specific_perf_harness_or_android_device",
       "id": "p11",
       "title": "Meet finance startup, chart, feed, and release-export budgets",
       "kind": "app",
       "acceptance": "pnpm --filter @fm/app-finance typecheck && just perf-check app-finance",
-      "notes": "Audit P14. Profile the release build after cache and SQL work, including cold start, transaction feed, home summary, chart interaction, category/account lists, capture inbox and export size. The existing transaction FlatList and infinite query are reference patterns. Optimize only measured costs and preserve correctness and visual behavior. App blast radius: zero inbound nodes."
+      "notes": "Audit P14. Profile the release build after cache and SQL work, including cold start, transaction feed, home summary, chart interaction, category/account lists, capture inbox and export size. The existing transaction FlatList and infinite query are reference patterns. Optimize only measured costs and preserve correctness and visual behavior. App blast radius: zero inbound nodes. Profile attempt: Finance typecheck/lint and Android/iOS Expo exports passed; one build measured Android HBC 5.35 MiB, iOS HBC 5.15 MiB, web JS 2.26 MiB. Without a Finance baseline/module attribution, those sizes do not justify code changes. No Android device/emulator is installed; cold-start/feed/chart/scroll metrics are unavailable. `just perf-check app-finance` is unsupported because the shared tool accepts only `baseline`."
     },
     {
       "nodes": [
@@ -392,5 +392,5 @@
       "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
     }
   ],
-  "updated_at": "2026-10-11T10:17:32.746Z"
+  "updated_at": "2026-10-11T10:31:08.203Z"
 }

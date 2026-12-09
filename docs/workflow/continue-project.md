@@ -36,85 +36,48 @@ Before committing any unit, inspect its diff, run its acceptance command, run th
 
 When all runnable units are done or blocked, run `just verify`, `node tools/autonomy/gate-check.mjs --range <base>..HEAD`, and a fresh-context verifier with one sharp question. Do not push. Report completed and blocked units, acceptance and verification output, graph changes, remaining gates, and the next human action.
 
-## Project backlog inventory (2026-10-10)
+## Active continuation (2026-10-11)
 
-Refresh this snapshot with `just backlog status <brief>` before acting. The CLI state is authoritative.
+Read each live backlog with `just backlog status <brief>` before choosing work. The CLI is the status source of truth; this runbook records continuation rules and recent evidence only.
 
-| Brief | State | Next action |
-|---|---|---|
-| 0001-close-the-gaps | 13/13 done | None |
-| 0002-test-workflow | 1/1 done | Placeholder acceptance `echo hello` completed; no corresponding brief exists |
-| 0003-tasks-app | 52 done, 6 blocked, no runnable units | Await u26/h3 review and credentials for h1/h2; t7 and p9 already have acceptance evidence |
-| 0004-home-screen-widgets | 7 done, 33 todo, 7 blocked | d01 ADR/stack/index (`195df5d`) and u11 widget API actions (`881614f`) are committed; u01/u08 remain human gates |
-| 0005-bank-notification-capture | 23 done, 1 doing, 18 todo, 6 blocked | h6 is integrated as `99acb64`; h3 is being corrected for concurrent terminal transitions and idempotent dismissal; capture consumer remains inactive until s6 wiring; keep infra, key, backup, and real-bank-data gates closed |
-| 0006-architecture-audit | 8 done, 0 doing, 6 todo | a01 REST-vs-Connect notebook permission parity (`1394ca8`) passed fresh review; a03 cache isolation is committed as `8644d1a`; a05 and a07/a12 remain candidates; a04, a06, and a13 have human gates |
-| 0007-performance-optimization | 3 done, 1 doing, 11 todo | p01 and p03 are complete; p04 recipe pagination is integrated as `65b2825`; p06 cache retention is underway; baseline is illustrative and later device measurements must run headlessly |
+The current wave completed capture units h2 (`08b5ed4`), a4 (`8406e03`), and a2 (`9cba5aa`). Unit a5 was already satisfied by the API barrel exports in `de5b328` and was marked done. a2 adds durable client confirmation state and makes Finance transaction creation plus its idempotency response atomic. A fresh reviewer confirmed retries after an ambiguous Finance response or failed Capture confirmation cannot create a duplicate transaction.
 
-The `0002` backlog was a test placeholder (`echo hello`), not a product brief. Its stated acceptance is complete. Do not treat its completion as product work.
+`just verify` passed after the API package test script enabled Node's TypeScript enum transform. It covered all Go race suites, Java tests, Turbo lint/typecheck/tests, and graph regeneration. API tests passed 158/158; the capture and finance handler race suites passed. The graph reports 863 nodes, 2,846 edges, and zero dropped edges.
 
-The widget audit identified u11 (`@fm/api` widget actions) and d01 (ADR/stack entry) as runnable
-without the u01/u08/t00/r07 gates. Both are committed. The notes a01 HTTP comparison exposed REST
-authorization divergences against Connect. The shared notebook permission checks and transport
-parity tests are committed as `1394ca8` and passed fresh review; EDIT content updates remain
-available while notebook moves require management rights.
+Current continuation state:
 
-The performance foundation p01 is committed as `45746de`. `just perf-smoke` and
-`just perf-check baseline` pass. The checked-in baseline is illustrative; replace it with measured
-data before using it to justify optimization or capacity decisions. No emulator window was opened;
-all future device acceptance must use a headless/background AVD.
+- 0005 s6 is complete at `970366d`. It wires migrations, the sealed-data handler, public-only RPC listener, internal health/metrics listener, member-removal consumer, and retention loop. A retention query/adapter lists families with captured rows or tombstones. The worker error is delivered to the server error channel, and shutdown cancels/joins retention before closing the subscription, bus, or database pool. Race tests, vet, gate-check, and a fresh review passed.
+- 0005 f1 is complete at `73d7476`. English/Ukrainian capture strings cover inbox, settings, history, notification access, Android sync, and prefill-rule management. Finance app lint/typecheck/test and fresh translation review passed under Node 22.
+- 0005 n1 is complete at `2667dd1`. The Android listener filters before extracting content; queue titles/text are capped at 256/2,048 code points and encrypted with an Android Keystore key. Autolinking and an independent security review passed. Full Expo prebuild/Gradle is deferred because the already-dirty config plugin export breaks before native compilation; n3 owns the plugin repair and its acceptance reruns the native build. No emulator window was opened.
+- 0005 n2 is implementing the JS/Kotlin bridge and may also update `expo-module.config.json` to register its module. It must preserve n1's prefs/queue API and n3's headless service boundary.
+- 0005 f3 is implementing captured history in files disjoint from the n2 work.
+- 0006 a12 reached a contract gate. `just proto-check` rejects changing `expected_version` from implicit to explicit presence, and existing Connect/legacy callers omit the field. The unit is blocked in the backlog and recorded in E17; its isolated partial work is not approved for integration.
+- 0007 p05 owns the task-history pagination sequence from proto through app screen. It is using an isolated worktree because the root Tasks screen and API files have user edits. The acceptance is proto-check, Go race handler tests, API tests, and `just perf-check tasks-list`.
 
-Recipe pagination p04 is integrated as `65b2825`. Its cursor tests cover filters, stable title ties,
-and three batched list queries per page, including a 1,000-recipe stress fixture. The shared perf
-baseline remains illustrative and is not recipe-specific latency evidence. Cache policy p06 is
-being implemented and must cover both raw and session-prefixed query keys plus member-switch
-client replacement. The `perf-check` CLI accepts only `baseline`; use focused API stress tests for
-cache bounds and do not claim a separate measured cache profile.
+The p05 acceptance command is currently inconsistent with the shared performance harness: `tools/perf/perf.py check` only accepts the illustrative `baseline` result, so it cannot run a task-list profile. Do not alias `tasks-list` to that baseline. Capture the exact failure and either complete the task-level checks separately or scope a proper measured workload result before marking performance acceptance complete.
 
-The capture generic parser pr0 is committed as `0fa99f4`, retention worker h5 as `da9b138`,
-transaction helper s5 as `816e7bf`, and session cache isolation a03 as `8644d1a`. Independent
-verifiers passed these units. Parser fixtures cover Ukrainian and English amounts plus OTP,
-promotion, and date negatives. The h1 handler and m1 member-removal cleanup are committed as
-`0cb4ee8` and `293d038`, each with a fresh verifier pass. m1 uses a single transaction with family
-and user scoping. Capture main wiring remains separate, so do not describe that consumer as active
-until s6 is complete. Monobank, PrivatBank, PUMB, and Sense parsers are committed with synthetic
-fixtures; the parser registry is `4ec0c84`. Capture API isolation a1 is `50bdb95`. Prefill
-management h6 is integrated as `99acb64`; h3 is under review for SQL compare-and-set terminal
-transitions and idempotent dismissal. Bank package IDs and recorded samples remain unverified
-until human gate hr2.
+0006 a05 has a read-only architecture audit. Current event publication is best-effort after commit, and membership projections accept delayed events without authoritative revisions. A durable outbox/revision design crosses multiple service migrations; scope it as one owner or a frozen foundation followed by disjoint service branches. Do not apply migrations outside a local database, and reconcile any gate change through the backlog rather than bypassing `gate-check`.
 
-The API cache isolation work a03 is committed as `8644d1a` and passed its independent review.
-The package's 136 focused tests, lint, and typecheck passed; the full app TypeScript check in the
-clean worker worktree reported unrelated application errors, so run `just check-ts` again against
-the current shared Tasks app changes before final verification.
+Continue selecting runnable units from the live backlog. Keep contract → codegen → consumers with one owner; parallelize only disjoint files. Inspect every diff, run unit acceptance and `just gate-check` before committing. Preserve existing dirty Tasks, infrastructure, backlog, lockfile, graph, executables, and the three staged Tasks PNGs. Never stage unrelated paths. Human-gated deploy surfaces, credentials, real-bank samples, and external database operations remain escalations.
 
-## Current continuation context (2026-10-10)
+Do not open an emulator window. Device checks may use a background/headless AVD. The full repository verifier itself does not launch an emulator.
 
-The active brief is `0003-tasks-app`. Read its live backlog state with `just backlog status 0003-tasks-app`; this run has recorded u26, t7, p9, and h3 as blocked at their gates, with h1/h2 blocked on credentials. t7 has a committed task-only Telegram E2E (`7dca87d`), and p9's full Maestro suite passed headlessly; both remain blocked in the backlog until u26 is approved and the run resumes.
+## Resume update (2026-10-11, after capture uploader and Finance profiling)
 
-The worktree contains broad pre-existing work across the tasks app, API package, tasks service, backlog, lockfile, graph, and app assets. Three PNG assets were staged before this run; preserve their staged state and do not include them in other commits. Two untracked ELF executables (`services/telegram/server`, `tools/release/release`) are present; do not delete or stage them until their origin is clear.
+This section supersedes earlier in-progress status lines above; always confirm against `just backlog status <brief>` before resuming.
 
-Local evidence from this continuation:
+Committed on local `master`, with no push:
 
-- Docker build contexts were several GB because generated Android and dependency trees were included. `.dockerignore` now excludes those trees and local secrets; the capture Dockerfile copies the workspace before `go work sync`. The `just tg-up` build then succeeded.
-- If an existing Postgres volume predates the Tasks service, create only its missing local database with `docker exec fm-e2e-postgres-1 createdb -U admin -O admin tasks`; Tasks migration startup then initializes its schema. Local health checks passed for Tasks `:8088` and auth `:8081`.
-- Node 24 is installed at `/home/nnc/.local/share/mise/installs/node/24.21.0/bin`; prepend it to PATH for pnpm/Turbo and Expo commands because the default Node 20 is too old.
-- Telegram's task-only check passed after adding authorization to the `/remind` and `/digest` RPC requests. The broader `just test-telegram` run remains blocked by an existing finance migration that creates an index predicate using `NOW()`; PostgreSQL rejects that non-immutable expression. Keep that separate from the Tasks unit.
-- p9 flow YAML and its second-family-member helper were statically checked. Runtime acceptance is `just build-apk-release emulator tasks`, `just install-apk-release tasks`, then `just test-android tasks`; the `rec35` AVD ran headless under process-hive as `tasks-android-emulator-rec35`. Do not open an emulator window; use a background/headless AVD if device acceptance is required.
-- Headless acceptance completed: release APK build passed; `just test-android tasks` passed all four flows (smoke, register/family setup, two-member task lifecycle, birthday age). The first launch exposed the missing `@react-native-community/netinfo` native dependency in `apps/tasks`; it is now a direct app dependency and autolinks into the rebuilt APK. The flows use the family id in the owner's access token because `GetUserMembership` is intentionally internal-only; the second-member helper and selectors match the actual member emails.
-- Do not open an emulator window. If a device check is required, use the already proven background/headless AVD flow (`just build-apk-release emulator tasks`, `just install-apk-release tasks`, `just test-android tasks`).
-- `just verify` passed after these changes, including the Go, Java, TypeScript, and graph checks. `just gate-check-range ae5c7a24b17ef4b307fde9d1c1fe6a26752628b8..HEAD` still reports earlier STOP findings; E16 records the scope for human review.
-- The production Compose config validates using `infra/.env.example`; an independent verifier returned `VERDICT: pass`. E15 in `ESCALATIONS.md` requests review of the local and production STOP-surface edits. No deployment or non-local database action is authorized.
+- 0007 p05 Tasks pagination: `2958eba`. API tests (158/158), Tasks lint/typecheck, and Go task handler race tests passed. The named `just perf-check tasks-list` was unsupported; deterministic page-query/cursor tests are the evidence, not a workload latency claim.
+- 0005 f2 headless capture uploader: `ed1d53b`. Native queue entries are acknowledged only for explicit ACCEPTED/DUPLICATE responses. The RPC client is pinned to the exact token whose subject was checked against the captured owner. Finance lint/typecheck and the explicit privacy/token-binding fixture passed; fresh review passed. No emulator window was opened.
+- 0005 f4 capture settings: `1a6bead`. `CaptureSettings.configured` distinguishes no saved row from a deliberately empty allow-list. Android save mirrors server settings to the native listener; a missing bridge throws and the screen remains retryable. Saves and edits stay disabled until both server and native updates finish. Prefill rules support list, confirmed delete/clear, and captured-history navigation. Buf lint, capture handler tests, Finance lint/typecheck, graph check, and fresh review passed. `just proto-check` remains blocked by Notes E17 (`expected_version` explicit-presence change).
+- 0007 p07 Finance aggregate profiling: `c28ae48`. `services/finance/internal/perftest` seeds representative data in a disposable local `postgres:16-alpine` container with `--network none`, verifies viewer-owned private rows, records full EXPLAIN plans, and compares read, write, and index storage costs. The candidate index improved selected reads but caused about 16% slower writes and 45.1 MiB extra index storage, so no production index was added. Race tests and the runner passed; a fresh reviewer passed. The acceptance now runs `go test -race ./internal/...` and `go run ./internal/perftest`.
+- Graph provenance refresh: `0af47f1`; graph has 863 nodes, 2,847 edges, zero dropped edges, and `node tools/repo-graph/extract.mjs --check` passes.
 
-## Active continuation (2026-10-10)
+Current 0005 capture state: f2/f4 are done. e1 depends on the human-gated local runtime unit `rt`; do not bypass that gate. g1 is still pending full verification after e1. Existing human gates for local seal key/runtime, retention review, production deploy, recorded notifications, and backup encryption remain in the live backlog/escalations.
 
-The latest continuation is working across 0005 and 0007. p04 is integrated as `65b2825`; h6 is
-integrated as `99acb64`. h3 is in a fresh-review repair round for concurrent suggestion status
-updates and retry-idempotent dismissal. p06 is implementing bounded cache retention, targeted
-finance invalidation, and stress tests. Keep each worker in its isolated worktree, verify before
-integration, and preserve the root Tasks/infra changes and three staged Tasks PNGs.
+Current 0007 performance state: p07 is done. p09 (Recipes), p10 (Tasks), and p11 (Finance app) are blocked because the shared performance CLI accepts only `baseline`, while their app-specific cold-start/list/chart checks have no device profile or measured baseline. Their typechecks and release exports passed; single export sizes alone did not justify changes. The current dirty Tasks tree typechecked and exported an Android HBC bundle of 5.3 MB, but that is only one build with no Tasks baseline. No Android device or emulator binary was available. p08 waits on p02; p12, p13, and p14 overlap existing dirty Notes, infra, or `justfile` work and must remain untouched until that work is reconciled. Do not substitute the illustrative shared baseline for app measurements.
 
-The root graph was refreshed after the p04 contract change and reports 863 nodes and 2,846 edges.
-The latest broad `just verify` in the pagination worker reached the unrelated Tasks app typecheck
-failure; rerun full verification after the active units finish and report any remaining Tasks
-errors separately. No emulator window has been used; device checks may run only headlessly or in
-the background.
+The 0007 range gate from its base (`7dca87d..HEAD`) passes. The older 0005 run range reports 17 STOP findings already tracked in E16/E15, including CI/deploy, runtime topology, infra, and migration surfaces. E14 authorization covers only the scoped Tasks push-token constraint migration; E15 remains open for the tasks runtime/deploy review. Do not interpret a unit-specific approval as approval for the whole range, and do not push or deploy.
+
+Verification on this continuation: Go race suites passed in `just verify`. Java stopped the verifier with 5 failing Notes access/RPC integration tests out of 123. `PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH just check-ts` failed only at the Notes offline-queue test: it expected `storage unavailable` but received `QueueOwnerError: capture queue is owned by nobody, not user-alice`; 30 of 37 Turbo tasks passed. These failures are in dirty Notes work outside the committed capture and Finance profiler paths; preserve those edits and resolve them with their owner before claiming a green full verify. Finance's focused lint/typecheck/test, capture handler test, profiler acceptance, and graph check passed. No emulator UI was opened.
