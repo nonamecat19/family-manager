@@ -1,9 +1,20 @@
-import { toDisplayError, useFamily, usePendingSuggestionsCount } from "@fm/api";
+import { createClients, toDisplayError, useFamily, usePendingSuggestionsCount } from "@fm/api";
+import { getInstallId, useAuth } from "@fm/auth";
 import { Code } from "@connectrpc/connect";
+import Constants from "expo-constants";
+import { AppState } from "react-native";
 import { Tabs, useRouter, useSegments } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
 import { GateMessage, Screen, tabIcon, useTabScreenOptions } from "@fm/ui";
 
 import { I18nProvider, useI18n } from "../../components/i18n/index.tsx";
+import { flushNativeCaptureQueue } from "../../components/capture/uploader.ts";
+
+const extra = Constants.expoConfig?.extra as
+  | { apiBaseUrl?: string; serviceUrls?: Record<string, string> }
+  | undefined;
+const API_BASE_URL = extra?.apiBaseUrl ?? "http://localhost:8083";
+const SERVICE_URLS = extra?.serviceUrls;
 
 export default function AppLayout() {
   return (
@@ -20,6 +31,8 @@ function Gate() {
   const router = useRouter();
   const segments = useSegments();
   const isOnboarding = segments[segments.length - 1] === "onboarding";
+
+  useCaptureUploadOnForeground();
 
   if (family.isPending && !isOnboarding) {
     return (
@@ -103,6 +116,51 @@ function Gate() {
       <Tabs.Screen name="onboarding" options={{ href: null, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
+}
+
+function useCaptureUploadOnForeground() {
+  const { claims, getAccessToken } = useAuth();
+  const inFlight = useRef<Promise<void> | null>(null);
+  const flush = useCallback(async () => {
+    if (inFlight.current) return inFlight.current;
+    const ownerId = claims?.userId;
+    if (!ownerId) return;
+    const work = (async () => {
+      try {
+        await flushNativeCaptureQueue({
+          nativeQueue: await import("../../modules/notification-listener/index.ts"),
+          ownerId,
+          deviceId: await getInstallId(),
+          getAccessToken,
+          createCaptureClient: (token) =>
+            createClients({
+              baseUrl: API_BASE_URL,
+              serviceUrls: SERVICE_URLS,
+              getAccessToken: async () => token,
+            }).capture,
+          scheduleRetry: (delay) => {
+            setTimeout(() => void flush(), delay);
+          },
+        });
+      } catch {
+        return;
+      }
+    })();
+    inFlight.current = work;
+    try {
+      await work;
+    } finally {
+      inFlight.current = null;
+    }
+  }, [claims?.userId, getAccessToken]);
+
+  useEffect(() => {
+    if (AppState.currentState === "active") void flush();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void flush();
+    });
+    return () => subscription.remove();
+  }, [flush]);
 }
 
 function freshOnTabPress(name: string) {
