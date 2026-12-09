@@ -53,6 +53,37 @@ func TestSubjectDomain(t *testing.T) {
 	}
 }
 
+func TestMessageIncludesEventIDAndRequestID(t *testing.T) {
+	ctx := logger.WithRequestID(context.Background(), "request-123")
+	m := message(ctx, SubjectTasksTaskAssigned, []byte("payload"), "event-456")
+
+	if got := m.Header.Get(jetstream.MsgIDHeader); got != "event-456" {
+		t.Fatalf("event ID header = %q, want event-456", got)
+	}
+	if got := m.Header.Get(RequestIDHeader); got != "request-123" {
+		t.Fatalf("request ID header = %q, want request-123", got)
+	}
+}
+
+func TestMessageWithoutEventIDPreservesPublishHeaders(t *testing.T) {
+	ctx := logger.WithRequestID(context.Background(), "request-123")
+	m := message(ctx, SubjectTasksTaskAssigned, nil, "")
+
+	if got := m.Header.Get(jetstream.MsgIDHeader); got != "" {
+		t.Fatalf("event ID header = %q, want empty", got)
+	}
+	if got := m.Header.Get(RequestIDHeader); got != "request-123" {
+		t.Fatalf("request ID header = %q, want request-123", got)
+	}
+}
+
+func TestPublishWithIDRejectsEmptyEventID(t *testing.T) {
+	b := &Bus{}
+	if err := b.PublishWithID(context.Background(), SubjectTasksTaskAssigned, "", nil); err == nil {
+		t.Fatal("PublishWithID accepted an empty event ID")
+	}
+}
+
 type fakeMsg struct {
 	subject   string
 	data      []byte
