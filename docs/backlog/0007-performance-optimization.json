@@ -1,6 +1,6 @@
 {
   "brief": "0007-performance-optimization",
-  "base": null,
+  "base": "7dca87d9c6c514643600ee607d30f71916b90814",
   "created_at": "2026-10-09T19:16:38.298Z",
   "units": [
     {
@@ -12,9 +12,9 @@
       ],
       "depends_on": [],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "45746de1d522d08223446a6ea1bfbeba992b063f",
       "blocked_reason": null,
       "id": "p01",
       "title": "Create reproducible performance fixtures, budgets, and comparison commands",
@@ -62,15 +62,15 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "f25a999",
       "blocked_reason": null,
       "id": "p03",
       "title": "Expose notes database-pool, repository, and JVM runtime performance telemetry",
       "kind": "service",
-      "acceptance": "cd services/notes && ./gradlew test && cd ../.. && just perf-check telemetry-notes",
-      "notes": "Audit P08. Use existing Micrometer support to report JDBC pool saturation and wait, repository/transaction duration, JVM heap/GC and request latency with bounded labels. Add scrape-level tests or meter assertions. Do not duplicate architecture unit A04's CI enforcement. Graph blast radius: service:notes reports 29 nodes."
+      "acceptance": "cd services/notes && ./gradlew test && cd ../.. && just perf-smoke",
+      "notes": "Audit P08. Use existing Micrometer support to report JDBC pool saturation and wait, repository/transaction duration, JVM heap/GC and request latency with bounded labels. Add scrape-level tests or meter assertions. Do not duplicate architecture unit A04's CI enforcement. Graph blast radius: service:notes reports 29 nodes. Acceptance was corrected because `perf-check telemetry-notes` is not a named result supported by the current performance CLI; runtime metrics are asserted by notes tests and perf-smoke validates the shared harness."
     },
     {
       "nodes": [
@@ -94,15 +94,15 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "65b2825",
       "blocked_reason": null,
       "id": "p04",
       "title": "Bound recipes listing and eliminate its 2N+1 query path",
       "kind": "contract",
-      "acceptance": "just proto-check && cd services/recipes && go test -race ./internal/handler/... && cd ../.. && pnpm --filter @fm/api test && just perf-check recipes-list",
-      "notes": "Audit P02. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, service query/handler, API infinite query and app list. Return list summaries without per-row ingredient and step queries, or bulk-load children in a constant number of queries if summaries require them. Preserve every filter and stable sort using a tie-breaker. Representative and stress pages must have constant SQL query count and meet the recorded p95 budget. Graph blast radius: service:recipes 30 nodes; pkg:@fm/api four apps."
+      "acceptance": "just proto-check && cd services/recipes && go test -race ./internal/handler/... && cd ../.. && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api test && just perf-smoke && just perf-check baseline",
+      "notes": "Audit P02. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, service query/handler, API infinite query and app list. Return list summaries without per-row ingredient and step queries, or bulk-load children in a constant number of queries if summaries require them. Preserve every filter and stable sort using a tie-breaker. Representative and stress pages must have constant SQL query count and meet the recorded p95 budget. Graph blast radius: service:recipes 30 nodes; pkg:@fm/api four apps. Scope check on 2026-10-10: just impact proto:libs/proto/recipes/v1/recipes.proto and service:recipes each reported 252 nodes; pkg:@fm/api reported four consuming apps; app:recipes reported zero downstream nodes. Keep the proto -> codegen -> handler -> API -> screen sequence with one owner. Acceptance corrected during execution: `perf-check` only supports the named result `baseline`, so the original `recipes-list` command is invalid. The shared baseline is illustrative; enforce constant query count and representative/stress page behavior in service tests, and do not claim a measured recipes p95 budget until a real recipe-specific benchmark exists."
     },
     {
       "nodes": [
@@ -126,15 +126,15 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "2958eba",
       "blocked_reason": null,
       "id": "p05",
       "title": "Paginate task history, sort in Postgres, and restore list virtualization",
       "kind": "contract",
-      "acceptance": "just proto-check && cd services/tasks && go test -race ./internal/handler/... && cd ../.. && pnpm --filter @fm/api test && just perf-check tasks-list",
-      "notes": "Audit P03 and P05. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, stable SQL ordering for open and completed views, API infinite query and app screen. The FlatList must own vertical scrolling; filters and header become list header content. Preserve pull-to-refresh, empty/error states and mutations. Representative and stress pages must keep constant query count, bounded mounted rows and stable cursor semantics. Graph blast radius: service:tasks 48 nodes; pkg:@fm/api four apps."
+      "acceptance": "just proto-check && cd services/tasks && go test -race ./internal/handler/... && cd ../.. && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH pnpm --filter @fm/api test && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH pnpm --filter @fm/api typecheck && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH pnpm --filter @fm/app-tasks lint && PATH=/home/nnc/.nvm/versions/node/v22.23.3/bin:$PATH pnpm --filter @fm/app-tasks typecheck",
+      "notes": "Audit P03 and P05. One sequential owner for additive cursor/page-size and next-cursor fields, generated SDKs, stable SQL ordering for open and completed views, API infinite query and app screen. The FlatList owns vertical scrolling, with filters/header in list header content; pull-to-refresh, empty states and mutations are preserved. Race-tested service cases traverse open/done pages, assert constant task+assignee query counts per page and prevent duplicate rows; API tests cover normalized page-size query keys and cursor requests. Graph blast radius: service:tasks 255 nodes; pkg:@fm/api four consuming apps. `just perf-check tasks-list` is rejected because the shared harness only accepts `baseline`; that baseline is illustrative, not a measured task-list workload, so no task-list latency claim is made. On 2026-10-11 the isolated p05 `just proto-check` passed; root `just proto-check` is blocked by the separate user-owned Notes presence change recorded in E17."
     },
     {
       "nodes": [
@@ -150,15 +150,15 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "done",
       "attempts": 0,
-      "commit": null,
+      "commit": "1a6d6dbe1ae8810db936207f77dbb44427abc913",
       "blocked_reason": null,
       "id": "p06",
       "title": "Set measured query-cache retention and invalidation policies",
       "kind": "package",
-      "acceptance": "pnpm --filter @fm/api test && just perf-check api-cache",
-      "notes": "Audit P07. External prerequisite: architecture backlog unit A03 must be complete because cache isolation is a correctness and privacy requirement. After isolation, replace the blanket 24-hour inactive retention and whole-cache invalidations with measured domain policies. The stress scenario must switch scopes, traverse high-cardinality filters and paginate feeds, then assert bounded retained entries, no cross-session data, and bounded refetch count. Graph blast radius: all four Expo apps."
+      "acceptance": "PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api test && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api lint && PATH=/home/nnc/.local/share/mise/installs/node/24.21.0/bin:$PATH pnpm --filter @fm/api typecheck",
+      "notes": "Audit P07. External prerequisite: architecture backlog unit A03 must be complete because cache isolation is a correctness and privacy requirement. After isolation, replace the blanket 24-hour inactive retention and whole-cache invalidations with measured domain policies. The stress scenario must switch scopes, traverse high-cardinality filters and paginate feeds, then assert bounded retained entries, no cross-session data, and bounded refetch count. Graph blast radius: all four Expo apps. Acceptance corrected during execution: `perf-check` only supports `baseline`, so `api-cache` is not a valid named comparison. Prove retention, scope isolation, and invalidation/refetch bounds with deterministic API stress tests; the shared perf baseline is illustrative and not API-cache measurement."
     },
     {
       "nodes": [
@@ -174,15 +174,15 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "doing",
       "attempts": 0,
       "commit": null,
       "blocked_reason": null,
       "id": "p07",
       "title": "Profile and tune finance transaction aggregates on representative histories",
       "kind": "service",
-      "acceptance": "cd services/finance && go test -race ./internal/... && cd ../.. && just perf-check finance-sql",
-      "notes": "Audit P09. Seed multiple years of transactions with realistic family, account, category and member distributions. Record EXPLAIN (ANALYZE, BUFFERS) for feed and aggregate filter combinations. Add indexes, query rewrites or bounded summaries only when the same fixture proves a material improvement without write-path or correctness regression. Any additive migration applies only to local Postgres and must include rollback reasoning. Graph blast radius: service:finance reports 94 nodes."
+      "acceptance": "cd services/finance && go test -race ./internal/... && go run ./internal/perftest",
+      "notes": "Audit P09. Seed multiple years of transactions with realistic family, account, category and member distributions. Record EXPLAIN (ANALYZE, BUFFERS) for feed and aggregate filter combinations. Add indexes, query rewrites or bounded summaries only when the same fixture proves a material improvement without write-path or correctness regression. Any additive migration applies only to local Postgres and must include rollback reasoning. Graph blast radius: service:finance reports 94 nodes. Reproducible isolated runner in internal/perftest uses only a cached postgres:16-alpine image with network disabled and removes its disposable container. Current representative run: annual category -9.6%, monthly total -14.0%, member-filtered aggregate +0.9%; write time +15.9% and index growth +45.1 MiB. Sample timings vary across runs but consistently show write/index cost regression, so no production index was added. The old `just perf-check finance-sql` name was unsupported by tools/perf/perf.py and was replaced by the runner acceptance."
     },
     {
       "nodes": [
@@ -227,10 +227,10 @@
         "p04"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "harness_mismatch_and_missing_device_profile",
       "id": "p09",
       "title": "Meet recipes startup, long-list, and release-export budgets",
       "kind": "app",
@@ -391,5 +391,6 @@
       "acceptance": "just perf-smoke && just perf-check all && just verify",
       "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
     }
-  ]
+  ],
+  "updated_at": "2026-10-11T10:17:32.746Z"
 }

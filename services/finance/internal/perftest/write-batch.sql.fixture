@@ -1,0 +1,5 @@
+EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+INSERT INTO {{table}} (id,family_id,type,account_id,counter_account_id,category_id,amount_minor,currency_code,occurred_on,member_id)
+SELECT md5('write-{{target}}-{{batch}}-'||g)::uuid,t.family_id,t.type,t.account_id,t.counter_account_id,t.category_id,t.amount_minor,t.currency_code,t.occurred_on,t.member_id
+FROM generate_series(1,30000) g
+JOIN transactions t ON t.id=md5('transaction-1-'||((g+{{offset}})%150000+1))::uuid;

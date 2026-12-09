@@ -1,0 +1,14 @@
+SELECT t.category_id,
+       COALESCE(SUM(CASE WHEN NULL::text IS NULL AND t.type = 'income' THEN -t.amount_minor ELSE t.amount_minor END), 0)::bigint AS total_minor,
+       COUNT(*)::int AS transaction_count
+FROM transactions t
+JOIN accounts a ON a.id = t.account_id
+JOIN categories c ON c.id = t.category_id
+WHERE t.family_id = md5('family-1')::uuid
+  AND (a.visibility = 'shared' OR a.owner_member_id = md5('member-1-1')::uuid)
+  AND t.occurred_on >= date '2025-01-01'
+  AND t.occurred_on <= date '2025-12-31'
+  AND t.type <> 'transfer'
+  AND t.currency_code = 'UAH'
+  AND t.member_id = ANY(ARRAY[md5('member-1-1')::uuid, md5('member-1-2')::uuid])
+GROUP BY t.category_id;

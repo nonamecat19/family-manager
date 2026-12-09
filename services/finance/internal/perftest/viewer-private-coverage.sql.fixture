@@ -1,0 +1,10 @@
+SELECT COUNT(*) FILTER (WHERE t.occurred_on >= date '2025-01-01' AND t.occurred_on <= date '2025-12-31')::int,
+       COUNT(*) FILTER (WHERE t.occurred_on >= date '2025-12-01' AND t.occurred_on <= date '2025-12-31')::int,
+       COUNT(*) FILTER (WHERE t.occurred_on >= date '2025-01-01' AND t.occurred_on <= date '2025-12-31' AND t.member_id = ANY(ARRAY[md5('member-1-1')::uuid, md5('member-1-2')::uuid]))::int
+FROM transactions t
+JOIN accounts a ON a.id = t.account_id
+WHERE t.family_id = md5('family-1')::uuid
+  AND a.visibility = 'private'
+  AND a.owner_member_id = md5('member-1-1')::uuid
+  AND t.type <> 'transfer'
+  AND t.currency_code = 'UAH';

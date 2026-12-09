@@ -1,0 +1,5 @@
+CREATE INDEX idx_transactions_finance_aggregate
+ON transactions (family_id, occurred_on, currency_code)
+INCLUDE (amount_minor, category_id, account_id)
+WHERE type <> 'transfer';
+ANALYZE transactions;

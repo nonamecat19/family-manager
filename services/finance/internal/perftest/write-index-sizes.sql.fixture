@@ -1,0 +1,1 @@
+SELECT pg_indexes_size('tx_write_base'), pg_indexes_size('tx_write_candidate');
