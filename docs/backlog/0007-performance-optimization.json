@@ -39,10 +39,10 @@
         "p01"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "human_gate_shared_Go_telemetry_scope",
       "id": "p02",
       "title": "Expose Go database, outbound RPC, and worker saturation telemetry",
       "kind": "golib",
@@ -204,10 +204,10 @@
         "p02"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "waits_on_human_gated_p02",
       "id": "p08",
       "title": "Benchmark and bound background-worker catch-up behavior",
       "kind": "service",
@@ -305,10 +305,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "notes_contract_gate_E17_and_dirty_files",
       "id": "p12",
       "title": "Add notes continuation and virtualize grouped note lists",
       "kind": "contract",
@@ -327,10 +327,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "existing_dirty_Dockerfiles_and_infra_surface",
       "id": "p13",
       "title": "Shrink Docker contexts and preserve service image cache locality",
       "kind": "infra",
@@ -350,10 +350,10 @@
         "p01"
       ],
       "gate": "auto",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "existing_dirty_justfile_and_failing_TS_gate",
       "id": "p14",
       "title": "Reduce Turborepo invalidation and parallelize verification safely",
       "kind": "test",
@@ -381,10 +381,10 @@
         "p14"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "human_gate_after_perf_units",
       "id": "p15",
       "title": "Publish deterministic performance comparisons and enforce stable budgets in CI",
       "kind": "infra",
@@ -392,5 +392,5 @@
       "notes": "Audit P13. Add CI artifacts for job durations, cache behavior, bundle/export sizes, Docker context, benchmark summaries and budget results. Block only deterministic checks with controlled fixtures and sufficient samples; report noisy device or shared-runner measures without blocking until variance is characterized. Workflow changes are human-gated. Reconcile Java coverage with architecture units A04 and A13 rather than duplicating their work."
     }
   ],
-  "updated_at": "2026-10-11T10:31:08.203Z"
+  "updated_at": "2026-10-11T10:31:38.198Z"
 }
