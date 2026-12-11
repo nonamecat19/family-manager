@@ -230,3 +230,11 @@ Warning. Cluster only. Less than 15 percent of a persistent volume is free. On t
 Check: Which claim is in the label, then the data it holds.
 
 Fix: Grow the volume or free space inside it. Never delete a claim to make room.
+
+## NATSDown
+
+Critical. NATS does not answer its exporter. `ServiceDown` does not cover this, because the scrape of the exporter still succeeds.
+
+Check: The `nats` container or pod, its log and the disk under its volume.
+
+Fix: Restart NATS. Events wait in the outboxes and are published when it returns.
