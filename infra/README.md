@@ -459,6 +459,59 @@ Certificate expiry is probed only with
 
 Caddy serves its metrics on `:2020` inside the compose network. That port is not published.
 
+### Collecting from the cluster
+
+`infra/k8s/observability/` is not part of either overlay, so it is off until applied. It runs Alloy,
+kube-state-metrics and the NATS exporter, and sends everything to a monitoring stack elsewhere. The
+`job` and `service` labels are the same as in Compose, so the dashboards and alerts apply unchanged.
+
+```sh
+export KUBE_CONTEXT=<context>
+export PROMETHEUS_REMOTE_WRITE_URL=http://<monitoring host>:9090/api/v1/write
+export LOKI_URL=http://<monitoring host>:3100
+export TEMPO_OTLP_ENDPOINT=<monitoring host>:4317
+just k8s-monitoring up
+just k8s-monitoring down
+```
+
+Before `up`:
+
+- For Postgres metrics, create the `fm_monitor` role with the SQL in `monitoring-role.sh` and put its
+  connection string in the secret `monitoring-secret` under `postgres-dsn`. Without that secret
+  everything else is collected, and `PostgresDown` and `PostgresConnectionsHigh` cannot fire.
+- Have a private path to the monitoring host. Prometheus, Loki and Tempo accept writes without
+  authentication, so never publish them. `docker-compose.observability.yml` does not publish them;
+  how the host is reached is part of choosing where it runs.
+
+`up` and `down` restart every service, so auth and telegram are briefly down. The services get
+`OTEL_EXPORTER_OTLP_ENDPOINT` from the optional ConfigMap `otel-config`, which only this directory
+creates. Run both with an administrator context: the deploy role cannot create these objects.
+
+What it is allowed to reach:
+
+- Alloy reads pods and pod logs in `family-manager`, and `nodes/metrics` cluster-wide.
+- Alloy may connect to the `:9090` listeners to scrape them. Those listeners also serve the internal
+  procedures, so treat Alloy as a trusted caller.
+- Alloy may open ports 443, 6443, 10250, 3100, 4317 and 9090 on any address, for the API server, the
+  kubelet and the monitoring host. Narrow this in `policy.yaml` once those addresses are fixed.
+
+Differences from Compose:
+
+- Host metrics cover the CPU, the memory and the disk that holds pod volumes, not other filesystems.
+- On the local-path storage of k3s, volume statistics are those of the node disk behind the claim,
+  not of the claim's requested size.
+- Services are scraped through headless `<name>-scrape` Services, which include pods that are not
+  ready, so a service that fails its readiness check keeps reporting.
+- `BackupTooOld` reads the last successful run of the backup CronJob. There is no off-site flag, no
+  HTTPS probe and no deploy mute.
+
+Compose services export traces only with the overlay `infra/observability/compose.traces.yml`:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.services.yml \
+  -f infra/observability/compose.traces.yml up -d
+```
+
 ## Memory budget
 
 The whole point of the tuning. Total 1.6 GiB, plus the 2 GiB swapfile bootstrap adds.
