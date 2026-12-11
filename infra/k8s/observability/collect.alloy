@@ -49,6 +49,11 @@ prometheus.relabel "host" {
   }
 
   rule {
+    regex  = "__tmp_node_disk"
+    action = "labeldrop"
+  }
+
+  rule {
     target_label = "job"
     replacement  = "node"
   }
