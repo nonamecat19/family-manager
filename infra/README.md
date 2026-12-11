@@ -493,7 +493,8 @@ What it is allowed to reach:
 - Alloy may connect to the `:9090` listeners to scrape them. Those listeners also serve the internal
   procedures, so treat Alloy as a trusted caller.
 - Alloy may open ports 443, 6443, 10250, 3100, 4317 and 9090 on any address, for the API server, the
-  kubelet and the monitoring host. Narrow this in `policy.yaml` once those addresses are fixed.
+  kubelet and the monitoring host. kube-state-metrics may open 443 and 6443 on any address, for the
+  API server. Narrow both in `policy.yaml` once those addresses are fixed.
 
 Differences from Compose:
 
