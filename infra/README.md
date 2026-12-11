@@ -691,6 +691,10 @@ is exactly the state the box is in mid-deploy.
   acceptable during a migration, which is why migrations get a human gate.
 - **Production has no monitoring yet.** The stack and alerts exist (see Monitoring stack) but
   have no host to run on, and production logs are still `docker compose logs`.
+- **Alerts have never been delivered.** The Telegram bot does not exist, and nothing outside the
+  host checks that it is up.
+- **The failure drill has run on a local cluster only**, not against the Compose stack
+  ([failure-drill.md](../docs/runbooks/failure-drill.md)).
 - **Adding a service touches several files, not one.** A service belongs in
   `docker-compose.prod.yml`, in the `service:` matrix of `.github/workflows/deploy.yml`, in
   `SERVICES=` in `deploy.sh`, in `Caddyfile`, in `.env.example`, and in
