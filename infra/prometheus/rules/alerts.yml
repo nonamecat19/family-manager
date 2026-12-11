@@ -225,3 +225,11 @@ groups:
         annotations:
           summary: "Less than 15 percent of a persistent volume is free"
           runbook: docs/runbooks/alerts.md#volumefull
+      - alert: NATSDown
+        expr: "up{job=\"nats\"} == 1 unless on (job) jetstream_server_max_storage"
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NATS does not answer its exporter"
+          runbook: docs/runbooks/alerts.md#natsdown
