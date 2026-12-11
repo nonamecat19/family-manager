@@ -2,7 +2,7 @@ groups:
   - name: family-manager
     rules:
       - alert: ServiceDown
-        expr: "up{job=~\"auth|family|finance|recipes|notes|notifications|tasks|telegram|capture|caddy|nats\"} == 0"
+        expr: "up{job=~\"auth|family|finance|recipes|notes|notifications|tasks|telegram|capture|caddy|nats|kube-state|containers|kubelet\"} == 0"
         for: 3m
         labels:
           severity: critical
