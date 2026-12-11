@@ -501,7 +501,8 @@ Differences from Compose:
 
 - Host metrics cover the CPU, the memory and the disk that holds pod volumes, not other filesystems.
 - On the local-path storage of k3s, volume statistics are those of the node disk behind the claim,
-  not of the claim's requested size.
+  not of the claim's requested size. Apply `overlays/prod/cluster` before the first volume exists:
+  a volume created without `defaultVolumeType: local` never reports statistics.
 - Services are scraped through headless `<name>-scrape` Services, which include pods that are not
   ready, so a service that fails its readiness check keeps reporting.
 - `BackupTooOld` reads the last successful run of the backup CronJob. There is no off-site flag, no

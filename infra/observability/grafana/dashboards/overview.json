@@ -42,7 +42,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job!~\"prometheus|loki|tempo|alertmanager\"}",
+          "expr": "up{job!~\"prometheus|loki|tempo|alertmanager|containers|kubelet\"}",
           "legendFormat": "{{job}}"
         }
       ],
