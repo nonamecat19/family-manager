@@ -74,7 +74,7 @@ k8s_apply_apps() {
 
 k8s_wait_apps() {
 	local timeout="${1:-420}" deployment
-	for deployment in $(kn get deployments -o name); do
+	for deployment in $(kn get deployments -l 'app.kubernetes.io/component!=monitoring' -o name); do
 		kn rollout status "$deployment" --timeout="${timeout}s" || return 1
 	done
 }

@@ -27,7 +27,7 @@ backup() {
 }
 
 revisions() {
-	kn get deployments -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.annotations.deployment\.kubernetes\.io/revision}{"\n"}{end}'
+	kn get deployments -l 'app.kubernetes.io/component!=monitoring' -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.annotations.deployment\.kubernetes\.io/revision}{"\n"}{end}'
 }
 
 rollback() {
