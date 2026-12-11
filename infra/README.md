@@ -477,8 +477,9 @@ just k8s-monitoring down
 Before `up`:
 
 - For Postgres metrics, create the `fm_monitor` role with the SQL in `monitoring-role.sh` and put its
-  connection string in the secret `monitoring-secret` under `postgres-dsn`. Without that secret
-  everything else is collected, and `PostgresDown` and `PostgresConnectionsHigh` cannot fire.
+  connection string, with no trailing newline, in the secret `monitoring-secret` under
+  `postgres-dsn`. Without that secret everything else is collected, and `PostgresDown` and
+  `PostgresConnectionsHigh` cannot fire.
 - Have a private path to the monitoring host. Prometheus, Loki and Tempo accept writes without
   authentication, so never publish them. `docker-compose.observability.yml` does not publish them;
   how the host is reached is part of choosing where it runs.
@@ -504,7 +505,9 @@ Differences from Compose:
 - Services are scraped through headless `<name>-scrape` Services, which include pods that are not
   ready, so a service that fails its readiness check keeps reporting.
 - `BackupTooOld` reads the last successful run of the backup CronJob. There is no off-site flag, no
-  HTTPS probe and no deploy mute.
+  HTTPS probe and no deploy mute, so a release that `deploy.sh` is about to roll back can still raise
+  `PodCrashLooping` and `RolloutFailed`.
+- `deploy.sh` does not wait for or roll back the monitoring pods.
 
 Compose services export traces only with the overlay `infra/observability/compose.traces.yml`:
 
