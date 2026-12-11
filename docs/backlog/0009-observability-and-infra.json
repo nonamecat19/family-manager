@@ -445,10 +445,10 @@
         "o19"
       ],
       "gate": "human",
-      "status": "todo",
+      "status": "blocked",
       "attempts": 0,
       "commit": null,
-      "blocked_reason": null,
+      "blocked_reason": "all-E37-commands-pass-verifier-fail-drill-not-on-compose-and-no-real-offsite-restore",
       "id": "o22",
       "title": "Prove it end to end with a failure drill",
       "kind": "test",
@@ -456,5 +456,5 @@
       "notes": "Locally stop NATS, fill the pool and kill a service. Each must alert, and the trace must show the cause. Restore from an off-site copy. Update stack.md and the README known gaps."
     }
   ],
-  "updated_at": "2026-12-08T13:42:02.687Z"
+  "updated_at": "2026-12-08T16:32:38.452Z"
 }
