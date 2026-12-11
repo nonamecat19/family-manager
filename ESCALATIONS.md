@@ -675,3 +675,31 @@ gate-check STOP.
   sign-out" as covering the cached copy, not the only copy of typed text. Held text stays unencrypted.
 - Only the cache wipe is built. The startup check, sign-out confirmation and held edits belong to n12.
 - Unmeasured: 5,000 notes, browsers, WebKitGTK, Android.
+
+## E37 — 0009/o22 and 0010/k14: delegated gate decision (open, owner follow-ups)
+
+AGENT DECISION, 2026-12-08. Made by a delegated decision agent, not by the owner. It is not an
+owner approval. It permits commits to local `master` only: no push, deploy, non-local database,
+account or credential creation, or change to a gate-check rule.
+
+Commits approved where `gate-check` reports STOP: notes JSON logs and `NOTES_DB_MAX_CONNS=10`
+(production notes logs become JSON once deployed); the backup test signalling only its own
+processes; the o22 drill fixes outside the unit's listed files. Other o22 and k14 commits fall under
+E31. No secret finding, no new published port and no gate-check change was seen.
+
+o22 is recorded done only after `just verify` (check-java in a JDK 26 container), `just infra-check`,
+`just obs-smoke`, `bash infra/test-backup-encryption.sh`, `just k8s-backup-drill` and a fresh-context
+verifier all pass on the landed commit. k14 only after `just k8s-check`, `just k8s-smoke`,
+`just verify` and a verifier pass.
+
+Not proven even then:
+- The failure drill ran on k3d, not on Compose, which production uses.
+- No alert has been delivered to Telegram (no bot).
+- No restore from a real off-site bucket; the off-site fetch test uses a stand-in dump.
+- `PostgresDown` and `PostgresConnectionsHigh` are unverified in the cluster: creating the monitoring
+  login was denied by a permission check and was not worked around.
+
+Owner to do: create the monitoring login (infra/README.md, "Collecting from the cluster") and check
+both alerts; create the bot and off-site bucket and test delivery and one real restore; before
+applying cluster monitoring, review that Alloy may reach the `:9090` listeners and several ports on
+any address (`policy.yaml`).
