@@ -27,7 +27,7 @@ edits to change it. Decisions that could reasonably have gone the other way have
 | Go logging | `log/slog`, JSON in prod, request-id correlated | `libs/go/logger` | [0006](adr/0006-observability.md) |
 | RPC interceptors | recover · access log + request id · auth, in that order | `libs/go/rpc` | [0008](adr/0008-rpc-interceptors.md) |
 | correlation | `X-Request-Id`, HTTP and NATS headers | `libs/go/rpc`, `libs/go/events` | [0008](adr/0008-rpc-interceptors.md) |
-| tracing | OpenTelemetry → OTLP collector — **decided, not built** | — | [0006](adr/0006-observability.md) |
+| tracing | OpenTelemetry over OTLP to Alloy, stored in Tempo; Micrometer tracing in notes | `libs/go/logger`, `services/notes`, `infra/observability` | [0006](adr/0006-observability.md) |
 | metrics | Prometheus, `client_golang`; RPC counters + latency in `rpc.Observe`, `/metrics` on the internal listener | `libs/go/rpc`, `infra/prometheus/prometheus.yml`, `docker-compose.yml` | [0015](adr/0015-prometheus-metrics.md) |
 | sign-in rate limiting | in-process, per account | `services/auth/internal/throttle` | — |
 | Go linting | golangci-lint | `.golangci.yml`, `just lint-go` | — |
@@ -129,12 +129,18 @@ Details and key rotation: [ADR 0005](adr/0005-auth.md).
 `libs/go/logger` wires slog + OpenTelemetry together: one server span per Connect/gRPC request,
 `traceparent` propagated across service calls **and JetStream messages**, pgx instrumented, and
 `trace_id`/`span_id` stamped on every log record. Exporter is OTLP; unset endpoint = no export,
-ids still generated. [ADR 0006](adr/0006-observability.md).
+ids still generated. [ADR 0006](adr/0006-observability.md). Neither deployment sets the endpoint by
+default: Compose takes the overlay `infra/observability/compose.traces.yml` and the cluster
+`just k8s-monitoring up`. Waiting for a pool connection has no span of its own.
 
 Metrics are built: `rpc.Observe` counts every Connect/gRPC call by procedure and code and
 times it, the default registry adds Go runtime and process metrics, and each service serves
 `/metrics` on its internal listener (auth and telegram on their only one). Prometheus scrapes
 them from `infra/prometheus/prometheus.yml`. [ADR 0015](adr/0015-prometheus-metrics.md).
+
+Grafana, Loki, Tempo, Alertmanager, their dashboards and alert rules are in
+`docker-compose.observability.yml` and `infra/`, with Alloy collecting from either deployment. The
+[failure drill](runbooks/failure-drill.md) records what has been proven.
 
 ## Local stack
 
