@@ -80,20 +80,8 @@ prometheus.relabel "cadvisor" {
   forward_to = [prometheus.remote_write.default.receiver]
 
   rule {
-    source_labels = ["namespace"]
-    regex         = "family-manager"
-    action        = "keep"
-  }
-
-  rule {
-    source_labels = ["__name__"]
-    regex         = "container_(memory_working_set_bytes|memory_rss|spec_memory_limit_bytes|cpu_usage_seconds_total|oom_events_total|start_time_seconds)"
-    action        = "keep"
-  }
-
-  rule {
-    source_labels = ["container"]
-    regex         = ".+"
+    source_labels = ["__name__", "namespace", "container"]
+    regex         = "up;;|container_(memory_working_set_bytes|memory_rss|spec_memory_limit_bytes|cpu_usage_seconds_total|oom_events_total|start_time_seconds);family-manager;.+"
     action        = "keep"
   }
 
@@ -105,6 +93,7 @@ prometheus.relabel "cadvisor" {
 
   rule {
     source_labels = ["container"]
+    regex         = "(.+)"
     target_label  = "service"
   }
 
@@ -136,7 +125,7 @@ prometheus.relabel "volumes" {
 
   rule {
     source_labels = ["__name__", "namespace"]
-    regex         = "kubelet_volume_stats_(available|capacity)_bytes;family-manager"
+    regex         = "up;|kubelet_volume_stats_(available|capacity)_bytes;family-manager"
     action        = "keep"
   }
 

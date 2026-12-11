@@ -10,7 +10,7 @@ Critical. A service has stopped answering scrapes.
 
 Check: `docker compose -p family-manager ps` and `logs --tail 100 <job>` on the application host.
 
-Fix: Restart the container. If a deploy caused it, redeploy the previous tag. A service that is not deployed on this host also fires this alert.
+Fix: Restart the container. If a deploy caused it, redeploy the previous tag. A service that is not deployed on this host also fires this alert. In the cluster the jobs `kube-state`, `containers` and `kubelet` mean the crash loop, rollout, container memory and volume alerts are blind.
 
 ## PostgresDown
 
