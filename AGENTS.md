@@ -29,7 +29,7 @@ apps/        Expo apps (finance, recipes, notes) and tui/ — the Go terminal cl
 packages/    shared TS: ui, auth, api, theme, config
 services/    Go microservices, app-specific: auth, family, notes, notifications, shopping
              plus telegram — one process hosting one bot per app (ADR 0010)
-libs/go/     shared Go: auth, logger, rpc, database, events, storage
+libs/go/     shared Go: auth, logger, rpc, database, events, storage, service, seal
 libs/proto/  .proto contracts — the ONLY cross-boundary contract surface
 sdk/         generated clients: typescript/, go/
 infra/       deployment
@@ -194,16 +194,23 @@ order. Correlation is a request id, not yet a trace: `X-Request-Id` in, on the c
 `logger.WithRequestID`, onto outgoing calls with `rpc.ForwardRequestID`, onto published events as
 a NATS header. See [ADR 0008](docs/adr/0008-rpc-interceptors.md).
 
-**Writes that touch more than one row** go through the service's `internal/store` `InTx`, taking
-the transaction-bound `db.Querier` as an argument rather than reaching for `h.q`. Free text
-arriving from a client is bounded in runes, not bytes — a Ukrainian recipe must not be worth half
-an English one.
+**Writes that touch more than one row** go through the service's `internal/store` `InTx` (a
+wrapper over `database.InTx`), taking the transaction-bound `db.Querier` as an argument rather
+than reaching for `h.q`. Free text arriving from a client is bounded in runes, not bytes
+(`rpc.RequireRunes`) — a Ukrainian recipe must not be worth half an English one.
 
 **Go services** (`services/<name>`, module `github.com/nnc/family-manager/services/<name>`):
-`cmd/server/main.go` · `internal/config` (viper) · `internal/grpc` · `internal/handler` ·
+`cmd/server/main.go` · `internal/config` · `internal/handler` · `internal/store` ·
 `internal/db/{migrations,queries}` + `sqlc.yaml` → generated `db/` · `.air.toml` for hot reload ·
-`.env.example` committed, `.env` never. Shared concerns (auth middleware, logging, pg pool,
-event bus) come from `libs/go/*` — do not re-implement them per service.
+`.env.example` committed, `.env` never. Shared concerns come from `libs/go/*` — do not
+re-implement them per service ([ADR 0027](docs/adr/0027-shared-libraries.md)): auth middleware,
+logging, pg pool, event bus, and from `libs/go/service` the env config (`config`), listeners and
+shutdown (`serve`), the caller from the token (`caller`), the member-revision projection and
+stale check (`membership`) and the event outbox relay (`outbox`); sealed secrets from
+`libs/go/seal`. Tests use `database/pgtest` (`<SERVICE>_TEST_DATABASE_URL`),
+`rpc/rpctest.WantReason` and `service/servicetest.WithClaims`. A per-service difference is an
+option of the library, never a copy; `just dup-report` fails when a copy comes back. The
+`new-service` skill scaffolds all of this.
 
 **Contracts**: every `.proto` lives in `libs/proto/<domain>/v1/`; domain events are contracts too
 (`events.proto`, subjects `<domain>.<entity>.<verb>`). Services never import another service's Go
@@ -223,6 +230,16 @@ beyond route default exports and renderless providers, no `className`, no `style
 React Native imports. Arbitrary-value utilities (`px-[18px]`) are written only inside
 `packages/ui`. Code that predates this is counted by the `just ui-boundary` baseline, which only
 goes down. Cross-package imports use `workspace:*`.
+
+**App plumbing** ([ADR 0027](docs/adr/0027-shared-libraries.md)) comes from packages, not from
+another app: the session bootstrap from `@fm/api/session` (`createSessionRefresher`,
+`sessionRedirect`), the typed `extra` from `@fm/api/app-extra` (`appExtra`, `authUrlOf`), the
+family gate from `useFamilyGate` in `@fm/api`, the sign-in, onboarding, device-approval and
+connected-accounts logic from `@fm/api/account` (`useSignInForm`, `useCreateFamilyFlow`,
+`useApproveDevice`, `useConnectedAccounts`), the widget runtime from `@fm/widgets/runtime`.
+`metro.config.js` calls `createMetroConfig` from `@fm/config/metro.config.cjs` (`{ slim: true }`
+as notes does), and `app.config.js` takes service URLs from `resolveEndpoints` in
+`@fm/config/endpoints.cjs`. Existing apps still hold their own copies until 0016 moves them.
 
 **Localization** ([ADR 0022](docs/adr/0022-localization.md), terms and tone in
 [docs/i18n/glossary.md](docs/i18n/glossary.md)): Ukrainian and English, nothing else typed into a
