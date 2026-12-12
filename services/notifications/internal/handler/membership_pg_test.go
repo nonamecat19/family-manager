@@ -2,16 +2,14 @@ package handler_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
-	"github.com/nnc/family-manager/libs/go/database"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/database/pgtest"
 	"github.com/nnc/family-manager/libs/go/events"
 	"github.com/nnc/family-manager/libs/go/rpc"
 	familyv1 "github.com/nnc/family-manager/sdk/go/family/v1"
@@ -37,22 +35,8 @@ func (silentSender) Receipts(context.Context, []string) (map[string]expo.Receipt
 }
 
 func TestRemovedMemberCannotRegisterAgainstPostgres(t *testing.T) {
-	url := os.Getenv("NOTIFICATIONS_TEST_DATABASE_URL")
-	if url == "" {
-		if os.Getenv("REQUIRE_INTEGRATION") != "" {
-			t.Fatal("NOTIFICATIONS_TEST_DATABASE_URL not set")
-		}
-		t.Skip("NOTIFICATIONS_TEST_DATABASE_URL not set")
-	}
+	pool := pgtest.Pool(t, "NOTIFICATIONS_TEST_DATABASE_URL", dbfs.Migrations, dbfs.MigrationsDir)
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if _, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir); err != nil {
-		t.Fatal(err)
-	}
 	var family, user, suffix string
 	if err := pool.QueryRow(ctx,
 		"SELECT gen_random_uuid()::text, gen_random_uuid()::text, md5(random()::text)").Scan(&family, &user, &suffix); err != nil {
