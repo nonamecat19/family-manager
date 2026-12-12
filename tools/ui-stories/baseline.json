@@ -2,22 +2,10 @@
   "ApproveDeviceForm": {
     "no-story": 1
   },
-  "Avatar": {
-    "no-story": 1
-  },
-  "Badge": {
-    "no-story": 1
-  },
   "BootSplash": {
     "no-story": 1
   },
   "Caption": {
-    "no-story": 1
-  },
-  "Card": {
-    "no-story": 1
-  },
-  "CardHeader": {
     "no-story": 1
   },
   "CheckIcon": {
@@ -27,9 +15,6 @@
     "no-story": 1
   },
   "Display": {
-    "no-story": 1
-  },
-  "EmptyState": {
     "no-story": 1
   },
   "ErrorBoundary": {
@@ -71,9 +56,6 @@
   "LinkSection": {
     "no-story": 1
   },
-  "Loading": {
-    "no-story": 1
-  },
   "NotificationsSection": {
     "no-story": 1
   },
@@ -87,9 +69,6 @@
     "no-story": 1
   },
   "RatingMark": {
-    "no-story": 1
-  },
-  "Row": {
     "no-story": 1
   },
   "ScreenHeader": {
@@ -126,9 +105,6 @@
     "no-story": 1
   },
   "StarPicker": {
-    "no-story": 1
-  },
-  "StatTile": {
     "no-story": 1
   },
   "Tag": {

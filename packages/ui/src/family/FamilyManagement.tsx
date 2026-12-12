@@ -5,13 +5,10 @@ import { Button } from "../actions/Button.tsx";
 import { InlineAction } from "../actions/deprecated.tsx";
 import { Field } from "../forms/TextField.tsx";
 import { Divider } from "../layout/Divider.tsx";
-import {
-  Avatar,
-  Badge,
-  Card,
-  CardHeader,
-  Row,
-} from "../primitives.tsx";
+import { Avatar } from "../data/Avatar.tsx";
+import { Badge } from "../data/Badge.tsx";
+import { Card, CardHeader } from "../data/Card.tsx";
+import { Row } from "../data/deprecated.tsx";
 import { Muted, Title } from "../text/deprecated.tsx";
 import type { FamilyInvitationView, FamilyMemberView } from "./types.ts";
 import { useTheme } from "../theme.tsx";

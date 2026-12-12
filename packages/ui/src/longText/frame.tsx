@@ -18,11 +18,7 @@ export function LongTextFrame({ narrow, children }: { narrow: boolean; children:
 }
 
 export const CONTRAST_FINDINGS = {
-  statTile: "StatTile draws its label in neutral[600] on neutral[100], 3.92:1 in light. Reported to the design lane (0011 d18).",
-  gateReference: "GateMessage draws the error reference in neutral[600] on the page, 3.6:1 in light. Reported to the design lane (0011 d18).",
   headerKicker: "ScreenHeader draws its kicker in neutral[600] on the page, 3.6:1 in light. Reported to the design lane (0011).",
-  settingsMuted:
-    "SettingsSection titles and hints and SettingsLinkRow meta use neutral[600], 3.6:1 on the page and 3.92:1 on neutral[100] in light. Reported to the design lane (0011).",
 } as const;
 
 export type ContrastFinding = keyof typeof CONTRAST_FINDINGS;
@@ -34,10 +30,6 @@ export function KnownLowContrast({ finding, children }: { finding: ContrastFindi
 export const skipKnownLowContrast = {
   a11y: { context: { exclude: ['[data-testid^="contrast-finding-"]'] } },
 };
-
-export function withoutContrastCheck(finding: ContrastFinding) {
-  return { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } }, contrastFinding: CONTRAST_FINDINGS[finding] };
-}
 
 export function textsFor(globals: Record<string, unknown>): Record<LongTextKey, string> {
   const locale: LongTextLocale = globals.locale === "uk" ? "uk" : globals.locale === "pseudo" ? "pseudo" : "en";

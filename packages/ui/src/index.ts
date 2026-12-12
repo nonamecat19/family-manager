@@ -29,21 +29,9 @@ export {
 export * from "./layout/index.ts";
 export * from "./text/index.ts";
 
-export {
-  Avatar,
-  BADGE_TEXT_MAX_SCALE,
-  Badge,
-  Card,
-  CardHeader,
-  Display,
-  EmptyState,
-  Loading,
-  Row,
-  TextLink,
-  type AvatarProps,
-  type BadgeTone,
-  type EmptyStateProps,
-} from "./primitives.tsx";
+export { Display, TextLink } from "./primitives.tsx";
+
+export * from "./data/index.ts";
 
 export * from "./actions/index.ts";
 
@@ -93,7 +81,6 @@ export {
   GateMessage,
   hiddenTabOptions,
   ScreenHeader,
-  StatTile,
   tabIcon,
   useTabScreenOptions,
 } from "./chrome.tsx";

@@ -129,6 +129,8 @@ export const uk: Record<keyof typeof en, Leaf> = {
   "ui.decrease": "Зменшити {label}",
   "ui.increase": "Збільшити {label}",
   "ui.clearSearch": "Очистити пошук",
+  "ui.loading": "Завантаження",
+  "ui.loadingMore": "Довантаження",
   "ui.stars": { one: "{count} зірка", few: "{count} зірки", many: "{count} зірок", other: "{count} зірок" },
   "ui.ratedOutOf5": "Оцінка {rating} із 5",
   "ui.errorBoundary": "У застосунку сталася неочікувана помилка.",

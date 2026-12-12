@@ -10,7 +10,6 @@ import {
   narrowPseudo,
   narrowUkrainian,
   textsFor,
-  withoutContrastCheck,
 } from "./frame.tsx";
 
 const press = fn();
@@ -40,7 +39,6 @@ const meta = {
       </LongTextFrame>
     );
   },
-  parameters: withoutContrastCheck("settingsMuted"),
   play: fits(),
 } satisfies Meta<{ narrow: boolean }>;
 

@@ -8,7 +8,8 @@ import { DangerLink, DashedButton, InlineAction, OutlineButton, PillButton, Prim
 import { SegTabs } from "../actions/SegTabs.tsx";
 import { Tag } from "../controls.tsx";
 import { LanguageChips } from "../languages.tsx";
-import { Badge, TextLink } from "../primitives.tsx";
+import { Badge } from "../data/Badge.tsx";
+import { TextLink } from "../primitives.tsx";
 import {
   fits,
   largeEnglish,

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import type { Theme } from "@fm/theme";
 
 import { InlineAction } from "../actions/deprecated.tsx";
-import { EmptyState } from "../primitives.tsx";
+import { EmptyState } from "../data/States.tsx";
 import { useTheme } from "../theme.tsx";
 import { pressA11y } from "../actions/pressA11y.ts";
 

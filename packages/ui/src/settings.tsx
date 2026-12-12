@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, Switch, Text, View } from "react-native";
 
 import { Icon, type IconName } from "./icons.tsx";
-import { Kicker } from "./text/deprecated.tsx";
 import { useTheme } from "./theme.tsx";
 import { pressA11y } from "./actions/pressA11y.ts";
 
@@ -20,11 +19,13 @@ export function SettingsSection({
   const t = useTheme();
   return (
     <View className={className}>
-      <Kicker className="mb-2.75">{title}</Kicker>
+      <Text className="mb-2.75 text-12 uppercase tracking-[1.2px]" style={{ color: t.muted, fontFamily: t.fonts?.bold }}>
+        {title}
+      </Text>
       {hint ? (
         <Text
           className="mb-3 text-14 leading-[21px]"
-          style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
+          style={{ color: t.muted, fontFamily: t.fonts?.body }}
         >
           {hint}
         </Text>
@@ -79,7 +80,7 @@ export function SettingsLinkRow({
         {meta ? (
           <Text
             className="mt-0.5 text-12"
-            style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}
+            style={{ color: t.muted, fontFamily: t.fonts?.body }}
           >
             {meta}
           </Text>

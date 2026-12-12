@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, fn, within } from "storybook/test";
 
+import { Chip } from "../actions/Chip.tsx";
+import { ListHeader } from "../data/ListHeader.tsx";
 import { UndoBar } from "../notes/History.tsx";
 import { NoteRow } from "../notes/NoteSummary.tsx";
 import { FailureNote, StatusStrip } from "../notes/Unsent.tsx";
@@ -35,6 +37,16 @@ const meta = {
     const s = textsFor(globals);
     return (
       <LongTextFrame narrow={narrow}>
+        <ListHeader
+          title={s.notesHeading}
+          count={128}
+          actions={
+            <>
+              <Chip label={s.sortUpdated} onPress={press} active tone="accent2" />
+              <Chip label={s.cardsView} onPress={press} active tone="accent2" />
+            </>
+          }
+        />
         <StatusStrip tone="offline" label={s.savedOnDevice} onPress={press} />
         <StatusStrip tone="failed" label={s.offline} />
         <NoteRow

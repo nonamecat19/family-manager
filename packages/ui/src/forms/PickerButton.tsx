@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 
 import { Touchable } from "../actions/Touchable.tsx";
 import { Icon, type IconName } from "../icons.tsx";
-import { Avatar } from "../primitives.tsx";
+import { Avatar } from "../data/Avatar.tsx";
 import { useTheme } from "../theme.tsx";
 
 const AVATAR = 22;
