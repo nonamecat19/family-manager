@@ -38,7 +38,7 @@
     "@fm/theme": "workspace:*"
   },
   "peerDependencies": {
-    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-community/datetimepicker": "9.3.0",
     "expo-font": "*",
     "nativewind": "*",
     "react": "*",
@@ -59,7 +59,7 @@
   "devDependencies": {
     "@fm/i18n": "workspace:*",
     "@playwright/test": "1.65.2",
-    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-community/datetimepicker": "9.3.0",
     "@storybook/addon-a11y": "^11.0.3",
     "@storybook/addon-docs": "^11.0.3",
     "@storybook/addon-vitest": "^11.0.3",
@@ -82,8 +82,8 @@
     "react-native-web": "^0.21.4",
     "storybook": "^11.0.3",
     "tailwindcss": "4.3.5",
-    "typescript": "~6.0.3",
-    "vite": "8.4.1",
+    "typescript": "~7.0.2",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }

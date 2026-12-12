@@ -25,13 +25,13 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@connectrpc/connect": "^2.3.0",
-    "@connectrpc/connect-web": "^2.3.0",
+    "@connectrpc/connect": "^2.3.2",
+    "@connectrpc/connect-web": "^2.3.2",
     "@fm/auth": "workspace:*",
     "@fm/config": "workspace:*",
     "@fm/i18n": "workspace:*",
     "@fm/sdk": "workspace:*",
-    "@tanstack/react-query": "^5.108.6"
+    "@tanstack/react-query": "^5.108.7"
   },
   "peerDependencies": {
     "expo-constants": "*",
@@ -46,8 +46,8 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3",
-    "@types/node": "^26.4.0"
+    "typescript": "~7.0.2",
+    "@types/node": "^26.6.11"
   },
   "type": "module",
   "peerDependenciesMeta": {

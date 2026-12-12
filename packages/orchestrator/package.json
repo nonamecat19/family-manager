@@ -13,7 +13,7 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
-    "@langchain/core": "^1.5.2",
+    "@langchain/core": "^1.5.3",
     "@langchain/langgraph": "^1.7.7",
     "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",
     "better-sqlite3": "^13.2.0",
@@ -22,9 +22,9 @@
   },
   "devDependencies": {
     "@fm/config": "workspace:*",
-    "@types/better-sqlite3": "^7.6.0",
-    "@types/node": "^22.0.0",
-    "typescript": "~6.0.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }
 }

@@ -31,8 +31,8 @@
     "react-native-android-widget": "*"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.108.6",
-    "@types/node": "^26.4.0",
+    "@tanstack/react-query": "^5.108.7",
+    "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
     "expo": "~58.1.1",
     "expo-background-task": "~58.0.14",
@@ -40,7 +40,7 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-android-widget": "^0.26.1",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "type": "module"
 }

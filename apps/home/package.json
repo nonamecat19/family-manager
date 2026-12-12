@@ -12,7 +12,7 @@
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
-    "@expo/metro-runtime": "~58.0.18",
+    "@expo/metro-runtime": "~58.0.19",
     "@fm/api": "workspace:*",
     "@fm/auth": "workspace:*",
     "@fm/config": "workspace:*",
@@ -41,10 +41,10 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
-    "@types/node": "^26.4.0",
+    "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
     "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   }
 }
