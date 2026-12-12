@@ -11,13 +11,10 @@ import (
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/service/servicetest"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/services/finance/db"
 )
-
-func withClaims(ctx context.Context, userID, familyID string) context.Context {
-	return fmauth.WithClaims(ctx, &fmauth.Claims{UserID: userID, FamilyID: familyID})
-}
 
 const (
 	testFamily = "00000000-0000-4000-8000-000000000001"
@@ -134,7 +131,7 @@ func seedHousehold(s *fakeStore) {
 }
 
 func ctxOf(user string) context.Context {
-	return withClaims(context.Background(), user, testFamily)
+	return servicetest.WithClaims(context.Background(), user, testFamily, 0)
 }
 
 func seedAccount(s *fakeStore, name, kind, visibility, owner string, opening int64) db.Account {
@@ -366,7 +363,7 @@ func TestCrossFamilyAccessIsNotFound(t *testing.T) {
 	h, store, _ := newTestHandler(t)
 	shared := seedAccount(store, "Mono", "card", visibilityShared, "", 0)
 
-	ctx := withClaims(context.Background(), sergiy, otherFam)
+	ctx := servicetest.WithClaims(context.Background(), sergiy, otherFam, 0)
 	_, err := h.GetAccount(ctx, connect.NewRequest(&financev1.GetAccountRequest{
 		AccountId: id(shared.ID),
 	}))
@@ -377,7 +374,7 @@ func TestCrossFamilyAccessIsNotFound(t *testing.T) {
 
 func TestCallerWithoutFamilyIsRefused(t *testing.T) {
 	h, _, _ := newTestHandler(t)
-	ctx := withClaims(context.Background(), sergiy, "")
+	ctx := servicetest.WithClaims(context.Background(), sergiy, "", 0)
 
 	_, err := h.ListAccounts(ctx, connect.NewRequest(&financev1.ListAccountsRequest{}))
 	if got := codeOf(t, err); got != connect.CodeFailedPrecondition {
@@ -1503,7 +1500,7 @@ func TestReorderCategoriesRefusesAnotherGroupsCategory(t *testing.T) {
 func TestListMembersGivesTheCallerARow(t *testing.T) {
 	h, store, _ := newTestHandler(t)
 	newcomer := "00000000-0000-4000-8000-00000000000a"
-	ctx := fmauth.WithClaims(context.Background(), &fmauth.Claims{
+	ctx := servicetest.WithFullClaims(context.Background(), fmauth.Claims{
 		UserID: newcomer, FamilyID: testFamily, Email: "taras@example.com",
 	})
 
@@ -1851,7 +1848,7 @@ func TestListMembersFillsInAMemberProjectedWithoutAName(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	ctx := fmauth.WithClaims(context.Background(), &fmauth.Claims{
+	ctx := servicetest.WithFullClaims(context.Background(), fmauth.Claims{
 		UserID: "00000000-0000-4000-8000-000000000004", FamilyID: testFamily, Email: "olha.k@example.com",
 	})
 
