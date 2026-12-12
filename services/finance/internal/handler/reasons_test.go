@@ -9,21 +9,16 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/nnc/family-manager/libs/go/rpc"
+	"github.com/nnc/family-manager/libs/go/rpc/rpctest"
+	"github.com/nnc/family-manager/libs/go/service/servicetest"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 )
 
-func wantReason(t *testing.T, err error, code connect.Code, reason string) map[string]string {
-	t.Helper()
-	got, params, _ := rpc.ReasonOf(err)
-	if connect.CodeOf(err) != code || got != reason {
-		t.Fatalf("error = %v with reason %q, want %v %q", err, got, code, reason)
-	}
-	return params
-}
+var wantReason = rpctest.WantReason
 
 func TestAccessRefusalsCarryReasons(t *testing.T) {
 	h, _, _ := newTestHandler(t)
-	_, err := h.ListAccounts(withClaims(context.Background(), sergiy, ""),
+	_, err := h.ListAccounts(servicetest.WithClaims(context.Background(), sergiy, "", 0),
 		connect.NewRequest(&financev1.ListAccountsRequest{}))
 	wantReason(t, err, connect.CodeFailedPrecondition, rpc.ReasonNoFamily)
 

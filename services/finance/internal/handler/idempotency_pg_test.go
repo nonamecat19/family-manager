@@ -3,17 +3,15 @@ package handler_test
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fmauth "github.com/nnc/family-manager/libs/go/auth"
-	"github.com/nnc/family-manager/libs/go/database"
+	"github.com/nnc/family-manager/libs/go/database/pgtest"
 	financev1 "github.com/nnc/family-manager/sdk/go/finance/v1"
 	"github.com/nnc/family-manager/sdk/go/finance/v1/financev1connect"
 	"github.com/nnc/family-manager/services/finance/db"
@@ -35,22 +33,8 @@ func (f failingStore) InTx(ctx context.Context, fn func(db.Querier) error) error
 }
 
 func TestCommandIdempotencyAgainstPostgres(t *testing.T) {
-	url := os.Getenv("FINANCE_TEST_DATABASE_URL")
-	if url == "" {
-		if os.Getenv("REQUIRE_INTEGRATION") != "" {
-			t.Fatal("FINANCE_TEST_DATABASE_URL not set")
-		}
-		t.Skip("FINANCE_TEST_DATABASE_URL not set")
-	}
+	pool := pgtest.Pool(t, "FINANCE_TEST_DATABASE_URL", dbfs.Migrations, dbfs.MigrationsDir)
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if _, err := database.Migrate(ctx, pool, dbfs.Migrations, dbfs.MigrationsDir); err != nil {
-		t.Fatal(err)
-	}
 
 	var family, user string
 	if err := pool.QueryRow(ctx, "SELECT gen_random_uuid()::text, gen_random_uuid()::text").Scan(&family, &user); err != nil {
