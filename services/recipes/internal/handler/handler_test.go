@@ -10,14 +10,14 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	fmauth "github.com/nnc/family-manager/libs/go/auth"
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/service/servicetest"
 	recipesv1 "github.com/nnc/family-manager/sdk/go/recipes/v1"
 	"github.com/nnc/family-manager/services/recipes/db"
 )
 
 func withClaims(ctx context.Context, userID, familyID string) context.Context {
-	return fmauth.WithClaims(ctx, &fmauth.Claims{UserID: userID, FamilyID: familyID})
+	return servicetest.WithClaims(ctx, userID, familyID, 0)
 }
 
 const (
