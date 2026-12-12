@@ -7,11 +7,11 @@ description: Scaffold a new Go microservice under services/ on the shared librar
 
 A new service is born on the shared libraries ([ADR 0027](../../../docs/adr/0027-shared-libraries.md)).
 It keeps only what is its own: config keys, handlers, queries, migrations, its outbox adapter.
-Everything else comes from `libs/go/*`. `just dup-report` fails the build if you copy a helper
-instead.
+Everything else comes from `libs/go/*`. `just dup-report` fails when a copied helper raises one of
+its counts; run it before you commit.
 
 Reference implementations: `services/recipes` (caller, membership projection, outbox, storage)
-and `services/family` (smallest main). Do not copy `services/auth` or `services/tasks`; they
+and `services/family` (no caller or membership check). Do not copy `services/auth` or `services/tasks`; they
 have not moved onto the libraries yet.
 
 ## Layout
@@ -51,7 +51,7 @@ Ports: public Connect listener `<NAME>_HTTP_PORT` (default 8080), internal liste
 | refusals | `rpc.Invalid`, `rpc.Reject`, `rpc.RequireRunes`, `rpc.NotFound`, `rpc.Internal` |
 | caller from the token | `service/caller.FromClaims(ctx, Refusals{…})`, with `Membership` for the stale-membership check |
 | member revisions | `service/membership.New(Options{DurableJoined, DurableRemoved, Apply})` subscribed with `events.SubscribeEventually`; `membership.Ended` for the check |
-| event outbox | `service/outbox.New(Options{Service, Store, Publisher, Registry, Codec, Worker, …})` over a small adapter |
+| event outbox | `service/outbox.New(Options{Service, Tx or Store, Publisher, Registry, Codec, Worker, …})` over a small adapter (recipes uses `Tx`) |
 | secrets at rest | `libs/go/seal`: `seal.NewBox(key)`, `Seal`/`Open` with `seal.Owner(domain, …)` |
 
 `libs/go/auth` is never edited; `caller` and `servicetest` wrap it.
