@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nnc/family-manager/libs/go/database/pgconv"
+	"github.com/nnc/family-manager/libs/go/database/pgtest"
 	"github.com/nnc/family-manager/services/notes/db"
 )
 
@@ -490,10 +491,7 @@ func insertShare(ctx context.Context, t *testing.T, pool *pgxpool.Pool, noteID, 
 
 func database(t *testing.T) (context.Context, *pgxpool.Pool) {
 	t.Helper()
-	admin := os.Getenv("NOTES_TEST_DATABASE_URL")
-	if admin == "" {
-		t.Skip("NOTES_TEST_DATABASE_URL (a role that may create databases) is not set")
-	}
+	admin := pgtest.URL(t, "NOTES_TEST_DATABASE_URL")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	t.Cleanup(cancel)
 	conn, err := pgx.Connect(ctx, admin)
