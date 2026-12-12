@@ -12,6 +12,8 @@ const DEFAULT_LABELS: Record<string, string> = {
   "ui.decrease": "Decrease {label}",
   "ui.increase": "Increase {label}",
   "ui.clearSearch": "Clear search",
+  "ui.loading": "Loading",
+  "ui.loadingMore": "Loading more",
   "ui.stars": "{count} stars",
   "ui.ratedOutOf5": "Rated {rating} out of 5",
   "ui.errorBoundary": "The app hit an unexpected problem.",

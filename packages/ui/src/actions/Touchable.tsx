@@ -102,7 +102,7 @@ function reach(slop: number): number {
 }
 
 export interface TouchableProps {
-  label: string;
+  label?: string;
   onPress?: () => void;
   onLongPress?: () => void;
   role?: AccessibilityRole;

@@ -118,25 +118,11 @@ export function GateMessage({
         {body}
       </Text>
       {reference ? (
-        <Text className="text-13 leading-[19px]" style={{ color: t.neutral[600], fontFamily: t.fonts?.body }}>
+        <Text className="text-13 leading-[19px]" style={{ color: t.muted, fontFamily: t.fonts?.body }}>
           {reference}
         </Text>
       ) : null}
       {actionTitle && onAction ? <PrimaryButton testID="gate-action" title={actionTitle} onPress={onAction} /> : null}
-    </View>
-  );
-}
-
-export function StatTile({ value, label }: { value: string; label: string }) {
-  const t = useTheme();
-  return (
-    <View className="flex-1 rounded-2xl px-3.5 py-3.75" style={{ backgroundColor: t.neutral[100] }}>
-      <Text className="text-24" style={{ color: t.accent[700], fontFamily: t.fonts?.display }}>
-        {value}
-      </Text>
-      <Text className="mt-0.75 text-12" style={{ color: t.neutral[600], fontFamily: t.fonts?.bold }}>
-        {label}
-      </Text>
     </View>
   );
 }

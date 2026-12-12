@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-import { Avatar } from "../primitives.tsx";
+import { Avatar } from "../data/Avatar.tsx";
 import { useTheme } from "../theme.tsx";
 import { Touchable } from "./Touchable.tsx";
 

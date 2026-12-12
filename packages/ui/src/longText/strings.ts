@@ -100,6 +100,10 @@ export const longText = {
   statPlanned: { en: "meals planned", uk: "заплановано страв" },
   memberName: { en: "Oleksandra Kovalenko-Shevchenko", uk: "Олександра Коваленко-Шевченко" },
   memberRole: { en: "Owner", uk: "Власниця" },
+  notesHeading: { en: "All notes", uk: "Усі нотатки" },
+  sortUpdated: { en: "Last edited", uk: "За останньою зміною" },
+  cardsView: { en: "Cards", uk: "Картки" },
+  rowSubtitle: { en: "Paid from the family card every month", uk: "Сплачується з сімейної картки щомісяця" },
 } satisfies Record<string, Pair>;
 
 export type LongTextKey = keyof typeof longText;

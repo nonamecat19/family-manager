@@ -2,23 +2,34 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 
 import { space, useBreakpoint, type Responsive, type Space } from "./responsive.ts";
+import { ScrollOwner } from "./scrollOwner.ts";
 
 export interface ScrollAreaProps {
   children: ReactNode;
   horizontal?: boolean;
+  grow?: boolean;
   padding?: Responsive<Space>;
   gap?: Responsive<Space>;
   centered?: boolean;
   testID?: string;
 }
 
-export function ScrollArea({ children, horizontal = false, padding = "none", gap = "none", centered = false, testID }: ScrollAreaProps) {
+export function ScrollArea({
+  children,
+  horizontal = false,
+  grow = false,
+  padding = "none",
+  gap = "none",
+  centered = false,
+  testID,
+}: ScrollAreaProps) {
   const at = useBreakpoint();
-  return (
+  const strip = grow ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } : { flexGrow: 0, flexShrink: 0 };
+  const area = (
     <ScrollView
       testID={testID}
       horizontal={horizontal}
-      style={horizontal ? { flexGrow: 0, flexShrink: 0 } : undefined}
+      style={horizontal ? strip : undefined}
       tabIndex={Platform.OS === "web" ? 0 : undefined}
       showsHorizontalScrollIndicator={Platform.OS === "web"}
       showsVerticalScrollIndicator={Platform.OS === "web"}
@@ -32,6 +43,7 @@ export function ScrollArea({ children, horizontal = false, padding = "none", gap
       {children}
     </ScrollView>
   );
+  return horizontal ? area : <ScrollOwner.Provider value="ScrollArea">{area}</ScrollOwner.Provider>;
 }
 
 export function KeyboardArea({ children }: { children: ReactNode }) {

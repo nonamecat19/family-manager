@@ -2,26 +2,20 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { Text, View } from "react-native";
 import { fn } from "storybook/test";
 
-import { GateMessage, StatTile } from "../chrome.tsx";
+import { GateMessage } from "../chrome.tsx";
 import { InlineAction } from "../actions/deprecated.tsx";
-import { Avatar, Badge, Card, CardHeader, EmptyState, Row } from "../primitives.tsx";
+import { Avatar } from "../data/Avatar.tsx";
+import { Badge } from "../data/Badge.tsx";
+import { Card, CardHeader } from "../data/Card.tsx";
+import { ListRow } from "../data/ListRow.tsx";
+import { Progress } from "../data/Progress.tsx";
+import { Stat, StatGroup } from "../data/Stat.tsx";
+import { EmptyState, ErrorState } from "../data/States.tsx";
+import { Row } from "../data/deprecated.tsx";
 import { useTheme } from "../theme.tsx";
-import {
-  fits,
-  KnownLowContrast,
-  largeEnglish,
-  largeUkrainian,
-  LongTextFrame,
-  narrowPseudo,
-  narrowUkrainian,
-  skipKnownLowContrast,
-  textsFor,
-} from "./frame.tsx";
+import { fits, largeEnglish, largeUkrainian, LongTextFrame, narrowPseudo, narrowUkrainian, textsFor } from "./frame.tsx";
 
 const press = fn();
-
-const statTileAmount =
-  "StatTile sets the amount at 24 px in a half-width tile, so a long amount breaks inside the number on a narrow phone or at 200% text. Reported to the design lane (0011 d18).";
 
 function Member({ name, role }: { name: string; role: string }) {
   const t = useTheme();
@@ -47,29 +41,30 @@ const meta = {
           <CardHeader title={s.connectedAccounts} action={<InlineAction label={s.rename} onPress={press} />} />
           <Member name={s.memberName} role={s.memberRole} />
         </Card>
-        <KnownLowContrast finding="statTile">
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <StatTile value={s.statMoney} label={s.statSaved} />
-            <StatTile value={s.twoOfFive} label={s.statPlanned} />
-          </View>
-        </KnownLowContrast>
+        <StatGroup>
+          <Stat value={s.statMoney} label={s.statSaved} />
+          <Stat value={s.twoOfFive} label={s.statPlanned} />
+        </StatGroup>
+        <Card>
+          <ListRow title={s.recurringTitle} subtitle={s.rowSubtitle} meta={s.statMoney} leading={<Avatar name={s.memberName} />} chevron onPress={press} divider />
+          <ListRow title={s.connectedAccounts} meta={s.twoOfFive} />
+        </Card>
+        <Progress label={s.statPlanned} value={2} max={5} valueText={s.twoOfFive} />
         <Card>
           <EmptyState title={s.nothingPlanned} body={s.shoppingEmpty} action={{ label: s.payNow, onPress: press }} />
         </Card>
         <EmptyState title={s.connectedAccounts} body={s.noMatches} />
-        <KnownLowContrast finding="gateReference">
-          <GateMessage
-            title={s.recurringTitle}
-            body={s.permissions}
-            reference={s.reference}
-            actionTitle={s.reopenTask}
-            onAction={press}
-          />
-        </KnownLowContrast>
+        <GateMessage
+          title={s.recurringTitle}
+          body={s.permissions}
+          reference={s.reference}
+          actionTitle={s.reopenTask}
+          onAction={press}
+        />
+        <ErrorState title={s.taskFailed} body={s.noMatches} reference={s.reference} onRetry={press} retryLabel={s.reopenTask} />
       </LongTextFrame>
     );
   },
-  parameters: skipKnownLowContrast,
   play: fits(),
 } satisfies Meta<{ narrow: boolean }>;
 
@@ -79,13 +74,8 @@ type Story = StoryObj<typeof meta>;
 
 export const UkrainianNarrowPhone: Story = narrowUkrainian;
 
-export const PseudoNarrowPhone: Story = { ...narrowPseudo, play: fits({ statMoney: statTileAmount }) };
+export const PseudoNarrowPhone: Story = narrowPseudo;
 
-export const UkrainianLargeText: Story = {
-  ...largeUkrainian,
-  play: fits({
-    statMoney: statTileAmount,
-  }),
-};
+export const UkrainianLargeText: Story = largeUkrainian;
 
-export const EnglishLargeText: Story = { ...largeEnglish, play: fits({ statMoney: statTileAmount }) };
+export const EnglishLargeText: Story = largeEnglish;

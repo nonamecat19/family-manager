@@ -100,6 +100,31 @@ export const StripAboveList: Story = {
   },
 };
 
+export const StripBesideButton: Story = {
+  render: (args) => (
+    <Screen {...args}>
+      <Inline gap="sm" testID="row">
+        <ScrollArea testID="strip" horizontal grow gap="sm">
+          {DAYS.map((day) => (
+            <Box key={day} padding="md" background="accentSoft" radius="full">
+              <Title>{day}</Title>
+            </Box>
+          ))}
+        </ScrollArea>
+        <Button title={words.save} onPress={() => undefined} />
+      </Inline>
+    </Screen>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const row = canvas.getByTestId("row").getBoundingClientRect();
+    const strip = canvas.getByTestId("strip");
+    await expect(strip.getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 1);
+    await expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
+    await expect(canvas.getByRole("button", { name: words.save }).getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 1);
+  },
+};
+
 export const FormAboveKeyboard: Story = {
   render: (args) => (
     <Screen {...args}>
