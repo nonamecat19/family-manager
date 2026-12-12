@@ -70,9 +70,11 @@ Connect (:8080, apps, JSON)    ─┘        │
   the context. No `fmt.Println`, no logrus/zap — one logger repo-wide.
 - **air** for hot reload in dev; `just up` supplies Postgres/SeaweedFS/NATS.
 - Shared concerns are libraries, not copies: `libs/go/auth` (token verify middleware),
-  `libs/go/database` (pool + migration runner), `libs/go/events` (JetStream publish/subscribe),
-  `libs/go/logger`. If two services need the same helper, it moves to `libs/go/*` on the second
-  use, not the third.
+  `libs/go/database` (pool, migration runner, `InTx`, `pgtest`), `libs/go/events` (JetStream
+  publish/subscribe), `libs/go/logger`, `libs/go/rpc` (interceptors, refusals, `rpctest`),
+  `libs/go/service` (config, serve, caller, membership, outbox, servicetest) and `libs/go/seal`
+  (sealed secrets) — [ADR 0027](adr/0027-shared-libraries.md). If two services need the same
+  helper, it moves to `libs/go/*` on the second use, not the third.
 
 ## Contracts
 

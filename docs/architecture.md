@@ -18,7 +18,7 @@ packages/            shared TS, consumed via workspace:*
 services/            Go microservices, one module each
   auth/ family/ notes/ notifications/ shopping/
 libs/go/             shared Go modules, one module each
-  auth/ logger/ database/ events/
+  auth/ logger/ database/ events/ rpc/ storage/ service/ seal/
 libs/proto/          .proto contracts, versioned: <domain>/v1/*.proto
 sdk/
   typescript/        generated TS client (buf) — never hand-edited
