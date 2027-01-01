@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@connectrpc/connect": "^2.3.0",
-    "@connectrpc/connect-web": "^2.3.0",
-    "@expo/metro-runtime": "~58.0.18",
+    "@connectrpc/connect": "^2.4.2",
+    "@connectrpc/connect-web": "^2.4.2",
+    "@expo/metro-runtime": "~58.0.19",
     "@fm/api": "workspace:*",
     "@fm/auth": "workspace:*",
     "@fm/config": "workspace:*",
@@ -25,8 +25,8 @@
     "@fm/theme": "workspace:*",
     "@fm/ui": "workspace:*",
     "@fm/widgets": "workspace:*",
-    "@react-native-community/netinfo": "12.0.1",
-    "@tanstack/react-query": "^5.108.6",
+    "@react-native-community/netinfo": "12.1.5",
+    "@tanstack/react-query": "^5.109.0",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
     "expo-background-task": "~58.0.14",
@@ -62,8 +62,8 @@
     "@bacons/apple-targets": "^5.0.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "~19.3.0",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "tailwindcss": "4.3.5",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   }
 }
